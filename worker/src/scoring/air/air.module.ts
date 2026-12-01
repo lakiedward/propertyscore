@@ -7,6 +7,7 @@ import {
   listCalibrationStations,
   listCellNeighbours,
   listCityCells,
+  listStoredStations,
   upsertAirStations,
   writeAirCityStats,
   writeCellAir,
@@ -246,6 +247,9 @@ export const airModule: ScoreModule = {
   key: 'air',
   run: (context) => {
     const config = airConfigFromEnv();
-    return runAir(context, (params, months) => createAirSources(context, config, params, months));
+    const sourceContext = { ...context, storedStations: () => listStoredStations(context.sql) };
+    return runAir(context, (params, months) =>
+      createAirSources(sourceContext, config, params, months),
+    );
   },
 };
