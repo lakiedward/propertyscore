@@ -168,31 +168,29 @@ select private.fail_score_snapshot(:'failed_id', 'cams_job_timeout');
 
 select results_eq(
   format($$ select status::text, error_code, finished_at is not null, routing_pending from public.score_snapshots where id = %L $$, :'failed_id'),
-  $$ values ('failed'::text, 'cams_job_timeout'::text, true, true) $$,
-  'A legacy failure keeps its error code and retains the guard without external evidence'
+  $$ values ('failed'::text, 'cams_job_timeout'::text, true, false) $$,
+  'A failure the worker reports keeps its error code without blocking the next build'
 );
 
-select throws_ok(
+select lives_ok(
   $$ select private.start_score_snapshot('2027-02-01') $$,
-  'P0001',
-  'snapshot_routing_unconfirmed',
-  'A legacy worker cannot start again after an unverified legacy failure'
+  'The next monthly build starts after a reported failure'
 );
 
 select throws_ok(
   $$ select private.start_score_snapshot('2027-02-01', true) $$,
   'P0001',
-  'snapshot_routing_unconfirmed',
-  'A new worker cannot start after an unverified legacy failure'
+  'snapshot_legacy_unconfirmed',
+  'A legacy build in progress still blocks a new worker'
 );
 
 select is(
   private.current_score_snapshot_id(),
   :'second_id'::uuid,
-  'A legacy failure leaves the published snapshot active'
+  'A reported failure leaves the published snapshot active'
 );
 
-delete from public.score_snapshots where id = :'failed_id';
+delete from public.score_snapshots where id = :'failed_id' or (status = 'building' and period = '2027-02-01');
 
 select private.start_score_snapshot('2027-02-01') as stale_id \gset
 update public.score_snapshots set started_at = now() - interval '13 hours' where id = :'stale_id';

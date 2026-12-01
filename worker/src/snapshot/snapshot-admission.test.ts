@@ -7,12 +7,13 @@ import { createSql } from '../db/sql.ts';
 const databaseUrl = process.env.DATABASE_URL;
 
 describe.skipIf(!databaseUrl)('snapshot admission against the local database', () => {
-  it('serializes admission with an old worker recording an unconfirmed ADS timeout', async () => {
+  it('lets the next build start once a worker reports its failure', async () => {
     const sql = createSql(databaseUrl ?? '');
     const readyId = randomUUID();
     const cellId = randomUUID();
     let previousReady: string | undefined;
     let legacyId: string | undefined;
+    let nextId: string | undefined;
     const readActiveScores = () => sql`
       select s.id, s.stats, cs.overall, cs.categories
       from public.score_snapshots s
@@ -80,17 +81,21 @@ describe.skipIf(!databaseUrl)('snapshot admission against the local database', (
         expect(await readActiveScores()).toEqual(active);
       });
 
-      await expectStartRejected('snapshot_routing_unconfirmed');
       expect(
         await sql`
         select status, error_code, routing_pending from public.score_snapshots where id = ${candidateId}
       `,
-      ).toEqual([{ status: 'failed', error_code: 'cams_job_timeout', routing_pending: true }]);
+      ).toEqual([{ status: 'failed', error_code: 'cams_job_timeout', routing_pending: false }]);
+      const [next] = await sql<{ id: string }[]>`
+        select private.start_score_snapshot('2099-03-01') as id
+      `;
+      nextId = next?.id;
+      expect(nextId).toEqual(expect.any(String));
       expect(await readActiveScores()).toEqual(active);
     } finally {
       try {
         await sql.begin(async (transaction) => {
-          await transaction`delete from public.score_snapshots where id in (${readyId}, ${legacyId ?? readyId})`;
+          await transaction`delete from public.score_snapshots where id in (${readyId}, ${legacyId ?? readyId}, ${nextId ?? readyId})`;
           await transaction`delete from private.grid_cells where id = ${cellId}`;
           if (previousReady) {
             await transaction`update public.score_snapshots set status = 'ready' where id = ${previousReady}`;
