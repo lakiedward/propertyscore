@@ -19,6 +19,8 @@ import {
   listStationFiles,
   monthlyFromDaily,
   readMeasurementRows,
+  samplingPointOfRow,
+  stationMetadataOrStored,
   type StationDataset,
   type StationRecord,
 } from './stations.source.ts';
@@ -60,6 +62,7 @@ type SourceContext = {
   period: string;
   logger: Logger;
   camsCheckpoint?: CamsCheckpoint;
+  storedStations?: () => Promise<StationRecord[]>;
 };
 
 function fieldSampler(grid: Omit<RasterGrid, 'bands'>, field: Float32Array): ModelField {
@@ -108,7 +111,12 @@ export function createAirSources(
     },
 
     async stations() {
-      const metadata = await downloadStationMetadata(sourcesDir, period, COUNTRY_CODE);
+      const { metadata, isStored } = await stationMetadataOrStored(
+        () => downloadStationMetadata(sourcesDir, period, COUNTRY_CODE),
+        context.storedStations,
+        logger,
+      );
+      const knownStations = new Set(metadata.stations.map((station) => station.eoi_code));
       const candidates: StationMonth[] = [];
       const start = new Date(`${windowStart}T00:00:00Z`);
       const end = new Date(`${windowEnd}T00:00:00Z`);
@@ -126,8 +134,11 @@ export function createAirSources(
           const rows = await readMeasurementRows(path, start, end);
           const bySamplingPoint = Map.groupBy(rows, (row) => row.samplingPoint);
           for (const [samplingPoint, pointRows] of bySamplingPoint) {
-            const point = metadata.samplingPoints.get(samplingPoint);
-            if (!point) continue;
+            const first = pointRows[0];
+            const point =
+              metadata.samplingPoints.get(samplingPoint) ??
+              (isStored && first ? samplingPointOfRow(first) : null);
+            if (!point || !knownStations.has(point.eoiCode)) continue;
             const key = `${point.eoiCode}|${point.pollutant}`;
             dailyByStation.set(key, [
               ...(dailyByStation.get(key) ?? []),

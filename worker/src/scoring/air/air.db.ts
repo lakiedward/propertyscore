@@ -53,6 +53,21 @@ export async function upsertAirStations(
   return new Map(rows.map((row) => [row.eoi_code, row.id]));
 }
 
+export async function listStoredStations(sql: Sql): Promise<StationRecord[]> {
+  return sql<StationRecord[]>`
+    select
+      eoi_code,
+      station_type,
+      area_type,
+      extensions.st_x(location::extensions.geometry) as longitude,
+      extensions.st_y(location::extensions.geometry) as latitude,
+      active_from::text as active_from,
+      active_to::text as active_to
+    from private.air_stations
+    order by eoi_code
+  `;
+}
+
 export async function writeStationMonths(
   sql: Sql,
   rows: readonly StationMonthRow[],

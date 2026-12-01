@@ -5,6 +5,7 @@ import { asyncBufferFromFile, parquetReadObjects } from 'hyparquet';
 import { z } from 'zod';
 
 import { WorkerError } from '../../lib/errors.ts';
+import type { Logger } from '../../lib/logger.ts';
 import { checkpointSourceText } from '../../snapshot/resume-source.ts';
 import { downloadOnce } from '../../sources/download.ts';
 import { monthlyMean } from './air.formula.ts';
@@ -19,6 +20,8 @@ export type StationDataset = 'eea_e1a' | 'eea_e2a';
 const DATASET_NUMBERS: Record<StationDataset, number> = { eea_e2a: 1, eea_e1a: 2 };
 
 const POLLUTANT_NOTATIONS: Record<Pollutant, string> = { pm25: 'PM2.5', no2: 'NO2' };
+
+const POLLUTANT_CODES: Record<number, Pollutant> = { 8: 'no2', 6001: 'pm25' };
 
 const POLLUTANT_URIS: Record<string, Pollutant> = {
   'http://dd.eionet.europa.eu/vocabulary/aq/pollutant/6001': 'pm25',
@@ -50,6 +53,7 @@ export type StationMetadata = {
 
 export type MeasurementRow = {
   samplingPoint: string;
+  pollutant: Pollutant | null;
   start: Date;
   value: number;
   aggType: string;
@@ -63,6 +67,7 @@ export type MonthValue = {
 
 const parquetRowSchema = z.object({
   Samplingpoint: z.string(),
+  Pollutant: z.number().nullish(),
   Start: z.date(),
   Value: z.number().nullable(),
   AggType: z.string(),
@@ -164,6 +169,33 @@ export async function downloadStationMetadata(
   return parseStationMetadata(await readFile(path, 'utf8'), countryCode);
 }
 
+export function samplingPointOfRow(
+  row: Pick<MeasurementRow, 'samplingPoint' | 'pollutant'>,
+): SamplingPoint | null {
+  const eoiCode = /^SPO-([A-Z]{2}[0-9A-Z]{3,10})_/.exec(row.samplingPoint)?.[1];
+  if (!eoiCode || !row.pollutant) return null;
+  return { eoiCode, pollutant: row.pollutant };
+}
+
+export async function stationMetadataOrStored(
+  download: () => Promise<StationMetadata>,
+  stored: (() => Promise<StationRecord[]>) | undefined,
+  logger: Logger,
+): Promise<{ metadata: StationMetadata; isStored: boolean }> {
+  try {
+    return { metadata: await download(), isStored: false };
+  } catch (error) {
+    if (!stored || !(error instanceof WorkerError) || error.code !== 'source_download_failed')
+      throw error;
+    const stations = await stored();
+    if (stations.length === 0) throw error;
+    logger.warn('air station register unavailable, using stored stations', {
+      stations: stations.length,
+    });
+    return { metadata: { stations, samplingPoints: new Map() }, isStored: true };
+  }
+}
+
 export function parseParquetUrlList(text: string): string[] {
   return text
     .replace(/^\uFEFF/, '')
@@ -232,7 +264,7 @@ export async function readMeasurementRows(
   const file = await asyncBufferFromFile(path);
   const rows = await parquetReadObjects({
     file,
-    columns: ['Samplingpoint', 'Start', 'Value', 'AggType', 'Validity'],
+    columns: ['Samplingpoint', 'Pollutant', 'Start', 'Value', 'AggType', 'Validity'],
   });
   const measurements: MeasurementRow[] = [];
   for (const row of rows) {
@@ -241,6 +273,7 @@ export async function readMeasurementRows(
     if (parsed.data.Start < start || parsed.data.Start >= end) continue;
     measurements.push({
       samplingPoint: parsed.data.Samplingpoint.replace(/^[A-Z]{2}\//, ''),
+      pollutant: POLLUTANT_CODES[parsed.data.Pollutant ?? -1] ?? null,
       start: parsed.data.Start,
       value: parsed.data.Value,
       aggType: parsed.data.AggType,

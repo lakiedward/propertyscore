@@ -8,6 +8,7 @@ import { buildSnapshot } from '../../snapshot/build-snapshot.ts';
 import { hasOsmium, prepareSourcesDir } from '../../test/osm-fixture.ts';
 import { limitCoveredCities } from '../../test/coverage-fixture.ts';
 import type { ScoreModule } from '../score-module.ts';
+import { listStoredStations } from './air.db.ts';
 import { runAir } from './air.module.ts';
 import type { AirSources } from './air.sources.ts';
 
@@ -138,6 +139,32 @@ describe.skipIf(!databaseUrl || !hasOsmium())('air module against the local data
     expect(stations).toEqual([
       { eoi_code: 'RO9990A', slug: 'sibiu', months: 12 },
       { eoi_code: 'RO9991A', slug: 'sibiu', months: 12 },
+    ]);
+  });
+
+  it('reads the stored stations back in the shape of the register', async () => {
+    const stored = (await listStoredStations(sql)).filter((station) =>
+      ['RO9990A', 'RO9991A'].includes(station.eoi_code),
+    );
+    expect(stored).toEqual([
+      {
+        eoi_code: 'RO9990A',
+        station_type: 'background',
+        area_type: 'urban',
+        longitude: expect.closeTo(24.15192, 5) as number,
+        latitude: expect.closeTo(45.79705, 5) as number,
+        active_from: '2010-01-01',
+        active_to: null,
+      },
+      {
+        eoi_code: 'RO9991A',
+        station_type: 'traffic',
+        area_type: 'urban',
+        longitude: expect.closeTo(24.14, 5) as number,
+        latitude: expect.closeTo(45.79, 5) as number,
+        active_from: '2010-01-01',
+        active_to: null,
+      },
     ]);
   });
 

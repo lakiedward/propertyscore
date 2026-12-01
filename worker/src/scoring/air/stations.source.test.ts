@@ -1,6 +1,9 @@
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+import { WorkerError } from '../../lib/errors.ts';
+import { createLogger } from '../../lib/logger.ts';
 
 import { pickStationMonths, type StationMonth } from './air.sources.ts';
 import {
@@ -9,7 +12,10 @@ import {
   parseParquetUrlList,
   parseStationMetadata,
   readMeasurementRows,
+  samplingPointOfRow,
+  stationMetadataOrStored,
   type MeasurementRow,
+  type StationRecord,
 } from './stations.source.ts';
 
 const HEADER = [
@@ -152,6 +158,7 @@ describe('readMeasurementRows', () => {
     expect(rows).toHaveLength(4);
     expect(rows[0]).toEqual({
       samplingPoint: 'SPO-RO0072A_00008_100',
+      pollutant: 'no2',
       start: new Date('2026-01-01T00:00:00Z'),
       value: 12.5,
       aggType: 'hour',
@@ -163,6 +170,7 @@ describe('readMeasurementRows', () => {
 function hourRows(day: string, hours: number, value: number): MeasurementRow[] {
   return Array.from({ length: hours }, (_, hour) => ({
     samplingPoint: 'SPO-1',
+    pollutant: null,
     start: new Date(`${day}T${String(hour).padStart(2, '0')}:00:00Z`),
     value,
     aggType: 'hour',
@@ -178,6 +186,7 @@ describe('dailyMeans', () => {
         ...hourRows('2026-01-02', 17, 10),
         {
           samplingPoint: 'SPO-1',
+          pollutant: null,
           start: new Date('2026-01-03T00:00:00Z'),
           value: 25,
           aggType: 'day',
@@ -185,6 +194,7 @@ describe('dailyMeans', () => {
         },
         {
           samplingPoint: 'SPO-1',
+          pollutant: null,
           start: new Date('2026-01-01T20:00:00Z'),
           value: 500,
           aggType: 'hour',
@@ -192,6 +202,7 @@ describe('dailyMeans', () => {
         },
         {
           samplingPoint: 'SPO-1',
+          pollutant: null,
           start: new Date('2026-01-01T21:00:00Z'),
           value: -9900,
           aggType: 'hour',
@@ -237,5 +248,67 @@ describe('pickStationMonths', () => {
     expect(
       pickStationMonths([month('eea_e2a', 20), month('eea_e1a', 22), month('eea_e2a', 21)]),
     ).toEqual([month('eea_e1a', 22)]);
+  });
+});
+
+describe('samplingPointOfRow', () => {
+  it('reads the station from the sampling point and the pollutant from the row', () => {
+    expect(
+      samplingPointOfRow({ samplingPoint: 'SPO-RO0065A_06001_101', pollutant: 'pm25' }),
+    ).toEqual({ eoiCode: 'RO0065A', pollutant: 'pm25' });
+    expect(
+      samplingPointOfRow({ samplingPoint: 'SPO-RO0065A_00001_100', pollutant: null }),
+    ).toBeNull();
+    expect(samplingPointOfRow({ samplingPoint: 'SPO-1', pollutant: 'no2' })).toBeNull();
+  });
+});
+
+describe('stationMetadataOrStored', () => {
+  const logger = createLogger('error', () => undefined);
+  const stored: StationRecord = {
+    eoi_code: 'RO0072A',
+    station_type: 'background',
+    area_type: 'urban',
+    longitude: 21.2,
+    latitude: 45.7,
+    active_from: '2010-01-01',
+    active_to: null,
+  };
+  const unavailable = () =>
+    Promise.reject(new WorkerError('source_download_failed', 'Download failed with 503'));
+
+  it('uses the register when it downloads', async () => {
+    const metadata = { stations: [stored], samplingPoints: new Map() };
+    const readStored = vi.fn(() => Promise.resolve([stored]));
+    await expect(
+      stationMetadataOrStored(() => Promise.resolve(metadata), readStored, logger),
+    ).resolves.toEqual({ metadata, isStored: false });
+    expect(readStored).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the stored stations when the register cannot be downloaded', async () => {
+    await expect(
+      stationMetadataOrStored(unavailable, () => Promise.resolve([stored]), logger),
+    ).resolves.toEqual({
+      metadata: { stations: [stored], samplingPoints: new Map() },
+      isStored: true,
+    });
+  });
+
+  it('keeps the download error when nothing is stored', async () => {
+    await expect(
+      stationMetadataOrStored(unavailable, () => Promise.resolve([]), logger),
+    ).rejects.toMatchObject({ code: 'source_download_failed' });
+    await expect(stationMetadataOrStored(unavailable, undefined, logger)).rejects.toMatchObject({
+      code: 'source_download_failed',
+    });
+  });
+
+  it('does not hide other errors', async () => {
+    const unreadable = () =>
+      Promise.reject(new WorkerError('station_metadata_unreadable', 'no column'));
+    await expect(
+      stationMetadataOrStored(unreadable, () => Promise.resolve([stored]), logger),
+    ).rejects.toMatchObject({ code: 'station_metadata_unreadable' });
   });
 });
