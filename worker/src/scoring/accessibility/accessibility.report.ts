@@ -535,7 +535,7 @@ export const accessibilityReportSection: ReportSection = {
       tripRoutes,
       routeKeyOf,
       reach,
-      maxMinutes: accessibilityParams.travel.max_minutes,
+      maxMinutes: addressTimings.size > 0 ? accessibilityParams.travel.max_minutes : null,
     });
   },
 };
