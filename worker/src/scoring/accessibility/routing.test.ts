@@ -1,10 +1,17 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { tmpdir, totalmem } from 'node:os';
 import { join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { readMatrixRows, ROUTE_SCRIPT, runTransitRouting, type RoutingJob } from './routing.ts';
+import {
+  containerMemoryBytes,
+  r5MaxMemory,
+  readMatrixRows,
+  ROUTE_SCRIPT,
+  runTransitRouting,
+  type RoutingJob,
+} from './routing.ts';
 
 const directories: string[] = [];
 
@@ -42,6 +49,20 @@ async function job(): Promise<RoutingJob> {
   };
 }
 
+describe('r5MaxMemory', () => {
+  it('gives the JVM 60% of the memory limit in mebibytes', () => {
+    expect(r5MaxMemory(8 * 1024 ** 3)).toBe('4915M');
+  });
+});
+
+describe('containerMemoryBytes', () => {
+  it('never exceeds the machine memory', () => {
+    const limit = containerMemoryBytes();
+    expect(limit).toBeGreaterThan(0);
+    expect(limit).toBeLessThanOrEqual(totalmem());
+  });
+});
+
 describe('runTransitRouting', () => {
   it('hands the job to the r5py script and reads its outputs back', async () => {
     const input = await job();
@@ -56,7 +77,7 @@ describe('runTransitRouting', () => {
         transport_modes: ['TRAM', 'SUBWAY', 'BUS'],
         matrix: true,
         itineraries: true,
-        r5py_arguments: ['--max-memory', '60%'],
+        r5py_arguments: ['--max-memory', r5MaxMemory(containerMemoryBytes())],
       });
       expect(await readFile(String(config.origins), 'utf8')).toBe(
         'id,lng,lat\ncell-a,24.15,45.79\ncell-b,24.16,45.8\n',
