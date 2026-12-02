@@ -79,6 +79,8 @@ async function readEducation(input: AddressTripsInput, osmPbf: string, workDir: 
   }
 }
 
+const ROUTING_ATTEMPTS = 2;
+
 async function planTrips(
   input: AddressTripsInput,
   bundle: { referenceDate: string; gtfsArchives: Buffer[] },
@@ -87,7 +89,7 @@ async function planTrips(
   destinations: readonly (LngLat & { id: string })[],
 ): Promise<PlannedTrips> {
   if (destinations.length === 0) return NO_TRIPS;
-  try {
+  const attempt = async (): Promise<PlannedTrips> => {
     const gtfs = await Promise.all(
       bundle.gtfsArchives.map(async (archive, index) => {
         const path = join(workDir, `feed-${String(index)}.zip`);
@@ -114,15 +116,21 @@ async function planTrips(
       trips: routing.itineraries.get(ADDRESS_ID) ?? new Map<string, Itinerary>(),
       timings: routing.destinations.get(ADDRESS_ID) ?? new Map<string, DestinationTiming>(),
     };
-  } catch (error) {
-    input.logger.warn('address trips unavailable', {
-      snapshot_id: input.snapshotId,
-      code: errorCode(error),
-      cause: errorCauseTail(error),
-      exit: errorCauseExit(error),
-    });
-    return NO_TRIPS;
+  };
+  for (let tries = 1; tries <= ROUTING_ATTEMPTS; tries += 1) {
+    try {
+      return await attempt();
+    } catch (error) {
+      input.logger.warn('address trips unavailable', {
+        snapshot_id: input.snapshotId,
+        attempt: tries,
+        code: errorCode(error),
+        cause: errorCauseTail(error),
+        exit: errorCauseExit(error),
+      });
+    }
   }
+  return NO_TRIPS;
 }
 
 export async function routeFromAddress(input: AddressTripsInput): Promise<AddressNetwork> {

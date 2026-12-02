@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { totalmem } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -14,7 +15,8 @@ import type { LngLat } from './transit.types.ts';
 
 const run = promisify(execFile);
 
-const R5_MAX_MEMORY = '60%';
+const R5_MEMORY_SHARE = 0.6;
+const MEBIBYTE = 1024 ** 2;
 
 export const ROUTE_SCRIPT = fileURLToPath(new URL('../../../transit/route.py', import.meta.url));
 
@@ -193,6 +195,16 @@ async function readRoutingOutputs(
   };
 }
 
+export function containerMemoryBytes(): number {
+  const total = totalmem();
+  const constrained = process.constrainedMemory();
+  return constrained > 0 ? Math.min(constrained, total) : total;
+}
+
+export function r5MaxMemory(limitBytes: number): string {
+  return `${String(Math.floor((limitBytes * R5_MEMORY_SHARE) / MEBIBYTE))}M`;
+}
+
 export async function runTransitRouting(
   job: RoutingJob,
   runner: RoutingRunner = defaultRunner,
@@ -228,7 +240,7 @@ export async function runTransitRouting(
       matrix: job.withMatrix,
       itineraries: job.withItineraries,
       output_dir: outputDir,
-      r5py_arguments: ['--max-memory', R5_MAX_MEMORY],
+      r5py_arguments: ['--max-memory', r5MaxMemory(containerMemoryBytes())],
     }),
     'utf8',
   );
