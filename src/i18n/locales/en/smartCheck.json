@@ -557,7 +557,7 @@
         },
         "unreachable": {
           "overLimit": "Over {{minutes}} min by public transport and on foot",
-          "noLimit": "Not reachable by public transport or on foot",
+          "noLimit": "No time calculated by public transport or on foot",
           "byCar": "{{minutes}} min by car"
         }
       },

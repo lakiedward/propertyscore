@@ -566,7 +566,7 @@
         },
         "unreachable": {
           "overLimit": "Peste {{minutes}} min cu transportul public și pe jos",
-          "noLimit": "Nu ajungi cu transportul public sau pe jos",
+          "noLimit": "Fără timp calculat cu transportul public sau pe jos",
           "byCar": "{{minutes}} min cu mașina"
         }
       },
