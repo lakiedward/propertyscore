@@ -22,7 +22,6 @@ const EDUCATION_FILTERS = [
   'nwr/building=school,college,university',
 ] as const;
 
-const SEARCH_RADIUS_DEGREES = 0.3;
 const HIGH_SCHOOL_PREFIX = /^(liceul?|colegiul?)\b/;
 const HIGH_SCHOOL_EXCLUDED =
   /\b(clasele\s+(i|0|primare)|postliceal|gradinita|scoala\s+gimnaziala)\b/;
@@ -222,12 +221,6 @@ export async function exportEducationPlaces(options: {
   const { origin } = options;
   const exported = await extractOsmFeatures({
     extractPath: options.osmPbf,
-    bbox: {
-      west: origin.lng - SEARCH_RADIUS_DEGREES,
-      south: origin.lat - SEARCH_RADIUS_DEGREES,
-      east: origin.lng + SEARCH_RADIUS_DEGREES,
-      north: origin.lat + SEARCH_RADIUS_DEGREES,
-    },
     filters: EDUCATION_FILTERS,
     geometryTypes: ['point', 'polygon'],
     workDir: options.workDir,

@@ -1,6 +1,7 @@
 import array
 import csv
 import datetime
+import io
 import json
 import math
 import pathlib
@@ -150,6 +151,19 @@ def gtfs_tables(source):
             yield name, lambda entry=entry: archive.open(entry)
 
 
+def fill_empty_transfer_types(raw):
+    rows = list(csv.reader(io.StringIO(raw.decode("utf-8-sig"), newline="")))
+    if not rows or "transfer_type" not in rows[0]:
+        return raw
+    column = rows[0].index("transfer_type")
+    for row in rows[1:]:
+        if len(row) > column and not row[column].strip():
+            row[column] = "0"
+    output = io.StringIO(newline="")
+    csv.writer(output, lineterminator="\n").writerows(rows)
+    return output.getvalue().encode("utf-8")
+
+
 def prepare_gtfs(paths, output_dir):
     prepared = []
     for index, path in enumerate(paths):
@@ -160,7 +174,10 @@ def prepare_gtfs(paths, output_dir):
                     if not has_rows(table):
                         continue
                 with open_table() as table, bundle.open(name, "w") as target:
-                    shutil.copyfileobj(table, target)
+                    if name == "transfers.txt":
+                        target.write(fill_empty_transfer_types(table.read()))
+                    else:
+                        shutil.copyfileobj(table, target)
         prepared.append(str(archive))
     return prepared
 

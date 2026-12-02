@@ -97,6 +97,35 @@ class PrepareGtfsTest(unittest.TestCase):
                 self.assertEqual(bundle.read("routes.txt"), b"route_id\nr1\n")
 
 
+class FillEmptyTransferTypesTest(unittest.TestCase):
+    def test_empty_transfer_types_become_recommended_transfers(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = pathlib.Path(folder)
+            feed = base / "feed"
+            feed.mkdir()
+            (feed / "transfers.txt").write_text(
+                "from_stop_id,to_stop_id,transfer_type\na,b,\nc,d,2\n", encoding="utf-8"
+            )
+            (feed / "stops.txt").write_text("stop_id\ns1\n", encoding="utf-8")
+            prepared = route.prepare_gtfs([str(feed)], base)
+            with zipfile.ZipFile(prepared[0]) as bundle:
+                self.assertEqual(
+                    bundle.read("transfers.txt"),
+                    b"from_stop_id,to_stop_id,transfer_type\na,b,0\nc,d,2\n",
+                )
+                self.assertEqual(bundle.read("stops.txt"), b"stop_id\ns1\n")
+
+    def test_a_transfers_table_without_the_column_is_copied_as_is(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = pathlib.Path(folder)
+            feed = base / "feed"
+            feed.mkdir()
+            (feed / "transfers.txt").write_text("from_stop_id,to_stop_id\na,b\n", encoding="utf-8")
+            prepared = route.prepare_gtfs([str(feed)], base)
+            with zipfile.ZipFile(prepared[0]) as bundle:
+                self.assertEqual(bundle.read("transfers.txt"), b"from_stop_id,to_stop_id\na,b\n")
+
+
 class DepartureTest(unittest.TestCase):
     def test_combines_the_reference_date_and_clock(self):
         self.assertEqual(route.departure_at("2026-11-03", "07:45"), datetime.datetime(2026, 11, 3, 7, 45))
