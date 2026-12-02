@@ -129,8 +129,8 @@ function unreachableRow(
   const note =
     maxMinutes === null
       ? t(
-          'Nu ajungi cu transportul public sau pe jos',
-          'Not reachable by public transport or on foot',
+          'Fără timp calculat cu transportul public sau pe jos',
+          'No time calculated by public transport or on foot',
         )
       : t(
           'Peste {0} min cu transportul public și pe jos',
