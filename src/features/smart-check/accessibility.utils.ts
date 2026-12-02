@@ -196,6 +196,38 @@ export function destinationRows(
     });
 }
 
+export type UnreachableRow = {
+  id: string;
+  kind: string;
+  label: { ro: string; en: string };
+  tag: string | null;
+  carMinutes: number;
+  maxMinutes: number | null;
+};
+
+export function unreachableRows(
+  section: AccessibilitySection,
+  group: DestinationGroup = 'places',
+): UnreachableRow[] {
+  if (section.status !== 'scored') return [];
+  return groupDestinations(section, group)
+    .flatMap((destination) =>
+      destination.minutes === null && destination.car_route
+        ? [
+            {
+              id: destination.id,
+              kind: destination.kind,
+              label: destination.label,
+              tag: destination.group,
+              carMinutes: Math.max(1, Math.round(destination.car_route.seconds / 60)),
+              maxMinutes: section.max_minutes,
+            },
+          ]
+        : [],
+    )
+    .sort((left, right) => left.carMinutes - right.carMinutes);
+}
+
 function normalizedSearch(value: string): string {
   return value
     .normalize('NFD')
@@ -204,11 +236,11 @@ function normalizedSearch(value: string): string {
     .trim();
 }
 
-export function matchingRows(
-  rows: readonly DestinationRow[],
+export function matchingRows<Row extends Pick<DestinationRow, 'label' | 'tag'>>(
+  rows: readonly Row[],
   query: string,
   language: 'ro' | 'en',
-): DestinationRow[] {
+): Row[] {
   const needle = normalizedSearch(query);
   if (needle === '') return [...rows];
   return rows.filter((row) =>

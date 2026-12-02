@@ -554,6 +554,11 @@
           "faculties": "Search for a faculty",
           "empty": "Nothing found for “{{query}}”.",
           "hint": "Tap a row to see the trip on the map. On foot where that is faster than the line."
+        },
+        "unreachable": {
+          "overLimit": "Over {{minutes}} min by public transport and on foot",
+          "noLimit": "No time calculated by public transport or on foot",
+          "byCar": "{{minutes}} min by car"
         }
       },
       "fifteenMinute": {

@@ -563,6 +563,11 @@
           "faculties": "Caută o facultate",
           "empty": "Nu am găsit nimic cu „{{query}}”.",
           "hint": "Apasă pe un rând ca să vezi drumul pe hartă. Pe jos, unde e mai repede decât cu linia."
+        },
+        "unreachable": {
+          "overLimit": "Peste {{minutes}} min cu transportul public și pe jos",
+          "noLimit": "Fără timp calculat cu transportul public sau pe jos",
+          "byCar": "{{minutes}} min cu mașina"
         }
       },
       "fifteenMinute": {
