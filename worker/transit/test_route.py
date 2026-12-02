@@ -126,6 +126,16 @@ class FillEmptyTransferTypesTest(unittest.TestCase):
                 self.assertEqual(bundle.read("transfers.txt"), b"from_stop_id,to_stop_id\na,b\n")
 
 
+class RemoveStaleStreetStoresTest(unittest.TestCase):
+    def test_removes_street_stores_and_keeps_cached_networks(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cache = pathlib.Path(folder)
+            for name in ["a.mapdb", "a.mapdb.p", "a.mapdb.t", "a.transport_network"]:
+                (cache / name).write_bytes(b"x")
+            route.remove_stale_street_stores(cache)
+            self.assertEqual([item.name for item in cache.iterdir()], ["a.transport_network"])
+
+
 class DepartureTest(unittest.TestCase):
     def test_combines_the_reference_date_and_clock(self):
         self.assertEqual(route.departure_at("2026-11-03", "07:45"), datetime.datetime(2026, 11, 3, 7, 45))

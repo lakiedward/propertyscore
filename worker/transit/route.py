@@ -251,11 +251,18 @@ def detailed_itineraries(network, origins, destinations, job, transit_modes, max
     return rows, paths
 
 
+def remove_stale_street_stores(cache_dir):
+    for stale in pathlib.Path(cache_dir).glob("*.mapdb*"):
+        stale.unlink(missing_ok=True)
+
+
 def run(job):
     import r5py
+    from r5py.util.config import Config
 
     output_dir = pathlib.Path(job["output_dir"])
     output_dir.mkdir(parents=True, exist_ok=True)
+    remove_stale_street_stores(Config().CACHE_DIR)
     network = r5py.TransportNetwork(job["osm_pbf"], prepare_gtfs(job["gtfs"], output_dir))
     origins = read_points(job["origins"])
     stops = read_points(job["stops"])
