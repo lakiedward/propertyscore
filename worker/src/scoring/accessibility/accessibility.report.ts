@@ -392,20 +392,32 @@ export function accessibilitySection(input: {
     destinations: transit.destinations.flatMap((entry) => {
       const destination = destinationsById.get(entry.destination_id);
       if (!destination) return [];
-      const planned = entry.minutes === null ? undefined : addressTrips.get(destination.id);
-      const trip = entry.by_walking ? undefined : planned;
-      const legs = entry.by_walking ? planned?.walkLegs : planned?.legs;
+      const addressMinutes = fastestMinutes(input.addressTimings?.get(destination.id));
+      const addressTiming = input.addressTimings?.get(destination.id);
+      const isFromAddress = addressMinutes !== null;
+      const minutes = isFromAddress ? Math.round(addressMinutes) : entry.minutes;
+      const isByWalking = isFromAddress
+        ? addressTiming?.walkMinutes === addressMinutes
+        : entry.by_walking;
+      const planned = minutes === null ? undefined : addressTrips.get(destination.id);
+      const trip = isByWalking ? undefined : planned;
+      const legs = isByWalking ? planned?.walkLegs : planned?.legs;
       const carRoute = input.carRoutes?.get(destination.id);
+      const cellBreakdown = isFromAddress
+        ? { walk: isByWalking ? minutes : null, wait: null, ride: null, transfers: null }
+        : { walk: entry.walk, wait: entry.wait, ride: entry.ride, transfers: entry.transfers };
       return [
         {
           ...destinationDetails(destination),
-          minutes: entry.minutes,
-          by_walking: entry.by_walking,
-          walk: trip ? Math.round(trip.walkMinutes) : entry.walk,
-          wait: trip ? Math.round(trip.waitMinutes) : entry.wait,
-          ride: trip ? Math.round(trip.rideMinutes) : entry.ride,
-          transfers: trip ? trip.transfers : entry.transfers,
-          route: routeLabel(trip ? routeKeyOf(trip.routeId) : entry.route_key),
+          minutes,
+          by_walking: isByWalking,
+          walk: trip ? Math.round(trip.walkMinutes) : cellBreakdown.walk,
+          wait: trip ? Math.round(trip.waitMinutes) : cellBreakdown.wait,
+          ride: trip ? Math.round(trip.rideMinutes) : cellBreakdown.ride,
+          transfers: trip ? trip.transfers : cellBreakdown.transfers,
+          route: routeLabel(
+            trip ? routeKeyOf(trip.routeId) : isFromAddress ? null : entry.route_key,
+          ),
           ...(carRoute ? { car_route: carRoute } : {}),
           path: (legs ?? []).map((leg) => ({
             mode: leg.mode,
