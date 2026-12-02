@@ -81,4 +81,26 @@ describe('routeFromAddress', () => {
     });
     expect(trips.size).toBe(0);
   });
+
+  it('routes again once when the first attempt is killed', async () => {
+    const runner = vi
+      .fn<(command: string, args: readonly string[]) => Promise<void>>()
+      .mockRejectedValueOnce(new Error('signal SIGKILL'))
+      .mockImplementationOnce(async (_command, args) => {
+        const job = JSON.parse(await readFile(args[1] ?? '', 'utf8')) as Record<string, unknown>;
+        const output = String(job.output_dir);
+        await writeFile(join(output, 'walk_stops.csv'), 'origin_id,stop_id,minutes\n');
+        await writeFile(
+          join(output, 'destinations.csv'),
+          'origin_id,destination_id,transit_minutes,walk_minutes\n',
+        );
+        await writeFile(
+          join(output, 'itineraries.csv'),
+          'origin_id,destination_id,walk_minutes,wait_minutes,ride_minutes,transfers,route_id\naddress,gara,6.7,1.1,3.7,0,r18\n',
+        );
+      });
+    const { trips } = await routeFromAddress({ ...input('with-bundle'), runner });
+    expect(runner).toHaveBeenCalledTimes(2);
+    expect(trips.get('gara')?.routeId).toBe('r18');
+  });
 });
