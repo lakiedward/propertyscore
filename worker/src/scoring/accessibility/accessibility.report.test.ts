@@ -150,6 +150,92 @@ describe('accessibilitySection', () => {
     });
   });
 
+  describe('key destination timed from the address', () => {
+    const keyDestination = (minutes: number | null, byWalking: boolean) => ({
+      destination_id: 'gara',
+      kind: 'station',
+      minutes,
+      by_walking: byWalking,
+      walk: minutes,
+      wait: null,
+      ride: null,
+      transfers: null,
+      route_key: null,
+    });
+    const build = (
+      cell: ReturnType<typeof keyDestination>,
+      timings: Map<string, { transitMinutes: number | null; walkMinutes: number | null }>,
+    ) =>
+      accessibilitySection({
+        inputs: {
+          s_access: 0.8,
+          s_travel: 0.6,
+          s_coverage: 0.5,
+          directions: 3,
+          weights: { access: 40, travel: 45, coverage: 15 },
+          data_quality: 'gtfs',
+          reference_date: '2026-11-03',
+        },
+        transit: { stops: [], destinations: [cell] },
+        stops: [],
+        routes: [],
+        destinations: [
+          {
+            id: 'gara',
+            kind: 'station',
+            label_ro: 'Gara',
+            label_en: 'Station',
+            longitude: 21.2,
+            latitude: 45.75,
+          },
+        ],
+        addressTimings: timings,
+        addressTrips: new Map([
+          [
+            'gara',
+            { walkMinutes: 6.7, waitMinutes: 5.1, rideMinutes: 10.6, transfers: 0, routeId: 'r18' },
+          ],
+        ]),
+      });
+
+    it('replaces the cell walking time with the quicker trip timed from the address', () => {
+      const section = build(
+        keyDestination(56, true),
+        new Map([['gara', { transitMinutes: 22.4, walkMinutes: 56 }]]),
+      );
+      expect(section.destinations).toMatchObject([
+        { id: 'gara', minutes: 22, by_walking: false, walk: 7, wait: 5, ride: 11, transfers: 0 },
+      ]);
+    });
+
+    it('keeps walking when the address walk is the quickest', () => {
+      const section = build(
+        keyDestination(30, false),
+        new Map([['gara', { transitMinutes: 40, walkMinutes: 12.4 }]]),
+      );
+      expect(section.destinations).toMatchObject([
+        { id: 'gara', minutes: 12, by_walking: true, walk: 12, wait: null, ride: null },
+      ]);
+    });
+
+    it('times a destination the cell had no time for', () => {
+      const section = build(
+        keyDestination(null, false),
+        new Map([['gara', { transitMinutes: 48, walkMinutes: null }]]),
+      );
+      expect(section.destinations).toMatchObject([
+        { id: 'gara', minutes: 48, by_walking: false, ride: 11 },
+      ]);
+    });
+
+    it('falls back to the cell when the address gave no time', () => {
+      const section = build(keyDestination(56, true), new Map());
+      expect(section.destinations).toMatchObject([
+        { id: 'gara', minutes: 56, by_walking: true, walk: 56 },
+      ]);
+    });
+  });
+
   it('takes the walk, wait, ride and line from the trip planned at the address', () => {
     const destination = (id: string, minutes: number | null) => ({
       destination_id: id,
