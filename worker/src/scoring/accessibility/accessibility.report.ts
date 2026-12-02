@@ -392,12 +392,14 @@ export function accessibilitySection(input: {
     destinations: transit.destinations.flatMap((entry) => {
       const destination = destinationsById.get(entry.destination_id);
       if (!destination) return [];
-      const addressMinutes = fastestMinutes(input.addressTimings?.get(destination.id));
       const addressTiming = input.addressTimings?.get(destination.id);
+      const addressMinutes = fastestMinutes(addressTiming);
       const isFromAddress = addressMinutes !== null;
       const minutes = isFromAddress ? Math.round(addressMinutes) : entry.minutes;
       const isByWalking = isFromAddress
-        ? addressTiming?.walkMinutes === addressMinutes
+        ? addressTiming?.transitMinutes == null ||
+          (addressTiming.walkMinutes !== null &&
+            addressTiming.walkMinutes <= addressTiming.transitMinutes)
         : entry.by_walking;
       const planned = minutes === null ? undefined : addressTrips.get(destination.id);
       const trip = isByWalking ? undefined : planned;
@@ -486,17 +488,11 @@ export const accessibilityReportSection: ReportSection = {
       snapshotId,
       cityId: cell.cityId,
       address,
-      destinations: destinations
-        .filter((destination) =>
-          transit.data.destinations.some(
-            (entry) => entry.destination_id === destination.id && entry.minutes !== null,
-          ),
-        )
-        .map((destination) => ({
-          id: destination.id,
-          lng: destination.longitude,
-          lat: destination.latitude,
-        })),
+      destinations: destinations.map((destination) => ({
+        id: destination.id,
+        lng: destination.longitude,
+        lat: destination.latitude,
+      })),
       params: accessibilityParams,
     });
     const carRoutes = routeByCar(
