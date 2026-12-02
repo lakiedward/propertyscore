@@ -7,6 +7,7 @@ import {
   readableInk,
   reachScale,
   reachShares,
+  unreachableRows,
 } from './accessibility.utils';
 import { accessibilitySectionSchema } from './sections/accessibility.schemas';
 
@@ -95,6 +96,39 @@ describe('destinationRows', () => {
 
     expect(destinationRows(parsed, 'places', 'car')).toEqual([]);
     expect(destinationRows(parsed)).toEqual(rows);
+  });
+});
+
+describe('unreachableRows', () => {
+  const carRoute = { seconds: 1440, meters: 18000, polyline6: '_njgvA_idng@o}@ozD_|Bo}@' };
+  const withUnreachable = (maxMinutes: number | null) =>
+    accessibilitySectionSchema.parse({
+      ...section,
+      max_minutes: maxMinutes,
+      destinations: section.destinations.map((destination, index) =>
+        index === 0 ? { ...destination, minutes: null, car_route: carRoute } : destination,
+      ),
+    });
+
+  it('keeps a destination with no transit or walking time, with its car time and the limit', () => {
+    expect(unreachableRows(withUnreachable(90))).toEqual([
+      {
+        id: section.destinations[0]?.id,
+        kind: section.destinations[0]?.kind,
+        label: section.destinations[0]?.label,
+        tag: null,
+        carMinutes: 24,
+        maxMinutes: 90,
+      },
+    ]);
+  });
+
+  it('reads an older report without the limit', () => {
+    expect(unreachableRows(withUnreachable(null))[0]?.maxMinutes).toBeNull();
+  });
+
+  it('leaves out destinations that have a time or no road route', () => {
+    expect(unreachableRows(section)).toEqual([]);
   });
 });
 

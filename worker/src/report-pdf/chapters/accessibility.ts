@@ -112,6 +112,35 @@ function tripRow(locale: ReportLocale, destination: Destination): string {
   return `<div class="acr" style="--c:${kind.color}">${iconTile(kind.icon, kind.color, `color-mix(in srgb,${kind.color} 13%,#fff)`)}<span class="acr-t"><b>${esc(destination.label[locale])}</b><small>${tripDetail(locale, destination)}</small></span><span class="acr-b">${tripLegs(locale, destination)}</span><span class="acr-m"><b>${String(Math.round(destination.minutes ?? 0))}</b> min</span></div>`;
 }
 
+function unreachableRow(
+  locale: ReportLocale,
+  destination: Destination,
+  maxMinutes: number | null,
+): string {
+  const { t } = reportFormat(locale);
+  const kind = kindOf(destination);
+  const carMinutes = destination.car_route
+    ? Math.max(1, Math.round(destination.car_route.seconds / 60))
+    : null;
+  const detail =
+    carMinutes === null
+      ? t('Fără traseu calculat', 'No route calculated')
+      : t('{0} min cu mașina', '{0} min by car', String(carMinutes));
+  const note =
+    maxMinutes === null
+      ? t(
+          'Nu ajungi cu transportul public sau pe jos',
+          'Not reachable by public transport or on foot',
+        )
+      : t(
+          'Peste {0} min cu transportul public și pe jos',
+          'Over {0} min by public transport and on foot',
+          String(maxMinutes),
+        );
+  const value = maxMinutes === null ? '–' : `${String(maxMinutes)}+`;
+  return `<div class="acr off" style="--c:${kind.color}">${iconTile(kind.icon, kind.color, `color-mix(in srgb,${kind.color} 13%,#fff)`)}<span class="acr-t"><b>${esc(destination.label[locale])}</b><small>${esc(detail)}</small></span><span class="acr-b"><span class="acr-off">${esc(note)}</span></span><span class="acr-m"><b>${value}</b> min</span></div>`;
+}
+
 function carCard(
   report: ReportData,
   destinations: readonly Destination[],
@@ -458,10 +487,18 @@ export const accessibilityChapter: ChapterBuilder = (report) => {
           'Liniile și stațiile vin din OpenStreetMap. Raportul nu a folosit orarul operatorului, iar timpul de așteptare este estimat.',
           'Routes and stops are from OpenStreetMap. The report did not use the operator timetable, and waiting times are estimated.',
         );
+  const unreachable = section.destinations.filter(
+    (destination) => destination.minutes === null && destination.car_route !== null,
+  );
   const trips =
-    reachable.length === 0
+    reachable.length === 0 && unreachable.length === 0
       ? `<p class="hint">${t('Nu am putut calcula drumurile spre locurile importante.', 'We could not calculate journeys to key destinations.')}</p>`
-      : `<div class="acd acp-l">${reachable.map((destination) => tripRow(report.locale, destination)).join('')}</div>`;
+      : `<div class="acd acp-l">${[
+          ...reachable.map((destination) => tripRow(report.locale, destination)),
+          ...unreachable.map((destination) =>
+            unreachableRow(report.locale, destination, section.max_minutes),
+          ),
+        ].join('')}</div>`;
   const reach = section.reach ? reachCard(report.locale, section.reach, center) : null;
   const car = carCard(report, section.destinations, center);
   const body = `<section class="acW"><div class="acmap acW-m">${mapHtml(report.locale, map, mapOverlay)}<div class="rleg">${legend}</div></div><div class="acW-l"><div class="acp"><div class="ac-h"><div><h3>${t('Cât faci până acolo, dimineața la 8', 'How long it takes to get there at 8 am')}</h3></div><div class="legkey"><span><i style="background:#52685B"></i>${t('pe jos', 'on foot')}</span><span><i style="background:#C9A44A"></i>${t('așteptare', 'waiting')}</span><span><i style="background:#8A8F99"></i>${t('cu linia', 'in transit')}</span></div></div>${trips}</div></div>${footnote(`${schedule} ${routesNote}`)}</section>`;

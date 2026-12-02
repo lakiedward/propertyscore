@@ -140,10 +140,12 @@ describe('accessibilitySection', () => {
           latitude: 45.75,
         },
       ],
+      maxMinutes: 90,
     });
 
     expect(section).toMatchObject({
       status: 'scored',
+      max_minutes: 90,
       stops: [{ id: 'a', name: 'Piața Mărăști', routes: ['1'] }],
       routes: [{ ref: '1', peak_per_hour: 8 }],
       destinations: [{ id: 'd1', label: { ro: 'Centru', en: 'Centre' }, route: { ref: '1' } }],

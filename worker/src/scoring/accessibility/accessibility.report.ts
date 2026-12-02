@@ -328,6 +328,7 @@ export function accessibilitySection(input: {
   tripRoutes?: readonly RouteRow[];
   routeKeyOf?: (routeId: string | null) => string | null;
   reach?: JsonObject | null;
+  maxMinutes?: number | null;
 }): JsonObject {
   const { inputs, transit } = input;
   const addressTrips = input.addressTrips ?? new Map<string, Itinerary>();
@@ -355,6 +356,7 @@ export function accessibilitySection(input: {
     status: 'scored',
     data_quality: inputs.data_quality,
     reference_date: inputs.reference_date,
+    max_minutes: input.maxMinutes ?? null,
     components: [
       { key: 'access', points: inputs.s_access, weight: inputs.weights.access },
       { key: 'travel', points: inputs.s_travel, weight: inputs.weights.travel },
@@ -533,6 +535,7 @@ export const accessibilityReportSection: ReportSection = {
       tripRoutes,
       routeKeyOf,
       reach,
+      maxMinutes: accessibilityParams.travel.max_minutes,
     });
   },
 };

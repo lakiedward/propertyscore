@@ -10,11 +10,13 @@ import {
   type DestinationMode,
   destinationRows,
   matchingRows,
+  unreachableRows,
 } from '../../../accessibility.utils';
 import type { ReadyReport } from '../../../report.types';
 import type { AccessibilitySection } from '../../../sections/accessibility.types';
 import { AccessibilityRouteMap } from './accessibility-route-map';
 import { DestinationRow } from './destination-row';
+import { UnreachableDestinationRow } from './unreachable-destination-row';
 
 const LEG_KEY = [
   { kind: 'walk', dot: 'bg-muted-foreground' },
@@ -50,15 +52,23 @@ export function AccessibilityRouteCard({
     highSchools: destinationRows(section, 'highSchools', mode),
     faculties: destinationRows(section, 'faculties', mode),
   };
+  const unreachableByGroup = {
+    places: mode === 'car' ? [] : unreachableRows(section, 'places'),
+    highSchools: mode === 'car' ? [] : unreachableRows(section, 'highSchools'),
+    faculties: mode === 'car' ? [] : unreachableRows(section, 'faculties'),
+  };
   const places = groupsByMode.places;
   const isPlaces = group === 'places';
   const isCar = mode === 'car';
   const groupRows = groupsByMode[group];
   const rows = isPlaces ? groupRows : matchingRows(groupRows, query, language);
+  const groupUnreachable = unreachableByGroup[group];
+  const unreachable = isPlaces ? groupUnreachable : matchingRows(groupUnreachable, query, language);
   const selectedPick = isPlaces ? undefined : groupRows.find((row) => row.id === selectedId);
   const mapRows = selectedPick ? [...places, selectedPick] : places;
   const groups = DESTINATION_GROUPS.filter(
-    (option) => option === 'places' || groupsByMode[option].length > 0,
+    (option) =>
+      option === 'places' || groupsByMode[option].length + unreachableByGroup[option].length > 0,
   );
 
   const handleGroup = (next: DestinationGroup) => {
@@ -219,7 +229,7 @@ export function AccessibilityRouteCard({
                 {t(`report.chapters.accessibility.groups.${option}`)}
                 {option === 'places' ? null : (
                   <span className="ml-1 text-[12px] font-extrabold text-muted-foreground">
-                    {groupsByMode[option].length}
+                    {groupsByMode[option].length + unreachableByGroup[option].length}
                   </span>
                 )}
               </button>
@@ -257,7 +267,10 @@ export function AccessibilityRouteCard({
               onSelect={handleSelect}
             />
           ))}
-          {rows.length === 0 ? (
+          {unreachable.map((row) => (
+            <UnreachableDestinationRow key={row.id} row={row} />
+          ))}
+          {rows.length + unreachable.length === 0 ? (
             <p className="px-1 py-4 text-[14px] text-muted-foreground">
               {isCar && isPlaces
                 ? t('report.chapters.accessibility.car.unavailable')

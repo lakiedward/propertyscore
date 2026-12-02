@@ -1,30 +1,10 @@
-import {
-  GraduationCapIcon,
-  HeartPulseIcon,
-  LandmarkIcon,
-  MapPinIcon,
-  PlaneIcon,
-  SchoolIcon,
-  ShoppingBagIcon,
-  TrainFrontIcon,
-  type LucideIcon,
-} from 'lucide-react';
+import { MapPinIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import type { DestinationRow as Row, TripLeg } from '../../../accessibility.utils';
 import { formatDistanceM } from '../../../safety.utils';
+import { KIND_ICONS } from './destination-icons';
 import { LineChip } from './line-chip';
-
-const KIND_ICONS: Readonly<Record<string, LucideIcon>> = {
-  station: TrainFrontIcon,
-  hospital: HeartPulseIcon,
-  mall: ShoppingBagIcon,
-  airport: PlaneIcon,
-  university: GraduationCapIcon,
-  center: LandmarkIcon,
-  high_school: SchoolIcon,
-  faculty: GraduationCapIcon,
-};
 
 const LEG_CLASSES: Readonly<Record<TripLeg['kind'], string>> = {
   walk: 'bg-muted-foreground',
