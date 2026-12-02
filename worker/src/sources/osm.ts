@@ -98,7 +98,7 @@ async function osmium(args: readonly string[]): Promise<void> {
 
 export async function extractOsmFeatures(options: {
   extractPath: string;
-  bbox: BoundingBox;
+  bbox?: BoundingBox;
   filters: readonly string[];
   geometryTypes: readonly OsmGeometryType[];
   workDir: string;
@@ -109,18 +109,27 @@ export async function extractOsmFeatures(options: {
   const clipped = join(workDir, `${name}.clip.osm.pbf`);
   const filtered = join(workDir, `${name}.filtered.osm.pbf`);
   const exported = join(workDir, `${name}.geojsonseq`);
+  if (bbox) {
+    await osmium([
+      'extract',
+      '--bbox',
+      [bbox.west, bbox.south, bbox.east, bbox.north].join(','),
+      '--strategy',
+      'smart',
+      '--overwrite',
+      '--output',
+      clipped,
+      options.extractPath,
+    ]);
+  }
   await osmium([
-    'extract',
-    '--bbox',
-    [bbox.west, bbox.south, bbox.east, bbox.north].join(','),
-    '--strategy',
-    'smart',
+    'tags-filter',
     '--overwrite',
     '--output',
-    clipped,
-    options.extractPath,
+    filtered,
+    bbox ? clipped : options.extractPath,
+    ...options.filters,
   ]);
-  await osmium(['tags-filter', '--overwrite', '--output', filtered, clipped, ...options.filters]);
   await osmium([
     'export',
     '--format',
