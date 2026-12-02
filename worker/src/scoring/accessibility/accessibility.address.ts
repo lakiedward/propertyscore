@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { Sql } from '../../db/sql.ts';
-import { errorCode } from '../../lib/errors.ts';
+import { errorCauseExit, errorCauseTail, errorCode } from '../../lib/errors.ts';
 import type { Logger } from '../../lib/logger.ts';
 import { readRoutingBundle } from './accessibility.db.ts';
 import type { AccessibilityParams } from './accessibility.params.ts';
@@ -51,6 +51,8 @@ async function readPlaces(input: AddressTripsInput, osmPbf: string, workDir: str
     input.logger.warn('neighbourhood places unavailable', {
       snapshot_id: input.snapshotId,
       code: errorCode(error),
+      cause: errorCauseTail(error),
+      exit: errorCauseExit(error),
     });
     return [];
   }
@@ -70,6 +72,8 @@ async function readEducation(input: AddressTripsInput, osmPbf: string, workDir: 
     input.logger.warn('education places unavailable', {
       snapshot_id: input.snapshotId,
       code: errorCode(error),
+      cause: errorCauseTail(error),
+      exit: errorCauseExit(error),
     });
     return [];
   }
@@ -114,6 +118,8 @@ async function planTrips(
     input.logger.warn('address trips unavailable', {
       snapshot_id: input.snapshotId,
       code: errorCode(error),
+      cause: errorCauseTail(error),
+      exit: errorCauseExit(error),
     });
     return NO_TRIPS;
   }
@@ -137,6 +143,8 @@ export async function routeFromAddress(input: AddressTripsInput): Promise<Addres
     input.logger.warn('address network unavailable', {
       snapshot_id: input.snapshotId,
       code: errorCode(error),
+      cause: errorCauseTail(error),
+      exit: errorCauseExit(error),
     });
     return { ...NO_TRIPS, places: [], education: [] };
   } finally {
