@@ -182,7 +182,7 @@ export function CheckDetailsStep({
                         <ToggleGroupItem
                           key={option}
                           value={option}
-                          className="h-10 rounded-md px-3 text-small font-bold text-foreground hover:bg-info-surface data-[state=on]:bg-info data-[state=on]:text-info-foreground data-[state=on]:hover:bg-info-hover"
+                          className="touch-target h-10 rounded-md px-3 text-small font-bold text-foreground hover:bg-info-surface data-[state=on]:bg-info data-[state=on]:text-info-foreground data-[state=on]:hover:bg-info-hover"
                         >
                           {t(`check.details.elevator.${option}`)}
                         </ToggleGroupItem>

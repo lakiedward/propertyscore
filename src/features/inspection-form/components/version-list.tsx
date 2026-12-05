@@ -108,7 +108,7 @@ function VersionRow({ item, isShown, onView, onRequest }: VersionRowProps) {
               type="button"
               variant="ghost"
               size="icon-sm"
-              className="absolute top-2 right-2 text-muted-foreground"
+              className="absolute top-2 right-2 size-11 text-muted-foreground md:size-9"
               aria-label={t('versions.actions', { version: item.label })}
             >
               <EllipsisIcon aria-hidden />

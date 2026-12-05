@@ -188,7 +188,7 @@ export function StepsExplorer({ activeKey, onStepChange }: StepsExplorerProps) {
                     onClick={() => {
                       goTo(index - 1);
                     }}
-                    className="border-(length:--border-width-control) font-bold"
+                    className="touch-target border-(length:--border-width-control) font-bold"
                   >
                     <ArrowLeftIcon aria-hidden />
                     {t('steps.previous')}
@@ -200,7 +200,7 @@ export function StepsExplorer({ activeKey, onStepChange }: StepsExplorerProps) {
                     onClick={() => {
                       goTo(index + 1);
                     }}
-                    className="border-(length:--border-width-control) font-bold"
+                    className="touch-target border-(length:--border-width-control) font-bold"
                   >
                     {t('steps.next')}
                     <ArrowRightIcon aria-hidden />

@@ -34,7 +34,7 @@ export function AuthPhotoPanel() {
         </Link>
         <Link
           to="/"
-          className="inline-flex items-center gap-1 rounded-full bg-foreground/72 px-3 py-1.5 text-caption leading-copy font-nav text-on-inverse transition-colors duration-(--duration-fast) hover:bg-foreground/85 focus-visible:ring-3 focus-visible:ring-focus-inverse focus-visible:outline-none"
+          className="touch-target inline-flex items-center gap-1 rounded-full bg-foreground/72 px-3 py-1.5 text-caption leading-copy font-nav text-on-inverse transition-colors duration-(--duration-fast) hover:bg-foreground/85 focus-visible:ring-3 focus-visible:ring-focus-inverse focus-visible:outline-none"
         >
           <ArrowLeftIcon aria-hidden className="size-3.5" />
           {t('auth:layout.backToSite')}

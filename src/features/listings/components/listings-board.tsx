@@ -90,7 +90,7 @@ export function ListingsBoard({ transaction, onTransactionChange }: ListingsBoar
         <Link
           to="/listings"
           search={{ transaction }}
-          className="ml-auto inline-flex items-center gap-2 rounded-full text-small font-extrabold text-brand hover:text-link-hover focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+          className="touch-target ml-auto inline-flex items-center gap-2 rounded-full text-small font-extrabold text-brand hover:text-link-hover focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
         >
           {t('board.viewAll')}
           <span

@@ -1,7 +1,7 @@
 import { cva } from 'class-variance-authority';
 
 export const textLinkVariants = cva(
-  'rounded-sm font-bold underline-offset-4 transition-colors duration-(--duration-fast) hover:underline focus-visible:ring-3 focus-visible:ring-offset-2 focus-visible:outline-none',
+  'touch-target rounded-sm font-bold underline-offset-4 transition-colors duration-(--duration-fast) hover:underline focus-visible:ring-3 focus-visible:ring-offset-2 focus-visible:outline-none',
   {
     variants: {
       tone: {

@@ -21,6 +21,8 @@ const BUTTON_VARIANTS = {
   smartcheck: { back: 'ghostInfo', next: 'info' },
 } as const satisfies Record<WizardTone, { back: 'ghost' | 'ghostInfo'; next: 'default' | 'info' }>;
 
+const NEXT_BUTTON_CLASS = 'h-auto min-h-13 max-w-full py-2 text-center whitespace-normal';
+
 const itemIconVariants = cva('grid size-8.5 shrink-0 place-items-center rounded-full', {
   variants: {
     tone: { physical: '', smartcheck: '' },
@@ -101,7 +103,7 @@ export function WizardSummaryBar({
           </Button>
         ) : null}
         {next ? (
-          <div className="flex flex-col items-end gap-1">
+          <div className="flex min-w-0 flex-col items-end gap-1">
             {next.kind === 'submit' ? (
               <Button
                 key="submit"
@@ -109,6 +111,7 @@ export function WizardSummaryBar({
                 form={next.formId}
                 size="lg"
                 variant={buttons.next}
+                className={NEXT_BUTTON_CLASS}
               >
                 {next.label}
                 <ArrowRightIcon aria-hidden />
@@ -119,6 +122,7 @@ export function WizardSummaryBar({
                 type="button"
                 size="lg"
                 variant={buttons.next}
+                className={NEXT_BUTTON_CLASS}
                 disabled={next.isDisabled}
                 onClick={next.onClick}
               >

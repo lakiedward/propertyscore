@@ -49,7 +49,7 @@ export function NewPasswordPage() {
         <AuthNotice tone="warning" title={t('newPassword.expired.title')}>
           {t('newPassword.expired.text')}
         </AuthNotice>
-        <TextLink to="/password-reset" className="touch-target self-start py-1">
+        <TextLink to="/password-reset" className="self-start py-1">
           {t('newPassword.expired.action')}
         </TextLink>
       </>
