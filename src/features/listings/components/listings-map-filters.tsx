@@ -22,7 +22,7 @@ const ALL_ROMANIA = 'ro';
 const ANY_PRICE = 'any';
 
 const SELECT_TRIGGER_CLASS =
-  'h-11 rounded-md border-border px-3 text-caption font-bold text-brand max-w760:min-w-0 max-w760:flex-1';
+  'h-11 rounded-md border-border px-3 text-caption font-bold text-brand max-w760:min-w-0 max-w760:grow max-w760:basis-32';
 
 type ListingsMapFiltersProps = {
   transaction: ListingTransaction;

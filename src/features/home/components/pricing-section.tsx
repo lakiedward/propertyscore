@@ -24,7 +24,7 @@ export function PricingSection() {
     <section
       id={HOME_SECTION.pricing}
       aria-labelledby="pricing-title"
-      className="bg-background py-13.75 w520:py-17.5 w820:py-24"
+      className="bg-background pt-12.5 pb-16 w820:py-24"
     >
       <div className="page-wrap flex flex-col">
         <div className="mb-7.5 max-w-212.5">

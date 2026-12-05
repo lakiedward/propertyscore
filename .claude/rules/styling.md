@@ -31,6 +31,12 @@ Which tokens and components exist, their values and their meaning are defined in
 - Mobile first: base classes target phones, `sm:` 640, `md:` 768, `lg:` 1024, `xl:` 1280 add up. Public pages copied from a design export use the design's breakpoints (`w480` … `w1180`, `design-system.md` §3.6); no other custom breakpoints, no `max-*` variants except to undo a single case.
 - No horizontal page scroll at 360px; wide tables scroll inside their own container.
 - Text containers wrap or truncate with `truncate` + `Tooltip`; never fixed widths on text-bearing elements (Romanian strings are longer).
+- **One component for every width.** Adapt a component with mobile-first classes, the density variables and the shared utilities; never a second "mobile" copy of it, and never the same content rendered twice with `hidden md:block` / `md:hidden`. The exceptions are those the design system lists (the panel sidebar against its tab row, the header buttons against the menu drawer) and a secondary panel that becomes a `Sheet` on phones, with its content component shared.
+- **Phones get thumb-sized, zoom-free controls:** every control at least `--touch-min` to tap (`touch-target` or `min-h-touch`), text fields at 16px or more below `md` (the density variables do it; never shrink a field with a `text-*` class on phones, because iOS Safari zooms into fields under 16px), nothing reachable only on hover.
+- Horizontally scrolling rows (tabs, chips, filters) use `scrollbar-none` with `scroll-fade-x`, keep the active item in view and never wrap onto two lines.
+- Desktop stays as drawn: a responsive change applies below the breakpoint where the desktop layout starts, or restores the desktop value at it (`gap-0 md:gap-2.5`).
+- One rhythm on phones: equal visible space around every section band, one inner padding for large panels, nothing painted past the page gutter (`design-system.md` §3.6).
+- Check every screen at 360, 768, 1024 and 1280px; the `/responsive` skill (`.claude/skills/responsive/`) audits pages in the browser and holds the per-element patterns.
 
 ## Theme, icons, fonts
 

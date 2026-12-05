@@ -93,8 +93,8 @@ export function UsersPage() {
               {t('users.export')}
             </Button>
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <div className="relative min-w-0 flex-1">
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-row">
+            <div className="relative col-span-2 min-w-0 flex-1">
               <label htmlFor={searchId} className="sr-only">
                 {t('users.search.label')}
               </label>
@@ -114,7 +114,7 @@ export function UsersPage() {
                     replace: true,
                   });
                 }}
-                className="h-10 pl-9 text-body-sm"
+                className="h-10 pl-9 text-body sm:text-body-sm"
               />
             </div>
             <Select
@@ -128,7 +128,10 @@ export function UsersPage() {
                 });
               }}
             >
-              <SelectTrigger aria-label={t('users.city.label')} className="h-10 sm:w-48">
+              <SelectTrigger
+                aria-label={t('users.city.label')}
+                className="h-10 w-full min-w-0 sm:w-48"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -149,7 +152,10 @@ export function UsersPage() {
                 }
               }}
             >
-              <SelectTrigger aria-label={t('users.status.label')} className="h-10 sm:w-48">
+              <SelectTrigger
+                aria-label={t('users.status.label')}
+                className="h-10 w-full min-w-0 sm:w-48"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

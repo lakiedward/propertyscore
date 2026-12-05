@@ -144,7 +144,7 @@ function EditorLayout({ title, subtitle, status, children }: EditorLayoutProps) 
       <header className="flex flex-col gap-2">
         <Link
           to="/account/listings"
-          className="inline-flex w-fit items-center gap-1.5 rounded-md text-small font-bold text-brand hover:text-link-hover focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+          className="touch-target inline-flex w-fit items-center gap-1.5 rounded-md text-small font-bold text-brand hover:text-link-hover focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
         >
           <ArrowLeftIcon aria-hidden className="size-4" />
           {t('editor.back')}

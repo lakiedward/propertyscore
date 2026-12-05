@@ -17,8 +17,8 @@ export function SmartCheckSteps() {
   const price = formatPrice(SERVICE_PRICES.smartCheck.amount, SERVICE_PRICES.smartCheck.currency);
 
   return (
-    <div className="page-wrap flex flex-col gap-5 pt-14 pb-16">
-      <div className="flex flex-col gap-8 rounded-2xl bg-info px-10 pt-8 pb-9 text-on-inverse">
+    <div className="page-wrap flex flex-col gap-5 pt-16 pb-16 w820:pt-14">
+      <div className="flex flex-col gap-8 rounded-2xl bg-info p-6 text-on-inverse w820:px-10 w820:pt-8 w820:pb-9">
         <div className="flex flex-wrap items-center justify-between gap-x-7 gap-y-4">
           <div className="flex flex-col gap-3">
             <Logo product="smartcheck" tone="inverse" size="lg" className="gap-2" />

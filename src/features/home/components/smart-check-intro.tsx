@@ -40,7 +40,7 @@ export function SmartCheckIntro({ titleId }: SmartCheckIntroProps) {
   const price = formatPrice(amount, currency);
 
   return (
-    <div className="bg-card pt-23 pb-13.75">
+    <div className="bg-card pt-16 pb-16 w820:pt-23 w820:pb-13.75">
       <div className="page-wrap grid grid-cols-1 gap-4.25 w520:gap-4.75 w900:grid-cols-2 w900:gap-7.5 w1080:grid-cols-[1.08fr_1fr] w1080:gap-18">
         <div className="flex flex-col items-start gap-7">
           <Logo product="smartcheck" size="lg" className="gap-2" />

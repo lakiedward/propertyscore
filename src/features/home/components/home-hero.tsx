@@ -24,7 +24,7 @@ export function HomeHero() {
   return (
     <section
       aria-labelledby="home-title"
-      className="overflow-hidden bg-background pt-6 pb-26 w820:pt-16"
+      className="overflow-hidden bg-background pt-6 pb-16 w820:pt-16 w820:pb-26"
     >
       <div className="page-wrap grid grid-cols-1 gap-7 w820:grid-cols-[1fr_1.04fr] w820:gap-7.5 w1080:gap-12.5">
         <div>
@@ -80,7 +80,7 @@ export function HomeHero() {
         <div className="relative isolate min-h-97.5 w520:min-h-125 w820:min-h-162.5 w1080:min-h-152.5">
           <div
             aria-hidden="true"
-            className="absolute -top-7 -right-7 bottom-9 left-9 -z-10 rounded-2xl bg-category-transport-fill"
+            className="absolute -top-3 right-0 bottom-6 left-6 -z-10 rounded-2xl bg-category-transport-fill w820:-top-7 w820:-right-7 w820:bottom-9 w820:left-9"
           />
           <img
             src={heroImage}
@@ -90,7 +90,7 @@ export function HomeHero() {
             width={1672}
             height={941}
             fetchPriority="high"
-            className="absolute inset-0 size-full rounded-photo bg-surface-alt object-cover shadow-photo"
+            className="absolute inset-y-0 right-3 left-0 h-full w-auto rounded-photo bg-surface-alt object-cover shadow-photo w820:right-0"
           />
           <div className="absolute top-5 left-3.75 w-52.5 rounded-float bg-card p-3.25 shadow-float w520:w-62 w520:max-w-1/2 w520:px-4.5 w520:py-4 w1080:top-10.75 w1080:-left-10.5">
             <p className="text-label leading-tight font-bold text-brand w520:text-lead-sm w520:leading-tight">

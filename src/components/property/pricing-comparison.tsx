@@ -50,11 +50,11 @@ export function PricingComparison({
     <div>
       <table className="w-full border-separate border-spacing-x-3 border-spacing-y-0 text-left md:-mx-3 md:w-[calc(100%+1.5rem)]">
         <caption className="sr-only">{caption}</caption>
-        <thead className="hidden md:table-header-group">
-          <tr>
+        <thead className="block md:table-header-group">
+          <tr className="grid grid-cols-2 md:table-row">
             <th
               scope="col"
-              className="w-[27%] py-3.5 align-bottom text-body font-extrabold tracking-eyebrow text-muted-foreground uppercase"
+              className="hidden w-[27%] py-3.5 align-bottom text-body font-extrabold tracking-eyebrow text-muted-foreground uppercase md:table-cell"
             >
               {featureHeader}
             </th>
@@ -62,7 +62,7 @@ export function PricingComparison({
               <th
                 key={column.key}
                 scope="col"
-                className={cn('rounded-t-lg p-4', columnToneVariants({ tone: column.tone }))}
+                className={cn('rounded-t-lg p-3 md:p-4', columnToneVariants({ tone: column.tone }))}
               >
                 {column.header}
               </th>
@@ -92,9 +92,6 @@ export function PricingComparison({
                       columnToneVariants({ tone: column?.tone }),
                     )}
                   >
-                    <span className="mb-1 block text-meta font-bold text-muted-foreground md:hidden">
-                      {column?.header}
-                    </span>
                     <span className="flex flex-wrap items-center gap-2">
                       <span className={valueVariants({ value: cell.value })}>
                         <Icon aria-hidden className="size-4" strokeWidth={3} />

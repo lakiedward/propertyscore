@@ -8,13 +8,13 @@ import {
 } from '@/components/ui/accordion';
 
 const sectionVariants = cva('bg-card', {
-  variants: { density: { compact: 'pt-15 w520:pt-24.5', comfortable: '' } },
+  variants: { density: { compact: 'pt-12.25 w820:pt-24.5', comfortable: '' } },
 });
 
 const gridVariants = cva('page-wrap grid grid-cols-1', {
   variants: {
     density: {
-      compact: 'gap-13.75 pb-18.5 w820:grid-cols-[0.65fr_1fr]',
+      compact: 'gap-13.75 pb-16 w820:grid-cols-[0.65fr_1fr] w820:pb-18.5',
       comfortable: 'gap-7 py-11 w767:py-20 w1059:grid-cols-[360px_minmax(0,1fr)]',
     },
   },

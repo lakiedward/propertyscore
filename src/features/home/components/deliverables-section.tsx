@@ -93,7 +93,7 @@ export function DeliverablesSection() {
     <section
       id={HOME_SECTION.deliverables}
       aria-labelledby="deliverables-title"
-      className="bg-surface-alt py-13.75 w520:py-17.5 w820:py-26.25"
+      className="bg-surface-alt py-16 w820:py-26.25"
     >
       <div className="page-wrap flex flex-col">
         <div className="mb-7.5 grid grid-cols-1 items-center gap-x-18 gap-y-7 w1080:grid-cols-[1fr_1.12fr]">

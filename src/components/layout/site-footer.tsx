@@ -19,7 +19,7 @@ type FooterLink =
 const LEGAL_KEYS = ['terms', 'privacy', 'cookies'] as const;
 
 const FOOTER_LINK_CLASS =
-  'inline-flex items-center text-label font-normal text-on-inverse-bright transition-colors duration-(--duration-fast) hover:text-on-inverse focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-focus-inverse focus-visible:outline-none';
+  'inline-flex min-h-touch items-center text-label font-normal md:min-h-0 text-on-inverse-bright transition-colors duration-(--duration-fast) hover:text-on-inverse focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-focus-inverse focus-visible:outline-none';
 
 export function SiteFooter() {
   const { t } = useTranslation();
@@ -135,7 +135,7 @@ export function SiteFooter() {
             <h2 className="mb-3.5 text-caption font-extrabold tracking-eyebrow text-cta uppercase">
               {column.title}
             </h2>
-            <ul className="flex flex-col gap-2.5">
+            <ul className="flex flex-col md:gap-2.5">
               {column.links.map((link) => (
                 <li key={link.key}>
                   <Link

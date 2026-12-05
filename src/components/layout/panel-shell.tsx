@@ -1,7 +1,7 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import { cva } from 'class-variance-authority';
 import { ArrowLeftIcon, PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BrandMark } from '@/components/brand/brand-mark';
 import { Logo } from '@/components/brand/logo';
@@ -87,6 +87,7 @@ export function PanelShell({
   const brandHomeLabel = t('panel.brandHome', { brand: t('brand.core') });
   const areaLabel = t(`panel.${area}.label`);
   const currentItem = findCurrentNavItem(groups, pathname);
+  const tabsRef = useActiveTabInView(pathname);
 
   return (
     <div data-density="compact" data-panel-area={area} className="flex min-h-svh bg-card">
@@ -175,10 +176,11 @@ export function PanelShell({
             <div className="ml-auto flex items-center gap-1">{userMenu}</div>
           </div>
           <nav
+            ref={tabsRef}
             aria-label={navLabel}
-            className="scrollbar-none overflow-x-auto border-t border-on-inverse/12 md:hidden"
+            className="relative scrollbar-none scroll-fade-x overflow-x-auto border-t border-on-inverse/12 md:hidden"
           >
-            <ul className="flex w-max gap-1 px-2 py-1.5">
+            <ul className="flex w-max gap-1 py-1.5 pr-6 pl-2">
               {items.map((item) => (
                 <li key={item.id}>
                   <Link
@@ -246,4 +248,24 @@ function SidebarLink({ item, count, isCollapsed }: SidebarLinkProps) {
       ) : null}
     </Link>
   );
+}
+
+function useActiveTabInView(pathname: string) {
+  const tabsRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const nav = tabsRef.current;
+    const activeTab = nav?.querySelector<HTMLElement>('[data-status="active"]');
+    if (!nav || !activeTab) {
+      return;
+    }
+    const tabStart = activeTab.offsetLeft;
+    const tabEnd = tabStart + activeTab.offsetWidth;
+    const isHidden = tabStart < nav.scrollLeft || tabEnd > nav.scrollLeft + nav.clientWidth;
+    if (isHidden) {
+      nav.scrollLeft = tabStart - (nav.clientWidth - activeTab.offsetWidth) / 2;
+    }
+  }, [pathname]);
+
+  return tabsRef;
 }

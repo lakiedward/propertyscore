@@ -993,6 +993,10 @@
   --header-height: 60px;
   --table-row-height: 44px;
   --stack-gap: 12px;
+  @media (max-width: 767px) {
+    --control-height: 44px;
+    --control-font-size: 16px;
+  }
 }
 
 [data-density='field'] {
@@ -1043,6 +1047,10 @@
     border-radius: 999px;
     background: color-mix(in srgb, var(--on-inverse) 28%, transparent);
   }
+}
+
+@utility scroll-fade-x {
+  mask-image: linear-gradient(to left, transparent, black 24px);
 }
 
 @utility scrollbar-none {

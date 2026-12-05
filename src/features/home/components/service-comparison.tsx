@@ -33,7 +33,7 @@ export function ServiceComparison() {
   );
 
   return (
-    <div className="mt-3.75 flex flex-col rounded-xl border border-card bg-card p-7 shadow-card-soft">
+    <div className="mt-3.75 flex flex-col rounded-xl border border-card bg-card p-6 shadow-card-soft w820:p-7">
       <h3 className="text-h3 font-extrabold tracking-[-0.025em] text-brand">
         {t('pricing.comparison.title')}
       </h3>

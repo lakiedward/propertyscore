@@ -15,7 +15,9 @@ export function PanelPageHeader({ description, actions }: PanelPageHeaderProps) 
       {description ? (
         <p className="min-w-0 text-small text-muted-foreground">{description}</p>
       ) : null}
-      {actions ? <div className="ml-auto flex items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div className="ml-auto flex max-w-full min-w-0 items-center gap-2">{actions}</div>
+      ) : null}
     </div>
   );
 }
