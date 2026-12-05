@@ -7,6 +7,7 @@ import {
   sortAppointments,
   agendaRange,
   directionsUrl,
+  inspectionCityIdAt,
   inspectionsOn,
   knownAccessTags,
   nextInspection,
@@ -95,5 +96,23 @@ describe('appointment helpers', () => {
     expect(canChangeAppointment(row('inspector_assigned', 22), now)).toBe(true);
     expect(canChangeAppointment(row('scheduled', 19), now)).toBe(false);
     expect(canChangeAppointment(row('cancelled', 22), now)).toBe(false);
+  });
+
+  it('finds the inspection city that covers a pin', () => {
+    const cities = [
+      {
+        id: 'city-timisoara',
+        slug: 'timisoara',
+        name: 'Timișoara',
+        latitude: 45.7558,
+        longitude: 21.229,
+        has_inspectors: true,
+      },
+    ];
+
+    expect(inspectionCityIdAt([21.22571, 45.75372], cities)).toBe('city-timisoara');
+    expect(inspectionCityIdAt([26.10254, 44.42677], cities)).toBe('');
+    expect(inspectionCityIdAt([23.0, 47.5], cities)).toBe('');
+    expect(inspectionCityIdAt(null, cities)).toBe('');
   });
 });

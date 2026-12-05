@@ -10,7 +10,11 @@ import { HOME_SECTION, type HomeSectionId } from './site-navigation';
 type FooterLink =
   | { key: string; label: string; hash: HomeSectionId }
   | { key: string; label: string; to: '/listings'; transaction: 'sale' | 'rent' }
-  | { key: string; label: string; to: '/login' | '/account' | '/check' | '/publish' };
+  | {
+      key: string;
+      label: string;
+      to: '/login' | '/account' | '/check' | '/inspection' | '/publish' | '/partners';
+    };
 
 const LEGAL_KEYS = ['terms', 'privacy', 'cookies'] as const;
 
@@ -35,7 +39,7 @@ export function SiteFooter() {
         {
           key: 'physical',
           label: t('site.footer.services.physical', { price: physicalPrice }),
-          hash: HOME_SECTION.physical,
+          to: '/inspection',
         },
         {
           key: 'smart-check',
@@ -82,8 +86,8 @@ export function SiteFooter() {
     {
       title: t('site.footer.account.title'),
       links: [
-        { key: 'partner', label: t('site.footer.account.partner'), hash: HOME_SECTION.partners },
-        { key: 'portal', label: t('site.footer.account.portal'), hash: HOME_SECTION.partners },
+        { key: 'partner', label: t('site.footer.account.partner'), to: '/partners' },
+        { key: 'portal', label: t('site.footer.account.portal'), to: '/partners' },
         {
           key: 'questions',
           label: t('site.footer.account.questions'),

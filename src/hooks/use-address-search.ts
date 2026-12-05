@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { smartCheckQueries } from '../api/smart-check.queries';
+import { geocodingQueries } from '@/lib/geocoding/geocoding.queries';
 
 const SEARCH_DELAY_MS = 350;
 const MIN_QUERY_LENGTH = 3;
@@ -20,7 +20,7 @@ export function useAddressSearch(text: string, isEnabled: boolean) {
 
   const canSearch = isEnabled && query.length >= MIN_QUERY_LENGTH && query === trimmed;
   const search = useQuery({
-    ...smartCheckQueries.addressSearch(query),
+    ...geocodingQueries.addressSearch(query),
     enabled: canSearch,
     placeholderData: keepPreviousData,
   });

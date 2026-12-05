@@ -49,13 +49,20 @@ const dayVariants = cva(
   {
     variants: {
       isSelected: {
-        true: 'bg-primary font-bold text-primary-foreground',
+        true: 'bg-cta font-extrabold text-brand ring-2 ring-primary',
         false: 'hover:bg-accent hover:text-accent-foreground',
       },
-      isOutside: { true: 'text-muted-foreground', false: '' },
-      isToday: { true: 'font-bold text-brand ring-1 ring-border-strong', false: '' },
+      isOutside: { true: '', false: '' },
+      isToday: { true: '', false: '' },
     },
-    compoundVariants: [{ isSelected: true, isToday: true, className: 'text-primary-foreground' }],
+    compoundVariants: [
+      { isSelected: false, isOutside: true, className: 'text-muted-foreground' },
+      {
+        isSelected: false,
+        isToday: true,
+        className: 'font-bold text-brand ring-1 ring-border-strong',
+      },
+    ],
   },
 );
 
@@ -251,10 +258,7 @@ export function DatePicker({
                   {markedDays?.has(key) ? (
                     <span
                       aria-hidden
-                      className={cn(
-                        'absolute bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full',
-                        key === value ? 'bg-primary-foreground' : 'bg-primary',
-                      )}
+                      className="absolute bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-primary"
                     />
                   ) : null}
                 </button>

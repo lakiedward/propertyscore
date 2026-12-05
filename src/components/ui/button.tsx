@@ -20,10 +20,13 @@ const buttonVariants = cva(
           'border-(length:--border-width-control) border-on-inverse/50 bg-transparent text-on-inverse hover:bg-on-inverse/10 focus-visible:ring-focus-inverse focus-visible:ring-offset-surface-inverse',
         outline:
           'border-brand bg-card text-brand hover:bg-surface-alt aria-expanded:bg-surface-alt',
+        outlineInfo:
+          'border-info bg-card text-info-ink hover:bg-info-surface aria-expanded:bg-info-surface',
         outlineDestructive:
           'border-error-border bg-card text-destructive hover:border-destructive hover:bg-error-surface aria-expanded:bg-surface-alt',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-surface-alt',
         ghost: 'text-brand hover:bg-accent aria-expanded:bg-accent',
+        ghostInfo: 'text-info-ink hover:bg-info-surface aria-expanded:bg-info-surface',
         destructive: 'bg-destructive text-primary-foreground hover:bg-destructive/90',
         link: 'h-auto px-0 text-brand underline-offset-4 hover:text-link-hover hover:underline',
       },

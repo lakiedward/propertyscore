@@ -58,7 +58,7 @@ export function CheckGeneratingStep({ reportId, order, onCreated }: CheckGenerat
   const isFailed = status === 'failed';
 
   return (
-    <div className="page-wrap flex max-w-narrow flex-col py-8 w767:py-12">
+    <div className="flex flex-col">
       <section
         aria-labelledby="check-done-title"
         aria-live="polite"
@@ -107,6 +107,7 @@ export function CheckGeneratingStep({ reportId, order, onCreated }: CheckGenerat
             <Button
               type="button"
               size="lg"
+              variant="info"
               disabled={retry.isPending}
               aria-busy={retry.isPending}
               onClick={() => {
@@ -117,7 +118,7 @@ export function CheckGeneratingStep({ reportId, order, onCreated }: CheckGenerat
               {t('check.done.retry')}
             </Button>
           ) : null}
-          <Button asChild variant="outline" size="lg">
+          <Button asChild variant="outlineInfo" size="lg">
             <Link to="/account/reports">{t('check.done.myReports')}</Link>
           </Button>
         </div>

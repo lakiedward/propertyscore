@@ -1,0 +1,164 @@
+import { screen, waitFor } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import type { LngLat } from '@/components/map/map.config';
+import {
+  PARIS_STREET,
+  photonFeature,
+  photonReverseFailure,
+  photonReverseResponse,
+  VICTORIEI_STREET,
+} from '@/test/msw/handlers/geocoding';
+import { server } from '@/test/msw/server';
+import { renderWithProviders } from '@/test/render';
+import { usePinnedAddress } from './use-pinned-address';
+
+const SLOW_PIN: LngLat = [21.2, 45.7];
+const FAST_PIN: LngLat = [26.09, 44.43];
+
+type HarnessProps = {
+  onChange: (value: { address: string; pin: LngLat | null }) => void;
+};
+
+function Harness({ onChange }: HarnessProps) {
+  const location = usePinnedAddress({ address: 'Strada Veche 1', pin: null, onChange });
+  return (
+    <div>
+      <output aria-label="address">{location.address}</output>
+      <output aria-label="state">{location.reverseState}</output>
+      <output aria-label="matches">
+        {location.search.matches.map((match) => match.label).join('|')}
+      </output>
+      <button type="button" onClick={() => void location.movePin(SLOW_PIN)}>
+        slow
+      </button>
+      <button type="button" onClick={() => void location.movePin(FAST_PIN)}>
+        fast
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          location.setAddress('Strada Paris');
+        }}
+      >
+        type
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          location.chooseMatch({
+            id: 'N1',
+            main: 'Strada Paris 3',
+            sub: 'Timișoara',
+            label: 'Strada Paris 3, Timișoara',
+            position: PARIS_STREET.position,
+          });
+        }}
+      >
+        choose
+      </button>
+    </div>
+  );
+}
+
+function output(name: string) {
+  return screen.getByRole('status', { name });
+}
+
+describe('usePinnedAddress', () => {
+  it('looks up the address of a moved pin and reports both changes', async () => {
+    const onChange = vi.fn();
+    const { user } = await renderWithProviders(<Harness onChange={onChange} />);
+
+    await user.click(screen.getByRole('button', { name: 'fast' }));
+
+    expect(onChange).toHaveBeenNthCalledWith(1, { address: 'Strada Veche 1', pin: FAST_PIN });
+    expect(await screen.findByText('Strada Paris 3, Timișoara')).toBeVisible();
+    expect(output('state')).toHaveTextContent('idle');
+    expect(onChange).toHaveBeenLastCalledWith({
+      address: 'Strada Paris 3, Timișoara',
+      pin: FAST_PIN,
+    });
+  });
+
+  it('clears the address when nothing is found at the pin', async () => {
+    server.use(photonReverseResponse(null));
+    const onChange = vi.fn();
+    const { user } = await renderWithProviders(<Harness onChange={onChange} />);
+
+    await user.click(screen.getByRole('button', { name: 'fast' }));
+
+    expect(await screen.findByText('notFound')).toBeVisible();
+    expect(output('address')).toBeEmptyDOMElement();
+    expect(onChange).toHaveBeenLastCalledWith({ address: '', pin: FAST_PIN });
+  });
+
+  it('marks a failed lookup', async () => {
+    server.use(photonReverseFailure());
+    const onChange = vi.fn();
+    const { user } = await renderWithProviders(<Harness onChange={onChange} />);
+
+    await user.click(screen.getByRole('button', { name: 'fast' }));
+
+    expect(await screen.findByText('failed', {}, { timeout: 4000 })).toBeVisible();
+    expect(onChange).toHaveBeenLastCalledWith({ address: '', pin: FAST_PIN });
+  });
+
+  it('keeps the address of the last pin when an earlier lookup answers late', async () => {
+    let releaseSlow: () => void = () => undefined;
+    const slowGate = new Promise<void>((resolve) => {
+      releaseSlow = resolve;
+    });
+    let hasSlowAnswered = false;
+    server.use(
+      http.get('https://photon.komoot.io/reverse', async ({ request }) => {
+        const isSlow = new URL(request.url).searchParams.get('lat') === String(SLOW_PIN[1]);
+        if (isSlow) {
+          await slowGate;
+          hasSlowAnswered = true;
+        }
+        return HttpResponse.json({
+          features: [photonFeature(isSlow ? PARIS_STREET : VICTORIEI_STREET)],
+        });
+      }),
+    );
+    const onChange = vi.fn();
+    const { user } = await renderWithProviders(<Harness onChange={onChange} />);
+
+    await user.click(screen.getByRole('button', { name: 'slow' }));
+    await user.click(screen.getByRole('button', { name: 'fast' }));
+
+    expect(await screen.findByText('Calea Victoriei 12, București')).toBeVisible();
+    releaseSlow();
+    await waitFor(() => {
+      expect(hasSlowAnswered).toBe(true);
+    });
+    expect(output('address')).toHaveTextContent('Calea Victoriei 12, București');
+    expect(onChange).not.toHaveBeenCalledWith(
+      expect.objectContaining({ address: 'Strada Paris 3, Timișoara' }),
+    );
+  });
+
+  it('places the pin of a chosen match', async () => {
+    const onChange = vi.fn();
+    const { user } = await renderWithProviders(<Harness onChange={onChange} />);
+
+    await user.click(screen.getByRole('button', { name: 'choose' }));
+
+    expect(output('address')).toHaveTextContent('Strada Paris 3, Timișoara');
+    expect(onChange).toHaveBeenCalledWith({
+      address: 'Strada Paris 3, Timișoara',
+      pin: PARIS_STREET.position,
+    });
+  });
+
+  it('searches the typed address', async () => {
+    const onChange = vi.fn();
+    const { user } = await renderWithProviders(<Harness onChange={onChange} />);
+
+    await user.click(screen.getByRole('button', { name: 'type' }));
+
+    expect(onChange).toHaveBeenCalledWith({ address: 'Strada Paris', pin: null });
+    expect(await screen.findByText('Strada Paris 3, Timișoara')).toBeVisible();
+    expect(output('matches')).toHaveTextContent('Strada Paris 3, Timișoara');
+  });
+});

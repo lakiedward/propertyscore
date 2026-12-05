@@ -4,6 +4,7 @@ export const FONT_SIZES = [
   'display',
   'section',
   'section-sm',
+  'hero-title',
   'band',
   'h1',
   'h2',

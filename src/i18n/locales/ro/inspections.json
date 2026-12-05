@@ -144,27 +144,17 @@
       }
     },
     "address": {
-      "title": "Adresa",
-      "text": "Strada, numărul și orașul.",
-      "street": "Strada și numărul",
-      "streetPlaceholder": "De ex. Str. Școlii 12, ap. 7",
-      "city": "Orașul",
-      "cityPlaceholder": "Alege orașul",
+      "title": "Adresa și pinul",
+      "text": "Caută adresa sau pune pinul direct pe clădire. Inspectorul vine exact la acest punct.",
+      "label": "Unde este locuința?",
+      "manualHint": "Poți corecta adresa de mână, de exemplu numărul apartamentului. Pinul rămâne unde l-ai pus.",
+      "outside": "Inspecția Property Fizic se face în: {{cities}}. Nu îți cerem nicio plată pentru această adresă.",
       "covered": "Avem inspectori în {{city}}. Poți continua.",
       "noCoverage": {
         "title": "Încă nu avem inspectori în {{city}}",
         "text": "Nu îți cerem nicio plată. Revino curând: extindem echipa de inspectori în fiecare lună."
       },
       "citiesError": "Nu am putut încărca orașele. Încearcă din nou."
-    },
-    "pin": {
-      "title": "Pinul pe hartă",
-      "text": "Inspectorul vine exact la acest punct.",
-      "mapLabel": "Harta pentru pinul locuinței",
-      "mapError": "Harta nu s-a putut încărca. Reîncarcă pagina.",
-      "placed": "Pinul e pus",
-      "empty": "Atinge harta ca să pui pinul",
-      "coordinates": "{{lat}}, {{lng}}"
     },
     "details": {
       "title": "Despre locuință",

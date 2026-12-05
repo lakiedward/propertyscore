@@ -1,10 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Navigate } from '@tanstack/react-router';
+import { CalendarDaysIcon, MapPinIcon, UserIcon } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { authQueries, useAuth } from '@/features/auth';
 import type { User } from '@supabase/supabase-js';
+import {
+  WizardSummaryBar,
+  type WizardNextAction,
+  type WizardSummaryItem,
+} from '@/components/navigation/wizard-summary-bar';
 import { useAccountIdentity } from '@/features/profile';
 import { inspectionQueries } from '../api/inspections.queries';
 import {
@@ -21,9 +27,14 @@ import { BookingStepDate } from './booking-step-date';
 import { BookingStepHome } from './booking-step-home';
 import { BookingStepRequester } from './booking-step-requester';
 import { BookingStepReview } from './booking-step-review';
-import { BookingSummaryBar, SUMMARY_ICONS, type SummaryItem } from './booking-summary-bar';
 
 const route = getRouteApi('/_site/inspection/');
+
+const SUMMARY_ICONS = {
+  address: MapPinIcon,
+  date: CalendarDaysIcon,
+  opener: UserIcon,
+} as const;
 
 const STEP_KEYS = {
   1: 'requester',
@@ -163,7 +174,7 @@ function SummaryBar({
       access: state.access,
     })),
   );
-  const items: SummaryItem[] | null =
+  const items: WizardSummaryItem[] | null =
     step === 1
       ? null
       : [
@@ -192,15 +203,16 @@ function SummaryBar({
           },
         ];
   const previous = PREVIOUS_STEP[step];
-  const next =
-    step === 2
-      ? ({ kind: 'submit', formId: homeFormId } as const)
-      : step === 4
-        ? ({ kind: 'submit', formId: accessFormId } as const)
-        : step === 5
-          ? null
-          : ({
+  const next: WizardNextAction | null =
+    nextLabel === null
+      ? null
+      : step === 2
+        ? { kind: 'submit', formId: homeFormId, label: nextLabel }
+        : step === 4
+          ? { kind: 'submit', formId: accessFormId, label: nextLabel }
+          : {
               kind: 'click',
+              label: nextLabel,
               isDisabled: step === 1 ? !user || !choice : !startsAt,
               blockedHint: t(
                 step === 1 ? 'booking.summary.blocked.requester' : 'booking.summary.blocked.date',
@@ -208,13 +220,15 @@ function SummaryBar({
               onClick: () => {
                 onGoTo(step === 1 ? 2 : 4);
               },
-            } as const);
+            };
 
   return (
-    <BookingSummaryBar
+    <WizardSummaryBar
+      label={t('booking.summary.label')}
+      listLabel={t('booking.summary.listLabel')}
+      backLabel={t('booking.summary.back')}
       items={items}
-      nextName={step === 1 ? nextName : null}
-      nextLabel={nextLabel}
+      nextHint={step === 1 && nextName ? t('booking.summary.next', { step: nextName }) : null}
       next={next}
       onBack={
         previous

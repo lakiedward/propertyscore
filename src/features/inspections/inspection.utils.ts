@@ -1,5 +1,7 @@
+import type { LngLat } from '@/components/map/map.config';
 import { bucharestDay, bucharestInstant } from '@/lib/bucharest-time';
 import { shiftDateKey } from '@/lib/date-keys';
+import { findCoveredCity } from '@/lib/geocoding/address-match';
 import type { HomeFormValues } from './booking.schemas';
 import type { HomeChoice } from './booking.store';
 import type {
@@ -8,6 +10,7 @@ import type {
   AgendaInspection,
   AgendaRange,
   BookableProperty,
+  InspectionCity,
 } from './inspection.types';
 import { ACCESS_TAGS } from './inspection.types';
 
@@ -161,4 +164,9 @@ export function currentInspectionOf(
         item.status === 'inspector_assigned' && bucharestDay(new Date(item.starts_at)) === today,
     )
   );
+}
+
+export function inspectionCityIdAt(pin: LngLat | null, cities: readonly InspectionCity[]): string {
+  const covered = pin ? findCoveredCity(pin) : undefined;
+  return covered ? (cities.find((city) => city.slug === covered.slug)?.id ?? '') : '';
 }

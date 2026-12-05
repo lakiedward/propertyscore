@@ -591,10 +591,11 @@
     }
   },
   "partners": {
+    "pageTitle": "Affiliate programme",
     "eyebrow": "For agencies and estate agents",
     "titleLead": "Bring a seller.",
-    "titleAccent": "Get {{price}}.",
-    "text": "For every client who books a {{physical}} inspection with your code, you get {{commission}} of the {{price}}. You follow clients through each stage and download the full report, all from one portal.",
+    "titleAccent": "Earn a commission.",
+    "text": "For every client who books a {{physical}} inspection with your code, you earn a commission. You follow clients through each stage and download the full report, all from one portal.",
     "steps": [
       {
         "title": "Get a code",
@@ -602,25 +603,21 @@
       },
       {
         "title": "The client books the inspection",
-        "text": "With your code, {{price}}"
+        "text": "They use your code when booking"
       },
       {
-        "title": "Get {{commission}}",
+        "title": "Earn the commission",
         "text": "For every paid inspection"
       }
     ],
-    "calculator": {
-      "label": "How many properties do you bring each month?",
-      "value_one": "{{count}} property",
-      "value_other": "{{count}} properties",
-      "perMonth": "Per month",
-      "perYear": "Per year",
-      "note": "Only completed and paid inspections count. Agencies choose who gets paid: the agency or the agent.",
-      "unit_one": "property",
-      "unit_other": "properties"
+    "soon": {
+      "badge": "Coming soon",
+      "title": "The affiliate programme starts soon",
+      "text": "We will publish the commission and the programme rules here before launch. Until then, you can create an account and we will let you know when you can get your partner code."
     },
-    "cta": "Become a partner",
-    "existing": "I already have a partner account"
+    "programLink": "About the affiliate programme",
+    "cta": "Create an account",
+    "existing": "Sign in"
   },
   "pricing": {
     "titleLead": "Choose how much you want to know.",

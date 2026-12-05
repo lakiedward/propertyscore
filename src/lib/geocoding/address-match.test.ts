@@ -1,9 +1,14 @@
-import { findCoveredCity, toAddressMatch, withoutRepeatedPlaces } from './check.utils';
+import { findCoveredCity, toAddressMatch, withoutRepeatedPlaces } from './address-match';
 
-describe('check.utils', () => {
+describe('address-match', () => {
   it('finds the covered city around a point and nothing outside the nine cities', () => {
     expect(findCoveredCity([21.18007, 45.72912])?.slug).toBe('timisoara');
     expect(findCoveredCity([25.59077, 45.64249])).toBeUndefined();
+  });
+
+  it('keeps a small margin inside the coverage edge the server checks', () => {
+    expect(findCoveredCity([21.22571, 45.81577])?.slug).toBe('timisoara');
+    expect(findCoveredCity([21.22571, 45.81649])).toBeUndefined();
   });
 
   it('builds the street line and the place from a Photon feature', () => {

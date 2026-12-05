@@ -166,7 +166,8 @@
     "range": "Enter a value between {{min}} and {{max}}.",
     "floorAboveBuilding": "The floor cannot be higher than the number of floors in the building.",
     "phone": "Enter a valid phone number.",
-    "termsRequired": "Tick the agreement to continue."
+    "termsRequired": "Tick the agreement to continue.",
+    "addressRequired": "Enter the home's address."
   },
   "site": {
     "skipToContent": "Skip to content",
@@ -546,5 +547,22 @@
       "sat": "Sat",
       "sun": "Sun"
     }
+  },
+  "addressPicker": {
+    "placeholder": "Street, number and city",
+    "empty": "We can't find “{{query}}”. Check the spelling or add the city, e.g. “Strada Mărășești 6, Timișoara”.",
+    "searchError": "Address search is not responding right now. Place the pin on the map and type the address yourself.",
+    "locate": "Use my location",
+    "locateError": "We couldn't get your location. Search for the address or tap the map.",
+    "mapLabel": "Map with the home's pin",
+    "mapHint": "Drag the pin or tap the map",
+    "mapError": "The map can't load right now. Reload the page.",
+    "pinLabel": "Your home",
+    "noPin": "Search for the address or tap the map on the home's building.",
+    "coordinates": "{{lat}}, {{lng}}",
+    "resolving": "Looking up the pin's address…",
+    "noReverse": "We found no address exactly here. Type it yourself.",
+    "addressMissing": "No address yet",
+    "outsideTitle": "This address is not in a covered city"
   }
 }

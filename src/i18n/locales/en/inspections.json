@@ -143,27 +143,17 @@
       }
     },
     "address": {
-      "title": "Address",
-      "text": "Street, number and city.",
-      "street": "Street and number",
-      "streetPlaceholder": "E.g. 12 Școlii Street, apt 7",
-      "city": "City",
-      "cityPlaceholder": "Choose the city",
+      "title": "Address and pin",
+      "text": "Search for the address or place the pin right on the building. The inspector comes to exactly this point.",
+      "label": "Where is the home?",
+      "manualHint": "You can correct the address yourself, for example the flat number. The pin stays where you put it.",
+      "outside": "Property Fizic inspections take place in: {{cities}}. We won't ask you to pay for this address.",
       "covered": "We have inspectors in {{city}}. You can continue.",
       "noCoverage": {
         "title": "We have no inspectors in {{city}} yet",
         "text": "We do not ask you to pay anything. Come back soon: our team of inspectors grows every month."
       },
       "citiesError": "We couldn't load the cities. Try again."
-    },
-    "pin": {
-      "title": "Pin on the map",
-      "text": "The inspector comes to exactly this point.",
-      "mapLabel": "Map for the home pin",
-      "mapError": "The map could not load. Reload the page.",
-      "placed": "The pin is placed",
-      "empty": "Tap the map to place the pin",
-      "coordinates": "{{lat}}, {{lng}}"
     },
     "details": {
       "title": "About the home",

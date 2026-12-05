@@ -1,6 +1,5 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import {
-  ArrowLeftIcon,
   CircleAlertIcon,
   CircleCheckIcon,
   InfoIcon,
@@ -15,8 +14,9 @@ import { useErrorMessage } from '@/i18n/error-message';
 import { isAppError } from '@/lib/errors';
 import { useCreateOnlineReport } from '../api/smart-check.queries';
 import type { CheckAccess } from '../check.utils';
-import type { CheckOrder } from '../smart-check.schemas';
+import type { CheckDetailsSearch, CheckOrder } from '../smart-check.schemas';
 import { CheckOrderSummary } from './check-order-summary';
+import { CheckSummaryBar } from './check-summary-bar';
 
 const ADDRESS_REASONS = new Set([
   'address_invalid',
@@ -28,6 +28,7 @@ type CheckPaymentStepProps = {
   access: CheckAccess;
   priceRon: number | null;
   order: CheckOrder;
+  details: CheckDetailsSearch;
   onBack: () => void;
   onChangeAddress: () => void;
   onCreated: (reportId: string) => void;
@@ -37,6 +38,7 @@ export function CheckPaymentStep({
   access,
   priceRon,
   order,
+  details,
   onBack,
   onChangeAddress,
   onCreated,
@@ -44,33 +46,34 @@ export function CheckPaymentStep({
   const { t } = useTranslation('smartCheck');
 
   return (
-    <div className="page-wrap grid max-w-default grid-cols-1 items-start gap-6 py-8 w767:py-10 w1059:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-      <section
-        aria-labelledby="check-payment-title"
-        className="flex flex-col gap-5 rounded-lg border border-card bg-card p-5 shadow-card-soft w767:p-7"
-      >
-        <h2 id="check-payment-title" className="text-h3 font-extrabold">
-          {t('check.payment.title')}
-        </h2>
-        {access !== 'guest' ? (
-          <SignedInPayment
-            access={access}
-            order={order}
-            onChangeAddress={onChangeAddress}
-            onCreated={onCreated}
-          />
-        ) : (
-          <SignedOutPayment />
-        )}
-        <div className="border-t border-border-subtle pt-4">
-          <Button type="button" variant="ghost" size="lg" onClick={onBack}>
-            <ArrowLeftIcon aria-hidden />
-            {t('check.payment.back')}
-          </Button>
-        </div>
-      </section>
-      <CheckOrderSummary address={order.address} priceRon={priceRon} />
-    </div>
+    <>
+      <div className="grid grid-cols-1 items-start gap-4.5 w1059:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+        <section
+          aria-label={t('check.payment.title')}
+          className="flex flex-col gap-5 rounded-lg border border-card bg-card p-5 shadow-card-soft w767:p-7"
+        >
+          {access !== 'guest' ? (
+            <SignedInPayment
+              access={access}
+              order={order}
+              onChangeAddress={onChangeAddress}
+              onCreated={onCreated}
+            />
+          ) : (
+            <SignedOutPayment />
+          )}
+        </section>
+        <CheckOrderSummary address={order.address} priceRon={priceRon} />
+      </div>
+      <CheckSummaryBar
+        step="payment"
+        address={order.address}
+        details={details}
+        priceRon={priceRon}
+        next={null}
+        onBack={onBack}
+      />
+    </>
   );
 }
 
@@ -81,7 +84,7 @@ function SignedOutPayment() {
   return (
     <div className="flex flex-col gap-4 rounded-lg bg-surface-sunken p-5">
       <div className="flex items-start gap-3">
-        <LockIcon aria-hidden className="mt-0.5 size-5 shrink-0 text-brand" />
+        <LockIcon aria-hidden className="mt-0.5 size-5 shrink-0 text-info" />
         <div className="flex flex-col gap-1">
           <h3 className="text-body font-extrabold">{t('check.payment.signedOut.title')}</h3>
           <p className="text-small text-muted-foreground">
@@ -90,12 +93,12 @@ function SignedOutPayment() {
         </div>
       </div>
       <div className="flex flex-wrap gap-2.5">
-        <Button asChild size="lg">
+        <Button asChild size="lg" variant="info">
           <Link to="/login" search={{ redirect }}>
             {t('check.payment.signedOut.signIn')}
           </Link>
         </Button>
-        <Button asChild size="lg" variant="outline">
+        <Button asChild size="lg" variant="outlineInfo">
           <Link to="/sign-up" search={{ redirect }}>
             {t('check.payment.signedOut.signUp')}
           </Link>
@@ -154,7 +157,7 @@ function SignedInPayment({ access, order, onChangeAddress, onCreated }: SignedIn
           <AlertDescription className="flex flex-col items-start gap-3">
             {errorMessage(createReport.error)}
             {reason && ADDRESS_REASONS.has(reason) ? (
-              <Button type="button" variant="outline" size="sm" onClick={onChangeAddress}>
+              <Button type="button" variant="outlineInfo" size="sm" onClick={onChangeAddress}>
                 {t('check.payment.changeAddress')}
               </Button>
             ) : null}

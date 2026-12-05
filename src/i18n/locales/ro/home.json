@@ -592,10 +592,11 @@
     }
   },
   "partners": {
+    "pageTitle": "Program de afiliere",
     "eyebrow": "Pentru agenții și agenți imobiliari",
     "titleLead": "Aduci un vânzător.",
-    "titleAccent": "Primești {{price}}.",
-    "text": "Pentru fiecare client care face o inspecție {{physical}} cu codul tău, primești {{commission}} din cei {{price}}. Urmărești clienții pe etape și descarci raportul complet, totul dintr-un singur portal.",
+    "titleAccent": "Primești un comision.",
+    "text": "Pentru fiecare client care face o inspecție {{physical}} cu codul tău primești un comision. Urmărești clienții pe etape și descarci raportul complet, totul dintr-un singur portal.",
     "steps": [
       {
         "title": "Primești un cod",
@@ -603,27 +604,21 @@
       },
       {
         "title": "Clientul face inspecția",
-        "text": "Cu codul tău, {{price}}"
+        "text": "Folosește codul tău la programare"
       },
       {
-        "title": "Primești {{commission}}",
+        "title": "Primești comisionul",
         "text": "Pentru fiecare inspecție plătită"
       }
     ],
-    "calculator": {
-      "label": "Câte proprietăți aduci pe lună?",
-      "value_one": "{{count}} proprietate",
-      "value_few": "{{count}} proprietăți",
-      "value_other": "{{count}} de proprietăți",
-      "perMonth": "Pe lună",
-      "perYear": "Pe an",
-      "note": "Se numără doar inspecțiile efectuate și plătite. Agențiile aleg cine încasează: agenția sau agentul.",
-      "unit_one": "proprietate",
-      "unit_few": "proprietăți",
-      "unit_other": "de proprietăți"
+    "soon": {
+      "badge": "În pregătire",
+      "title": "Programul de afiliere pornește în curând",
+      "text": "Comisionul și regulile programului le publicăm aici înainte de lansare. Până atunci, îți poți face cont și te anunțăm când poți primi codul de partener."
     },
-    "cta": "Devino partener",
-    "existing": "Am deja cont de partener"
+    "programLink": "Despre programul de afiliere",
+    "cta": "Creează cont",
+    "existing": "Intră în cont"
   },
   "pricing": {
     "titleLead": "Alege cât vrei să afli.",

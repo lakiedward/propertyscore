@@ -1,5 +1,6 @@
 import { act, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
+import { formatList } from '@/i18n/format';
 import { changeLocale } from '@/i18n/i18n';
 import enCommon from '@/i18n/locales/en/common.json';
 import en from '@/i18n/locales/en/smartCheck.json';
@@ -35,22 +36,21 @@ const locales = [
   },
 ] as const;
 
-function checkoutEyebrow(
-  { copy, product }: Pick<(typeof locales)[number], 'copy' | 'product'>,
-  price: string | null,
-  stepNumber = 4,
-) {
-  const template = price === null ? copy.eyebrowWithoutPrice : copy.eyebrow;
-  return template
-    .replace('{{product}}', product)
-    .replace('{{price}}', price ?? '')
-    .replace('{{number}}', String(stepNumber))
-    .replace('{{total}}', '4');
+function stepEyebrow({ copy }: Pick<(typeof locales)[number], 'copy'>, stepNumber: number) {
+  return copy.stepOf.replace('{{step}}', String(stepNumber)).replace('{{total}}', '5');
+}
+
+function orderBar({ copy }: Pick<(typeof locales)[number], 'copy'>) {
+  return within(screen.getByRole('region', { name: copy.bar.label }));
 }
 
 type RenderOptions = NonNullable<Parameters<typeof renderAppRoute>[1]>;
 
-function renderCheckout(step: 'address' | 'payment', options: RenderOptions = {}) {
+function renderCheckout(
+  step: 'address' | 'payment',
+  options: RenderOptions = {},
+  extraSearch = '',
+) {
   server.use(
     http.get(supabaseUrl('/rest/v1/profiles'), () =>
       HttpResponse.json(buildProfile({ locale: options.locale ?? 'ro' })),
@@ -59,7 +59,7 @@ function renderCheckout(step: 'address' | 'payment', options: RenderOptions = {}
   return renderAppRoute(
     step === 'address'
       ? '/check'
-      : `/check?step=payment&address=${encodeURIComponent(address)}&lat=${String(lat)}&lng=${String(lng)}`,
+      : `/check?step=payment&address=${encodeURIComponent(address)}&lat=${String(lat)}&lng=${String(lng)}${extraSearch}`,
     options,
   );
 }
@@ -81,8 +81,9 @@ describe('CheckPage', () => {
       expect(await summary.findByText(copy.summary.total)).toBeVisible();
       expect(summary.getAllByText(freePrice)).toHaveLength(3);
       expect(summary.queryByText(standardPrice)).not.toBeInTheDocument();
-      expect(screen.getByText(checkoutEyebrow(fixture, freePrice))).toBeVisible();
-      expect(screen.queryByText(checkoutEyebrow(fixture, standardPrice))).not.toBeInTheDocument();
+      expect(screen.getByText(stepEyebrow(fixture, 4))).toBeVisible();
+      expect(orderBar(fixture).getByText(freePrice)).toBeVisible();
+      expect(orderBar(fixture).queryByText(standardPrice)).not.toBeInTheDocument();
     },
   );
 
@@ -102,15 +103,16 @@ describe('CheckPage', () => {
       );
       await renderCheckout('payment', { auth: signedInAs('user'), locale });
 
-      expect(screen.getByText(checkoutEyebrow(fixture, null))).toBeVisible();
-      expect(screen.queryByText(copy.summary.total)).not.toBeInTheDocument();
+      expect(screen.getByText(stepEyebrow(fixture, 4))).toBeVisible();
+      expect(screen.queryByText(copy.summary.total, { selector: 'dt' })).not.toBeInTheDocument();
+      expect(orderBar(fixture).getByText(copy.bar.pending.replace('{{step}}', '4'))).toBeVisible();
       resolveAccess();
 
       expect(await screen.findByText(copy.payment.comingSoon.title)).toBeVisible();
       const summary = within(screen.getByRole('complementary', { name: product }));
       expect(await summary.findByText(copy.summary.total)).toBeVisible();
       expect(summary.getAllByText(standardPrice)).toHaveLength(3);
-      expect(screen.getByText(checkoutEyebrow(fixture, standardPrice))).toBeVisible();
+      expect(orderBar(fixture).getByText(standardPrice)).toBeVisible();
       expect(screen.queryByRole('button', { name: copy.payment.generate })).not.toBeInTheDocument();
     },
   );
@@ -142,7 +144,7 @@ describe('CheckPage', () => {
     const english = within(screen.getByRole('complementary', { name: enCommon.brand.smartcheck }));
     expect(english.getAllByText('RON 0')).toHaveLength(3);
     expect(english.queryByText('0 lei')).not.toBeInTheDocument();
-    expect(screen.getByText(checkoutEyebrow(locales[1], 'RON 0'))).toBeVisible();
+    expect(orderBar(locales[1]).getByText('RON 0')).toBeVisible();
   });
 
   it('does not quote a total or offer generation when access cannot be checked', async () => {
@@ -151,7 +153,7 @@ describe('CheckPage', () => {
     await renderCheckout('payment', { auth: signedInAs('user') });
 
     expect(await screen.findByText(ro.check.payment.accessError)).toBeVisible();
-    expect(screen.queryByText(ro.check.summary.total)).not.toBeInTheDocument();
+    expect(screen.queryByText(ro.check.summary.total, { selector: 'dt' })).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: ro.check.payment.generate }),
     ).not.toBeInTheDocument();
@@ -176,30 +178,23 @@ describe('CheckPage', () => {
     );
 
     const { router } = await renderCheckout('address', { auth: signedInAs('user'), locale });
-    const eyebrow = (step: number) => checkoutEyebrow(fixture, price, step);
-    const includes =
-      price === null
-        ? copy.includes.titleWithoutPrice
-        : copy.includes.title.replace('{{price}}', price);
-    const continueLabel =
-      price === null
-        ? copy.details.continueWithoutPrice
-        : copy.details.continue.replace('{{price}}', price);
     const assertNoIncorrectPrice = () => {
       const main = screen.getByRole('main');
       if (access !== 'standard') expect(main).not.toHaveTextContent(/30\s+lei|RON\s+30/);
       if (access !== 'unlimited') expect(main).not.toHaveTextContent(/(?:^|\D)0\s+lei|RON\s+0/);
     };
 
-    expect(await within(screen.getByRole('main')).findByText(includes)).toBeVisible();
-    expect(screen.getByText(eyebrow(1))).toBeVisible();
+    const main = within(screen.getByRole('main'));
+    expect(await main.findByText(copy.hero.includes.score)).toBeVisible();
+    expect(main.getByRole('heading', { level: 1, name: copy.hero.title })).toBeVisible();
+    expect(screen.getByText(stepEyebrow(fixture, 1))).toBeVisible();
     assertNoIncorrectPrice();
 
     for (const [step, number] of [
       ['confirm', 2],
       ['details', 3],
       ['payment', 4],
-      ['done', 4],
+      ['done', null],
     ] as const) {
       await act(async () => {
         await router.navigate({
@@ -208,13 +203,11 @@ describe('CheckPage', () => {
         });
       });
 
-      expect(screen.getByText(eyebrow(number))).toBeVisible();
+      if (number !== null) expect(screen.getByText(stepEyebrow(fixture, number))).toBeVisible();
       assertNoIncorrectPrice();
       if (step === 'details') {
         expect(
-          screen.getByRole('button', {
-            name: (name) => name.replaceAll(/\s+/g, ' ') === continueLabel,
-          }),
+          orderBar(fixture).getByRole('button', { name: copy.bar.continueTo.payment }),
         ).toBeEnabled();
       }
       if (step === 'payment') {
@@ -228,5 +221,37 @@ describe('CheckPage', () => {
       }
       if (step === 'done') expect(await screen.findByText(copy.done.queued)).toBeVisible();
     }
+  });
+
+  it('asks for the address before leaving the first step', async () => {
+    const { user } = await renderCheckout('address');
+
+    await user.click(await screen.findByRole('button', { name: ro.check.bar.continueTo.confirm }));
+
+    expect(await screen.findByText(roCommon.validation.addressRequired)).toBeVisible();
+    expect(screen.getByText(stepEyebrow(locales[0], 1))).toBeVisible();
+  });
+
+  it('continues with an address chosen from the search', async () => {
+    const { user } = await renderCheckout('address');
+
+    await user.type(
+      await screen.findByRole('combobox', { name: ro.check.address.label }),
+      'Strada Paris',
+    );
+    await user.click(await screen.findByRole('option', { name: /Strada Paris 3/ }));
+    await user.click(screen.getByRole('button', { name: ro.check.bar.continueTo.confirm }));
+
+    expect(await screen.findByText(stepEyebrow(locales[0], 2))).toBeVisible();
+  });
+
+  it('sums up the declared details in the order bar', async () => {
+    await renderCheckout('payment', {}, '&rooms=2&area=54&floor=0&year=1975');
+
+    expect(
+      await orderBar(locales[0]).findByText(
+        formatList(['2 camere', '54 m²', ro.check.bar.groundFloor, 'din 1975']),
+      ),
+    ).toBeVisible();
   });
 });

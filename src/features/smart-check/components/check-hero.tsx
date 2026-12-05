@@ -1,19 +1,30 @@
-import { CheckIcon, ClockIcon, LockIcon, MapIcon, MapPinIcon, SparklesIcon } from 'lucide-react';
+import { ClockIcon, MapIcon, RouteIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Logo } from '@/components/brand/logo';
+import { useSiteHero } from '@/components/layout/site-hero';
+import { WizardHero, type WizardHeroFact } from '@/components/layout/wizard-hero';
+import { WizardStepHeader } from '@/components/layout/wizard-step-header';
+import type { MapMarkerItem, MapOverlay } from '@/components/map/map-canvas';
+import { Stepper } from '@/components/navigation/stepper';
+import { AddressPin } from '@/components/report/address-pin';
+import { ReportMap } from '@/components/report/report-map';
+import { boundsAround, ringAround } from '@/components/report/report-map.utils';
 import { formatPrice } from '@/i18n/format';
-import { cn } from '@/lib/utils';
+import { COVERED_CITIES } from '@/lib/geocoding/address-match';
 import { CHECK_STEPS, type CheckStep } from '../smart-check.schemas';
 
-const BADGE_ICONS = {
-  address: MapIcon,
-  confirm: MapPinIcon,
-  details: ClockIcon,
-  payment: LockIcon,
-  done: SparklesIcon,
-} as const satisfies Record<CheckStep, unknown>;
+const INCLUDES = [
+  'score',
+  'transit',
+  'fifteen',
+  'green',
+  'environment',
+  'market',
+  'share',
+] as const;
 
-const ORDER_STEP_COUNT = 4;
+const HERO_CITY = COVERED_CITIES.find((city) => city.slug === 'bucuresti') ?? COVERED_CITIES[0];
+const HERO_MAP_RADIUS_M = 625;
+const HERO_RING_RADIUS_M = 500;
 
 type CheckHeroProps = {
   step: CheckStep;
@@ -21,89 +32,97 @@ type CheckHeroProps = {
 };
 
 export function CheckHero({ step, priceRon }: CheckHeroProps) {
-  const { t, i18n } = useTranslation(['smartCheck', 'common']);
-  const current = CHECK_STEPS.indexOf(step);
-  const BadgeIcon = BADGE_ICONS[step];
-  const progress = {
-    product: t('common:brand.smartcheck'),
-    number: Math.min(current + 1, ORDER_STEP_COUNT),
-    total: ORDER_STEP_COUNT,
-  };
+  const { t, i18n } = useTranslation('smartCheck');
+  const isFirstStep = step === 'address';
+  useSiteHero(isFirstStep ? 'smartcheck' : null);
+  const price = priceRon === null ? null : formatPrice(priceRon, 'RON', i18n.resolvedLanguage);
+  const stepper = (
+    <Stepper
+      label={t('check.steps.label')}
+      steps={CHECK_STEPS.map((key) => t(`check.steps.${key}`))}
+      current={CHECK_STEPS.indexOf(step)}
+      tone="smartcheck"
+    />
+  );
+
+  const facts: WizardHeroFact[] = [
+    { key: 'duration', icon: ClockIcon, text: t('check.hero.duration') },
+    {
+      key: 'coverage',
+      icon: MapIcon,
+      text: t('check.hero.coverage', { count: COVERED_CITIES.length }),
+    },
+  ];
+
+  if (!isFirstStep) {
+    return (
+      <WizardStepHeader
+        tone="smartcheck"
+        title={t('check.hero.title')}
+        price={price}
+        priceNote={t('check.hero.priceNote')}
+        stepper={stepper}
+      />
+    );
+  }
 
   return (
-    <section aria-labelledby="check-title" className="bg-info text-info-foreground">
-      <div className="page-wrap flex max-w-default flex-col gap-5.5 pt-8 pb-7 w767:pt-12 w767:pb-9">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <div className="flex min-w-0 flex-col gap-2">
-            <div className="pb-1.5">
-              <Logo product="smartcheck" tone="inverse" size="card" />
-            </div>
-            <p className="text-caption font-extrabold tracking-label text-cta uppercase">
-              {priceRon === null
-                ? t('check.eyebrowWithoutPrice', progress)
-                : t('check.eyebrow', {
-                    ...progress,
-                    price: formatPrice(priceRon, 'RON', i18n.resolvedLanguage),
-                  })}
-            </p>
-            <h1
-              id="check-title"
-              className="text-[34px] leading-[1.1] font-extrabold tracking-[-0.03em] text-balance w767:text-[44px]"
-            >
-              {t(`check.heading.${step}.title`)}
-            </h1>
-          </div>
-          <span className="inline-flex min-h-8 items-center gap-2 rounded-full bg-card/12 px-3 text-caption font-bold">
-            <BadgeIcon aria-hidden className="size-3.5" />
-            {t(`check.heading.${step}.badge`)}
-          </span>
-        </div>
-        <ol aria-label={t('check.steps.label')} className="grid grid-cols-5 gap-1.5">
-          {CHECK_STEPS.map((item, index) => {
-            const isDone = index < current;
-            const isCurrent = index === current;
-            const label = t(`check.steps.${item}`);
-            return (
-              <li
-                key={item}
-                aria-current={isCurrent ? 'step' : undefined}
-                className="flex min-w-0 flex-col gap-2"
-              >
-                <span
-                  aria-hidden
-                  className={cn('h-1 rounded-full', isDone || isCurrent ? 'bg-cta' : 'bg-card/25')}
-                />
-                <span className="flex min-w-0 items-center gap-2">
-                  <span
-                    aria-hidden
-                    className={cn(
-                      'grid size-5.5 shrink-0 place-items-center rounded-full text-meta font-extrabold',
-                      isCurrent && 'bg-cta text-cta-foreground',
-                      isDone && 'bg-card text-info',
-                      !isDone && !isCurrent && 'bg-card/20 text-info-foreground',
-                    )}
-                  >
-                    {isDone ? <CheckIcon className="size-3.5" strokeWidth={3} /> : index + 1}
-                  </span>
-                  <span
-                    aria-hidden
-                    className={cn(
-                      'truncate text-caption',
-                      isCurrent ? 'font-extrabold' : 'font-semibold text-on-info-muted',
-                      !isCurrent && 'max-w560:hidden',
-                    )}
-                  >
-                    {label}
-                  </span>
-                  <span className="sr-only">
-                    {isDone ? t('check.steps.completed', { label }) : label}
-                  </span>
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-    </section>
+    <WizardHero
+      tone="smartcheck"
+      eyebrow={t('check.hero.eyebrow')}
+      title={t('check.hero.title')}
+      text={t('check.hero.text')}
+      includesLabel={t('check.hero.includesLabel')}
+      includes={INCLUDES.map((key) => ({ key, text: t(`check.hero.includes.${key}`) }))}
+      facts={facts}
+      note={t('check.hero.note')}
+      media={<HeroMap />}
+      priceLabel={t('check.hero.priceLabel')}
+      price={price}
+      priceNote={t('check.hero.priceNote')}
+      stepper={stepper}
+    />
+  );
+}
+
+function HeroMap() {
+  const { t } = useTranslation(['smartCheck', 'common']);
+  const center = HERO_CITY.center;
+  const overlays: MapOverlay[] = [
+    {
+      id: 'check-hero-ring',
+      kind: 'line',
+      colorToken: '--info',
+      width: 2,
+      isVisible: true,
+      data: ringAround(center, HERO_RING_RADIUS_M),
+    },
+  ];
+  const markers: MapMarkerItem[] = [
+    {
+      id: 'check-hero-pin',
+      position: center,
+      anchor: 'bottom',
+      node: <AddressPin tone="smartcheck" label={t('common:addressPicker.pinLabel')} />,
+    },
+  ];
+
+  return (
+    <>
+      <ReportMap
+        label={t('check.hero.mapLabel', { city: HERO_CITY.name })}
+        errorLabel={t('common:addressPicker.mapError')}
+        center={center}
+        zoom={15}
+        bounds={boundsAround(center, HERO_MAP_RADIUS_M)}
+        boundsPadding={0}
+        overlays={overlays}
+        markers={markers}
+      />
+      <p className="absolute top-3 left-3 z-3 inline-flex items-center gap-1.5 rounded-thumb bg-card/94 px-2.75 py-1.75 text-status font-bold text-info-ink shadow-report-label w560:top-auto w560:bottom-3.5 w560:left-3.5">
+        <RouteIcon aria-hidden className="size-3.5" />
+        {t('check.hero.mapCaption')}
+      </p>
+    </>
   );
 }

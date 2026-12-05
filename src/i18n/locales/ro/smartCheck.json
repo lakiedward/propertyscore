@@ -1,90 +1,68 @@
 {
   "check": {
     "pageTitle": "Smart Check",
-    "title": "Verifică o adresă cu Smart Check",
-    "eyebrow": "{{product}} {{price}} · Pasul {{number}} din {{total}}",
-    "eyebrowWithoutPrice": "{{product}} · Pasul {{number}} din {{total}}",
+    "stepOf": "Pasul {{step}} din {{total}}",
+    "hero": {
+      "eyebrow": "Raport online · analiza zonei",
+      "title": "Verifică zona unei locuințe",
+      "text": "Pui pinul pe clădire și primești în câteva minute un raport clar despre zonă: siguranță, transport, ce ai aproape pe jos, spații verzi, zgomot, aer și prețuri.",
+      "duration": "Raport gata în câteva minute",
+      "coverage_one": "{{count}} oraș acoperit",
+      "coverage_few": "{{count}} orașe acoperite",
+      "coverage_other": "{{count}} de orașe acoperite",
+      "includesLabel": "Ce include raportul",
+      "includes": {
+        "score": "Scor de zonă din 9 criterii",
+        "transit": "Transport și trasee",
+        "fifteen": "Oraș de 15 minute",
+        "green": "Spații verzi",
+        "environment": "Zgomot, aer, risc seismic",
+        "market": "Prețuri și chirii",
+        "share": "PDF și link de partajare"
+      },
+      "note": "Scorul descrie zona, nu starea locuinței. Pentru asta e inspecția fizică.",
+      "priceLabel": "Preț fix",
+      "priceNote": "TVA inclus · PDF inclus",
+      "mapLabel": "Exemplu de zonă analizată în {{city}}",
+      "mapCaption": "Zona pe 500 m în jurul pinului"
+    },
     "steps": {
       "label": "Pașii comenzii",
-      "item": "{{number}}. {{label}}",
       "done": "Raport",
       "address": "Adresă",
       "confirm": "Confirmare",
       "details": "Detalii",
-      "payment": "Plată",
-      "completed": "{{label}}, gata"
+      "payment": "Plată"
     },
     "heading": {
       "address": {
         "title": "Unde e locuința?",
-        "badge": "9 orașe acoperite"
+        "help": "Caută adresa sau pune pinul direct pe clădire. Raportul analizează zona din jurul acestui punct."
       },
       "confirm": {
         "title": "Asta e locuința?",
-        "badge": "Verifică pinul pe hartă"
+        "help": "Verifică pinul pe hartă. Distanțele și scorurile se calculează exact de aici."
       },
       "details": {
         "title": "Ce știi despre locuință",
-        "badge": "Opțional · durează un minut"
+        "help": "Opțional, durează un minut. Ne ajută la prețurile comparabile și la întrebările pentru vizionare."
       },
       "payment": {
         "title": "Plată",
-        "badge": "Plata cu cardul vine în curând"
-      },
-      "done": {
-        "title": "Pregătim raportul",
-        "badge": "Durează de obicei sub un minut"
+        "help": "Verifică comanda și generează raportul. Îl găsești apoi în cont, la „Rapoarte”."
       }
     },
     "address": {
       "label": "Unde este proprietatea?",
-      "placeholder": "Strada, numărul și orașul",
-      "empty": "Nu găsim „{{query}}”. Verifică scrierea sau adaugă orașul, de ex. „Strada Mărășești 6, Timișoara”.",
-      "searchError": "Căutarea adreselor nu răspunde acum. Pune pinul pe hartă și scrie adresa de mână.",
-      "locate": "Folosește locația mea",
-      "locateError": "Nu am putut afla locația ta. Caută adresa sau apasă pe hartă.",
-      "mapLabel": "Harta cu pinul locuinței",
-      "mapHint": "Trage pinul sau apasă pe hartă",
-      "mapError": "Harta nu se poate încărca acum. Reîncarcă pagina.",
-      "pinLabel": "Locuința ta",
-      "coordinates": "{{lat}}, {{lng}}",
-      "resolving": "Căutăm adresa pinului…",
-      "noReverse": "Nu am găsit o adresă exact aici. Scrie-o de mână.",
       "manualHint": "Poți corecta adresa de mână, de exemplu numărul blocului. Pinul rămâne unde l-ai pus.",
-      "noPin": "Caută adresa sau apasă pe hartă, pe clădirea locuinței.",
-      "required": "Scrie adresa locuinței.",
-      "pinRequired": "Pune pinul pe hartă, pe clădirea locuinței.",
-      "outside": {
-        "title": "Adresa nu este într-un oraș acoperit",
-        "description": "Raportul online funcționează în: {{cities}}. Nu îți cerem nicio plată pentru această adresă."
-      },
-      "continue": "Continuă",
-      "addressMissing": "Fără adresă"
-    },
-    "includes": {
-      "title": "Ce primești pentru {{price}}",
-      "titleWithoutPrice": "Ce primești",
-      "items": {
-        "score": "Scor de zonă din 9 criterii, fiecare explicat",
-        "transit": "Accesibilitate: linii, frecvență și direcții, nu doar distanța",
-        "fifteen": "Oraș de 15 minute: ce ai aproape pe jos",
-        "green": "Spații verzi pe 500 m și 1 km",
-        "environment": "Siguranță, zgomot, aer, zone industriale, risc seismic",
-        "market": "Prețuri, chirii și randament în zonă",
-        "share": "PDF și link de partajare"
-      },
-      "note": "Scorul descrie zona, nu starea locuinței. Pentru asta e inspecția fizică.",
-      "citiesTitle": "Disponibil în 9 orașe"
+      "outside": "Raportul online funcționează în: {{cities}}. Nu îți cerem nicio plată pentru această adresă."
     },
     "confirm": {
       "question": "Asta e locuința?",
       "helper": "Verifică pinul. Distanțele și scorurile se calculează de aici.",
-      "movingQuestion": "Mută pinul pe clădire",
       "movingHelper": "Atinge sau trage pe hartă. Raportul folosește exact acest punct.",
       "move": "Mută pinul",
-      "stopMoving": "Gata, am mutat pinul",
-      "continue": "Da, continuă",
-      "back": "Înapoi la adresă"
+      "stopMoving": "Gata, am mutat pinul"
     },
     "details": {
       "intro": "Completează ce știi din anunț sau din discuția cu vânzătorul. Poți continua și fără aceste detalii.",
@@ -125,10 +103,8 @@
         "progress_few": "{{count}} din {{total}} răspunsuri completate",
         "progress_other": "{{count}} din {{total}} de răspunsuri completate"
       },
-      "back": "Înapoi",
       "skip": "Sari peste",
-      "continue": "Continuă la plată · {{price}}",
-      "continueWithoutPrice": "Continuă la plată"
+      "skipHint": "Nu ai detaliile la îndemână? Poți continua fără ele."
     },
     "payment": {
       "title": "Plata",
@@ -149,8 +125,7 @@
       "accessError": "Nu am putut verifica accesul contului. Reîncarcă pagina.",
       "generate": "Generează raportul",
       "generating": "Trimitem comanda…",
-      "changeAddress": "Schimbă adresa",
-      "back": "Înapoi la detalii"
+      "changeAddress": "Schimbă adresa"
     },
     "summary": {
       "eyebrow": "Comanda ta",
@@ -175,9 +150,32 @@
       "retry": "Încearcă din nou",
       "loadError": "Nu putem citi starea raportului acum. Reîncercăm automat.",
       "myReports": "Vezi rapoartele mele",
-      "newCheck": "Verifică altă adresă",
       "slow": "Durează mai mult decât de obicei. Poți închide pagina: raportul apare în Rapoartele mele când e gata.",
       "stopped": "Nu mai verificăm automat. Raportul apare în Rapoartele mele când e gata."
+    },
+    "bar": {
+      "label": "Sumarul comenzii",
+      "listLabel": "Rezumat",
+      "next": "Următorul: {{step}}",
+      "back": "Înapoi",
+      "address": "Adresă",
+      "details": "Locuința",
+      "total": "Total",
+      "pending": "Alegi la pasul {{step}}",
+      "optional": "Opțional, la pasul {{step}}",
+      "noDetails": "Fără detalii",
+      "rooms_one": "{{count}} cameră",
+      "rooms_few": "{{count}} camere",
+      "rooms_other": "{{count}} de camere",
+      "area": "{{area}} m²",
+      "floor": "etaj {{floor}}",
+      "groundFloor": "parter",
+      "year": "din {{year}}",
+      "continueTo": {
+        "confirm": "Continuă la confirmare",
+        "details": "Da, continuă la detalii",
+        "payment": "Continuă la plată"
+      }
     }
   },
   "status": {

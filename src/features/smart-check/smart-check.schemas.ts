@@ -43,6 +43,27 @@ export const checkSearchSchema = z.object({
 
 export type CheckSearch = z.infer<typeof checkSearchSchema>;
 
+export const checkAddressFormSchema = z
+  .object({
+    address: z
+      .string()
+      .trim()
+      .min(ADDRESS_MIN_LENGTH, messageKey('common:validation.addressRequired'))
+      .max(ADDRESS_MAX_LENGTH, validationMessage('maxLength', { count: ADDRESS_MAX_LENGTH })),
+    pin: z.object({ lng: z.number(), lat: z.number() }).nullable(),
+  })
+  .superRefine((values, context) => {
+    if (!values.pin) {
+      context.addIssue({
+        code: 'custom',
+        path: ['pin'],
+        message: messageKey('common:validation.pinRequired'),
+      });
+    }
+  });
+
+export type CheckAddressFormValues = z.infer<typeof checkAddressFormSchema>;
+
 export const reportSearchSchema = z.object({
   share: shareTokenSchema.optional().catch(undefined),
   chapter: z.enum(REPORT_TABS).optional().catch(undefined),

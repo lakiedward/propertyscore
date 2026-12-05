@@ -1,38 +1,66 @@
+import { cva } from 'class-variance-authority';
 import { MapPinIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
-import { LazyMapCanvas } from '@/components/map/lazy-map-canvas';
-import type { LngLat } from '@/components/map/map.config';
+import type { WizardTone } from '@/components/navigation/wizard-tone';
 import { ROMANIA_CENTER, ROMANIA_ZOOM } from '@/config/listings-explorer';
 import { cn } from '@/lib/utils';
+import { LazyMapCanvas } from './lazy-map-canvas';
+import type { LngLat } from './map.config';
+
+export type AddressPinTone = WizardTone;
 
 const PIN_ZOOM = 17;
-const PIN_MARKER_ID = 'check-pin';
+const PIN_MARKER_ID = 'address-pin';
 
-type CheckPinMapProps = {
+const pinVariants = cva('size-10 text-card drop-shadow-md [&_circle]:fill-cta', {
+  variants: {
+    tone: {
+      physical: 'fill-primary [&_circle]:stroke-primary',
+      smartcheck: 'fill-info [&_circle]:stroke-info',
+    },
+    isPickable: { true: 'cursor-grab active:cursor-grabbing', false: '' },
+  },
+});
+
+type AddressPinMapProps = {
+  tone: AddressPinTone;
+  label: string;
+  pinLabel: string;
+  errorText: string;
   pin: LngLat | null;
   focusRequest: number;
   isPickable: boolean;
+  isInvalid?: boolean;
   className: string;
   children?: ReactNode;
   onPin: (position: LngLat) => void;
 };
 
-export function CheckPinMap({
+export function AddressPinMap({
+  tone,
+  label,
+  pinLabel,
+  errorText,
   pin,
   focusRequest,
   isPickable,
+  isInvalid = false,
   className,
   children,
   onPin,
-}: CheckPinMapProps) {
-  const { t } = useTranslation('smartCheck');
+}: AddressPinMapProps) {
   const handlePin = isPickable ? onPin : undefined;
 
   return (
-    <div className={cn('relative overflow-hidden rounded-xl border border-border', className)}>
+    <div
+      data-invalid={isInvalid || undefined}
+      className={cn(
+        'relative overflow-hidden rounded-xl border border-border data-invalid:border-destructive',
+        className,
+      )}
+    >
       <LazyMapCanvas
-        label={t('check.address.mapLabel')}
+        label={label}
         center={pin ?? ROMANIA_CENTER}
         zoom={pin ? PIN_ZOOM : ROMANIA_ZOOM}
         focus={
@@ -51,11 +79,8 @@ export function CheckPinMap({
                   node: (
                     <MapPinIcon
                       role="img"
-                      aria-label={t('check.address.pinLabel')}
-                      className={cn(
-                        'size-10 fill-brand text-card drop-shadow-md [&_circle]:fill-cta [&_circle]:stroke-brand',
-                        isPickable && 'cursor-grab active:cursor-grabbing',
-                      )}
+                      aria-label={pinLabel}
+                      className={pinVariants({ tone, isPickable })}
                     />
                   ),
                 },
@@ -65,7 +90,7 @@ export function CheckPinMap({
         onPick={handlePin}
         errorFallback={
           <p className="grid size-full place-items-center bg-surface-sunken p-4 text-small text-muted-foreground">
-            {t('check.address.mapError')}
+            {errorText}
           </p>
         }
         className="size-full rounded-none"
