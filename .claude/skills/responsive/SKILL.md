@@ -1,7 +1,7 @@
 ---
 name: responsive
-description: Make PropertyScore screens feel designed for phones (360–767px), tablets (768–1023px) and desktop, without separate mobile components and without desktop regressions. Audits pages in the in-app browser at 360, 390, 768, 1024 and 1280px (horizontal overflow, tap targets under 44px, inputs under 16px that make iOS zoom, tiny text, hidden active tabs), decides per element whether to resize, reflow, reorder, simplify, collapse or hide it, applies the fix with the project's breakpoints, density variables and shared utilities, then verifies every width again. Use when the user asks to make a page or the app responsive, mobile friendly or tablet friendly, reports something broken or cramped on a phone, builds a new screen that must work on mobile, or types /responsive.
-argument-hint: [route… | feature… | all] [--audit-only]
+description: Make PropertyScore screens feel designed for phones (360–767px), tablets (768–1023px) and desktop, without separate mobile components and without desktop regressions. Audits pages in the in-app browser at 360, 390, 768, 1024 and 1280px (horizontal overflow, tap targets under 44px, inputs under 16px that make iOS zoom, tiny text, hidden active tabs), decides per element whether to resize, reflow, reorder, simplify, collapse or hide it, applies the fix with the project's breakpoints, density variables and shared utilities, then verifies every width again. Use when the user asks to make a page or the app responsive, mobile friendly or tablet friendly, reports something broken or cramped on a phone, builds a new screen that must work on mobile, or types /responsive. Accepts a route, a feature, `all`, or a plain description of one page in Romanian or English ("pagina cu harta și anunțurile", "the admin screen where I approve listings"): it identifies that page, confirms it, and changes only that page.
+argument-hint: [page description | route… | feature… | all] [--audit-only]
 ---
 
 # Responsive design
@@ -20,8 +20,38 @@ Read these references when the phase that needs them starts:
 
 ## Inputs
 
-- **Scope**, first argument: one or more routes (`/listings`, `/admin/users`), a feature (`listings`, `staff`), or `all` (every route under `src/routes/`). Without one, use the routes the current branch changes (`git diff --name-only $(git merge-base main HEAD)`), and if there are none, ask.
+- **Scope**, the arguments:
+  - a **description of a page** in the user's own words, in Romanian or English: find the page as in "Identify the page" below. This is the usual way the skill is called.
+  - one or more routes (`/listings`, `/admin/users`), a feature (`listings`, `staff`), or `all` (every route under `src/routes/`).
+  - nothing: use the routes the current branch changes (`git diff --name-only $(git merge-base main HEAD)`); if there are none, ask which page.
 - **`--audit-only`**: stop after phase 2 and report.
+
+## Identify the page
+
+When the scope is a description, turn it into exactly one route before anything else:
+
+1. Pull the clues out of the description: words shown on the page (titles, buttons, tabs, labels), what the page shows or does (a map, a calendar, a form, a table of users), who uses it (visitor, signed-in user, admin, inspector) and where it sits (site, account panel, admin panel, field app, a wizard step, a dialog or drawer on a page).
+2. Search for them:
+   - visible text: `grep -rn` the Romanian and English files in `src/i18n/locales/{ro,en}/`, then find the key's users in `src/features/` and `src/components/`;
+   - areas and section names: the sidebar and tab items in `src/components/layout/panel-navigation.ts`, the header and menu links in `src/components/layout/site-navigation.ts`;
+   - routes: `find src/routes -name '*.tsx'` (folder names follow the URL: `_site` public, `_authenticated/account`, `/admin`, `/field`), and each route file's component, which leads to the feature page;
+   - the implementation status in `CLAUDE.md`, which describes every built page in a sentence or two.
+3. Resolve the result:
+   - one route matches: state it in one line before going on (`→ /admin/listings, ModerationPage in features/moderation`), with the component file;
+   - several match (the same words on two pages, or a part used on several pages such as the address step of `/check` and `/inspection`): ask the user which one with `AskUserQuestion`, one option per route with what tells them apart;
+   - nothing matches: say which clues you searched and ask; never guess a page.
+   - the description names a part of a page (a dialog, a drawer, a wizard step, a tab): the scope is that part, reached through its URL state (`?step=3`, `?tab=consent`, `?sheet=<id>`) or by opening it in the browser.
+4. Note the URL state and data the page needs to show the described state (a search param, a seed record id, a role) and the seed account to sign in with.
+
+## Staying inside one page
+
+When the scope is one page, every change stays on that page:
+
+- Change the page's own files: the route file, the feature components only that page renders, and the classes a page passes to a shared component through `className` or a variant prop.
+- Before you edit a file, check who else imports it (`grep -rn "from '<module>'"` and the feature's `index.ts`). A file another page also renders is shared: do not change it silently.
+- When the right fix is in a shared component (`src/components/**`, `globals.css`, a density variable, a component another page uses), stop and ask with `AskUserQuestion`: name the other pages that would change, and offer a fix limited to this page (a prop or `className` from the page) next to the shared fix. Apply the shared fix only on a yes, and then audit those other pages too in phase 4.
+- Audit and screenshot only that page in phases 1 and 4, plus any other page a shared fix the user approved touches.
+- Report anything you noticed on other pages as a follow-up; do not fix it.
 
 ## Phase 1: Audit
 
@@ -46,7 +76,7 @@ Write the decisions down before editing: a short table per route of element, pro
 
 ## Phase 3: Apply
 
-- Fix shared components first (`src/components/**`, `globals.css`, the density blocks): one fix there corrects every page that uses them. Then features, then routes.
+- With a scope wider than one page, fix shared components first (`src/components/**`, `globals.css`, the density blocks): one fix there corrects every page that uses them. Then features, then routes. With one page, follow "Staying inside one page".
 - **Mobile first**: the base class is the phone, `sm:` / `md:` / `lg:` / `xl:` add up. Public pages copied from an export use the `wNNN:` steps of `design-system.md` §3.6. A `max-*` variant only undoes a single case.
 - **One component, many widths.** Never add `MobileX` / `DesktopX` pairs or render the same content twice with `hidden md:block` / `md:hidden`. The allowed exceptions are the ones the design system already lists (the panel sidebar against the mobile tab row, the header buttons against the menu drawer) and a control that truly changes kind (a `Sheet` trigger on phones for a side panel shown inline on desktop) with the content component shared by both.
 - **Desktop does not change.** Every class you add either applies only below the breakpoint where the old layout started, or is mobile-first with the old value restored at that breakpoint (`gap-0 md:gap-2.5`). When a desktop value must change, say so in the plan.
