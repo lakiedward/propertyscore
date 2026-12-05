@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { OutsideCoverageNotice } from '@/components/feedback/outside-coverage-notice';
 import { AddressPinPicker } from '@/components/forms/address-pin-picker';
 import { EmptyState } from '@/components/layout/empty-state';
+import type { LngLat } from '@/components/map/map.config';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Field, FieldError } from '@/components/ui/field';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -56,14 +57,17 @@ function HomeForm({ formId, onSaved, cities }: HomeFormProps) {
   const saveHome = useBookingStore((state) => state.saveHome);
   const addressId = useId();
   const errorId = useId();
-  const defaultValues = home ? toHomeFormValues(home) : (prefill ?? toHomeFormValues(null));
+  const storedValues = home ? toHomeFormValues(home) : (prefill ?? toHomeFormValues(null));
+  const storedPin: LngLat | null = storedValues.pin
+    ? [storedValues.pin.lng, storedValues.pin.lat]
+    : null;
   const form = useForm<HomeFormValues>({
     resolver: zodResolver(homeFormSchema),
-    defaultValues,
+    defaultValues: { ...storedValues, cityId: inspectionCityIdAt(storedPin, cities) },
   });
   const location = usePinnedAddress({
-    address: defaultValues.addressText,
-    pin: defaultValues.pin ? [defaultValues.pin.lng, defaultValues.pin.lat] : null,
+    address: storedValues.addressText,
+    pin: storedPin,
     onChange: ({ address, pin }) => {
       const shouldValidate = form.formState.isSubmitted;
       form.setValue('addressText', address, { shouldValidate });

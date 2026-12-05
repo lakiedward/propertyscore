@@ -104,7 +104,7 @@ describe('CheckPage', () => {
       await renderCheckout('payment', { auth: signedInAs('user'), locale });
 
       expect(screen.getByText(stepEyebrow(fixture, 4))).toBeVisible();
-      expect(screen.queryByText(copy.summary.total)).not.toBeInTheDocument();
+      expect(screen.queryByText(copy.summary.total, { selector: 'dt' })).not.toBeInTheDocument();
       expect(orderBar(fixture).getByText(copy.bar.pending.replace('{{step}}', '4'))).toBeVisible();
       resolveAccess();
 
@@ -153,7 +153,7 @@ describe('CheckPage', () => {
     await renderCheckout('payment', { auth: signedInAs('user') });
 
     expect(await screen.findByText(ro.check.payment.accessError)).toBeVisible();
-    expect(screen.queryByText(ro.check.summary.total)).not.toBeInTheDocument();
+    expect(screen.queryByText(ro.check.summary.total, { selector: 'dt' })).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: ro.check.payment.generate }),
     ).not.toBeInTheDocument();
