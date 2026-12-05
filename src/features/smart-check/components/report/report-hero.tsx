@@ -95,10 +95,7 @@ export function ReportHero({ report, shareToken }: ReportHeroProps) {
               date: formatDate(report.generated_at ?? report.created_at, DATE_FORMAT),
             })}
           </p>
-          <h1
-            id="report-title"
-            className="text-[clamp(34px,4vw,52px)] leading-[1.06] font-extrabold tracking-[-0.034em]"
-          >
+          <h1 id="report-title" className="text-hero-title font-extrabold">
             {report.address_text}
           </h1>
           <p className="max-w-[34em] text-lead-sm text-on-info-soft w560:text-lead w560:leading-copy">

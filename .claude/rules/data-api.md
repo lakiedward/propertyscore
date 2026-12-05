@@ -19,6 +19,8 @@ paths:
 | Server-state glue | `features/*/api/*.queries.ts`    | TanStack Query, the `*.api.ts` functions         | `supabase` directly, JSX                               |
 | UI                | components, routes               | query factories and hooks, schemas, UI           | `@supabase/supabase-js`, the client, inline query keys |
 
+Calls to a third-party HTTP service that more than one feature uses (Photon geocoding) follow the same two layers in `lib/<area>/`: `<service>.api.ts` for the fetch functions and `<area>.queries.ts` for the query factory (`lib/geocoding/photon.api.ts`, `geocodingQueries`). `lib` still never imports from `features`.
+
 No repository interfaces, service classes, DI containers or wrappers around supabase-js or TanStack Query. A custom hook that only forwards to `useQuery` is not allowed.
 
 ## Data-access functions

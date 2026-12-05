@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
+import roCommon from '@/i18n/locales/ro/common.json';
 import ro from '@/i18n/locales/ro/inspections.json';
+import { STUB_PICK_LABEL } from '@/test/mocks/map-canvas-control';
 import { signedInAs, signedOut } from '@/test/factories/auth';
 import {
   bookablePropertiesResponse,
@@ -91,6 +93,59 @@ describe('BookingPage', { timeout: 20_000 }, () => {
     expect(await screen.findByRole('combobox', { name: ro.booking.address.label })).toHaveValue(
       'Str. Paris 3, ap. 9',
     );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('stops at an address outside the covered cities', async () => {
+    useBookingStore.getState().chooseHome({ kind: 'new' }, null);
+    useBookingStore.getState().saveHome({ ...HOME, latitude: 47.5, longitude: 23.0 });
+    await renderAppRoute('/inspection?step=2', { auth: signedInAs('user') });
+
+    expect(await screen.findByText(roCommon.addressPicker.outsideTitle)).toBeVisible();
+    expect(screen.queryByText(ro.booking.details.title)).not.toBeInTheDocument();
+  });
+
+  it('stops in a covered city without inspectors', async () => {
+    server.use(
+      http.post(supabaseUrl('/rest/v1/rpc/inspection_cities'), () =>
+        HttpResponse.json([
+          {
+            id: TIMISOARA_ID,
+            slug: 'timisoara',
+            name: 'Timișoara',
+            latitude: 45.7558,
+            longitude: 21.229,
+            has_inspectors: false,
+          },
+        ]),
+      ),
+    );
+    useBookingStore.getState().chooseHome({ kind: 'new' }, null);
+    useBookingStore.getState().saveHome(HOME);
+    await renderAppRoute('/inspection?step=2', { auth: signedInAs('user') });
+
+    expect(
+      await screen.findByText(ro.booking.address.noCoverage.title.replace('{{city}}', 'Timișoara')),
+    ).toBeVisible();
+    expect(screen.queryByText(ro.booking.details.title)).not.toBeInTheDocument();
+  });
+
+  it('waits for the address of a moved pin before saving the home', async () => {
+    server.use(
+      http.get('https://photon.komoot.io/reverse', () => new Promise<never>(() => undefined)),
+    );
+    useBookingStore.getState().chooseHome({ kind: 'new' }, null);
+    useBookingStore.getState().saveHome(HOME);
+    const { user } = await renderAppRoute('/inspection?step=2', { auth: signedInAs('user') });
+
+    await user.click(await screen.findByRole('button', { name: STUB_PICK_LABEL }));
+    await user.click(continueTo('date'));
+
+    expect(screen.getByText(roCommon.addressPicker.resolving)).toBeVisible();
+    expect(useBookingStore.getState().home?.latitude).toBe(HOME.latitude);
+    expect(
+      screen.queryByRole('button', { name: ro.booking.summary.continueTo.access }),
+    ).not.toBeInTheDocument();
   });
 
   it('picks the first free hour on the date step', async () => {

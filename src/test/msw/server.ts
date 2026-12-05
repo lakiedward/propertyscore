@@ -1,6 +1,7 @@
 import { setupServer } from 'msw/node';
 import { authHandlers } from './handlers/auth';
 import { favoriteHandlers } from './handlers/favorites';
+import { geocodingHandlers } from './handlers/geocoding';
 import { inspectionHandlers } from './handlers/inspections';
 import { geoHandlers, listingHandlers, listingMapHandlers } from './handlers/listings';
 import { smartCheckHandlers } from './handlers/smart-check';
@@ -24,4 +25,5 @@ export const server = setupServer(
   ...inspectionFormHandlers,
   ...availabilityHandlers,
   ...inspectionHandlers,
+  ...geocodingHandlers,
 );

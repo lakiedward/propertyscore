@@ -1,12 +1,13 @@
 import { cva } from 'class-variance-authority';
 import { MapPinIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import type { WizardTone } from '@/components/navigation/wizard-tone';
 import { ROMANIA_CENTER, ROMANIA_ZOOM } from '@/config/listings-explorer';
 import { cn } from '@/lib/utils';
 import { LazyMapCanvas } from './lazy-map-canvas';
 import type { LngLat } from './map.config';
 
-export type AddressPinTone = 'physical' | 'smartcheck';
+export type AddressPinTone = WizardTone;
 
 const PIN_ZOOM = 17;
 const PIN_MARKER_ID = 'address-pin';

@@ -1,11 +1,19 @@
-import { useId, useState, type SubmitEvent } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useId, type SubmitEvent } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { AddressPinPicker } from '@/components/forms/address-pin-picker';
 import type { LngLat } from '@/components/map/map.config';
+import { Field, FieldError } from '@/components/ui/field';
 import { usePinnedAddress } from '@/hooks/use-pinned-address';
+import { useValidationMessage } from '@/i18n/validation';
 import { findCoveredCity } from '@/lib/geocoding/address-match';
 import { useCheckAddressLabels } from '../hooks/use-check-address-labels';
-import { ADDRESS_MIN_LENGTH, type CheckDetailsSearch } from '../smart-check.schemas';
+import {
+  checkAddressFormSchema,
+  type CheckAddressFormValues,
+  type CheckDetailsSearch,
+} from '../smart-check.schemas';
 import { CheckOutsideNotice } from './check-outside-notice';
 import { CheckSummaryBar } from './check-summary-bar';
 
@@ -25,25 +33,43 @@ export function CheckAddressStep({
   onContinue,
 }: CheckAddressStepProps) {
   const { t } = useTranslation('smartCheck');
+  const validationMessage = useValidationMessage();
   const inputId = useId();
   const errorId = useId();
   const formId = useId();
   const labels = useCheckAddressLabels();
-  const location = usePinnedAddress({ address: initialAddress, pin: initialPin });
-  const [hasTriedContinue, setHasTriedContinue] = useState(false);
+  const form = useForm<CheckAddressFormValues>({
+    resolver: zodResolver(checkAddressFormSchema),
+    defaultValues: {
+      address: initialAddress,
+      pin: initialPin ? { lng: initialPin[0], lat: initialPin[1] } : null,
+    },
+  });
+  const location = usePinnedAddress({
+    address: initialAddress,
+    pin: initialPin,
+    onChange: ({ address, pin }) => {
+      const shouldValidate = form.formState.isSubmitted;
+      form.setValue('address', address, { shouldValidate });
+      form.setValue('pin', pin ? { lng: pin[0], lat: pin[1] } : null, { shouldValidate });
+    },
+  });
   const isOutside = location.pin !== null && findCoveredCity(location.pin) === undefined;
-  const addressError =
-    location.address.trim().length < ADDRESS_MIN_LENGTH ? t('check.address.required') : undefined;
-  const pinError = location.pin === null ? t('check.address.pinRequired') : undefined;
-  const visibleError = hasTriedContinue ? (addressError ?? pinError) : undefined;
+  const pinError = validationMessage(form.formState.errors.pin?.message);
 
-  const handleContinue = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setHasTriedContinue(true);
-    if (addressError || !location.pin || isOutside) {
+  const submitAddress = form.handleSubmit(({ address, pin }) => {
+    if (!pin || isOutside) {
       return;
     }
-    onContinue({ address: location.address.trim(), pin: location.pin });
+    onContinue({ address, pin: [pin.lng, pin.lat] });
+  });
+
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    if (location.isResolving) {
+      event.preventDefault();
+      return;
+    }
+    void submitAddress(event);
   };
 
   return (
@@ -52,25 +78,34 @@ export function CheckAddressStep({
         id={formId}
         noValidate
         aria-labelledby={`${inputId}-label`}
-        onSubmit={handleContinue}
+        onSubmit={handleSubmit}
         className="flex flex-col gap-4 rounded-lg border border-card bg-card p-5 shadow-card-soft w767:p-7"
       >
-        <AddressPinPicker
-          id={inputId}
-          tone="smartcheck"
-          labels={labels}
-          location={location}
-          isAddressInvalid={visibleError === addressError && addressError !== undefined}
-          isPinInvalid={visibleError === pinError && pinError !== undefined}
-          describedBy={visibleError ? errorId : undefined}
-          mapClassName="h-72 w767:h-110"
+        <Controller
+          name="address"
+          control={form.control}
+          render={({ fieldState }) => {
+            const message = validationMessage(fieldState.error?.message) ?? pinError;
+            return (
+              <Field data-invalid={message !== undefined}>
+                <AddressPinPicker
+                  id={inputId}
+                  tone="smartcheck"
+                  labels={labels}
+                  location={location}
+                  isAddressInvalid={fieldState.invalid}
+                  isPinInvalid={!fieldState.invalid && pinError !== undefined}
+                  describedBy={message ? errorId : undefined}
+                  mapClassName="h-72 w767:h-110"
+                />
+                <FieldError id={errorId} className="text-small font-semibold">
+                  {message}
+                </FieldError>
+              </Field>
+            );
+          }}
         />
         {isOutside ? <CheckOutsideNotice /> : null}
-        {visibleError ? (
-          <p id={errorId} role="alert" className="text-small font-semibold text-destructive">
-            {visibleError}
-          </p>
-        ) : null}
       </form>
       <CheckSummaryBar
         step="address"

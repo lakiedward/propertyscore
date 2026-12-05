@@ -5,7 +5,7 @@ import {
   type WizardNextAction,
   type WizardSummaryItem,
 } from '@/components/navigation/wizard-summary-bar';
-import { formatNumber, formatPrice } from '@/i18n/format';
+import { formatList, formatNumber, formatPrice } from '@/i18n/format';
 import type { CheckDetailsSearch, CheckStep } from '../smart-check.schemas';
 
 type CheckSummaryBarProps = {
@@ -56,7 +56,7 @@ export function CheckSummaryBar({
             label: t('check.bar.details'),
             value:
               detailParts.length > 0
-                ? detailParts.join(' · ')
+                ? formatList(detailParts)
                 : hasPassedDetails
                   ? t('check.bar.noDetails')
                   : t('check.bar.optional', { step: 3 }),

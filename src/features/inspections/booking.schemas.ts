@@ -23,7 +23,7 @@ export const homeFormSchema = z
     addressText: z
       .string()
       .trim()
-      .min(1, validationMessage('required'))
+      .min(1, messageKey('common:validation.addressRequired'))
       .max(ADDRESS_MAX, validationMessage('maxLength', { count: ADDRESS_MAX })),
     cityId: z.string().min(1, validationMessage('required')),
     pin: z.object({ lng: z.number(), lat: z.number() }).nullable(),

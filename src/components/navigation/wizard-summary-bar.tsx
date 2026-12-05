@@ -1,6 +1,8 @@
+import { cva } from 'class-variance-authority';
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import type { WizardTone } from './wizard-tone';
 
 export type WizardSummaryItem = {
   key: string;
@@ -14,19 +16,21 @@ export type WizardNextAction =
   | { kind: 'submit'; formId: string; label: string }
   | { kind: 'click'; label: string; onClick: () => void; isDisabled: boolean; blockedHint: string };
 
-type WizardTone = 'physical' | 'smartcheck';
+const BUTTON_VARIANTS = {
+  physical: { back: 'ghost', next: 'default' },
+  smartcheck: { back: 'ghostInfo', next: 'info' },
+} as const satisfies Record<WizardTone, { back: 'ghost' | 'ghostInfo'; next: 'default' | 'info' }>;
 
-const TONE = {
-  physical: { done: 'bg-primary text-cta', back: 'ghost', next: 'default' },
-  smartcheck: { done: 'bg-info text-info-foreground', back: 'ghostInfo', next: 'info' },
-} as const satisfies Record<
-  WizardTone,
-  {
-    done: string;
-    back: 'ghost' | 'ghostInfo';
-    next: 'default' | 'info';
-  }
->;
+const itemIconVariants = cva('grid size-8.5 shrink-0 place-items-center rounded-full', {
+  variants: {
+    tone: { physical: '', smartcheck: '' },
+    isDone: { true: '', false: 'bg-surface-alt text-muted-foreground' },
+  },
+  compoundVariants: [
+    { tone: 'physical', isDone: true, className: 'bg-primary text-cta' },
+    { tone: 'smartcheck', isDone: true, className: 'bg-info text-info-foreground' },
+  ],
+});
 
 type WizardSummaryBarProps = {
   tone?: WizardTone;
@@ -50,7 +54,7 @@ export function WizardSummaryBar({
   onBack,
 }: WizardSummaryBarProps) {
   const isDisabled = next?.kind === 'click' && next.isDisabled;
-  const colors = TONE[tone];
+  const buttons = BUTTON_VARIANTS[tone];
 
   return (
     <section
@@ -64,12 +68,7 @@ export function WizardSummaryBar({
         >
           {items.map(({ key, icon: Icon, label: itemLabel, value, isDone }) => (
             <li key={key} className="flex min-w-0 items-center gap-2.5">
-              <span
-                className={cn(
-                  'grid size-8.5 shrink-0 place-items-center rounded-full',
-                  isDone ? colors.done : 'bg-surface-alt text-muted-foreground',
-                )}
-              >
+              <span className={itemIconVariants({ tone, isDone })}>
                 {isDone ? (
                   <CheckIcon aria-hidden className="size-4" />
                 ) : (
@@ -96,7 +95,7 @@ export function WizardSummaryBar({
       ) : null}
       <div className="ml-auto flex flex-[1_1_100%] items-center justify-end gap-2.5 sm:flex-none">
         {onBack ? (
-          <Button type="button" variant={colors.back} onClick={onBack}>
+          <Button type="button" variant={buttons.back} onClick={onBack}>
             <ArrowLeftIcon aria-hidden />
             {backLabel}
           </Button>
@@ -104,7 +103,13 @@ export function WizardSummaryBar({
         {next ? (
           <div className="flex flex-col items-end gap-1">
             {next.kind === 'submit' ? (
-              <Button key="submit" type="submit" form={next.formId} size="lg" variant={colors.next}>
+              <Button
+                key="submit"
+                type="submit"
+                form={next.formId}
+                size="lg"
+                variant={buttons.next}
+              >
                 {next.label}
                 <ArrowRightIcon aria-hidden />
               </Button>
@@ -113,7 +118,7 @@ export function WizardSummaryBar({
                 key="click"
                 type="button"
                 size="lg"
-                variant={colors.next}
+                variant={buttons.next}
                 disabled={next.isDisabled}
                 onClick={next.onClick}
               >

@@ -29,6 +29,7 @@ export const COVERED_CITIES = [
 ] as const satisfies readonly CoveredCity[];
 
 const EARTH_RADIUS_M = 6_371_008.8;
+const BOUNDARY_INSET = 0.99;
 
 function toRadians(degrees: number): number {
   return (degrees * Math.PI) / 180;
@@ -44,7 +45,9 @@ function distanceInMeters(from: LngLat, to: LngLat): number {
 }
 
 export function findCoveredCity(position: LngLat) {
-  return COVERED_CITIES.find((city) => distanceInMeters(city.center, position) <= city.radiusM);
+  return COVERED_CITIES.find(
+    (city) => distanceInMeters(city.center, position) <= city.radiusM * BOUNDARY_INSET,
+  );
 }
 
 function joinParts(parts: readonly (string | undefined)[]): string {

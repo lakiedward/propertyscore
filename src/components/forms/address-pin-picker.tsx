@@ -1,3 +1,4 @@
+import { cva } from 'class-variance-authority';
 import { LocateFixedIcon, MapPinnedIcon, MoveIcon } from 'lucide-react';
 import { useState } from 'react';
 import { AddressAutocomplete } from '@/components/forms/address-autocomplete';
@@ -7,26 +8,32 @@ import {
   type AddressPinSummaryLabels,
 } from '@/components/map/address-pin-summary';
 import { Button } from '@/components/ui/button';
-import { useAddressSearch } from '@/hooks/use-address-search';
+import { FieldLabel } from '@/components/ui/field';
 import type { PinnedAddress } from '@/hooks/use-pinned-address';
 import { cn } from '@/lib/utils';
 
-const TONE = {
-  physical: {
-    locate: { variant: 'ghost', className: 'bg-step-leaf-surface' },
-    hint: 'bg-primary/92 text-primary-foreground',
+const LOCATE_VARIANT = {
+  physical: 'ghost',
+  smartcheck: 'ghostInfo',
+} as const satisfies Record<AddressPinTone, 'ghost' | 'ghostInfo'>;
+
+const locateVariants = cva('', {
+  variants: {
+    tone: { physical: 'bg-step-leaf-surface', smartcheck: 'bg-info-surface' },
   },
-  smartcheck: {
-    locate: { variant: 'ghostInfo', className: 'bg-info-surface' },
-    hint: 'bg-info/92 text-info-foreground',
-  },
-} as const satisfies Record<
-  AddressPinTone,
+});
+
+const hintVariants = cva(
+  'pointer-events-none absolute top-3 left-3 z-10 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-caption font-bold shadow-md',
   {
-    locate: { variant: 'ghost' | 'ghostInfo'; className: string };
-    hint: string;
-  }
->;
+    variants: {
+      tone: {
+        physical: 'bg-primary/90 text-primary-foreground',
+        smartcheck: 'bg-info/90 text-info-foreground',
+      },
+    },
+  },
+);
 
 export type AddressPinPickerLabels = AddressPinSummaryLabels & {
   label: string;
@@ -65,16 +72,13 @@ export function AddressPinPicker({
   mapClassName,
   labelClassName,
 }: AddressPinPickerProps) {
-  const [isTyping, setIsTyping] = useState(false);
   const [isLocateFailed, setIsLocateFailed] = useState(false);
-  const search = useAddressSearch(location.address, isTyping);
-  const colors = TONE[tone];
+  const { search } = location;
 
   const handleLocate = () => {
     setIsLocateFailed(false);
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        setIsTyping(false);
         void location.movePin([coords.longitude, coords.latitude], true);
       },
       () => {
@@ -87,13 +91,13 @@ export function AddressPinPicker({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <label
+        <FieldLabel
           id={`${id}-label`}
           htmlFor={id}
           className={cn('text-label font-bold', labelClassName)}
         >
           {labels.label}
-        </label>
+        </FieldLabel>
         <AddressAutocomplete
           id={id}
           label={labels.label}
@@ -110,24 +114,18 @@ export function AddressPinPicker({
           }
           isInvalid={isAddressInvalid}
           describedBy={describedBy}
-          onValueChange={(value) => {
-            setIsTyping(true);
-            location.setAddress(value);
-          }}
-          onSelect={(match) => {
-            setIsTyping(false);
-            location.chooseMatch(match);
-          }}
+          onValueChange={location.setAddress}
+          onSelect={location.chooseMatch}
           action={
             'geolocation' in navigator ? (
               <Button
                 type="button"
-                variant={colors.locate.variant}
+                variant={LOCATE_VARIANT[tone]}
                 size="icon-sm"
                 aria-label={labels.locate}
                 title={labels.locate}
                 onClick={handleLocate}
-                className={colors.locate.className}
+                className={locateVariants({ tone })}
               >
                 <LocateFixedIcon aria-hidden />
               </Button>
@@ -148,17 +146,11 @@ export function AddressPinPicker({
         isPickable
         isInvalid={isPinInvalid}
         onPin={(position) => {
-          setIsTyping(false);
           void location.movePin(position);
         }}
         className={mapClassName}
       >
-        <span
-          className={cn(
-            'pointer-events-none absolute top-3 left-3 z-10 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-caption font-bold shadow-md',
-            colors.hint,
-          )}
-        >
+        <span className={hintVariants({ tone })}>
           <MoveIcon aria-hidden className="size-3.5" />
           {labels.mapHint}
         </span>

@@ -40,7 +40,7 @@ export function CheckConfirmStep({
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isOutside || location.reverseState === 'resolving') {
+    if (isOutside || location.isResolving) {
       return;
     }
     if (location.address.trim().length < ADDRESS_MIN_LENGTH) {
@@ -74,7 +74,7 @@ export function CheckConfirmStep({
         >
           <span
             aria-live="polite"
-            className="pointer-events-none absolute top-3 left-3 z-10 inline-flex max-w-[calc(100%-4.5rem)] items-center gap-2 rounded-full bg-info/92 px-3 py-1.5 text-caption font-bold text-info-foreground shadow-md"
+            className="pointer-events-none absolute top-3 left-3 z-10 inline-flex max-w-[calc(100%-4.5rem)] items-center gap-2 rounded-full bg-info/90 px-3 py-1.5 text-caption font-bold text-info-foreground shadow-md"
           >
             <MoveIcon aria-hidden className="size-3.5 shrink-0" />
             {isMoving ? t('check.confirm.movingHelper') : t('check.confirm.helper')}

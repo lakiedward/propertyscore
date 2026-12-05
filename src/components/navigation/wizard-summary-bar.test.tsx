@@ -1,14 +1,43 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MapPinIcon } from 'lucide-react';
+import { useState } from 'react';
 import { renderWithProviders } from '@/test/render';
-import { WizardSummaryBar } from './wizard-summary-bar';
+import { WizardSummaryBar, type WizardNextAction } from './wizard-summary-bar';
 
 const baseProps = {
   label: 'Sumar',
   listLabel: 'Rezumat',
   backLabel: 'Înapoi',
 };
+
+type SwitchingHarnessProps = {
+  onSubmit: () => void;
+};
+
+function SwitchingHarness({ onSubmit }: SwitchingHarnessProps) {
+  const [next, setNext] = useState<WizardNextAction>({
+    kind: 'click',
+    label: 'Continuă',
+    onClick: () => {
+      setNext({ kind: 'submit', formId: 'next-step', label: 'Continuă' });
+    },
+    isDisabled: false,
+    blockedHint: 'Alege',
+  });
+  return (
+    <>
+      <form
+        id="next-step"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit();
+        }}
+      />
+      <WizardSummaryBar {...baseProps} items={null} nextHint={null} next={next} onBack={null} />
+    </>
+  );
+}
 
 describe('WizardSummaryBar', () => {
   it('lists the choices and runs back and continue', async () => {
@@ -85,5 +114,16 @@ describe('WizardSummaryBar', () => {
     const button = screen.getByRole('button', { name: 'Continuă' });
     expect(button).toHaveAttribute('type', 'submit');
     expect(button).toHaveAttribute('form', 'step-form');
+  });
+
+  it('does not submit the next step with the click that opened it', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    await renderWithProviders(<SwitchingHarness onSubmit={onSubmit} />);
+
+    await user.click(screen.getByRole('button', { name: 'Continuă' }));
+
+    expect(screen.getByRole('button', { name: 'Continuă' })).toHaveAttribute('type', 'submit');
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });

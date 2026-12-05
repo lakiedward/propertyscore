@@ -22,8 +22,6 @@ import { CheckPaymentStep } from './check-payment-step';
 
 const route = getRouteApi('/_site/check');
 
-const ORDER_STEP_COUNT = 4;
-
 type Location = { address: string; pin: LngLat };
 
 function locationOf(search: CheckSearch): Location | undefined {
@@ -114,7 +112,7 @@ export function CheckPage() {
           {step === 'done' ? null : (
             <div className="flex flex-col gap-1">
               <span className="text-eyebrow text-info-ink-muted">
-                {t('check.stepOf', { step: stepNumber, total: ORDER_STEP_COUNT })}
+                {t('check.stepOf', { step: stepNumber, total: CHECK_STEPS.length })}
               </span>
               <h2 id={titleId} className="text-h2">
                 {t(`check.heading.${step}.title`)}

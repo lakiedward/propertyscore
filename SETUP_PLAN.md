@@ -249,6 +249,8 @@ Rules:
 - **Always paginate lists** with `.range()`. Never load an unbounded table.
 - Put multi-table writes and anything that must be atomic in a **Postgres function** (called through `supabase.rpc`), not in a chain of client calls.
 
+A third-party HTTP service shared by several features (Photon geocoding for `/check` and the booking wizard) keeps the same split in `lib/<area>/` (`photon.api.ts`, `geocoding.queries.ts`) instead of living in one feature and being deep-imported by the other; the alternative, a `geocoding` feature, was rejected because it has no screen or domain data of its own.
+
 ### Query keys and hooks (`*.queries.ts`)
 
 `features/properties/api/properties.queries.ts`:

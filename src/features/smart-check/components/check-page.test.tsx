@@ -1,5 +1,6 @@
 import { act, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
+import { formatList } from '@/i18n/format';
 import { changeLocale } from '@/i18n/i18n';
 import enCommon from '@/i18n/locales/en/common.json';
 import en from '@/i18n/locales/en/smartCheck.json';
@@ -36,7 +37,7 @@ const locales = [
 ] as const;
 
 function stepEyebrow({ copy }: Pick<(typeof locales)[number], 'copy'>, stepNumber: number) {
-  return copy.stepOf.replace('{{step}}', String(stepNumber)).replace('{{total}}', '4');
+  return copy.stepOf.replace('{{step}}', String(stepNumber)).replace('{{total}}', '5');
 }
 
 function orderBar({ copy }: Pick<(typeof locales)[number], 'copy'>) {
@@ -45,7 +46,11 @@ function orderBar({ copy }: Pick<(typeof locales)[number], 'copy'>) {
 
 type RenderOptions = NonNullable<Parameters<typeof renderAppRoute>[1]>;
 
-function renderCheckout(step: 'address' | 'payment', options: RenderOptions = {}) {
+function renderCheckout(
+  step: 'address' | 'payment',
+  options: RenderOptions = {},
+  extraSearch = '',
+) {
   server.use(
     http.get(supabaseUrl('/rest/v1/profiles'), () =>
       HttpResponse.json(buildProfile({ locale: options.locale ?? 'ro' })),
@@ -54,7 +59,7 @@ function renderCheckout(step: 'address' | 'payment', options: RenderOptions = {}
   return renderAppRoute(
     step === 'address'
       ? '/check'
-      : `/check?step=payment&address=${encodeURIComponent(address)}&lat=${String(lat)}&lng=${String(lng)}`,
+      : `/check?step=payment&address=${encodeURIComponent(address)}&lat=${String(lat)}&lng=${String(lng)}${extraSearch}`,
     options,
   );
 }
@@ -216,5 +221,37 @@ describe('CheckPage', () => {
       }
       if (step === 'done') expect(await screen.findByText(copy.done.queued)).toBeVisible();
     }
+  });
+
+  it('asks for the address before leaving the first step', async () => {
+    const { user } = await renderCheckout('address');
+
+    await user.click(await screen.findByRole('button', { name: ro.check.bar.continueTo.confirm }));
+
+    expect(await screen.findByText(roCommon.validation.addressRequired)).toBeVisible();
+    expect(screen.getByText(stepEyebrow(locales[0], 1))).toBeVisible();
+  });
+
+  it('continues with an address chosen from the search', async () => {
+    const { user } = await renderCheckout('address');
+
+    await user.type(
+      await screen.findByRole('combobox', { name: ro.check.address.label }),
+      'Strada Paris',
+    );
+    await user.click(await screen.findByRole('option', { name: /Strada Paris 3/ }));
+    await user.click(screen.getByRole('button', { name: ro.check.bar.continueTo.confirm }));
+
+    expect(await screen.findByText(stepEyebrow(locales[0], 2))).toBeVisible();
+  });
+
+  it('sums up the declared details in the order bar', async () => {
+    await renderCheckout('payment', {}, '&rooms=2&area=54&floor=0&year=1975');
+
+    expect(
+      await orderBar(locales[0]).findByText(
+        formatList(['2 camere', '54 m²', ro.check.bar.groundFloor, 'din 1975']),
+      ),
+    ).toBeVisible();
   });
 });

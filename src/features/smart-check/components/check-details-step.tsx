@@ -56,6 +56,7 @@ export function CheckDetailsStep({
   const { t } = useTranslation('smartCheck');
   const elevatorLegendId = useId();
   const formId = useId();
+  const whyTitleId = useId();
   const [unknown, setUnknown] = useState<Record<UnknownGroup, boolean>>({
     size: false,
     floor: false,
@@ -222,10 +223,10 @@ export function CheckDetailsStep({
           </div>
         </form>
         <aside
-          aria-labelledby="check-why-title"
+          aria-labelledby={whyTitleId}
           className="rounded-lg bg-category-education-surface p-5 w767:p-6"
         >
-          <h2 id="check-why-title" className="text-body font-extrabold text-info-ink">
+          <h2 id={whyTitleId} className="text-body font-extrabold text-info-ink">
             {t('check.details.why.title')}
           </h2>
           <p className="mt-2 text-small leading-copy text-foreground">

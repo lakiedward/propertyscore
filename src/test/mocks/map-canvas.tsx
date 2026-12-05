@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import type { MapOverlay } from '@/components/map/map-canvas';
-import { mapCanvasStubControl } from './map-canvas-control';
+import { mapCanvasStubControl, STUB_PICK_LABEL } from './map-canvas-control';
 
 type LngLat = [number, number];
 
@@ -10,6 +10,7 @@ type MapCanvasStubProps = {
   markers?: readonly { id: string; node: ReactNode }[];
   overlays?: readonly MapOverlay[];
   onViewportChange?: (viewport: { bounds: [LngLat, LngLat]; zoom: number }) => void;
+  onPick?: (position: LngLat) => void;
   listingTiles?: {
     pinLabel: (price: number, currency: string) => string;
     onPinHover: (pin: (typeof mapCanvasStubControl.tilePins)[number] | undefined) => void;
@@ -28,6 +29,7 @@ export function MapCanvas({
   markers = [],
   overlays = [],
   onViewportChange,
+  onPick,
   listingTiles,
 }: MapCanvasStubProps) {
   const shouldFail = mapCanvasStubControl.shouldFail;
@@ -44,6 +46,15 @@ export function MapCanvas({
 
   return (
     <div role="region" aria-label={label}>
+      {onPick ? (
+        <button
+          type="button"
+          aria-label={STUB_PICK_LABEL}
+          onClick={() => {
+            onPick(mapCanvasStubControl.pickPosition);
+          }}
+        />
+      ) : null}
       {listingTiles
         ? mapCanvasStubControl.tilePins.map((pin) => (
             <button

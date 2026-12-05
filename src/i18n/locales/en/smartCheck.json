@@ -25,7 +25,6 @@
       "mapLabel": "Example of an area analysed in {{city}}",
       "mapCaption": "The area within 500 m of the pin"
     },
-    "title": "Check an address with Smart Check",
     "steps": {
       "label": "Order steps",
       "done": "Report",
@@ -54,27 +53,8 @@
     },
     "address": {
       "label": "Where is the property?",
-      "placeholder": "Street, number and city",
-      "empty": "We can't find “{{query}}”. Check the spelling or add the city, e.g. “Strada Mărășești 6, Timișoara”.",
-      "searchError": "Address search is not responding right now. Place the pin on the map and type the address yourself.",
-      "locate": "Use my location",
-      "locateError": "We couldn't get your location. Search for the address or tap the map.",
-      "mapLabel": "Map with the home's pin",
-      "mapHint": "Drag the pin or tap the map",
-      "mapError": "The map can't load right now. Reload the page.",
-      "pinLabel": "Your home",
-      "coordinates": "{{lat}}, {{lng}}",
-      "resolving": "Looking up the pin's address…",
-      "noReverse": "We found no address exactly here. Type it yourself.",
       "manualHint": "You can correct the address yourself, for example the block number. The pin stays where you put it.",
-      "noPin": "Search for the address or tap the map on the home's building.",
-      "required": "Enter the home's address.",
-      "pinRequired": "Place the pin on the map, on the home's building.",
-      "outside": {
-        "title": "This address is not in a covered city",
-        "description": "The online report works in: {{cities}}. We won't ask you to pay for this address."
-      },
-      "addressMissing": "No address yet"
+      "outside": "The online report works in: {{cities}}. We won't ask you to pay for this address."
     },
     "confirm": {
       "question": "Is this the home?",
@@ -168,7 +148,6 @@
       "retry": "Try again",
       "loadError": "We can't read the report's status right now. We'll retry automatically.",
       "myReports": "See my reports",
-      "newCheck": "Check another address",
       "slow": "This is taking longer than usual. You can close the page: the report appears in My reports when it is ready.",
       "stopped": "We stopped checking automatically. The report appears in My reports when it is ready."
     },

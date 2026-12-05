@@ -26,7 +26,6 @@
       "mapLabel": "Exemplu de zonă analizată în {{city}}",
       "mapCaption": "Zona pe 500 m în jurul pinului"
     },
-    "title": "Verifică o adresă cu Smart Check",
     "steps": {
       "label": "Pașii comenzii",
       "done": "Raport",
@@ -55,27 +54,8 @@
     },
     "address": {
       "label": "Unde este proprietatea?",
-      "placeholder": "Strada, numărul și orașul",
-      "empty": "Nu găsim „{{query}}”. Verifică scrierea sau adaugă orașul, de ex. „Strada Mărășești 6, Timișoara”.",
-      "searchError": "Căutarea adreselor nu răspunde acum. Pune pinul pe hartă și scrie adresa de mână.",
-      "locate": "Folosește locația mea",
-      "locateError": "Nu am putut afla locația ta. Caută adresa sau apasă pe hartă.",
-      "mapLabel": "Harta cu pinul locuinței",
-      "mapHint": "Trage pinul sau apasă pe hartă",
-      "mapError": "Harta nu se poate încărca acum. Reîncarcă pagina.",
-      "pinLabel": "Locuința ta",
-      "coordinates": "{{lat}}, {{lng}}",
-      "resolving": "Căutăm adresa pinului…",
-      "noReverse": "Nu am găsit o adresă exact aici. Scrie-o de mână.",
       "manualHint": "Poți corecta adresa de mână, de exemplu numărul blocului. Pinul rămâne unde l-ai pus.",
-      "noPin": "Caută adresa sau apasă pe hartă, pe clădirea locuinței.",
-      "required": "Scrie adresa locuinței.",
-      "pinRequired": "Pune pinul pe hartă, pe clădirea locuinței.",
-      "outside": {
-        "title": "Adresa nu este într-un oraș acoperit",
-        "description": "Raportul online funcționează în: {{cities}}. Nu îți cerem nicio plată pentru această adresă."
-      },
-      "addressMissing": "Fără adresă"
+      "outside": "Raportul online funcționează în: {{cities}}. Nu îți cerem nicio plată pentru această adresă."
     },
     "confirm": {
       "question": "Asta e locuința?",
@@ -170,7 +150,6 @@
       "retry": "Încearcă din nou",
       "loadError": "Nu putem citi starea raportului acum. Reîncercăm automat.",
       "myReports": "Vezi rapoartele mele",
-      "newCheck": "Verifică altă adresă",
       "slow": "Durează mai mult decât de obicei. Poți închide pagina: raportul apare în Rapoartele mele când e gata.",
       "stopped": "Nu mai verificăm automat. Raportul apare în Rapoartele mele când e gata."
     },

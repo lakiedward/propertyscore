@@ -1,32 +1,19 @@
-import { cva } from 'class-variance-authority';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Building2Icon,
-  HouseIcon,
-  MapPinCheckIcon,
-  MapPinOffIcon,
-  TriangleAlertIcon,
-  type LucideIcon,
-} from 'lucide-react';
-import { useId } from 'react';
+import { MapPinCheckIcon, MapPinOffIcon } from 'lucide-react';
+import { useId, type SubmitEvent } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import {
-  AddressPinPicker,
-  type AddressPinPickerLabels,
-} from '@/components/forms/address-pin-picker';
-import { TextField } from '@/components/forms/text-field';
-import { TilePicker } from '@/components/forms/tile-picker';
+import { OutsideCoverageNotice } from '@/components/feedback/outside-coverage-notice';
+import { AddressPinPicker } from '@/components/forms/address-pin-picker';
 import { EmptyState } from '@/components/layout/empty-state';
-import type { LngLat } from '@/components/map/map.config';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Field, FieldError } from '@/components/ui/field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePinnedAddress } from '@/hooks/use-pinned-address';
 import { formatList } from '@/i18n/format';
 import { useValidationMessage } from '@/i18n/validation';
-import { COVERED_CITIES, findCoveredCity } from '@/lib/geocoding/address-match';
-import { cn } from '@/lib/utils';
+import { COVERED_CITIES } from '@/lib/geocoding/address-match';
 import { inspectionQueries } from '../api/inspections.queries';
 import {
   homeFormSchema,
@@ -35,24 +22,10 @@ import {
   type HomeFormValues,
 } from '../booking.schemas';
 import { useBookingStore } from '../booking.store';
-import type { InspectionCity, PropertyType } from '../inspection.types';
-
-const PROPERTY_TYPES = [
-  { value: 'apartment', icon: Building2Icon },
-  { value: 'house', icon: HouseIcon },
-] as const satisfies readonly { value: PropertyType; icon: LucideIcon }[];
-
-const typeVariants = cva(
-  'flex min-h-16 items-center gap-3 rounded-lg border-2 px-3.5 py-3 text-left hover:border-primary',
-  {
-    variants: {
-      isSelected: {
-        true: 'border-primary bg-step-leaf-soft',
-        false: 'border-border bg-card',
-      },
-    },
-  },
-);
+import { useBookingAddressLabels } from '../hooks/use-booking-address-labels';
+import type { InspectionCity } from '../inspection.types';
+import { inspectionCityIdAt } from '../inspection.utils';
+import { BookingHomeDetails } from './booking-home-details';
 
 type BookingStepHomeProps = {
   formId: string;
@@ -74,11 +47,6 @@ export function BookingStepHome({ formId, onSaved }: BookingStepHomeProps) {
 
 type HomeFormProps = BookingStepHomeProps & { cities: readonly InspectionCity[] };
 
-function cityIdAt(pin: LngLat | null, cities: readonly InspectionCity[]): string {
-  const covered = pin ? findCoveredCity(pin) : undefined;
-  return covered ? (cities.find((city) => city.slug === covered.slug)?.id ?? '') : '';
-}
-
 function HomeForm({ formId, onSaved, cities }: HomeFormProps) {
   const { t } = useTranslation('inspections');
   const validationMessage = useValidationMessage();
@@ -88,7 +56,6 @@ function HomeForm({ formId, onSaved, cities }: HomeFormProps) {
   const saveHome = useBookingStore((state) => state.saveHome);
   const addressId = useId();
   const errorId = useId();
-  const floorLegendId = useId();
   const defaultValues = home ? toHomeFormValues(home) : (prefill ?? toHomeFormValues(null));
   const form = useForm<HomeFormValues>({
     resolver: zodResolver(homeFormSchema),
@@ -101,20 +68,16 @@ function HomeForm({ formId, onSaved, cities }: HomeFormProps) {
       const shouldValidate = form.formState.isSubmitted;
       form.setValue('addressText', address, { shouldValidate });
       form.setValue('pin', pin ? { lng: pin[0], lat: pin[1] } : null, { shouldValidate });
-      form.setValue('cityId', cityIdAt(pin, cities), { shouldValidate });
+      form.setValue('cityId', inspectionCityIdAt(pin, cities), { shouldValidate });
     },
   });
   const cityId = useWatch({ control: form.control, name: 'cityId' });
-  const propertyType = useWatch({ control: form.control, name: 'propertyType' });
-  const { errors } = form.formState;
   const city = cities.find((option) => option.id === cityId);
   const isCovered = city?.has_inspectors ?? false;
   const isOutside = location.pin !== null && !city;
-  const addressError = validationMessage(errors.addressText?.message);
-  const pinError = validationMessage(errors.pin?.message);
-  const visibleError = addressError ?? pinError;
+  const pinError = validationMessage(form.formState.errors.pin?.message);
 
-  const handleSubmit = form.handleSubmit((values) => {
+  const submitHome = form.handleSubmit((values) => {
     const saved = toBookingHome(values);
     if (!saved || !isCovered) {
       return;
@@ -123,10 +86,18 @@ function HomeForm({ formId, onSaved, cities }: HomeFormProps) {
     onSaved();
   });
 
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    if (location.isResolving) {
+      event.preventDefault();
+      return;
+    }
+    void submitHome(event);
+  };
+
   return (
     <form
       id={formId}
-      onSubmit={(event) => void handleSubmit(event)}
+      onSubmit={handleSubmit}
       noValidate
       className="overflow-hidden rounded-photo border border-card bg-card shadow-card-soft"
     >
@@ -136,31 +107,36 @@ function HomeForm({ formId, onSaved, cities }: HomeFormProps) {
           title={t('booking.address.title')}
           text={t('booking.address.text')}
         />
-        <AddressPinPicker
-          id={addressId}
-          tone="physical"
-          labels={labels}
-          location={location}
-          isAddressInvalid={addressError !== undefined}
-          isPinInvalid={addressError === undefined && pinError !== undefined}
-          describedBy={visibleError ? errorId : undefined}
-          mapClassName="h-75 sm:h-95"
+        <Controller
+          name="addressText"
+          control={form.control}
+          render={({ fieldState }) => {
+            const message = validationMessage(fieldState.error?.message) ?? pinError;
+            return (
+              <Field data-invalid={message !== undefined}>
+                <AddressPinPicker
+                  id={addressId}
+                  tone="physical"
+                  labels={labels}
+                  location={location}
+                  isAddressInvalid={fieldState.invalid}
+                  isPinInvalid={!fieldState.invalid && pinError !== undefined}
+                  describedBy={message ? errorId : undefined}
+                  mapClassName="h-75 sm:h-95"
+                />
+                <FieldError id={errorId} className="text-small font-semibold">
+                  {message}
+                </FieldError>
+              </Field>
+            );
+          }}
         />
-        {visibleError ? (
-          <p id={errorId} role="alert" className="text-small font-semibold text-destructive">
-            {visibleError}
-          </p>
-        ) : null}
         {isOutside ? (
-          <Alert tone="warning">
-            <TriangleAlertIcon aria-hidden />
-            <AlertTitle className="font-bold">{t('booking.address.outside.title')}</AlertTitle>
-            <AlertDescription>
-              {t('booking.address.outside.text', {
-                cities: formatList(COVERED_CITIES.map((covered) => covered.name)),
-              })}
-            </AlertDescription>
-          </Alert>
+          <OutsideCoverageNotice
+            description={t('booking.address.outside', {
+              cities: formatList(COVERED_CITIES.map((covered) => covered.name)),
+            })}
+          />
         ) : null}
         {city && !isCovered ? (
           <Alert tone="warning" className="gap-3 p-4 has-[>svg]:gap-x-2.5">
@@ -182,94 +158,7 @@ function HomeForm({ formId, onSaved, cities }: HomeFormProps) {
               title={t('booking.details.title')}
               text={t('booking.details.text')}
             />
-            <Controller
-              name="propertyType"
-              control={form.control}
-              render={({ field }) => (
-                <TilePicker
-                  value={field.value}
-                  onChange={field.onChange}
-                  legend={t('booking.details.type')}
-                  isLegendHidden
-                  className="grid grid-cols-2 gap-2.5"
-                  options={PROPERTY_TYPES.map(({ value, icon: Icon }) => {
-                    const isSelected = field.value === value;
-                    return {
-                      value,
-                      className: typeVariants({ isSelected }),
-                      content: (
-                        <>
-                          <span
-                            className={cn(
-                              'grid size-10 shrink-0 place-items-center rounded-full',
-                              isSelected
-                                ? 'bg-primary text-cta'
-                                : 'bg-step-leaf-surface text-step-leaf-ink',
-                            )}
-                          >
-                            <Icon aria-hidden className="size-5" />
-                          </span>
-                          <strong className="text-body">{t(`propertyType.${value}`)}</strong>
-                        </>
-                      ),
-                    };
-                  })}
-                />
-              )}
-            />
-            <div className="grid gap-3.5 md:grid-cols-3">
-              <TextField
-                control={form.control}
-                name="areaM2"
-                label={t('booking.details.area')}
-                suffix={t('booking.details.areaSuffix')}
-                inputMode="decimal"
-                hint={t('booking.details.areaHint')}
-              />
-              <TextField
-                control={form.control}
-                name="yearBuilt"
-                label={t('booking.details.year')}
-                inputMode="numeric"
-                hint={t('booking.details.yearHint')}
-                maxLength={4}
-              />
-              {propertyType === 'apartment' ? (
-                <fieldset aria-labelledby={floorLegendId} className="flex min-w-0 flex-col gap-1.5">
-                  <span id={floorLegendId} className="text-label">
-                    {t('booking.details.floor')}
-                  </span>
-                  <span className="-mt-0.5 mb-0.5 text-small text-muted-foreground">
-                    {t('booking.details.floorHint')}
-                  </span>
-                  <div className="flex items-start gap-2">
-                    <div className="flex-1">
-                      <TextField
-                        control={form.control}
-                        name="floor"
-                        label={t('booking.details.floorLabel')}
-                        isLabelHidden
-                        inputMode="numeric"
-                        maxLength={2}
-                      />
-                    </div>
-                    <span className="mt-2.5 text-body-sm text-muted-foreground">
-                      {t('booking.details.of')}
-                    </span>
-                    <div className="flex-1">
-                      <TextField
-                        control={form.control}
-                        name="buildingFloors"
-                        label={t('booking.details.buildingFloors')}
-                        isLabelHidden
-                        inputMode="numeric"
-                        maxLength={2}
-                      />
-                    </div>
-                  </div>
-                </fieldset>
-              ) : null}
-            </div>
+            <BookingHomeDetails control={form.control} />
           </div>
           {city ? (
             <Alert
@@ -307,26 +196,4 @@ function SectionHead({ number, title, text }: SectionHeadProps) {
       </div>
     </div>
   );
-}
-
-function useBookingAddressLabels(): AddressPinPickerLabels {
-  const { t } = useTranslation('inspections');
-  return {
-    label: t('booking.address.label'),
-    placeholder: t('booking.address.placeholder'),
-    empty: (query) => t('booking.address.empty', { query }),
-    searchError: t('booking.address.searchError'),
-    locate: t('booking.address.locate'),
-    locateError: t('booking.address.locateError'),
-    mapLabel: t('booking.address.mapLabel'),
-    mapHint: t('booking.address.mapHint'),
-    mapError: t('booking.address.mapError'),
-    pinLabel: t('booking.address.pinLabel'),
-    noPin: t('booking.address.noPin'),
-    coordinates: (lat, lng) => t('booking.address.coordinates', { lat, lng }),
-    resolving: t('booking.address.resolving'),
-    noReverse: t('booking.address.noReverse'),
-    manualHint: t('booking.address.manualHint'),
-    addressMissing: t('booking.address.addressMissing'),
-  };
 }

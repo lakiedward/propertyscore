@@ -7,6 +7,7 @@ const GEOCODING_RETRIES = 1;
 
 export const geocodingQueries = {
   all: () => ['geocoding'] as const,
+  reverseKey: () => [...geocodingQueries.all(), 'reverse-address'] as const,
   addressSearch: (query: string) =>
     queryOptions({
       queryKey: [...geocodingQueries.all(), 'address-search', query],
@@ -16,7 +17,7 @@ export const geocodingQueries = {
     }),
   reverseAddress: (position: LngLat) =>
     queryOptions({
-      queryKey: [...geocodingQueries.all(), 'reverse-address', ...position],
+      queryKey: [...geocodingQueries.reverseKey(), ...position],
       queryFn: ({ signal }) => reverseGeocode(position, signal),
       staleTime: GEOCODING_STALE_MS,
       retry: GEOCODING_RETRIES,

@@ -52,12 +52,16 @@ const dayVariants = cva(
         true: 'bg-cta font-extrabold text-brand ring-2 ring-primary',
         false: 'hover:bg-accent hover:text-accent-foreground',
       },
-      isOutside: { true: 'text-muted-foreground', false: '' },
-      isToday: { true: 'font-bold text-brand ring-1 ring-border-strong', false: '' },
+      isOutside: { true: '', false: '' },
+      isToday: { true: '', false: '' },
     },
     compoundVariants: [
-      { isSelected: true, isOutside: true, className: 'text-brand' },
-      { isSelected: true, isToday: true, className: 'text-brand ring-2 ring-primary' },
+      { isSelected: false, isOutside: true, className: 'text-muted-foreground' },
+      {
+        isSelected: false,
+        isToday: true,
+        className: 'font-bold text-brand ring-1 ring-border-strong',
+      },
     ],
   },
 );
@@ -244,13 +248,11 @@ export function DatePicker({
                   onKeyDown={(event) => {
                     handleKeyDown(event, key);
                   }}
-                  className={cn(
-                    dayVariants({
-                      isSelected: key === value,
-                      isOutside: !key.startsWith(monthKey.slice(0, 7)),
-                      isToday: key === today,
-                    }),
-                  )}
+                  className={dayVariants({
+                    isSelected: key === value,
+                    isOutside: !key.startsWith(monthKey.slice(0, 7)),
+                    isToday: key === today,
+                  })}
                 >
                   {fromDateKey(key).getDate()}
                   {markedDays?.has(key) ? (

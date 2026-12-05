@@ -168,7 +168,8 @@
     "range": "Introdu o valoare între {{min}} și {{max}}.",
     "floorAboveBuilding": "Etajul nu poate fi mai mare decât numărul de etaje al blocului.",
     "phone": "Introdu un număr de telefon valid.",
-    "termsRequired": "Bifează acordul ca să continui."
+    "termsRequired": "Bifează acordul ca să continui.",
+    "addressRequired": "Scrie adresa locuinței."
   },
   "site": {
     "skipToContent": "Sari la conținut",
@@ -554,5 +555,22 @@
       "sat": "sâm",
       "sun": "dum"
     }
+  },
+  "addressPicker": {
+    "placeholder": "Strada, numărul și orașul",
+    "empty": "Nu găsim „{{query}}”. Verifică scrierea sau adaugă orașul, de ex. „Strada Mărășești 6, Timișoara”.",
+    "searchError": "Căutarea adreselor nu răspunde acum. Pune pinul pe hartă și scrie adresa de mână.",
+    "locate": "Folosește locația mea",
+    "locateError": "Nu am putut afla locația ta. Caută adresa sau apasă pe hartă.",
+    "mapLabel": "Harta cu pinul locuinței",
+    "mapHint": "Trage pinul sau apasă pe hartă",
+    "mapError": "Harta nu se poate încărca acum. Reîncarcă pagina.",
+    "pinLabel": "Locuința ta",
+    "noPin": "Caută adresa sau apasă pe hartă, pe clădirea locuinței.",
+    "coordinates": "{{lat}}, {{lng}}",
+    "resolving": "Căutăm adresa pinului…",
+    "noReverse": "Nu am găsit o adresă exact aici. Scrie-o de mână.",
+    "addressMissing": "Fără adresă",
+    "outsideTitle": "Adresa nu este într-un oraș acoperit"
   }
 }

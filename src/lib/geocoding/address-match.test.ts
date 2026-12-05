@@ -6,6 +6,11 @@ describe('address-match', () => {
     expect(findCoveredCity([25.59077, 45.64249])).toBeUndefined();
   });
 
+  it('keeps a small margin inside the coverage edge the server checks', () => {
+    expect(findCoveredCity([21.22571, 45.81577])?.slug).toBe('timisoara');
+    expect(findCoveredCity([21.22571, 45.81649])).toBeUndefined();
+  });
+
   it('builds the street line and the place from a Photon feature', () => {
     const match = toAddressMatch({
       geometry: { coordinates: [21.18007, 45.72912] },

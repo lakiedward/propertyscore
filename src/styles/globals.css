@@ -392,6 +392,9 @@
   --text-section-sm--line-height: 1.12;
   --text-section-sm--letter-spacing: -0.04em;
   --text-section-sm--font-weight: 740;
+  --text-hero-title: clamp(34px, 4vw, 52px);
+  --text-hero-title--line-height: 1.06;
+  --text-hero-title--letter-spacing: -0.034em;
   --text-band: clamp(32px, 3.6vw, 50px);
   --text-band--line-height: 1.02;
   --text-band--letter-spacing: -0.04em;

@@ -1,7 +1,6 @@
 import { cva } from 'class-variance-authority';
 import { CheckIcon } from 'lucide-react';
-
-type StepperTone = 'physical' | 'smartcheck';
+import type { WizardTone } from './wizard-tone';
 
 const markVariants = cva(
   'grid size-10 shrink-0 place-items-center rounded-full text-body font-extrabold tabular-nums',
@@ -72,7 +71,7 @@ type StepperProps = {
   label: string;
   steps: readonly string[];
   current: number;
-  tone?: StepperTone;
+  tone?: WizardTone;
 };
 
 export function Stepper({ label, steps, current, tone = 'physical' }: StepperProps) {

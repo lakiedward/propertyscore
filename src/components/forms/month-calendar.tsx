@@ -32,7 +32,6 @@ const cellVariants = cva(
       },
       isToday: { true: 'border-2 border-category-green-fill', false: '' },
     },
-    compoundVariants: [{ isSelected: true, isToday: true, className: 'border-primary' }],
   },
 );
 
