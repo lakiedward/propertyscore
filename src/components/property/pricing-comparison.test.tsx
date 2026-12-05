@@ -42,10 +42,12 @@ describe('PricingComparison', () => {
       within(visit)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual([
-      'Property FizicInclus: Inspector la locuință',
-      'Smart CheckNu este inclus: Doar date online',
-    ]);
+    ).toEqual(['Inclus: Inspector la locuință', 'Nu este inclus: Doar date online']);
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent),
+    ).toEqual(['Ce primești', 'Property Fizic', 'Smart Check']);
     const zone = within(table).getByRole('row', { name: /Analiza zonei/ });
     expect(within(zone).getByText(`${VALUE_LABELS.partial}:`)).toHaveClass('sr-only');
   });

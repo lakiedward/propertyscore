@@ -45,7 +45,7 @@ export function ReportPanel() {
             {REPORT_LINES.map((line, index) => (
               <li
                 key={line.id}
-                className="grid grid-cols-[34px_minmax(0,1fr)_auto] items-start gap-2.75 border-b border-border py-3.5"
+                className="grid grid-cols-[34px_minmax(0,1fr)] items-start gap-x-2.75 gap-y-2 border-b border-border py-3.5 w480:grid-cols-[34px_minmax(0,1fr)_auto] w480:gap-y-2.75"
               >
                 <span className="grid size-8.5 place-items-center rounded-full bg-surface-alt text-meta font-extrabold text-brand tabular-nums">
                   {formatNumber(index + 1, { minimumIntegerDigits: 2 })}
@@ -59,6 +59,7 @@ export function ReportPanel() {
                   </span>
                 </span>
                 <StatusPill
+                  className="col-start-2 justify-self-start w480:col-start-auto w480:justify-self-auto"
                   tone={line.tone}
                   label={t(`deliverables.report.lines.${line.id}.status`)}
                 />
