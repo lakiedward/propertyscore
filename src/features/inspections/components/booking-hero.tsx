@@ -68,42 +68,43 @@ export function BookingHero({ step }: BookingHeroProps) {
     <>
       <section aria-labelledby={titleId} className="bg-trust-physical text-on-inverse">
         <div className="page-wrap grid items-center gap-9 pt-5 pb-10 w560:pt-12 w560:pb-18 w1080:grid-cols-[minmax(0,1fr)_minmax(0,560px)] w1080:gap-14">
-          <div className="flex min-w-0 flex-col gap-4">
-            <p className="text-caption font-bold tracking-label text-cta uppercase">
-              {t('booking.hero.eyebrow')}
-            </p>
-            <h1
-              id={titleId}
-              className="text-[clamp(34px,4vw,52px)] leading-[1.06] font-extrabold tracking-[-0.034em] text-balance"
+          <div className="flex min-w-0 flex-col gap-7 w560:gap-9">
+            <div className="flex flex-col gap-4">
+              <p className="text-caption font-bold tracking-label text-cta uppercase">
+                {t('booking.hero.eyebrow')}
+              </p>
+              <h1
+                id={titleId}
+                className="text-[clamp(34px,4vw,52px)] leading-[1.06] font-extrabold tracking-[-0.034em] text-balance"
+              >
+                {t('booking.hero.title')}
+              </h1>
+              <p className="max-w-[32em] text-lead-sm text-on-inverse-muted w560:text-lead w560:leading-copy">
+                {t('booking.hero.text')}
+              </p>
+            </div>
+            <ul
+              aria-label={t('booking.hero.includesLabel')}
+              className="grid max-w-150 gap-x-8 gap-y-3.5 w560:grid-cols-2"
             >
-              {t('booking.hero.title')}
-            </h1>
-            <p className="max-w-[34em] text-lead-sm text-on-inverse-muted w560:text-lead w560:leading-copy">
-              {t('booking.hero.text')}
-            </p>
-            <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-small text-on-inverse-muted">
-              <span className="inline-flex items-center gap-2">
-                <ClockIcon aria-hidden className="size-4 shrink-0 text-cta" />
-                {t('booking.hero.duration')}
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <CalendarCheckIcon aria-hidden className="size-4 shrink-0 text-cta" />
-                {t('booking.hero.reschedule')}
-              </span>
-            </p>
-            <ul aria-label={t('booking.hero.includesLabel')} className="flex flex-wrap gap-2">
               {INCLUDES.map((item) => (
-                <HeroFact key={item} icon={<CheckIcon aria-hidden className="size-4 text-cta" />}>
-                  {t(`booking.hero.includes.${item}`)}
-                </HeroFact>
+                <HeroFact key={item}>{t(`booking.hero.includes.${item}`)}</HeroFact>
               ))}
             </ul>
+            <div className="flex max-w-150 flex-col gap-2.5 border-t border-on-inverse/16 pt-5">
+              <p className="flex flex-wrap items-center gap-x-6 gap-y-2 text-small font-semibold text-on-inverse-muted">
+                <span className="inline-flex items-center gap-2">
+                  <ClockIcon aria-hidden className="size-4 shrink-0 text-cta" />
+                  {t('booking.hero.duration')}
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <CalendarCheckIcon aria-hidden className="size-4 shrink-0 text-cta" />
+                  {t('booking.hero.reschedule')}
+                </span>
+              </p>
+            </div>
           </div>
-          <div className="relative min-w-0 pt-4 pr-3.5 w560:pt-7.5 w560:pr-7.5">
-            <span
-              aria-hidden="true"
-              className="absolute top-0 right-0 h-[88%] w-[86%] rounded-[28px] bg-cta"
-            />
+          <div className="relative min-w-0">
             <div className="relative h-75 overflow-hidden rounded-2xl shadow-booking-photo w560:h-110 w560:rounded-photo">
               <img
                 src={inspectorImage}
@@ -134,14 +135,18 @@ export function BookingHero({ step }: BookingHeroProps) {
 }
 
 type HeroFactProps = {
-  icon: ReactNode;
   children: ReactNode;
 };
 
-function HeroFact({ icon, children }: HeroFactProps) {
+function HeroFact({ children }: HeroFactProps) {
   return (
-    <li className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-on-inverse/12 px-3 text-small font-semibold text-on-inverse">
-      {icon}
+    <li className="flex items-start gap-3 text-body font-semibold text-on-inverse">
+      <span
+        aria-hidden
+        className="mt-0.5 grid size-5.5 shrink-0 place-items-center rounded-full bg-cta text-brand"
+      >
+        <CheckIcon className="size-3.5" strokeWidth={3} />
+      </span>
       {children}
     </li>
   );

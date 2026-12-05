@@ -23,7 +23,12 @@ type SiteMenuProps = {
 
 type MenuLink =
   | { key: string; label: string; hash: HomeSectionId; meta?: string }
-  | { key: string; label: string; to: '/check' | '/publish'; meta?: string }
+  | {
+      key: string;
+      label: string;
+      to: '/check' | '/inspection' | '/publish' | '/partners';
+      meta?: string;
+    }
   | { key: string; label: string; to: '/listings'; transaction: 'sale' | 'rent'; meta?: string };
 
 export function SiteMenu({
@@ -69,7 +74,7 @@ export function SiteMenu({
         {
           key: 'physical',
           label: t('site.menu.services.physical'),
-          hash: HOME_SECTION.physical,
+          to: '/inspection',
           meta: formatPrice(SERVICE_PRICES.physical.amount, SERVICE_PRICES.physical.currency),
         },
         {
@@ -96,7 +101,7 @@ export function SiteMenu({
       title: t('site.menu.owners.title'),
       links: [
         { key: 'publish', label: t('site.menu.owners.publish'), to: '/publish' },
-        { key: 'partners', label: t('site.menu.owners.partners'), hash: HOME_SECTION.partners },
+        { key: 'partners', label: t('site.menu.owners.partners'), to: '/partners' },
       ],
     },
   ];

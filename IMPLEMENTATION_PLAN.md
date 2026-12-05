@@ -288,7 +288,7 @@ Timeouts `[P]`: no reservation within **X days** → invitation `expired` (buyer
 
 ### Flow 4 · Partner programme (F4)
 
-1. Partner · `/` block "Ești agent? Câștigă 100 lei per proprietate" → `/partners` (calculator, rules).
+1. Partner · `/` block "Aduci un vânzător. Primești un comision." → `/partners`. Until the commission is decided, `/partners` is a temporary page without any amount (no calculator): the programme in three steps, an „În pregătire” note and the sign-up link (agreed in the meeting as a placeholder; the 100 lei version was withdrawn). The calculator and rules come back with the real amounts.
 2. Registration, three variants: **agency** (company, billing, who collects commissions) → admin approval → agency code; **agent in an agency** (enters agency code) → agency approves in `/partner/agents` → own commission code; **solo agent** (person or PFA, billing) → admin approval → commission code.
 3. Partner · `/partner` · big copyable commission code + referral link, recent clients, totals.
 4. Attribution: partner sends a seller from `/partner/new-lead` (invitation carries the code), **or** the client enters the code at `/inspection` checkout.
@@ -343,7 +343,7 @@ Format for every page: **Purpose · Layout (top → bottom) · Data · Actions �
   8. "Cum funcționează" in 3 steps.
   9. Online vs physical short comparison → `/how-it-works`.
   10. Trust numbers: inspections done, inspectors, cities.
-  11. Partner block "Ești agent? Câștigă 100 lei per proprietate" → `/partners`.
+  11. Partner block "Aduci un vânzător. Primești un comision." (no amount until the commission is decided) → `/partners`.
   12. Consultation and products teasers.
 - **Data:** published listings with physical badge (carousel), public stats `[A]` (`public_stats` view), cities.
 - **Actions:** start `/check` with the typed address; search → `/listings?…`.

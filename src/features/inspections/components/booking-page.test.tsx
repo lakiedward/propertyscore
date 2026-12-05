@@ -88,7 +88,7 @@ describe('BookingPage', { timeout: 20_000 }, () => {
     await user.click(within(picker).getByRole('radio', { name: /Str\. Paris 3/ }));
     await user.click(continueTo('home'));
 
-    expect(await screen.findByLabelText(ro.booking.address.street)).toHaveValue(
+    expect(await screen.findByRole('combobox', { name: ro.booking.address.label })).toHaveValue(
       'Str. Paris 3, ap. 9',
     );
   });

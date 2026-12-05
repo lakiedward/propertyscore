@@ -5,7 +5,7 @@ import { isPhoneNumber, toE164Phone } from '@/lib/phone';
 import { Constants } from '@/lib/supabase/database.types';
 import { ACCESS_TAGS, type AccessTag, type PropertyType } from './inspection.types';
 
-export const ADDRESS_MAX = 200;
+const ADDRESS_MAX = 200;
 export const ACCESS_NOTES_MAX = 500;
 const AREA_MIN = 10;
 const AREA_MAX = 2000;
@@ -137,10 +137,10 @@ export function toBookingHome(values: HomeFormValues): BookingHome | null {
   };
 }
 
-export function toHomeFormValues(home: BookingHome | null, fallbackCityId: string): HomeFormValues {
+export function toHomeFormValues(home: BookingHome | null): HomeFormValues {
   return {
     addressText: home?.addressText ?? '',
-    cityId: home?.cityId ?? fallbackCityId,
+    cityId: home?.cityId ?? '',
     pin: home ? { lng: home.longitude, lat: home.latitude } : null,
     propertyType: home?.propertyType ?? 'apartment',
     areaM2: home ? String(home.areaM2) : '',

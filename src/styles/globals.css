@@ -129,6 +129,7 @@
   --color-info-foreground: var(--info-foreground);
   --color-info-surface: var(--info-surface);
   --color-info-border: var(--info-border);
+  --color-info-highlight: var(--info-highlight);
   --color-success: var(--success);
   --color-success-surface: var(--success-surface);
   --color-success-border: var(--success-border);

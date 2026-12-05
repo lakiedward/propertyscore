@@ -1,39 +1,55 @@
 {
   "check": {
     "pageTitle": "Smart Check",
+    "stepOf": "Step {{step}} of {{total}}",
+    "hero": {
+      "eyebrow": "Online report · area analysis",
+      "title": "Check the area around a home",
+      "text": "Drop the pin on the building and get a clear report on the area within minutes: safety, transport, what is within walking distance, green spaces, noise, air and prices.",
+      "duration": "Report ready in minutes",
+      "coverage_one": "{{count}} city covered",
+      "coverage_other": "{{count}} cities covered",
+      "includesLabel": "What the report includes",
+      "includes": {
+        "score": "Area score from 9 criteria",
+        "transit": "Transport and routes",
+        "fifteen": "15-minute city",
+        "green": "Green spaces",
+        "environment": "Noise, air, seismic risk",
+        "market": "Prices and rents",
+        "share": "PDF and share link"
+      },
+      "note": "The score describes the area, not the condition of the home. That is what the physical inspection is for.",
+      "priceLabel": "Fixed price",
+      "priceNote": "VAT included · PDF included",
+      "mapLabel": "Example of an area analysed in {{city}}",
+      "mapCaption": "The area within 500 m of the pin"
+    },
     "title": "Check an address with Smart Check",
-    "eyebrow": "{{product}} {{price}} · Step {{number}} of {{total}}",
-    "eyebrowWithoutPrice": "{{product}} · Step {{number}} of {{total}}",
     "steps": {
       "label": "Order steps",
-      "item": "{{number}}. {{label}}",
       "done": "Report",
       "address": "Address",
       "confirm": "Confirm",
       "details": "Details",
-      "payment": "Payment",
-      "completed": "{{label}}, done"
+      "payment": "Payment"
     },
     "heading": {
       "address": {
         "title": "Where is the home?",
-        "badge": "9 cities covered"
+        "help": "Search for the address or drop the pin straight on the building. The report analyses the area around this point."
       },
       "confirm": {
         "title": "Is this the home?",
-        "badge": "Check the pin on the map"
+        "help": "Check the pin on the map. Distances and scores are measured from exactly this point."
       },
       "details": {
         "title": "What you know about the home",
-        "badge": "Optional · takes a minute"
+        "help": "Optional, takes a minute. It helps with comparable prices and the questions for the viewing."
       },
       "payment": {
         "title": "Payment",
-        "badge": "Card payment is coming soon"
-      },
-      "done": {
-        "title": "Preparing the report",
-        "badge": "Usually takes under a minute"
+        "help": "Check the order and generate the report. You will then find it in your account, under “Reports”."
       }
     },
     "address": {
@@ -58,33 +74,14 @@
         "title": "This address is not in a covered city",
         "description": "The online report works in: {{cities}}. We won't ask you to pay for this address."
       },
-      "continue": "Continue",
       "addressMissing": "No address yet"
-    },
-    "includes": {
-      "title": "What you get for {{price}}",
-      "titleWithoutPrice": "What you get",
-      "items": {
-        "score": "Area score from 9 criteria, each explained",
-        "transit": "Accessibility: lines, frequency and directions, not just distance",
-        "fifteen": "15-minute city: what’s nearby on foot",
-        "green": "Green space within 500 m and 1 km",
-        "environment": "Safety, noise, air, industrial areas, seismic risk",
-        "market": "Prices, rents and yield in the area",
-        "share": "PDF and share link"
-      },
-      "note": "The score describes the area, not the condition of the home. That is what the physical inspection is for.",
-      "citiesTitle": "Available in 9 cities"
     },
     "confirm": {
       "question": "Is this the home?",
       "helper": "Check the pin. Distances and scores are measured from here.",
-      "movingQuestion": "Move the pin onto the building",
       "movingHelper": "Tap or drag on the map. The report uses exactly this point.",
       "move": "Move the pin",
-      "stopMoving": "Done, pin moved",
-      "continue": "Yes, continue",
-      "back": "Back to the address"
+      "stopMoving": "Done, pin moved"
     },
     "details": {
       "intro": "Fill in what you know from the listing or from talking to the seller. You can also continue without these details.",
@@ -124,10 +121,8 @@
         "progress_one": "{{count}} of {{total}} answers filled in",
         "progress_other": "{{count}} of {{total}} answers filled in"
       },
-      "back": "Back",
       "skip": "Skip",
-      "continue": "Continue to payment · {{price}}",
-      "continueWithoutPrice": "Continue to payment"
+      "skipHint": "Don’t have the details to hand? You can continue without them."
     },
     "payment": {
       "title": "Payment",
@@ -148,8 +143,7 @@
       "accessError": "We couldn't check your account's access. Reload the page.",
       "generate": "Generate the report",
       "generating": "Sending the order…",
-      "changeAddress": "Change the address",
-      "back": "Back to details"
+      "changeAddress": "Change the address"
     },
     "summary": {
       "eyebrow": "Your order",
@@ -177,6 +171,29 @@
       "newCheck": "Check another address",
       "slow": "This is taking longer than usual. You can close the page: the report appears in My reports when it is ready.",
       "stopped": "We stopped checking automatically. The report appears in My reports when it is ready."
+    },
+    "bar": {
+      "label": "Order summary",
+      "listLabel": "Summary",
+      "next": "Next: {{step}}",
+      "back": "Back",
+      "address": "Address",
+      "details": "The home",
+      "total": "Total",
+      "pending": "Chosen in step {{step}}",
+      "optional": "Optional, in step {{step}}",
+      "noDetails": "No details",
+      "rooms_one": "{{count}} room",
+      "rooms_other": "{{count}} rooms",
+      "area": "{{area}} m²",
+      "floor": "floor {{floor}}",
+      "groundFloor": "ground floor",
+      "year": "built {{year}}",
+      "continueTo": {
+        "confirm": "Continue to confirmation",
+        "details": "Yes, continue to details",
+        "payment": "Continue to payment"
+      }
     }
   },
   "status": {

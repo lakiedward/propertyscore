@@ -49,13 +49,16 @@ const dayVariants = cva(
   {
     variants: {
       isSelected: {
-        true: 'bg-primary font-bold text-primary-foreground',
+        true: 'bg-cta font-extrabold text-brand ring-2 ring-primary',
         false: 'hover:bg-accent hover:text-accent-foreground',
       },
       isOutside: { true: 'text-muted-foreground', false: '' },
       isToday: { true: 'font-bold text-brand ring-1 ring-border-strong', false: '' },
     },
-    compoundVariants: [{ isSelected: true, isToday: true, className: 'text-primary-foreground' }],
+    compoundVariants: [
+      { isSelected: true, isOutside: true, className: 'text-brand' },
+      { isSelected: true, isToday: true, className: 'text-brand ring-2 ring-primary' },
+    ],
   },
 );
 
@@ -241,20 +244,19 @@ export function DatePicker({
                   onKeyDown={(event) => {
                     handleKeyDown(event, key);
                   }}
-                  className={dayVariants({
-                    isSelected: key === value,
-                    isOutside: !key.startsWith(monthKey.slice(0, 7)),
-                    isToday: key === today,
-                  })}
+                  className={cn(
+                    dayVariants({
+                      isSelected: key === value,
+                      isOutside: !key.startsWith(monthKey.slice(0, 7)),
+                      isToday: key === today,
+                    }),
+                  )}
                 >
                   {fromDateKey(key).getDate()}
                   {markedDays?.has(key) ? (
                     <span
                       aria-hidden
-                      className={cn(
-                        'absolute bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full',
-                        key === value ? 'bg-primary-foreground' : 'bg-primary',
-                      )}
+                      className="absolute bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-primary"
                     />
                   ) : null}
                 </button>

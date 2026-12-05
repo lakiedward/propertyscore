@@ -20,6 +20,7 @@ import { Route as PublicLoginRouteImport } from './routes/_public/login'
 import { Route as PublicSignUpRouteImport } from './routes/_public/sign-up'
 import { Route as SiteIndexRouteImport } from './routes/_site/index'
 import { Route as SiteCheckRouteImport } from './routes/_site/check'
+import { Route as SitePartnersRouteImport } from './routes/_site/partners'
 import { Route as SitePublishRouteImport } from './routes/_site/publish'
 import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authenticated/account/index'
 import { Route as AuthenticatedAccountAppointmentsRouteImport } from './routes/_authenticated/account/appointments'
@@ -111,6 +112,11 @@ const SiteIndexRoute = SiteIndexRouteImport.update({
 const SiteCheckRoute = SiteCheckRouteImport.update({
   id: '/check',
   path: '/check',
+  getParentRoute: () => SiteRouteRoute,
+} as any)
+const SitePartnersRoute = SitePartnersRouteImport.update({
+  id: '/partners',
+  path: '/partners',
   getParentRoute: () => SiteRouteRoute,
 } as any)
 const SitePublishRoute = SitePublishRouteImport.update({
@@ -352,6 +358,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof PublicLoginRoute
   '/sign-up': typeof PublicSignUpRoute
   '/check': typeof SiteCheckRoute
+  '/partners': typeof SitePartnersRoute
   '/publish': typeof SitePublishRoute
   '/account/appointments': typeof AuthenticatedAccountAppointmentsRoute
   '/account/favorites': typeof AuthenticatedAccountFavoritesRoute
@@ -398,6 +405,7 @@ export interface FileRoutesByTo {
   '/login': typeof PublicLoginRoute
   '/sign-up': typeof PublicSignUpRoute
   '/check': typeof SiteCheckRoute
+  '/partners': typeof SitePartnersRoute
   '/publish': typeof SitePublishRoute
   '/account/appointments': typeof AuthenticatedAccountAppointmentsRoute
   '/account/favorites': typeof AuthenticatedAccountFavoritesRoute
@@ -451,6 +459,7 @@ export interface FileRoutesById {
   '/_public/login': typeof PublicLoginRoute
   '/_public/sign-up': typeof PublicSignUpRoute
   '/_site/check': typeof SiteCheckRoute
+  '/_site/partners': typeof SitePartnersRoute
   '/_site/publish': typeof SitePublishRoute
   '/_site/': typeof SiteIndexRoute
   '/_authenticated/account/appointments': typeof AuthenticatedAccountAppointmentsRoute
@@ -503,6 +512,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/sign-up'
     | '/check'
+    | '/partners'
     | '/publish'
     | '/account/appointments'
     | '/account/favorites'
@@ -549,6 +559,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/sign-up'
     | '/check'
+    | '/partners'
     | '/publish'
     | '/account/appointments'
     | '/account/favorites'
@@ -601,6 +612,7 @@ export interface FileRouteTypes {
     | '/_public/login'
     | '/_public/sign-up'
     | '/_site/check'
+    | '/_site/partners'
     | '/_site/publish'
     | '/_site/'
     | '/_authenticated/account/appointments'
@@ -728,6 +740,13 @@ declare module '@tanstack/react-router' {
       path: '/check'
       fullPath: '/check'
       preLoaderRoute: typeof SiteCheckRouteImport
+      parentRoute: typeof SiteRouteRoute
+    }
+    '/_site/partners': {
+      id: '/_site/partners'
+      path: '/partners'
+      fullPath: '/partners'
+      preLoaderRoute: typeof SitePartnersRouteImport
       parentRoute: typeof SiteRouteRoute
     }
     '/_site/publish': {
@@ -1164,6 +1183,7 @@ const ReportRouteRouteWithChildren = ReportRouteRoute._addFileChildren(
 
 interface SiteRouteRouteChildren {
   SiteCheckRoute: typeof SiteCheckRoute
+  SitePartnersRoute: typeof SitePartnersRoute
   SitePublishRoute: typeof SitePublishRoute
   SiteIndexRoute: typeof SiteIndexRoute
   SiteListingsListingIdRoute: typeof SiteListingsListingIdRoute
@@ -1174,6 +1194,7 @@ interface SiteRouteRouteChildren {
 
 const SiteRouteRouteChildren: SiteRouteRouteChildren = {
   SiteCheckRoute: SiteCheckRoute,
+  SitePartnersRoute: SitePartnersRoute,
   SitePublishRoute: SitePublishRoute,
   SiteIndexRoute: SiteIndexRoute,
   SiteListingsListingIdRoute: SiteListingsListingIdRoute,

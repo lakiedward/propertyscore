@@ -1,6 +1,7 @@
 import { cva } from 'class-variance-authority';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { cn } from '@/lib/utils';
 
 type CalendarCellState = 'outside' | 'past' | 'closed' | 'full' | 'few' | 'open';
 
@@ -26,7 +27,7 @@ const cellVariants = cva(
         open: 'cursor-pointer border border-border bg-step-leaf-soft hover:border-primary',
       },
       isSelected: {
-        true: 'border-2 border-primary bg-primary text-primary-foreground hover:border-primary',
+        true: 'border-2 border-primary bg-cta text-brand hover:border-primary',
         false: '',
       },
       isToday: { true: 'border-2 border-category-green-fill', false: '' },
@@ -130,21 +131,22 @@ export function MonthCalendar({
                   onClick={() => {
                     onSelect(cell.key);
                   }}
-                  className={cellVariants({
-                    state: cell.state,
-                    isSelected: selectedKey === cell.key,
-                    isToday: cell.isToday && selectedKey !== cell.key,
-                  })}
+                  className={cn(
+                    cellVariants({
+                      state: cell.state,
+                      isSelected: selectedKey === cell.key,
+                      isToday: cell.isToday && selectedKey !== cell.key,
+                    }),
+                  )}
                 >
                   <strong className="text-body leading-none font-extrabold sm:text-[19px]">
                     {cell.day}
                   </strong>
                   <span
-                    className={
-                      selectedKey === cell.key
-                        ? 'text-micro font-bold whitespace-nowrap text-cta sm:text-nav-sm'
-                        : 'text-micro font-bold whitespace-nowrap text-muted-foreground sm:text-nav-sm'
-                    }
+                    className={cn(
+                      'text-micro font-bold whitespace-nowrap sm:text-nav-sm',
+                      selectedKey === cell.key ? 'text-brand' : 'text-muted-foreground',
+                    )}
                   >
                     {cell.sub}
                   </span>

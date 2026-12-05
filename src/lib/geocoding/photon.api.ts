@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { AppError } from '@/lib/errors';
-import type { LngLat } from '@/components/map/map.config';
-import { toAddressMatch, withoutRepeatedPlaces, type AddressMatch } from '../check.utils';
+import type { LngLat } from './lng-lat';
+import { toAddressMatch, withoutRepeatedPlaces, type AddressMatch } from './address-match';
 
 const PHOTON_URL = 'https://photon.komoot.io';
 const ROMANIA_BBOX = '20.2,43.6,29.75,48.3';

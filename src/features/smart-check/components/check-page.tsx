@@ -1,15 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LngLat } from '@/components/map/map.config';
 import { useAuth } from '@/features/auth';
 import { smartCheckQueries } from '../api/smart-check.queries';
 import { CHECK_PRICE_RON, type CheckAccess } from '../check.utils';
-import type {
-  CheckDetailsSearch,
-  CheckOrder,
-  CheckSearch,
-  CheckStep,
+import {
+  CHECK_STEPS,
+  type CheckDetailsSearch,
+  type CheckOrder,
+  type CheckSearch,
+  type CheckStep,
 } from '../smart-check.schemas';
 import { CheckAddressStep } from './check-address-step';
 import { CheckConfirmStep } from './check-confirm-step';
@@ -19,6 +21,8 @@ import { CheckHero } from './check-hero';
 import { CheckPaymentStep } from './check-payment-step';
 
 const route = getRouteApi('/_site/check');
+
+const ORDER_STEP_COUNT = 4;
 
 type Location = { address: string; pin: LngLat };
 
@@ -51,7 +55,8 @@ function effectiveStep(search: CheckSearch, hasLocation: boolean): CheckStep {
 }
 
 export function CheckPage() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation('smartCheck');
+  const titleId = useId();
   const { user } = useAuth();
   const entitlement = useQuery(smartCheckQueries.unlimitedAccess(user?.id ?? null));
   const access: CheckAccess = !user
@@ -96,72 +101,97 @@ export function CheckPage() {
       }
     : undefined;
 
+  const stepNumber = CHECK_STEPS.indexOf(step) + 1;
+
   return (
-    <>
+    <div className="bg-surface-warm">
       <CheckHero step={step} priceRon={priceRon} />
-      {step === 'address' || !location || !order ? (
-        <CheckAddressStep
-          priceRon={priceRon}
-          initialAddress={location?.address ?? ''}
-          initialPin={location?.pin ?? null}
-          onContinue={(next) => {
-            goTo('confirm', withLocation(next));
-          }}
-        />
-      ) : step === 'confirm' ? (
-        <CheckConfirmStep
-          address={location.address}
-          pin={location.pin}
-          onBack={(next) => {
-            goTo('address', withLocation(next));
-          }}
-          onContinue={(next) => {
-            goTo('details', withLocation(next));
-          }}
-        />
-      ) : step === 'details' ? (
-        <CheckDetailsStep
-          priceRon={priceRon}
-          initialDetails={details}
-          onBack={() => {
-            goTo('confirm');
-          }}
-          onContinue={(next) => {
-            goTo('payment', {
-              rooms: next.rooms,
-              area: next.area,
-              floor: next.floor,
-              floors: next.floors,
-              elevator: next.elevator,
-              year: next.year,
-            });
-          }}
-        />
-      ) : step === 'payment' ? (
-        <CheckPaymentStep
-          access={access}
-          priceRon={priceRon}
-          order={order}
-          onBack={() => {
-            goTo('details');
-          }}
-          onChangeAddress={() => {
-            goTo('address');
-          }}
-          onCreated={(reportId) => {
-            goTo('done', { report: reportId });
-          }}
-        />
-      ) : search.report ? (
-        <CheckGeneratingStep
-          key={search.report}
-          reportId={search.report}
-          order={order}
-          onCreated={(reportId) => {
-            goTo('done', { report: reportId });
-          }}
-        />
-      ) : null}
-    </>
+      <div className="page-wrap pt-6 pb-14 sm:pt-9 sm:pb-24">
+        <section
+          aria-labelledby={step === 'done' ? undefined : titleId}
+          className="flex min-w-0 flex-col gap-4.5"
+        >
+          {step === 'done' ? null : (
+            <div className="flex flex-col gap-1">
+              <span className="text-eyebrow text-info-ink-muted">
+                {t('check.stepOf', { step: stepNumber, total: ORDER_STEP_COUNT })}
+              </span>
+              <h2 id={titleId} className="text-h2">
+                {t(`check.heading.${step}.title`)}
+              </h2>
+              <p className="text-muted-foreground">{t(`check.heading.${step}.help`)}</p>
+            </div>
+          )}
+          {step === 'address' || !location || !order ? (
+            <CheckAddressStep
+              priceRon={priceRon}
+              details={details}
+              initialAddress={location?.address ?? ''}
+              initialPin={location?.pin ?? null}
+              onContinue={(next) => {
+                goTo('confirm', withLocation(next));
+              }}
+            />
+          ) : step === 'confirm' ? (
+            <CheckConfirmStep
+              address={location.address}
+              pin={location.pin}
+              details={details}
+              priceRon={priceRon}
+              onBack={(next) => {
+                goTo('address', withLocation(next));
+              }}
+              onContinue={(next) => {
+                goTo('details', withLocation(next));
+              }}
+            />
+          ) : step === 'details' ? (
+            <CheckDetailsStep
+              priceRon={priceRon}
+              address={location.address}
+              initialDetails={details}
+              onBack={() => {
+                goTo('confirm');
+              }}
+              onContinue={(next) => {
+                goTo('payment', {
+                  rooms: next.rooms,
+                  area: next.area,
+                  floor: next.floor,
+                  floors: next.floors,
+                  elevator: next.elevator,
+                  year: next.year,
+                });
+              }}
+            />
+          ) : step === 'payment' ? (
+            <CheckPaymentStep
+              access={access}
+              priceRon={priceRon}
+              order={order}
+              details={details}
+              onBack={() => {
+                goTo('details');
+              }}
+              onChangeAddress={() => {
+                goTo('address');
+              }}
+              onCreated={(reportId) => {
+                goTo('done', { report: reportId });
+              }}
+            />
+          ) : search.report ? (
+            <CheckGeneratingStep
+              key={search.report}
+              reportId={search.report}
+              order={order}
+              onCreated={(reportId) => {
+                goTo('done', { report: reportId });
+              }}
+            />
+          ) : null}
+        </section>
+      </div>
+    </div>
   );
 }
