@@ -26,6 +26,22 @@ One set of breakpoints, widths, densities and utilities for the whole app. The v
 - Reading width: `max-w-copy` (68ch) for paragraphs, `max-w-narrow` 760px for forms and reports.
 - Never a fixed `w-*` on something that holds text; use `min-w-0`, `max-w-*` and `basis-*` with `grow`.
 
+## Rhythm and spacing
+
+The space people see, not the CSS value, is what must match. Measure it with `__layout` (`rhythm`).
+
+| What | Phone and tablet (below the desktop step, `w820` on public pages, `md` in panels) | Desktop |
+| --- | --- | --- |
+| Section band, top and bottom | 64px visible: `py-16`, less any margin the first heading adds (`pt-12.5` when the title has `my-3.5`) | as drawn, restored at the step (`py-16 w820:py-24`) |
+| Two blocks inside one band | 64px between them: one side keeps its padding, the other drops it (`pt-0 w820:pt-14`) | as drawn |
+| Hero, below the header | 24px top (`pt-6`), 64px bottom | as drawn |
+| Large card or panel, inner padding | 24px (`p-6`); 16px for a compact list card; tighter only for a wrapper that holds inner cards | as drawn |
+| Gap between cards in a grid | 12–14px (`gap-3`, `gap-3.5`) | as drawn |
+| Heading to its content | 28–36px (`mb-7` … `mb-9`) | as drawn |
+
+- Decorations (backdrop shapes, offset shadows, floating badges) stay inside the gutter on phones: offset them inwards (`-top-3 right-0 bottom-6 left-6`) and pull the media in by the same amount (`right-3`), then restore the drawn offsets at the step.
+- Section titles keep their `clamp()` size tokens; headings of the same rank match on one page.
+
 ## Density
 
 `data-density` on the shell sets the control variables. On phones the `compact` density keeps 44px controls and 16px control text (`globals.css`), so panel forms are thumb-sized and iOS Safari does not zoom into a field on focus. Read the variables through the primitives (`Input`, `Select`, `Textarea`, `SearchSelect`, `DatePicker`); never override `text-*` or `h-*` on a field unless the override is 16px or more on phones.
@@ -50,7 +66,7 @@ One set of breakpoints, widths, densities and utilities for the whole app. The v
 | `min-h-touch` | a row or list item that must itself be 44px tall (footer and menu links on phones) |
 | `scrollbar-none` | a horizontally scrolling row of tabs, chips or filters |
 | `scroll-fade-x` | fades the right edge of that row so people see it continues; give the row `pr-6` so the last item can scroll clear of the fade |
-| `page-wrap` | public page width |
+| `page-wrap` | public page width; its left and right edges are the gutter nothing painted may cross unless full-bleed |
 | `h-svh`, `min-h-svh`, `max-h-svh` | full-screen panels and dialogs; never `100vh` or `h-screen` (mobile browser bars) |
 
 ## Shared behaviour already built

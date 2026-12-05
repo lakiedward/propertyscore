@@ -1,6 +1,6 @@
 ---
 name: responsive
-description: Make PropertyScore screens feel designed for phones (360–767px), tablets (768–1023px) and desktop, without separate mobile components and without desktop regressions. Audits pages in the in-app browser at 360, 390, 768, 1024 and 1280px (horizontal overflow, tap targets under 44px, inputs under 16px that make iOS zoom, tiny text, hidden active tabs), decides per element whether to resize, reflow, reorder, simplify, collapse or hide it, applies the fix with the project's breakpoints, density variables and shared utilities, then verifies every width again. Use when the user asks to make a page or the app responsive, mobile friendly or tablet friendly, reports something broken or cramped on a phone, builds a new screen that must work on mobile, or types /responsive. Accepts a route, a feature, `all`, or a plain description of one page in Romanian or English ("pagina cu harta și anunțurile", "the admin screen where I approve listings"): it identifies that page, confirms it, and changes only that page.
+description: Make PropertyScore screens feel designed for phones (360–767px), tablets (768–1023px) and desktop, without separate mobile components and without desktop regressions. Audits pages in the in-app browser at 360, 390, 768, 1024 and 1280px, both mechanically (horizontal overflow, tap targets under 44px, inputs under 16px that make iOS zoom, tiny text, hidden active tabs) and visually (uneven spacing between sections, decorative shapes and shadows spilling past the page gutter, panels with odd inner padding, inconsistent heading sizes, cramped or oversized blocks), decides per element whether to resize, reflow, reorder, simplify, collapse or hide it, applies the fix with the project's breakpoints, density variables and shared utilities, then verifies every width again. Use when the user asks to make a page or the app responsive, mobile friendly or tablet friendly, reports something broken or cramped on a phone, builds a new screen that must work on mobile, or types /responsive. Accepts a route, a feature, `all`, or a plain description of one page in Romanian or English ("pagina cu harta și anunțurile", "the admin screen where I approve listings"): it identifies that page, confirms it, and changes only that page.
 argument-hint: [page description | route… | feature… | all] [--audit-only]
 ---
 
@@ -14,9 +14,9 @@ Read these references when the phase that needs them starts:
 
 | Reference | Phase |
 | --- | --- |
-| `references/system.md` | 2 and 3: breakpoints, widths, density, tokens and utilities |
+| `references/system.md` | 1 to 3: breakpoints, widths, rhythm and spacing, density, tokens and utilities |
 | `references/element-patterns.md` | 2 and 3: what to do with each kind of element |
-| `references/audit.js` | 1 and 4: the script you run in the in-app browser |
+| `references/audit.js` | 1 and 4: the audit, layout and before/after snapshot functions you load in the in-app browser |
 
 ## Inputs
 
@@ -56,9 +56,30 @@ When the scope is one page, every change stays on that page:
 ## Phase 1: Audit
 
 1. Start the dev server with `preview_start` `{ name: "property-score-dev" }`. Signed-in areas need a seed account from `supabase/seed.sql` (local stack only); sign in through the login form, never by pasting tokens.
-2. Inject `references/audit.js` with `javascript_tool` (paste the file as it is). It defines `__auditRoutes(routes, width, height)`, which loads each route in a hidden same-origin iframe of that width and returns, per route: `overflow` (elements past the viewport edge that no scrolling container clips), `small` (interactive elements under 40px in either direction without a `touch-target` hit area), `smallInputFont` (text fields under 16px), `tinyText` (text under 12px) and `hiddenActiveTabs` (an active tab or link scrolled out of its row).
-3. Run it at **360** and **390** (phones), **768** (tablet portrait) and **1024** (tablet landscape, small laptop). A full navigation (sign-in, reload) drops the injected functions; inject again.
-4. The script finds mechanical problems only. For each route also take a `screenshot` at 375 (`resize_window` preset `mobile`), at 768 (`tablet`) and at 1280 (the desktop reference for phase 4), scrolling through the page, and judge the layout: hierarchy, what the first screen shows, whether the main action is reachable, cramped rows, huge media, controls whose labels vanished, sticky bars covering content. Open dialogs, drawers, menus and popovers and check them too. Reset with preset `desktop` when you finish.
+2. Load `references/audit.js` into the page with `javascript_tool`. The dev server serves it, so no pasting is needed:
+   ```js
+   const src = await fetch('/@fs/<absolute project path>/.claude/skills/responsive/references/audit.js?raw').then((r) => r.text());
+   (0, eval)(JSON.parse(src.slice(15).replace(/;\s*$/, '')));
+   ```
+   A full navigation (sign-in, reload) drops the functions; load it again. Keep each call under about 40 seconds: two or three routes per `__auditRoutes` call.
+3. Take the **desktop reference** before any edit: `window.__before = { w1280: await __snapshot('<route>', 1280), w1024: await __snapshot('<route>', 1024) }`. It records the box of every element in `main`; phase 4 compares against it.
+4. Run `__auditRoutes(routes, width)` at **360** and **390** (phones), **768** (tablet portrait) and **1024** (tablet landscape, small laptop). Per route it returns:
+   - mechanical: `overflow` (elements past the viewport edge that no scrolling container clips), `small` (interactive elements under 40px without a `touch-target` hit area), `smallInputFont` (text fields under 16px), `tinyText` (text under 12px), `hiddenActiveTabs` (an active tab scrolled out of its row);
+   - visual: `rhythm` (for each section band of `main`, the visible space from its edge to its first and last content, ignoring content clipped inside a scrolling box) with `rhythmValues`, the distinct values; `bleed` (painted elements, such as a backdrop shape, a shadowed card or an image, that cross the page gutter without being full-bleed); `panelPadding` (large rounded panels whose inner padding differs from the page's usual one); `headingSizes` (the distinct `h1`/`h2`/`h3` sizes).
+5. The script finds what can be measured. Then do the **visual review** below on screenshots at 375 (`resize_window` preset `mobile`) and 768 (`tablet`), scrolling through the whole page with `window.scrollTo({ top, behavior: 'instant' })`. Open dialogs, drawers, menus and popovers and check them too. Reset with preset `desktop` when you finish.
+
+### Visual review
+
+Judge every screen as a designer reviewing a phone mock, not only as a bug list. Write down each finding even when the script did not report it:
+
+- **Rhythm.** Every section band on phones has the same visible top and bottom space (64px, `py-16`; `system.md` §Rhythm). Count the space a heading's margin or a hero adds, not only the CSS padding. Inside one band, two blocks are separated by the same 64px, never by a padding plus another padding. `rhythmValues` with more than one value (±2px) is a finding.
+- **Gutters.** Content, cards, images and their decorations (backdrop shapes, offset shadows, floating badges) stay inside the page gutter unless they are full-bleed on purpose. A shape offset past the photo (`-right-7`) that touches the screen edge on a phone is a finding; every `bleed` entry is one.
+- **Panels.** Large cards and panels on one page share one inner padding on phones (24px, `p-6`); 30–40px padding on a 345px card squeezes its text. A wrapper whose only job is to hold inner cards may be tighter; say so.
+- **Hierarchy.** Headings of the same rank have the same size on one page; a section title never looks smaller than a card title next to it. Title, lead and action read in that order.
+- **Proportions.** Media at most about half the first screen, no block that is mostly empty space, no line of text under about 20 characters because a column is too narrow, no orphaned single button or chip on its own row when a wrap would balance it.
+- **Alignment.** Left edges line up down the page (headings, paragraphs, cards); centred and left-aligned blocks do not alternate without reason.
+- **Density.** Lists, chips and stat tiles are neither cramped (touching edges, text over two lines inside a chip) nor stretched (one chip per row on a 375px screen).
+- **First screen.** It shows what the page is and its main action, or the start of it.
 
 ## Phase 2: Decide per element
 
@@ -71,6 +92,8 @@ For every finding and every element on the page, pick one treatment from `refere
 5. **Collapse** (accordion, "Arată mai multe", a `Sheet` for secondary panels and filters, a horizontally scrolling chip or tab row).
 6. **Simplify** (shorter label through a separate translation key, icon-only button with an `aria-label`, fewer table columns with the rest in an expandable row).
 7. **Hide** only decoration or duplicates of content that stays reachable another way. Never hide a feature, a required field, a price, a status or an error on phones.
+
+Treat every visual finding like a mechanical one: rhythm, gutter, panel and hierarchy findings are normally **Resize** (a phone value restored at the desktop step: `py-16 w820:py-24`, `p-6 w820:p-7.5`, `right-0 w820:-right-7`).
 
 Write the decisions down before editing: a short table per route of element, problem, treatment, and the file. With `--audit-only`, report this table and stop. Otherwise show it to the user when a decision changes what a screen shows (hiding, reordering, simplifying, a new layout for a page); resizing, reflowing and tap-target fixes need no approval.
 
@@ -86,10 +109,11 @@ Write the decisions down before editing: a short table per route of element, pro
 
 ## Phase 4: Verify
 
-1. Run `references/audit.js` again at 360, 390, 768 and 1024 on every route touched, and on the routes that use a shared component you changed. Every `overflow`, `smallInputFont` and `hiddenActiveTabs` entry is fixed; every remaining `small` entry is explained (an inline link inside a sentence, a design-drawn control already widened by a neighbour's hit area).
-2. Screenshot each touched route at 375, 768 and 1280 and compare the 1280 view with the one taken in phase 1, before any change. Desktop must look the same.
-3. Run `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm i18n:check`. Tests run only when the user asked for them (`CLAUDE.md`).
-4. Report per route what changed at each width, what you left on purpose and why, and anything not verified (a page that needed data the seed does not have, a real device check).
+1. Run `references/audit.js` again at 360, 390, 768 and 1024 on every route touched, and on the routes that use a shared component you changed. Every `overflow`, `smallInputFont`, `hiddenActiveTabs` and `bleed` entry is fixed; `rhythmValues` holds one value (±2px); every remaining `small` or `panelPadding` entry is explained (an inline link inside a sentence, a wrapper that only holds inner cards).
+2. Compare the desktop: `__compareSnapshots(__before.w1280, await __snapshot('<route>', 1280))`, and the same at 1024. `changed` must be 0, unless the plan said a desktop value changes. When the reference was not taken before editing, `git stash push -- src`, take it, then `git stash pop`.
+3. Screenshot each touched route at 375 and 768 and repeat the visual review on them.
+4. Run `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm i18n:check`. Tests run only when the user asked for them (`CLAUDE.md`).
+5. Report per route what changed at each width, what you left on purpose and why, and anything not verified (a page that needed data the seed does not have, a real device check).
 
 ## Checklist for a new screen
 
@@ -102,3 +126,4 @@ Use it whenever you build UI, with or without this skill being called:
 - Dialogs fit in `svh` and scroll inside; long forms keep their submit reachable (a sticky bar or the end of a short form).
 - Sticky and fixed elements do not cover content or each other (header, summary bars, floating buttons, toasts).
 - Images and maps have an aspect ratio or a height that leaves room for the content below them on a phone.
+- Sections share one vertical rhythm on phones, panels one inner padding, and nothing painted crosses the page gutter.

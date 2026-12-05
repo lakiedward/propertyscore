@@ -35,6 +35,7 @@ Which tokens and components exist, their values and their meaning are defined in
 - **Phones get thumb-sized, zoom-free controls:** every control at least `--touch-min` to tap (`touch-target` or `min-h-touch`), text fields at 16px or more below `md` (the density variables do it; never shrink a field with a `text-*` class on phones, because iOS Safari zooms into fields under 16px), nothing reachable only on hover.
 - Horizontally scrolling rows (tabs, chips, filters) use `scrollbar-none` with `scroll-fade-x`, keep the active item in view and never wrap onto two lines.
 - Desktop stays as drawn: a responsive change applies below the breakpoint where the desktop layout starts, or restores the desktop value at it (`gap-0 md:gap-2.5`).
+- One rhythm on phones: equal visible space around every section band, one inner padding for large panels, nothing painted past the page gutter (`design-system.md` §3.6).
 - Check every screen at 360, 768, 1024 and 1280px; the `/responsive` skill (`.claude/skills/responsive/`) audits pages in the browser and holds the per-element patterns.
 
 ## Theme, icons, fonts

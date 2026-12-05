@@ -22,7 +22,7 @@ export function ZoneReportTiles() {
   const brands = useBrandNames();
 
   return (
-    <div className="bg-card pt-14 pb-16 text-info-ink w960:pb-20">
+    <div className="bg-card pt-0 pb-16 text-info-ink w820:pt-14 w960:pb-20">
       <div className="page-wrap">
         <div className="mb-9 grid grid-cols-1 gap-x-12 gap-y-4 w760:grid-cols-2">
           <h3 className="text-h2 text-info-ink">{t('smartCheck.report.title')}</h3>
@@ -31,7 +31,7 @@ export function ZoneReportTiles() {
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3 w480:gap-3.5 w1080:grid-cols-4">
-          <div className="col-span-2 flex flex-wrap items-center gap-5 rounded-2xl bg-info p-7.5 text-on-inverse shadow-info w1080:row-span-2 w1080:flex-col w1080:flex-nowrap w1080:items-start">
+          <div className="col-span-2 flex flex-wrap items-center gap-5 rounded-2xl bg-info p-6 text-on-inverse shadow-info w820:p-7.5 w1080:row-span-2 w1080:flex-col w1080:flex-nowrap w1080:items-start">
             <p className="text-caption font-extrabold tracking-eyebrow text-on-info-muted uppercase">
               {t('smartCheck.report.overallLabel', brands)}
             </p>

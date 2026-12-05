@@ -9,8 +9,10 @@ What each kind of element does on phones and tablets. Pick the first row that fi
 | Two or three columns of content | one column, the main column first | two columns from `md` where both are readable at 360px each, otherwise stack until `lg` | `grid gap-* lg:grid-cols-[…]`; the aside (summary, price card, score panel) goes after the main content unless it holds the main action |
 | Side panel next to a list (queue, filters, details) | below the list, collapsible, or a `Sheet` opened from a button in the toolbar | stacked or `Sheet` until `lg` | the panel content is one component used in both places |
 | Sticky aside (price card, score) | not sticky; a slim sticky bottom bar with the price and the main action when the page is long | sticky from `lg` | never two sticky bars at the bottom |
-| Hero with media | text first, media below with a fixed aspect (4/3 or 16/9) and no more than about 45% of the screen height | side by side from the export's step | decorative floating cards over the media may shrink or hide on phones |
-| Section spacing | the `py-section` clamp already shrinks; inner gaps one step smaller (`gap-6 md:gap-10`) | as desktop | |
+| Hero with media | text first, media below with a fixed aspect (4/3 or 16/9) and no more than about 45% of the screen height | side by side from the export's step | decorative floating cards over the media may shrink or hide on phones; a backdrop shape behind the photo moves inside the gutter |
+| Section spacing | 64px visible top and bottom on every band (`py-16`, restored at the step); 64px between two blocks inside one band, never two paddings added up | as desktop from the step | `system.md` §Rhythm; check with `rhythm` |
+| Band split into sub-bands of the same background | the second sub-band drops its top padding so the gap stays 64px | as drawn | |
+| Large panel or feature card | `p-6`; the drawn 28–40px returns at the step | as drawn | a wrapper that only holds inner cards may stay tighter |
 
 ## Navigation
 
@@ -66,6 +68,7 @@ What each kind of element does on phones and tablets. Pick the first row that fi
 | Photo mosaic | the large photo with "+N poze" on it, the small ones hidden or as a scrolling strip | as desktop | the gallery opens from any photo |
 | Gallery | full screen, swipe or the previous / next buttons, pinch to zoom | same | built in `PhotoGallery` |
 | Decorative illustrations, floating badges | smaller or hidden when they push content below the first screen | as desktop | hide with the breakpoint only when they are decorative (`aria-hidden`) |
+| Backdrop shapes and offset shadows behind media | offset inwards so they stay inside the gutter, the media pulled in by the same amount | the drawn offsets | every `bleed` entry is a finding |
 
 ## Interaction details
 

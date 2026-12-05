@@ -41,7 +41,7 @@ export function ListingsSection() {
     <section
       id={HOME_SECTION.listings}
       aria-labelledby="listings-title"
-      className="bg-background py-18 w960:py-24"
+      className="bg-background py-16 w820:py-18 w960:py-24"
     >
       <div className="page-wrap flex flex-col">
         <div className="mb-8 grid grid-cols-1 gap-x-18 gap-y-7 w960:grid-cols-[1.08fr_1fr]">

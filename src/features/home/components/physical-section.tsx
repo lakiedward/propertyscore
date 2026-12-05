@@ -68,7 +68,7 @@ export function PhysicalSection() {
     <section
       id={HOME_SECTION.physical}
       aria-labelledby="physical-title"
-      className="bg-card pt-19 pb-20.5"
+      className="bg-card py-16 w820:pt-19 w820:pb-20.5"
     >
       <div className="page-wrap">
         <div className="mb-8.75 grid grid-cols-1 gap-4.25 w520:gap-4.75 w900:grid-cols-2 w900:gap-7.5 w1080:grid-cols-[1.08fr_1fr] w1080:gap-18">
