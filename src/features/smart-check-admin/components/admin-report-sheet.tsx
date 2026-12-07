@@ -39,7 +39,7 @@ function dateOrDash(value: string | null) {
 export function AdminReportSheet({ report, onClose, onRetried }: AdminReportSheetProps) {
   const { t } = useTranslation('staff');
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-  const retry = useRetryAdminReport();
+  const retry = useRetryAdminReport(onRetried);
   const errorMessage = useErrorMessage();
   const rows = [
     { key: 'address', value: report.address_text },
@@ -138,12 +138,7 @@ export function AdminReportSheet({ report, onClose, onRetried }: AdminReportShee
                 isPending={retry.isPending}
                 onConfirm={() => {
                   retry.reset();
-                  retry.mutate(report.id, {
-                    onSuccess: () => {
-                      setIsConfirmOpen(false);
-                      onRetried(report);
-                    },
-                  });
+                  retry.mutate(report);
                 }}
               >
                 {retry.isError ? (

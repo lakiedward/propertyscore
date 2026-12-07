@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import roCommon from '@/i18n/locales/ro/common.json';
 import ro from '@/i18n/locales/ro/staff.json';
@@ -94,10 +94,65 @@ describe('SmartCheckAdminPage', { timeout: 20_000 }, () => {
     expect(requests[0]).toEqual(expect.objectContaining({ p_status: 'attention' }));
   });
 
-  it('restarts a failed report after confirmation', async () => {
-    let retried: unknown;
+  it('restores the search field and results when navigating back to a previous filter', async () => {
+    const alpha = buildAdminReport({ number: 31, address_text: 'Strada Alfa, Sibiu' });
+    const beta = buildAdminReport({ number: 32, address_text: 'Strada Beta, Sibiu' });
     server.use(
-      adminReportsResponse([FAILED]),
+      http.post(supabaseUrl('/rest/v1/rpc/admin_list_online_reports'), async ({ request }) => {
+        const { p_status, p_search } = (await request.json()) as {
+          p_status?: string;
+          p_search?: string;
+        };
+        if (p_status === 'attention' && p_search === 'Alfa') return HttpResponse.json([alpha]);
+        if (p_status === 'failed' && p_search === 'Beta') return HttpResponse.json([beta]);
+        return HttpResponse.json([]);
+      }),
+    );
+    const { user, router } = await renderAppRoute('/admin/smart-check', {
+      auth: signedInAs('admin'),
+    });
+
+    const searchField = screen.getByRole('searchbox', { name: copy.reports.search.label });
+    await user.type(searchField, 'Alfa');
+    expect(await screen.findByText(alpha.address_text)).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: new RegExp(copy.reports.filters.failed) }));
+    await user.clear(searchField);
+    await user.type(searchField, 'Beta');
+    expect(await screen.findByText(beta.address_text)).toBeVisible();
+
+    act(() => {
+      router.history.back();
+    });
+
+    expect(await screen.findByText(alpha.address_text)).toBeVisible();
+    expect(searchField).toHaveValue('Alfa');
+    expect(screen.queryByText(beta.address_text)).not.toBeInTheDocument();
+    expect(router.state.location.search).toMatchObject({ filter: 'attention', q: 'Alfa' });
+  });
+
+  it('confirms a restart after the report leaves the list while counts are still loading', async () => {
+    let retried: unknown;
+    let releaseCounts: () => void = () => undefined;
+    const countsRefresh = new Promise<void>((resolve) => {
+      releaseCounts = resolve;
+    });
+    server.use(
+      http.post(supabaseUrl('/rest/v1/rpc/admin_list_online_reports'), () =>
+        HttpResponse.json(retried ? [] : [FAILED]),
+      ),
+      http.post(supabaseUrl('/rest/v1/rpc/admin_online_report_counts'), async () => {
+        if (retried) await countsRefresh;
+        return HttpResponse.json([
+          {
+            attention: retried ? 0 : 1,
+            queued: retried ? 1 : 0,
+            generating: 0,
+            failed: retried ? 0 : 1,
+            ready: 0,
+          },
+        ]);
+      }),
       http.post(supabaseUrl('/rest/v1/rpc/admin_retry_online_report'), async ({ request }) => {
         retried = await request.json();
         return new HttpResponse(null, { status: 204 });
@@ -117,12 +172,16 @@ describe('SmartCheckAdminPage', { timeout: 20_000 }, () => {
       name: copy.reports.retry.title.replace('{{number}}', '27'),
     });
     expect(within(confirm).getByText(copy.reports.retry.description)).toBeVisible();
-    await user.click(within(confirm).getByRole('button', { name: copy.reports.retry.confirm }));
+    try {
+      await user.click(within(confirm).getByRole('button', { name: copy.reports.retry.confirm }));
 
-    expect(
-      await screen.findByText(copy.reports.retry.done.replace('{{number}}', '27')),
-    ).toBeVisible();
-    expect(retried).toEqual({ p_report_id: FAILED.id });
+      expect(await screen.findByText(copy.reports.empty.attention)).toBeVisible();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByText(copy.reports.retry.done.replace('{{number}}', '27'))).toBeVisible();
+      expect(retried).toEqual({ p_report_id: FAILED.id });
+    } finally {
+      releaseCounts();
+    }
   });
 
   it('explains when the report can no longer be restarted', async () => {

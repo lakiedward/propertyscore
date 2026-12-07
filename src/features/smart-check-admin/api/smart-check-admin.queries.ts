@@ -4,7 +4,7 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
-import type { AdminReportFilters } from '../smart-check-admin.types';
+import type { AdminReport, AdminReportFilters } from '../smart-check-admin.types';
 import {
   getAdminReportCounts,
   listAdminReports,
@@ -36,17 +36,19 @@ export const smartCheckAdminQueries = {
     }),
 };
 
-export function useRetryAdminReport() {
+export function useRetryAdminReport(onRetried: (report: AdminReport) => void) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: retryAdminReport,
+    mutationFn: (report: AdminReport) => retryAdminReport(report.id),
     meta: { silent: true },
-    onSuccess: () =>
-      Promise.all(
+    onSuccess: (_, report) => {
+      onRetried(report);
+      return Promise.all(
         [smartCheckAdminQueries.reportLists(), smartCheckAdminQueries.counts().queryKey].map(
           (queryKey) => queryClient.invalidateQueries({ queryKey }),
         ),
-      ),
+      );
+    },
   });
 }
 

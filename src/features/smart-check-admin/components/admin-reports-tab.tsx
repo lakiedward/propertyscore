@@ -52,11 +52,11 @@ export function AdminReportsTab() {
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const searchId = useId();
-  const [query, setQuery] = useState(search.q);
-  const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
-  const reports = useInfiniteQuery(
-    smartCheckAdminQueries.reports({ status: search.filter, search: debouncedQuery }),
-  );
+  const debouncedQuery = useDebouncedValue(search.q, SEARCH_DEBOUNCE_MS);
+  const reports = useInfiniteQuery({
+    ...smartCheckAdminQueries.reports({ status: search.filter, search: search.q }),
+    enabled: debouncedQuery === search.q,
+  });
   const counts = useQuery(smartCheckAdminQueries.counts());
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [retriedNumber, setRetriedNumber] = useState<number | null>(null);
@@ -89,15 +89,12 @@ export function AdminReportsTab() {
           <Input
             id={searchId}
             type="search"
-            value={query}
+            value={search.q}
             maxLength={100}
             placeholder={t('smartCheck.reports.search.placeholder')}
             onChange={(event) => {
-              setQuery(event.target.value);
-              void navigate({
-                search: (previous) => ({ ...previous, q: event.target.value }),
-                replace: true,
-              });
+              const q = event.currentTarget.value;
+              void navigate({ search: (previous) => ({ ...previous, q }), replace: true });
             }}
             className="h-10 pl-9 text-body-sm"
           />
@@ -192,7 +189,7 @@ export function AdminReportsTab() {
             setSelectedId(null);
           }}
           onRetried={(report) => {
-            setSelectedId(null);
+            setSelectedId((id) => (id === report.id ? null : id));
             setRetriedNumber(report.number);
           }}
         />
