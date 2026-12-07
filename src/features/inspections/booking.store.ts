@@ -9,6 +9,7 @@ export type HomeChoice =
   | { kind: 'new' };
 
 type BookingState = {
+  ownerId: string | null;
   choice: HomeChoice | null;
   prefill: HomeFormValues | null;
   home: BookingHome | null;
@@ -18,6 +19,7 @@ type BookingState = {
   paymentMethod: PaymentMethod;
   chooseHome: (choice: HomeChoice, prefill: HomeFormValues | null) => void;
   startNewHome: (prefill: HomeFormValues) => void;
+  claimFor: (userId: string) => void;
   saveHome: (home: BookingHome) => void;
   pickStart: (startsAt: string | null) => void;
   markStartTaken: () => void;
@@ -40,6 +42,7 @@ export const useBookingStore = create<BookingState>()(
   persist(
     (set) => ({
       ...EMPTY,
+      ownerId: null,
       chooseHome: (choice, prefill) => {
         set((state) =>
           JSON.stringify(state.choice) === JSON.stringify(choice)
@@ -49,6 +52,9 @@ export const useBookingStore = create<BookingState>()(
       },
       startNewHome: (prefill) => {
         set({ ...EMPTY, choice: { kind: 'new' }, prefill });
+      },
+      claimFor: (userId) => {
+        set((state) => (state.ownerId === userId ? {} : { ...EMPTY, ownerId: userId }));
       },
       saveHome: (home) => {
         set((state) => ({
@@ -75,7 +81,8 @@ export const useBookingStore = create<BookingState>()(
     {
       name: 'ps-inspection-booking',
       storage: createJSONStorage(() => sessionStorage),
-      partialize: ({ choice, prefill, home, startsAt, access, paymentMethod }) => ({
+      partialize: ({ ownerId, choice, prefill, home, startsAt, access, paymentMethod }) => ({
+        ownerId,
         choice,
         prefill,
         home,

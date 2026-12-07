@@ -22,6 +22,7 @@ import {
 } from '../booking.store';
 import { useBookingText } from '../hooks/use-booking-text';
 import { useReportPrefill } from '../hooks/use-report-prefill';
+import { Skeleton } from '@/components/ui/skeleton';
 import { BookingHero } from './booking-hero';
 import { BookingStepAccess } from './booking-step-access';
 import { BookingStepDate } from './booking-step-date';
@@ -58,9 +59,20 @@ export function BookingPage() {
   const titleId = useId();
   const homeFormId = useId();
   const accessFormId = useId();
-  useReportPrefill(user?.id);
+  const isPreparing = useReportPrefill(user?.id);
   const reachable = user ? reachableStep(booking) : 1;
   const step: BookingStep = requested > reachable ? reachable : requested;
+
+  if (isPreparing) {
+    return (
+      <div className="bg-surface-warm">
+        <BookingHero step={1} />
+        <div className="page-wrap pt-6 pb-14 sm:pt-9 sm:pb-24">
+          <Skeleton aria-busy className="h-150 rounded-photo" />
+        </div>
+      </div>
+    );
+  }
 
   if (step !== requested) {
     return <Navigate to="/inspection" search={{ step }} replace />;
