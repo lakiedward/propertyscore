@@ -5,6 +5,7 @@ import {
   ClipboardCheckIcon,
   ClipboardListIcon,
   CreditCardIcon,
+  FileSearchIcon,
   DownloadIcon,
   FilePenLineIcon,
   FileTextIcon,
@@ -88,6 +89,7 @@ export const ADMIN_NAVIGATION = [
     id: 'business',
     items: [
       { id: 'payments', to: '/admin/payments', icon: CreditCardIcon },
+      { id: 'smartCheck', to: '/admin/smart-check', icon: FileSearchIcon },
       { id: 'scoring', to: '/admin/scoring', icon: SlidersHorizontalIcon },
       { id: 'analytics', to: '/admin/analytics', icon: ChartLineIcon },
       { id: 'products', to: '/admin/products', icon: PackageIcon },

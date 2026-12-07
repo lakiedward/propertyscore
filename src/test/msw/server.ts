@@ -5,6 +5,7 @@ import { geocodingHandlers } from './handlers/geocoding';
 import { inspectionHandlers } from './handlers/inspections';
 import { geoHandlers, listingHandlers, listingMapHandlers } from './handlers/listings';
 import { smartCheckHandlers } from './handlers/smart-check';
+import { smartCheckAdminHandlers } from './handlers/smart-check-admin';
 import { moderationHandlers } from './handlers/moderation';
 import { myListingHandlers } from './handlers/my-listings';
 import { profileHandlers } from './handlers/profile';
@@ -19,6 +20,7 @@ export const server = setupServer(
   ...favoriteHandlers,
   ...listingHandlers,
   ...smartCheckHandlers,
+  ...smartCheckAdminHandlers,
   ...listingMapHandlers,
   ...geoHandlers,
   ...staffHandlers,

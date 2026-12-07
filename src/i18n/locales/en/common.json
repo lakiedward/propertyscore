@@ -78,6 +78,8 @@
       "location_invalid": "Place the pin on the map, on the building.",
       "smartCheckOutsideCoverage": "This address is outside the area the online report covers. Choose an address in one of the 9 cities.",
       "no_ready_snapshot": "The report data is being updated right now. Try again in a few minutes.",
+      "report_not_retryable": "The report can no longer be restarted: it was picked up or finished in the meantime.",
+      "account_not_found": "There is no account with this email.",
       "payment_required": "Card payment is coming soon. For now, only test accounts can generate the report.",
       "listing_not_found": "We could not find the listing.",
       "listing_already_pending": "The listing has already been sent for review.",
@@ -319,6 +321,7 @@
         "users": "Users",
         "partners": "Partners",
         "payments": "Payments",
+        "smartCheck": "Smart Check",
         "scoring": "Scoring",
         "analytics": "Analytics",
         "products": "Products",
@@ -329,7 +332,9 @@
       "pendingListings_one": "{{count}} listing to review",
       "pendingListings_other": "{{count}} listings to review",
       "unassignedInspections_one": "{{count}} inspection to assign",
-      "unassignedInspections_other": "{{count}} inspections to assign"
+      "unassignedInspections_other": "{{count}} inspections to assign",
+      "smartCheckAttention_one": "{{count}} Smart Check report to check",
+      "smartCheckAttention_other": "{{count}} Smart Check reports to check"
     },
     "expandMenu": "Expand the menu",
     "collapseMenu": "Collapse the menu",
