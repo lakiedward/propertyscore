@@ -357,6 +357,7 @@ const reportLocaleSchema = z.enum(['ro', 'en']);
 export type ReportLocale = z.infer<typeof reportLocaleSchema>;
 
 export const reportInputSchema = z.object({
+  id: z.uuid().optional(),
   number: z.number().int().positive(),
   address_text: z.string().min(1),
   latitude: z.number().min(-90).max(90),
@@ -369,6 +370,7 @@ export const reportInputSchema = z.object({
 export type CategorySummary = z.infer<typeof categorySummarySchema>;
 
 export type ReportData = {
+  id: string | undefined;
   number: number;
   addressText: string;
   latitude: number;
@@ -404,6 +406,7 @@ export function toReportData(input: z.infer<typeof reportInputSchema>): ReportDa
   const section = <Key extends SectionKey>(key: Key) =>
     readSection(key, result, unreadableSections);
   return {
+    id: input.id,
     number: input.number,
     addressText: input.address_text,
     latitude: input.latitude,
