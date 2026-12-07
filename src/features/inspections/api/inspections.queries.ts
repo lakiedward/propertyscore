@@ -97,10 +97,10 @@ export const inspectionQueries = {
       queryKey: [...inspectionQueries.scheduleAll(), 'blocks', inspectorIds, from, to],
       queryFn: () => listInspectorBlocks(inspectorIds, from, to),
     }),
-  reportHome: (reportId: string) =>
+  reportHome: (reportId: string, ownerId: string) =>
     queryOptions({
-      queryKey: [...inspectionQueries.all(), 'report-home', reportId],
-      queryFn: () => getReportHome(reportId),
+      queryKey: [...inspectionQueries.all(), 'report-home', reportId, ownerId],
+      queryFn: () => getReportHome(reportId, ownerId),
     }),
   bookedAll: () => [...inspectionQueries.all(), 'booked'] as const,
   booked: (id: string) =>

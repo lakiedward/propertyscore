@@ -58,7 +58,7 @@ export function BookingPage() {
   const titleId = useId();
   const homeFormId = useId();
   const accessFormId = useId();
-  useReportPrefill(user !== null);
+  useReportPrefill(user?.id);
   const reachable = user ? reachableStep(booking) : 1;
   const step: BookingStep = requested > reachable ? reachable : requested;
 

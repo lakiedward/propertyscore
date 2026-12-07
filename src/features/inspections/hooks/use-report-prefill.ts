@@ -7,13 +7,13 @@ import { reportPrefillOf } from '../inspection.utils';
 
 const route = getRouteApi('/_site/inspection/');
 
-export function useReportPrefill(isSignedIn: boolean) {
+export function useReportPrefill(userId: string | undefined) {
   const { report: reportId } = route.useSearch();
   const navigate = route.useNavigate();
   const startNewHome = useBookingStore((state) => state.startNewHome);
   const report = useQuery({
-    ...inspectionQueries.reportHome(reportId ?? ''),
-    enabled: isSignedIn && reportId !== undefined,
+    ...inspectionQueries.reportHome(reportId ?? '', userId ?? ''),
+    enabled: userId !== undefined && reportId !== undefined,
     retry: false,
   });
   const isSettled = report.isSuccess || report.isError;

@@ -101,14 +101,16 @@ describe('BookingPage', { timeout: 20_000 }, () => {
   it('starts a new home from the address and pin of an own Smart Check report', async () => {
     useBookingStore.getState().chooseHome({ kind: 'new' }, null);
     useBookingStore.getState().saveHome({ ...HOME, addressText: 'Str. Veche 1' });
+    let ownerFilter: string | null = null;
     server.use(
-      http.get(supabaseUrl('/rest/v1/online_reports'), () =>
-        HttpResponse.json({
+      http.get(supabaseUrl('/rest/v1/online_reports'), ({ request }) => {
+        ownerFilter = new URL(request.url).searchParams.get('owner_id');
+        return HttpResponse.json({
           address_text: 'Str. Arieș 9, Timișoara',
           latitude: 45.74,
           longitude: 21.21,
-        }),
-      ),
+        });
+      }),
     );
     const { user, router } = await renderAppRoute(`/inspection?report=${REPORT_ID}`, {
       auth: signedInAs('user'),
@@ -133,6 +135,7 @@ describe('BookingPage', { timeout: 20_000 }, () => {
         yearBuilt: '',
       }),
     );
+    expect(ownerFilter).toBe(`eq.${signedInAs('user').user?.id ?? ''}`);
   });
 
   it('opens the booking without a prefill when the report is not readable', async () => {

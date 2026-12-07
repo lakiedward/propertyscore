@@ -55,11 +55,12 @@ export async function bookInspection(request: BookingRequest) {
   return data;
 }
 
-export async function getReportHome(reportId: string) {
+export async function getReportHome(reportId: string, ownerId: string) {
   const { data, error } = await supabase
     .from('online_reports')
     .select('address_text, latitude, longitude')
     .eq('id', reportId)
+    .eq('owner_id', ownerId)
     .eq('status', 'ready')
     .maybeSingle();
   if (error) throw toAppError(error);
