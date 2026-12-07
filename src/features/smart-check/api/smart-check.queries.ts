@@ -41,12 +41,12 @@ export const smartCheckQueries = {
           ? GENERATING_REFRESH_MS
           : false,
     }),
-  report: (id: string) =>
+  report: (id: string, refreshMs: number | false = GENERATING_REFRESH_MS) =>
     queryOptions({
       queryKey: [...smartCheckQueries.reports(), 'detail', id],
       queryFn: () => getReport(id),
       refetchInterval: (query) =>
-        IN_PROGRESS_STATUSES.has(query.state.data?.status ?? '') ? GENERATING_REFRESH_MS : false,
+        IN_PROGRESS_STATUSES.has(query.state.data?.status ?? '') ? refreshMs : false,
     }),
   sharedReport: (id: string, token: string) =>
     queryOptions({

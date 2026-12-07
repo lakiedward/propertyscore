@@ -141,15 +141,16 @@
     },
     "done": {
       "title": "Preparing the report",
-      "description": "We are calculating the scores for {{address}}. It usually takes under a minute and the page updates by itself.",
-      "queued": "The order is queued and starts in a few seconds.",
+      "description": "We are calculating the scores for {{address}}. It usually takes 2–3 minutes, sometimes up to 15. The page updates by itself.",
+      "stoppedDescription": "The report for {{address}} is still being prepared.",
+      "queued": "Your order is in line. We start as soon as a slot frees up.",
       "failedTitle": "The report could not be generated",
       "failedDescription": "It costs you nothing. Try again, and if it happens again, write to us.",
       "retry": "Try again",
       "loadError": "We can't read the report's status right now. We'll retry automatically.",
       "myReports": "See my reports",
       "slow": "This is taking longer than usual. You can close the page: the report appears in My reports when it is ready.",
-      "stopped": "We stopped checking automatically. The report appears in My reports when it is ready."
+      "stopped": "This is taking unusually long, so we stopped checking automatically. The report appears in My reports when it is ready. If it is not there within an hour, write to us."
     },
     "bar": {
       "label": "Order summary",
@@ -197,8 +198,8 @@
     "open": "Open",
     "note": {
       "pending_payment": "Waiting for payment.",
-      "queued": "In line. We start in a few seconds.",
-      "generating": "Ready in a few minutes.",
+      "queued": "In line.",
+      "generating": "Being prepared.",
       "ready": "PDF and share link included.",
       "failed": "It could not be generated. We are looking into it."
     }
@@ -212,11 +213,11 @@
       },
       "queued": {
         "title": "The report is next in line",
-        "description": "We start preparing it in a few seconds. The page updates by itself."
+        "description": "We start it as soon as a slot frees up. The page updates by itself."
       },
       "generating": {
         "title": "Preparing the report",
-        "description": "It usually takes less than a minute. The page updates by itself."
+        "description": "It usually takes 2–3 minutes, sometimes up to 15. The page updates by itself."
       },
       "ready": {
         "title": "The report cannot be shown",
