@@ -220,6 +220,58 @@ describe.skipIf(!databaseUrl)('generateReport against the local database', () =>
     expect(report).toEqual({ status: 'failed', error_code: 'noise_map_missing' });
   });
 
+  it.each(['green', 'education'] as const)(
+    'names the %s section in the stored code for an unexpected failure',
+    async (key) => {
+      const reportId = await insertReport(sql, {
+        ownerEmail: OWNER_EMAIL,
+        ...PIATA_MARE,
+        addressText: 'Piața Mare 2, Sibiu',
+        locale: 'ro',
+      });
+      const section: ReportSection = {
+        key,
+        build: () => Promise.reject(new Error('Unexpected section failure')),
+      };
+      const code = `report_section_${key}_failed`;
+
+      await expect(
+        generateReport({ sql, reportId, sections: [section], logger: silentLogger }),
+      ).rejects.toMatchObject({ code });
+
+      const [report] = await sql<{ status: string; error_code: string }[]>`
+        select status, error_code from public.online_reports where id = ${reportId}
+      `;
+      expect(report).toEqual({ status: 'failed', error_code: code });
+    },
+  );
+
+  it('stores the database code when report delivery rolls back on an unexpected SQL error', async () => {
+    const reportId = await insertReport(sql, {
+      ownerEmail: OWNER_EMAIL,
+      ...PIATA_MARE,
+      addressText: 'Piața Mare 2, Sibiu',
+      locale: 'ro',
+    });
+
+    await expect(
+      generateReport({
+        sql,
+        reportId,
+        sections: [greenSection],
+        logger: silentLogger,
+        deliver: async (transaction) => {
+          await transaction`select 1 / 0`;
+        },
+      }),
+    ).rejects.toMatchObject({ code: 'report_database_failed' });
+
+    const [report] = await sql<{ status: string; error_code: string; result: unknown }[]>`
+      select status, error_code, result from public.online_reports where id = ${reportId}
+    `;
+    expect(report).toEqual({ status: 'failed', error_code: 'report_database_failed', result: {} });
+  });
+
   it('leaves a report that another run is generating untouched', async () => {
     const reportId = await insertReport(sql, {
       ownerEmail: OWNER_EMAIL,

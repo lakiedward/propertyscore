@@ -4,7 +4,7 @@ import type { ValhallaClient } from '../routing/valhalla.ts';
 import type { CategoryKey, ContextKey } from '../scoring/categories.ts';
 import type { EarthquakeCatalog } from '../scoring/seismic/earthquake-catalog.ts';
 
-type ReportSectionContext = {
+export type ReportSectionContext = {
   sql: Sql;
   registrySql?: SqlQueries;
   reportId?: string;

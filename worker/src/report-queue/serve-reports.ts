@@ -1,11 +1,12 @@
 import { errorCode } from '../lib/errors.ts';
 import type { Logger } from '../lib/logger.ts';
+import type { ReportClaim } from './report-queue.db.ts';
 
 const POLL_INTERVAL_MS = 10_000;
 
 export type ServeReportsOptions = {
-  claim: () => Promise<string | null>;
-  process: (reportId: string) => Promise<void>;
+  claim: () => Promise<ReportClaim | null>;
+  process: (claim: ReportClaim) => Promise<void>;
   processPdfVariant: () => Promise<boolean>;
   waitForWork: (timeoutMs: number, stop: AbortSignal) => Promise<void>;
   stop: AbortSignal;
@@ -22,18 +23,19 @@ export async function serveReports(options: ServeReportsOptions): Promise<ServeR
   const isRunning = () => !stop.aborted;
 
   async function processNextReport(): Promise<boolean> {
-    let reportId: string | null = null;
+    let claim: ReportClaim | null = null;
     try {
-      reportId = await options.claim();
+      claim = await options.claim();
     } catch (error) {
       logger.error('report queue unreachable', { code: errorCode(error) });
     }
-    if (reportId === null) return false;
+    if (claim === null) return false;
 
+    const { reportId } = claim;
     const startedAt = Date.now();
     logger.info('report claimed', { report_id: reportId });
     try {
-      await options.process(reportId);
+      await options.process(claim);
       result.completed += 1;
       logger.info('report delivered', { report_id: reportId, ms: Date.now() - startedAt });
     } catch (error) {

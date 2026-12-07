@@ -92,10 +92,10 @@ async function runReportService(sql: Sql, env: Env, logger: Logger): Promise<voi
   try {
     const result = await serveReports({
       claim: () => claimNextReport(sql),
-      process: (reportId) =>
+      process: (claim) =>
         processReport({
           sql,
-          reportId,
+          ...claim,
           sections: REPORT_SECTIONS,
           router,
           earthquakes: createEarthquakeCatalog(),

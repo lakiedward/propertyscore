@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(47);
+select plan(51);
 
 insert into auth.users (id, email, raw_user_meta_data)
 values
@@ -350,7 +350,40 @@ select ok(
 );
 
 update public.online_reports
-set claim_expires_at = now() - interval '1 minute', updated_at = now() - interval '20 minutes', generation_attempts = 3
+set claim_expires_at = null, updated_at = now() - interval '14 minutes', generation_attempts = 0
+where id = :'first_report';
+
+select is(
+  private.claim_next_online_report('d1000000-0000-4000-8000-000000000001'),
+  null,
+  'A recently updated generating report without a lease is not taken'
+);
+
+update public.online_reports
+set updated_at = now() - interval '16 minutes'
+where id = :'first_report';
+
+select is(
+  private.claim_next_online_report(),
+  null,
+  'A worker without claim ownership does not take a generating report without a lease'
+);
+
+select is(
+  private.claim_next_online_report('d1000000-0000-4000-8000-000000000001'),
+  :'first_report'::uuid,
+  'A generating report without a lease is taken after 15 minutes without progress'
+);
+
+select results_eq(
+  format($$ select status::text, generation_attempts::int, claim_expires_at = now() + interval '15 minutes' from public.online_reports where id = %L $$, :'first_report'),
+  $$ values ('generating'::text, 1, true) $$,
+  'Taking a generating report without a lease records the attempt and a new lease'
+);
+
+update public.online_reports
+set claim_expires_at = now() - interval '1 minute', updated_at = now() - interval '20 minutes',
+    generation_attempts = 3
 where id = :'first_report';
 
 select is(

@@ -1,20 +1,27 @@
+import { randomUUID } from 'node:crypto';
+
 import type { Sql, SqlQueries } from '../db/sql.ts';
 import { WorkerError } from '../lib/errors.ts';
+import { isMissingReportClaimFunction } from '../report/report-errors.ts';
 
 export const REPORT_QUEUE_CHANNEL = 'online_report_queued';
 
-export async function claimNextReport(sql: Sql): Promise<string | null> {
-  const [row] = await sql<{ id: string | null }[]>`
-    select private.claim_next_online_report() as id
-  `;
-  return row?.id ?? null;
-}
+export type ReportClaim = { reportId: string; claimId: string | null };
 
-export async function extendReportClaim(sql: Sql, reportId: string): Promise<boolean> {
-  const [row] = await sql<{ extended: boolean }[]>`
-    select private.extend_online_report_claim(${reportId}) as extended
-  `;
-  return row?.extended ?? false;
+export async function claimNextReport(sql: Sql): Promise<ReportClaim | null> {
+  const claimId = randomUUID();
+  try {
+    const [row] = await sql<{ id: string | null }[]>`
+      select private.claim_next_online_report(${claimId}) as id
+    `;
+    return row?.id ? { reportId: row.id, claimId } : null;
+  } catch (error) {
+    if (!isMissingReportClaimFunction(error)) throw error;
+    const [row] = await sql<
+      { id: string | null }[]
+    >`select private.claim_next_online_report() as id`;
+    return row?.id ? { reportId: row.id, claimId: null } : null;
+  }
 }
 
 export async function reportPdfPath(sql: SqlQueries, reportId: string): Promise<string> {
