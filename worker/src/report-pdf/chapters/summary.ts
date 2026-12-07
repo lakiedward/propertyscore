@@ -101,8 +101,18 @@ function reportMeta(report: ReportData): string {
   });
 }
 
+function declaredSummary(report: ReportData): string {
+  const { declaredArea, declaredSome, noDetails } = reportSiteCopy(report.locale).frame.hero;
+  const area = report.declared.areaM2;
+  if (area !== null) {
+    const { formatDecimal } = reportFormat(report.locale);
+    return interpolate(declaredArea, { area: formatDecimal(area) });
+  }
+  return Object.values(report.declared).some((value) => value !== null) ? declaredSome : noDetails;
+}
+
 function hero(report: ReportData, scored: readonly Scored[], map: MapSpec): string {
-  const { t, formatDecimal, formatDate } = reportFormat(report.locale);
+  const { t, formatDate } = reportFormat(report.locale);
   const { zone } = report;
   const band =
     zone.score === null
@@ -116,11 +126,7 @@ function hero(report: ReportData, scored: readonly Scored[], map: MapSpec): stri
     zone.score === null || zone.city_max === null || zone.city_max === undefined
       ? ''
       : t(' Cel mai bun scor {0}.', ' Best score: {0}.', String(Math.round(zone.city_max)));
-  const area = report.declared.areaM2;
-  const declared =
-    area === null
-      ? `<li>${t('{0}Fără detalii declarate', '{0}No declared details', icon('info'))}</li>`
-      : `<li>${t('{0}Suprafață declarată: {1} m²', '{0}Declared floor area: {1} m²', icon('info'), formatDecimal(area))}</li>`;
+  const declared = `<li>${icon('info')}${esc(declaredSummary(report))}</li>`;
   const mapKey = `<div class="key"><b>${t('Pe hartă', 'On the map')}</b><span><i style="background:#103F32;border-radius:50%;width:10px;height:10px"></i>${t('Adresa', 'Address')}</span><span><i style="background:#8FB05A"></i>${t('Parcuri și grădini', 'Parks and gardens')}</span><span><i style="background:transparent;border:2px solid #3F6E1B;height:10px;width:10px;border-radius:50%"></i>${t('Raza de {0} m', '{0} m radius', String(NEAR_RING_M))}</span></div>`;
   return `<section class="hD"><div class="wrap hd-in"><span class="brand">${logo('scoreDark', 'lg')}<span class="lk score"><span>Property</span><b>Score</b></span></span><span class="hbtn sc">${logo('smart', 'lg')}<span class="lk sc"><span>Smart</span><b>Check</b></span></span></div><div class="wrap hD-g"><div class="hD-txt"><span class="eb-l">${t('Smart Check · raport nr. {0} · generat pe {1}', 'Smart Check · report no. {0} · generated on {1}', String(report.number), esc(formatDate(report.generatedAt)))}</span><h1>${escKeepingRangesTogether(report.addressText)}</h1><p class="lead">${esc(heroLead(report.locale, scored))}</p><span class="meta-l">${icon('db')}${esc(reportMeta(report))}</span><ul class="facts"><li class="ok2">${t('{0}Raport gata', '{0}Report ready', icon('check'))}</li>${declared}</ul></div><div class="hD-vis"><div class="hD-off"></div><div class="hD-map">${mapHtml(report.locale, map, mapKey)}</div><div class="hD-float">${scoreRing(zone.score)}<div class="zt"><span class="eyebrow">${t('Scor de zonă', 'Area score')}</span><strong>${esc(band)}</strong><small>${esc(average + best)}</small></div></div><span class="hD-lab">${t('{0}Spații verzi în jurul adresei · OpenStreetMap', '{0}Green spaces around the address · OpenStreetMap', icon('layers'))}</span></div></div></section>`;
 }

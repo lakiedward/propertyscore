@@ -554,7 +554,11 @@ describe('buildReportDocument', () => {
       title: 'De întrebat la vizionare',
       noise: 'Dormitorul dă spre stradă sau spre curte?',
       seismic: 'Blocul are o clasă de risc seismic?',
-      topics: ['Zgomot', 'Seismic'],
+      topics: {
+        'report-noise': 'Zgomot',
+        'report-closing-building': 'Clădirea',
+        'report-seismic': 'Seismic',
+      },
       building: [
         'Anul construcției: 1974 (declarat)',
         'Normativul seismic al perioadei: 1963–1977',
@@ -562,6 +566,7 @@ describe('buildReportDocument', () => {
       ],
       declared: [
         'Ce ai declarat',
+        'Suprafață declarată: 58,5 m²',
         '<dt>Camere</dt><dd>3</dd>',
         '<dd>58,5 m²</dd>',
         '<dd>parter</dd>',
@@ -577,7 +582,11 @@ describe('buildReportDocument', () => {
       title: 'Questions for the viewing',
       noise: 'Does the bedroom face the street or the courtyard?',
       seismic: 'Does the building have a seismic risk class?',
-      topics: ['Noise', 'Seismic'],
+      topics: {
+        'report-noise': 'Noise',
+        'report-closing-building': 'The building',
+        'report-seismic': 'Seismic',
+      },
       building: [
         'Year built: 1974 (declared)',
         'Seismic design code of the period: 1963–1977',
@@ -585,6 +594,7 @@ describe('buildReportDocument', () => {
       ],
       declared: [
         'What you declared',
+        'Declared floor area: 58.5 m²',
         '<dt>Rooms</dt><dd>3</dd>',
         '<dd>58.5 m²</dd>',
         '<dd>basement</dd>',
@@ -609,7 +619,7 @@ describe('buildReportDocument', () => {
         declared_construction_year: 1974,
         result: {
           ...input.result,
-          questions: { codes: ['bedroom_facade_side', 'unknown_question'] },
+          questions: { codes: ['bedroom_facade_side', 'construction_year', 'unknown_question'] },
           seismic: {
             ...seismic,
             building: { construction_year: 1974, period: 'p13' },
@@ -622,11 +632,14 @@ describe('buildReportDocument', () => {
     for (const text of [
       expected.meta,
       expected.title,
-      ...expected.topics.map((topic) => `<b>${topic}</b></li>`),
       ...expected.building,
       ...expected.declared,
     ]) {
       expect(html).toContain(text);
+    }
+    for (const [destination, topic] of Object.entries(expected.topics)) {
+      expect(html).toMatch(new RegExp(`<a href="#${destination}" aria-label="[^"]+">${topic}</a>`));
+      expect(html.split(`id="${destination}"`)).toHaveLength(2);
     }
     expect(html.split(expected.noise)).toHaveLength(2);
     expect(html).toContain(expected.seismic);
@@ -649,6 +662,7 @@ describe('buildReportDocument', () => {
     expect(html).toContain('Anul construcției nu e declarat.');
     expect(html).toContain('Scorul de zonă nu descrie clădirea.');
     expect(html).toContain('Nu ai declarat detalii despre locuință.');
+    expect(html).toContain('Fără detalii declarate');
   });
 
   it('shows undeclared values when an older report includes only one detail', async () => {
@@ -660,5 +674,17 @@ describe('buildReportDocument', () => {
     expect(html).toContain('<dt>Lift</dt><dd>Nu</dd>');
     expect(html).toContain('<dt>Camere</dt><dd>nedeclarat</dd>');
     expect(html).toContain('<dt>Suprafață</dt><dd>nedeclarat</dd>');
+    expect(html).toContain('Detalii declarate, la finalul raportului');
+    expect(html).not.toContain('Fără detalii declarate');
+  });
+
+  it('acknowledges declared rooms without an area in the English header', async () => {
+    const input = reportInputSchema.parse(await exampleInput());
+    const { html } = await buildReportDocument(
+      toReportData({ ...input, locale: 'en', declared_area_m2: null, declared_rooms: 3 }),
+    );
+
+    expect(html).toContain('Declared details at the end of the report');
+    expect(html).not.toContain('No details declared');
   });
 });

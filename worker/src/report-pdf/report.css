@@ -1423,11 +1423,16 @@ svg.i {
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
 }
-.viewing-questions b,
+.viewing-questions a,
 .viewing-declared dd {
   flex: none;
   margin: 0;
   font-weight: 700;
+}
+.viewing-questions a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .viewing-declared dt {
   color: var(--muted);

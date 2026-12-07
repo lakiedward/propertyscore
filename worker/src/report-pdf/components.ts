@@ -21,6 +21,7 @@ export function categoryTile(key: CategoryKey): string {
 export function chapterHead(
   locale: ReportLocale,
   input: {
+    id?: string;
     eyebrow: string;
     color: string;
     precision?: string;
@@ -33,7 +34,8 @@ export function chapterHead(
     ? `<span class="acc" style="--c:${input.color}"><i></i>${t('Precizie: {0}', 'Precision: {0}', esc(input.precision))}</span>`
     : '';
   const lead = input.lead ? `<p class="lead">${esc(input.lead)}</p>` : '';
-  return `<div class="ch-head" style="--c:${input.color}"><div class="eyebrow"><span style="color:${input.color}">${esc(input.eyebrow)}</span>${precision}</div><h2>${esc(input.title)}</h2>${lead}</div>`;
+  const anchor = input.id === undefined ? '' : ` id="${esc(input.id)}"`;
+  return `<div class="ch-head"${anchor} style="--c:${input.color}"><div class="eyebrow"><span style="color:${input.color}">${esc(input.eyebrow)}</span>${precision}</div><h2>${esc(input.title)}</h2>${lead}</div>`;
 }
 
 export function categoryEyebrow(

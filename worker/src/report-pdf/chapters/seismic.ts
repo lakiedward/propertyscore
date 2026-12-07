@@ -1,4 +1,4 @@
-import type { ChapterBuilder } from '../chapter.ts';
+import { VIEWING_DESTINATIONS, type ChapterBuilder } from '../chapter.ts';
 import { chapter, chapterHead, footnote } from '../components.ts';
 import { esc, reportFormat, type Copy, labelFor, localize } from '../format.ts';
 import { icon } from '../icons.ts';
@@ -246,6 +246,7 @@ export const seismicChapter: ChapterBuilder = (report) => {
     return {
       html: chapter(
         chapterHead(report.locale, {
+          id: VIEWING_DESTINATIONS.seismic,
           eyebrow,
           color: COLOR,
           title: t('Riscul seismic al zonei', 'Seismic risk in the area'),
@@ -271,6 +272,7 @@ export const seismicChapter: ChapterBuilder = (report) => {
   const head =
     earthquakes && biggest
       ? chapterHead(report.locale, {
+          id: VIEWING_DESTINATIONS.seismic,
           eyebrow,
           color: COLOR,
           precision,
@@ -294,6 +296,7 @@ export const seismicChapter: ChapterBuilder = (report) => {
           ),
         })
       : chapterHead(report.locale, {
+          id: VIEWING_DESTINATIONS.seismic,
           eyebrow,
           color: COLOR,
           precision,
