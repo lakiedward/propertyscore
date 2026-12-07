@@ -12,9 +12,11 @@ import {
   type AddressScores,
 } from './address-scores.ts';
 import { beginReport, completeReport, failReport, type StartedReport } from './report.db.ts';
-import type { ReportSection } from './report-section.ts';
+import { reportStageError } from './report-errors.ts';
+import type { ReportSection, ReportSectionContext } from './report-section.ts';
 
 const CODES_THAT_KEEP_THE_REPORT = new Set(['report_already_ready', 'report_in_progress']);
+const DATABASE_FAILURE_CODE = 'report_database_failed';
 
 type ReportDelivery = (transaction: SqlTransaction, reportId: string) => Promise<void>;
 
@@ -36,6 +38,24 @@ function categoryKey(key: string): CategoryKey | null {
 
 function readsSnapshotRegisters(section: ReportSection): boolean {
   return section.key === 'industry' || section.key === 'education';
+}
+
+type BuiltSection = {
+  payload: JsonObject;
+  score: number | null;
+};
+
+async function buildSection(
+  section: ReportSection,
+  context: ReportSectionContext,
+): Promise<BuiltSection | null> {
+  try {
+    const payload = await section.build(context);
+    if (payload === null) return null;
+    return { payload, score: section.addressScore?.(payload) ?? null };
+  } catch (error) {
+    throw reportStageError(error, `report_section_${section.key}_failed`);
+  }
 }
 
 async function addressScores(
@@ -62,31 +82,30 @@ export async function generateReport(options: GenerateReportOptions): Promise<vo
       router: options.router ?? null,
       earthquakes: options.earthquakes ?? null,
     };
-    let registerSections: Map<ReportSection, JsonObject | null> | undefined;
+    let registerSections: Map<ReportSection, BuiltSection | null> | undefined;
     for (const section of options.sections) {
       if (readsSnapshotRegisters(section) && registerSections === undefined) {
         registerSections = await sql.begin(
           'isolation level repeatable read read only',
           async (registrySql) => {
-            const prepared = new Map<ReportSection, JsonObject | null>();
+            const prepared = new Map<ReportSection, BuiltSection | null>();
             for (const registerSection of options.sections.filter(readsSnapshotRegisters)) {
               prepared.set(
                 registerSection,
-                await registerSection.build({ ...context, registrySql }),
+                await buildSection(registerSection, { ...context, registrySql }),
               );
             }
             return prepared;
           },
         );
       }
-      const payload = readsSnapshotRegisters(section)
+      const result = readsSnapshotRegisters(section)
         ? (registerSections?.get(section) ?? null)
-        : await section.build(context);
-      if (payload === null) continue;
-      built[section.key] = payload;
-      const score = section.addressScore?.(payload) ?? null;
+        : await buildSection(section, context);
+      if (result === null) continue;
+      built[section.key] = result.payload;
       const key = categoryKey(section.key);
-      if (score !== null && key !== null) exact.set(key, score);
+      if (result.score !== null && key !== null) exact.set(key, result.score);
     }
     const scores = await addressScores(sql, started, exact);
     const { deliver } = options;
@@ -104,8 +123,15 @@ export async function generateReport(options: GenerateReportOptions): Promise<vo
       sections: Object.keys(built).join(','),
     });
   } catch (error) {
-    const code = errorCode(error);
-    if (!CODES_THAT_KEEP_THE_REPORT.has(code)) await failReport(sql, reportId, code);
-    throw error;
+    const failure = reportStageError(error, DATABASE_FAILURE_CODE);
+    const code = errorCode(failure);
+    if (!CODES_THAT_KEEP_THE_REPORT.has(code)) {
+      try {
+        await failReport(sql, reportId, code);
+      } catch (writeError) {
+        throw reportStageError(writeError, DATABASE_FAILURE_CODE);
+      }
+    }
+    throw failure;
   }
 }

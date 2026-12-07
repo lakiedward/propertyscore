@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(47);
+select plan(50);
 
 insert into auth.users (id, email, raw_user_meta_data)
 values
@@ -347,6 +347,32 @@ select is(
 select ok(
   private.extend_online_report_claim(:'second_report'),
   'A queued report that was taken can renew its lease too'
+);
+
+update public.online_reports
+set claim_expires_at = null, updated_at = now() - interval '14 minutes', generation_attempts = 0
+where id = :'first_report';
+
+select is(
+  private.claim_next_online_report(),
+  null,
+  'A recently updated generating report without a lease is not taken'
+);
+
+update public.online_reports
+set updated_at = now() - interval '16 minutes'
+where id = :'first_report';
+
+select is(
+  private.claim_next_online_report(),
+  :'first_report'::uuid,
+  'A generating report without a lease is taken after 15 minutes without progress'
+);
+
+select results_eq(
+  format($$ select status::text, generation_attempts::int, claim_expires_at = now() + interval '15 minutes' from public.online_reports where id = %L $$, :'first_report'),
+  $$ values ('generating'::text, 1, true) $$,
+  'Taking a generating report without a lease records the attempt and a new lease'
 );
 
 update public.online_reports

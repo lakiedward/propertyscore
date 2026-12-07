@@ -280,13 +280,14 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
     expect(storage.replace).not.toHaveBeenCalled();
   });
 
-  it('marks the report failed with the PDF code and keeps nothing of the result when the PDF cannot be made', async () => {
+  it.each([
+    { code: 'pdf_render_failed', error: new WorkerError('pdf_render_failed', 'Chromium crashed') },
+    { code: 'report_pdf_failed', error: new Error('Unexpected PDF failure') },
+  ])('marks the report failed with $code and rolls back the result', async ({ code, error }) => {
     const reportId = await orderReport('Piața Mare 2, Sibiu');
     expect(await claimNextReport(sql)).toBe(reportId);
     const { storage, uploads } = recordingStorage();
-    const renderReport = vi.fn(() =>
-      Promise.reject(new WorkerError('pdf_render_failed', 'Chromium crashed')),
-    );
+    const renderReport = vi.fn(() => Promise.reject(error));
 
     await expect(
       processReport({
@@ -297,13 +298,13 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
         storage,
         logger: silentLogger,
       }),
-    ).rejects.toMatchObject({ code: 'pdf_render_failed' });
+    ).rejects.toMatchObject({ code });
 
     expect(renderReport).toHaveBeenCalledTimes(2);
     expect(uploads).toEqual([]);
     expect(await readReport(reportId)).toMatchObject({
       status: 'failed',
-      error_code: 'pdf_render_failed',
+      error_code: code,
       pdf_path: null,
       result: {},
     });

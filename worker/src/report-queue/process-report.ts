@@ -2,6 +2,7 @@ import type { Sql } from '../db/sql.ts';
 import { errorCode } from '../lib/errors.ts';
 import type { Logger } from '../lib/logger.ts';
 import { generateReport } from '../report/generate-report.ts';
+import { reportStageError } from '../report/report-errors.ts';
 import type { ReportSection } from '../report/report-section.ts';
 import { readReadyReport } from '../report-pdf/report-pdf.db.ts';
 import type { ValhallaClient } from '../routing/valhalla.ts';
@@ -37,11 +38,12 @@ async function withAttempts<T>(
     try {
       return await run();
     } catch (error) {
-      if (attempt >= attempts) throw error;
+      const failure = reportStageError(error, 'report_pdf_failed');
+      if (attempt >= attempts) throw failure;
       logger.warn('report pdf attempt failed', {
         report_id: reportId,
         attempt,
-        code: errorCode(error),
+        code: errorCode(failure),
       });
     }
   }
