@@ -144,11 +144,12 @@
       "description": "We are calculating the scores for {{address}}. It usually takes 2–3 minutes, sometimes up to 15. The page updates by itself.",
       "stoppedDescription": "The report for {{address}} is still being prepared.",
       "queued": "Your order is in line. We start as soon as a slot frees up.",
+      "retrying": "Something went wrong during the calculation and we are retrying automatically. You do not need to do anything; the page updates by itself.",
       "failedTitle": "The report could not be generated",
-      "failedDescription": "It costs you nothing. Try again, and if it happens again, write to us.",
-      "retry": "Try again",
+      "failedDescription": "We retried automatically, without success. The team can see the problem and can restart it; you do not need to order another report.",
       "loadError": "We can't read the report's status right now. We'll retry automatically.",
       "myReports": "See my reports",
+      "contact": "Write to us",
       "slow": "This is taking longer than usual. You can close the page: the report appears in My reports when it is ready.",
       "stopped": "This is taking unusually long, so we stopped checking automatically. The report appears in My reports when it is ready. If it is not there within an hour, write to us."
     },
@@ -199,9 +200,10 @@
     "note": {
       "pending_payment": "Waiting for payment.",
       "queued": "In line.",
+      "retrying": "Retrying automatically.",
       "generating": "Being prepared.",
       "ready": "PDF and share link included.",
-      "failed": "It could not be generated. We are looking into it."
+      "failed": "It could not be generated. The team can restart it."
     }
   },
   "report": {
@@ -215,6 +217,10 @@
         "title": "The report is next in line",
         "description": "We start it as soon as a slot frees up. The page updates by itself."
       },
+      "retrying": {
+        "title": "Retrying the report",
+        "description": "Something went wrong during the calculation and we are retrying automatically. You do not need to do anything; the page updates by itself."
+      },
       "generating": {
         "title": "Preparing the report",
         "description": "It usually takes 2–3 minutes, sometimes up to 15. The page updates by itself."
@@ -225,7 +231,7 @@
       },
       "failed": {
         "title": "The report could not be generated",
-        "description": "We are looking into it. Try again later or write to us."
+        "description": "We retried automatically, without success. The team can see the problem and can restart it; you do not need to order another report."
       },
       "backToReports": "Back to my reports"
     },

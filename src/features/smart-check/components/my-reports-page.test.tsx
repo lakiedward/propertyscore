@@ -78,6 +78,34 @@ describe('MyReportsPage', { timeout: 20_000 }, () => {
     expect(within(failedCard).queryByRole('button', { name: ro.report.share.action })).toBeNull();
   });
 
+  it('says a queued report that failed an attempt is retried automatically', async () => {
+    const retrying = buildReportRow({
+      status: 'queued',
+      last_error_code: 'upstream_unavailable',
+      address_text: 'Strada Paris 3, Timișoara',
+    });
+    const failed = buildReportRow({
+      status: 'failed',
+      last_error_code: 'upstream_unavailable',
+      address_text: 'Strada Arieș 9, Timișoara',
+    });
+    server.use(
+      http.get(supabaseUrl('/rest/v1/online_reports'), () =>
+        HttpResponse.json([toMyReportRow(retrying), toMyReportRow(failed)], {
+          headers: { 'Content-Range': '0-1/2' },
+        }),
+      ),
+    );
+    await renderAppRoute('/account/reports', { auth: signedInAs() });
+
+    await screen.findByRole('heading', { level: 2, name: retrying.address_text });
+    const retryingCard = reportCard(retrying.address_text);
+    expect(within(retryingCard).getByText(ro.myReports.note.retrying)).toBeInTheDocument();
+    expect(within(retryingCard).queryByText(ro.myReports.note.queued)).toBeNull();
+    const failedCard = reportCard(failed.address_text);
+    expect(within(failedCard).getByText(ro.myReports.note.failed)).toBeInTheDocument();
+  });
+
   it('creates a share link and revokes the active one', async () => {
     const { user } = await renderAppRoute('/account/reports', { auth: signedInAs() });
 

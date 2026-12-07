@@ -1,13 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate } from '@tanstack/react-router';
-import { CircleAlertIcon, ClockIcon, LoaderCircleIcon, RotateCcwIcon } from 'lucide-react';
+import { CircleAlertIcon, ClockIcon, LoaderCircleIcon, MailIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { useErrorMessage } from '@/i18n/error-message';
 import { cn } from '@/lib/utils';
-import { smartCheckQueries, useCreateOnlineReport } from '../api/smart-check.queries';
+import { smartCheckQueries } from '../api/smart-check.queries';
 import type { CheckOrder } from '../smart-check.schemas';
 
 const MINUTE_MS = 60 * 1000;
@@ -53,16 +51,14 @@ function useWaitPhase(): WaitPhase {
 type CheckGeneratingStepProps = {
   reportId: string;
   order: CheckOrder;
-  onCreated: (reportId: string) => void;
 };
 
-export function CheckGeneratingStep({ reportId, order, onCreated }: CheckGeneratingStepProps) {
+export function CheckGeneratingStep({ reportId, order }: CheckGeneratingStepProps) {
   const { t } = useTranslation('smartCheck');
-  const errorMessage = useErrorMessage();
   const waitPhase = useWaitPhase();
   const report = useQuery(smartCheckQueries.report(reportId, REFRESH_BY_PHASE[waitPhase]));
-  const retry = useCreateOnlineReport();
   const status = report.data?.status;
+  const isRetrying = report.data?.is_retrying === true;
   const { refetch } = report;
   const isStopped = waitPhase === 'stopped';
 
@@ -106,9 +102,11 @@ export function CheckGeneratingStep({ reportId, order, onCreated }: CheckGenerat
             ? t('check.done.failedDescription')
             : isStopped
               ? t('check.done.stoppedDescription', { address: order.address })
-              : t('check.done.description', { address: order.address })}
+              : isRetrying
+                ? t('check.done.retrying')
+                : t('check.done.description', { address: order.address })}
         </p>
-        {status === 'queued' && waitPhase === 'normal' ? (
+        {status === 'queued' && !isRetrying && waitPhase === 'normal' ? (
           <p className="text-small text-ink-soft">{t('check.done.queued')}</p>
         ) : null}
         {!isFailed && waitPhase !== 'normal' ? (
@@ -119,31 +117,18 @@ export function CheckGeneratingStep({ reportId, order, onCreated }: CheckGenerat
         {report.isError && !report.data && !isStopped ? (
           <p className="text-small text-destructive">{t('check.done.loadError')}</p>
         ) : null}
-        {retry.isError ? (
-          <Alert tone="error" className="text-left">
-            <CircleAlertIcon aria-hidden />
-            <AlertDescription>{errorMessage(retry.error)}</AlertDescription>
-          </Alert>
-        ) : null}
         <div className="flex flex-wrap justify-center gap-2.5 pt-2">
-          {isFailed ? (
-            <Button
-              type="button"
-              size="lg"
-              variant="info"
-              disabled={retry.isPending}
-              aria-busy={retry.isPending}
-              onClick={() => {
-                retry.mutate(order, { onSuccess: onCreated });
-              }}
-            >
-              <RotateCcwIcon aria-hidden />
-              {t('check.done.retry')}
-            </Button>
-          ) : null}
-          <Button asChild variant="outlineInfo" size="lg">
+          <Button asChild variant={isFailed ? 'info' : 'outlineInfo'} size="lg">
             <Link to="/account/reports">{t('check.done.myReports')}</Link>
           </Button>
+          {isFailed ? (
+            <Button asChild variant="outlineInfo" size="lg">
+              <a href={`mailto:${t('site.footer.email', { ns: 'common' })}`}>
+                <MailIcon aria-hidden />
+                {t('check.done.contact')}
+              </a>
+            </Button>
+          ) : null}
         </div>
       </section>
     </div>
