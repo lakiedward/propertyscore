@@ -5,7 +5,9 @@ coverage
 playwright-report
 test-results
 e2e
-src
+src/**
+!src/i18n/locales/en/smartCheck.json
+!src/i18n/locales/ro/smartCheck.json
 public
 supabase
 .claude

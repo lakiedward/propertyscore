@@ -285,6 +285,7 @@ const seismicSchema = z.object({
   level: z.string().nullable(),
   comparison: z.array(z.object({ slug: z.string(), ag_g: z.number() })),
   building: z.object({ construction_year: z.number(), period: z.string() }).nullable(),
+  question_codes: z.array(z.string()).nullish().catch(null),
   earthquakes: z
     .object({
       catalogue: z.string(),
@@ -341,6 +342,14 @@ type ReportSections = {
 const summarySchema = z.looseObject({
   city: z.object({ slug: z.string(), name: z.string() }),
   snapshot: z.object({ period: z.string(), source_dates: z.record(z.string(), z.string()) }),
+  formula: z
+    .object({ label: z.string().min(1) })
+    .nullish()
+    .catch(null),
+  questions: z
+    .object({ codes: z.array(z.string()) })
+    .nullish()
+    .catch(null),
   zone: z.object({
     score: score.nullable(),
     percentile: z.number().nullable(),
@@ -363,6 +372,12 @@ export const reportInputSchema = z.object({
   longitude: z.number().min(-180).max(180),
   generated_at: z.string().min(1),
   locale: reportLocaleSchema.default('ro'),
+  declared_rooms: z.number().nullish(),
+  declared_area_m2: z.number().nullish(),
+  declared_floor: z.number().nullish(),
+  declared_building_floors: z.number().nullish(),
+  declared_has_elevator: z.boolean().nullish(),
+  declared_construction_year: z.number().nullish(),
   result: summarySchema,
 });
 
@@ -377,6 +392,16 @@ export type ReportData = {
   locale: ReportLocale;
   city: { slug: string; name: string };
   snapshot: { period: string; sourceDates: Record<string, string> };
+  formulaLabel: string | null;
+  questionCodes: string[];
+  declared: {
+    rooms: number | null;
+    areaM2: number | null;
+    floor: number | null;
+    buildingFloors: number | null;
+    hasElevator: boolean | null;
+    constructionYear: number | null;
+  };
   zone: z.infer<typeof summarySchema>['zone'];
   categories: Record<CategoryKey, CategorySummary>;
   sections: ReportSections;
@@ -403,6 +428,7 @@ export function toReportData(input: z.infer<typeof reportInputSchema>): ReportDa
   const unreadableSections: SectionKey[] = [];
   const section = <Key extends SectionKey>(key: Key) =>
     readSection(key, result, unreadableSections);
+  const investment = section('investment');
   return {
     number: input.number,
     addressText: input.address_text,
@@ -412,6 +438,19 @@ export function toReportData(input: z.infer<typeof reportInputSchema>): ReportDa
     locale: input.locale,
     city: result.city,
     snapshot: { period: result.snapshot.period, sourceDates: result.snapshot.source_dates },
+    formulaLabel: result.formula?.label ?? null,
+    questionCodes: result.questions?.codes ?? [],
+    declared: {
+      rooms: input.declared_rooms ?? null,
+      areaM2:
+        input.declared_area_m2 === undefined
+          ? (investment?.declared.area_m2 ?? null)
+          : input.declared_area_m2,
+      floor: input.declared_floor ?? null,
+      buildingFloors: input.declared_building_floors ?? null,
+      hasElevator: input.declared_has_elevator ?? null,
+      constructionYear: input.declared_construction_year ?? null,
+    },
     zone: result.zone,
     categories: result.categories,
     sections: {
@@ -425,7 +464,7 @@ export function toReportData(input: z.infer<typeof reportInputSchema>): ReportDa
       education: section('education'),
       health: section('health'),
       seismic: section('seismic'),
-      investment: section('investment'),
+      investment,
     },
     unreadableSections,
   };

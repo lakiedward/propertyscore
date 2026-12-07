@@ -25,6 +25,8 @@ COPY worker/package.json worker/
 RUN pnpm install --frozen-lockfile --prod --ignore-scripts --filter @propertyscore/worker
 
 COPY worker/src worker/src
+COPY src/i18n/locales/en/smartCheck.json src/i18n/locales/en/smartCheck.json
+COPY src/i18n/locales/ro/smartCheck.json src/i18n/locales/ro/smartCheck.json
 COPY worker/transit worker/transit
 
 WORKDIR /app/worker
