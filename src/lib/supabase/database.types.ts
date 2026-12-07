@@ -89,6 +89,18 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "listings"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "favorite_listings_listing_id_fkey"
+      columns: ["listing_id"]
+isOneToOne: false
+      referencedRelation: "moderation_listings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "favorite_listings_listing_id_fkey"
+      columns: ["listing_id"]
+isOneToOne: false
+      referencedRelation: "public_listings"
+      referencedColumns: ["id"]
     }
                   ]
                 },"inspection_answers": {
@@ -365,6 +377,18 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "listings"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "listing_decisions_listing_id_fkey"
+      columns: ["listing_id"]
+isOneToOne: false
+      referencedRelation: "moderation_listings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "listing_decisions_listing_id_fkey"
+      columns: ["listing_id"]
+isOneToOne: false
+      referencedRelation: "public_listings"
+      referencedColumns: ["id"]
     }
                   ]
                 },"listing_photos": {
@@ -384,6 +408,18 @@ isOneToOne: false
       columns: ["listing_id"]
 isOneToOne: false
       referencedRelation: "listings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "listing_photos_listing_id_fkey"
+      columns: ["listing_id"]
+isOneToOne: false
+      referencedRelation: "moderation_listings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "listing_photos_listing_id_fkey"
+      columns: ["listing_id"]
+isOneToOne: false
+      referencedRelation: "public_listings"
       referencedColumns: ["id"]
     }
                   ]
@@ -410,6 +446,18 @@ isOneToOne: false
       columns: ["revision_of"]
 isOneToOne: false
       referencedRelation: "listings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "listings_revision_of_fkey"
+      columns: ["revision_of"]
+isOneToOne: false
+      referencedRelation: "moderation_listings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "listings_revision_of_fkey"
+      columns: ["revision_of"]
+isOneToOne: false
+      referencedRelation: "public_listings"
       referencedColumns: ["id"]
     }
                   ]
@@ -482,6 +530,18 @@ isOneToOne: false
       columns: ["listing_id"]
 isOneToOne: false
       referencedRelation: "listings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "properties_listing_id_fkey"
+      columns: ["listing_id"]
+isOneToOne: false
+      referencedRelation: "moderation_listings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "properties_listing_id_fkey"
+      columns: ["listing_id"]
+isOneToOne: false
+      referencedRelation: "public_listings"
       referencedColumns: ["id"]
     }
                   ]
@@ -570,7 +630,59 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "moderation_listings": {
+                  Row: {
+                    "area_m2": number | null,"balconies": number | null,"bathrooms": number | null,"building_floors": number | null,"building_services": (Database["public"]['Enums']["listing_building_service"])[] | null,"building_type": Database["public"]['Enums']["listing_building_type"] | null,"city": string | null,"comfort": Database["public"]['Enums']["listing_comfort"] | null,"cooling": Database["public"]['Enums']["listing_cooling"] | null,"county_id": string | null,"created_at": string | null,"currency": string | null,"decided_at": string | null,"description": string | null,"floor": number | null,"furnishing": Database["public"]['Enums']["listing_furnishing"] | null,"has_attic": boolean | null,"has_basement": boolean | null,"has_elevator": boolean | null,"has_semibasement": boolean | null,"has_shared_yard": boolean | null,"heating": Database["public"]['Enums']["listing_heating"] | null,"house_type": Database["public"]['Enums']["listing_house_type"] | null,"id": string | null,"interior_condition": Database["public"]['Enums']["listing_interior_condition"] | null,"is_passive_house": boolean | null,"land_area_m2": number | null,"latitude": number | null,"location_3857": unknown,"longitude": number | null,"owner_id": string | null,"parking_spaces": number | null,"partitioning": Database["public"]['Enums']["listing_partitioning"] | null,"pets": Database["public"]['Enums']["listing_pets"] | null,"photo_path": string | null,"pool": Database["public"]['Enums']["listing_pool"] | null,"price": number | null,"price_band": number | null,"property_type": Database["public"]['Enums']["listing_property_type"] | null,"published_at": string | null,"revision_of": string | null,"rooms": number | null,"smartcheck_score": number | null,"status": Database["public"]['Enums']["listing_status"] | null,"street_label": string | null,"submitted_at": string | null,"title": string | null,"transaction": Database["public"]['Enums']["listing_transaction"] | null,"updated_at": string | null,"utilities": (Database["public"]['Enums']["listing_utility"])[] | null,"verification": Database["public"]['Enums']["listing_verification"] | null,"yard": Database["public"]['Enums']["listing_yard"] | null,"year_built": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "area_m2"?: number | null,"balconies"?: number | null,"bathrooms"?: number | null,"building_floors"?: number | null,"building_services"?: (Database["public"]['Enums']["listing_building_service"])[] | null,"building_type"?: Database["public"]['Enums']["listing_building_type"] | null,"city"?: string | null,"comfort"?: Database["public"]['Enums']["listing_comfort"] | null,"cooling"?: Database["public"]['Enums']["listing_cooling"] | null,"county_id"?: string | null,"created_at"?: string | null,"currency"?: string | null,"decided_at"?: string | null,"description"?: string | null,"floor"?: number | null,"furnishing"?: Database["public"]['Enums']["listing_furnishing"] | null,"has_attic"?: boolean | null,"has_basement"?: boolean | null,"has_elevator"?: boolean | null,"has_semibasement"?: boolean | null,"has_shared_yard"?: boolean | null,"heating"?: Database["public"]['Enums']["listing_heating"] | null,"house_type"?: Database["public"]['Enums']["listing_house_type"] | null,"id"?: string | null,"interior_condition"?: Database["public"]['Enums']["listing_interior_condition"] | null,"is_passive_house"?: boolean | null,"land_area_m2"?: number | null,"latitude"?: number | null,"location_3857"?: unknown,"longitude"?: number | null,"owner_id"?: string | null,"parking_spaces"?: number | null,"partitioning"?: Database["public"]['Enums']["listing_partitioning"] | null,"pets"?: Database["public"]['Enums']["listing_pets"] | null,"photo_path"?: string | null,"pool"?: Database["public"]['Enums']["listing_pool"] | null,"price"?: number | null,"price_band"?: number | null,"property_type"?: Database["public"]['Enums']["listing_property_type"] | null,"published_at"?: string | null,"revision_of"?: string | null,"rooms"?: number | null,"smartcheck_score"?: number | null,"status"?: Database["public"]['Enums']["listing_status"] | null,"street_label"?: string | null,"submitted_at"?: string | null,"title"?: string | null,"transaction"?: Database["public"]['Enums']["listing_transaction"] | null,"updated_at"?: string | null,"utilities"?: (Database["public"]['Enums']["listing_utility"])[] | null,"verification"?: Database["public"]['Enums']["listing_verification"] | null,"yard"?: Database["public"]['Enums']["listing_yard"] | null,"year_built"?: number | null
+                         }
+                        Update: {
+                           "area_m2"?: number | null,"balconies"?: number | null,"bathrooms"?: number | null,"building_floors"?: number | null,"building_services"?: (Database["public"]['Enums']["listing_building_service"])[] | null,"building_type"?: Database["public"]['Enums']["listing_building_type"] | null,"city"?: string | null,"comfort"?: Database["public"]['Enums']["listing_comfort"] | null,"cooling"?: Database["public"]['Enums']["listing_cooling"] | null,"county_id"?: string | null,"created_at"?: string | null,"currency"?: string | null,"decided_at"?: string | null,"description"?: string | null,"floor"?: number | null,"furnishing"?: Database["public"]['Enums']["listing_furnishing"] | null,"has_attic"?: boolean | null,"has_basement"?: boolean | null,"has_elevator"?: boolean | null,"has_semibasement"?: boolean | null,"has_shared_yard"?: boolean | null,"heating"?: Database["public"]['Enums']["listing_heating"] | null,"house_type"?: Database["public"]['Enums']["listing_house_type"] | null,"id"?: string | null,"interior_condition"?: Database["public"]['Enums']["listing_interior_condition"] | null,"is_passive_house"?: boolean | null,"land_area_m2"?: number | null,"latitude"?: number | null,"location_3857"?: unknown,"longitude"?: number | null,"owner_id"?: string | null,"parking_spaces"?: number | null,"partitioning"?: Database["public"]['Enums']["listing_partitioning"] | null,"pets"?: Database["public"]['Enums']["listing_pets"] | null,"photo_path"?: string | null,"pool"?: Database["public"]['Enums']["listing_pool"] | null,"price"?: number | null,"price_band"?: number | null,"property_type"?: Database["public"]['Enums']["listing_property_type"] | null,"published_at"?: string | null,"revision_of"?: string | null,"rooms"?: number | null,"smartcheck_score"?: number | null,"status"?: Database["public"]['Enums']["listing_status"] | null,"street_label"?: string | null,"submitted_at"?: string | null,"title"?: string | null,"transaction"?: Database["public"]['Enums']["listing_transaction"] | null,"updated_at"?: string | null,"utilities"?: (Database["public"]['Enums']["listing_utility"])[] | null,"verification"?: Database["public"]['Enums']["listing_verification"] | null,"yard"?: Database["public"]['Enums']["listing_yard"] | null,"year_built"?: number | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "listings_owner_profile_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "listings_revision_of_fkey"
+      columns: ["revision_of"]
+isOneToOne: false
+      referencedRelation: "listings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "listings_revision_of_fkey"
+      columns: ["revision_of"]
+isOneToOne: false
+      referencedRelation: "moderation_listings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "listings_revision_of_fkey"
+      columns: ["revision_of"]
+isOneToOne: false
+      referencedRelation: "public_listings"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"public_listings": {
+                  Row: {
+                    "area_m2": number | null,"balconies": number | null,"bathrooms": number | null,"building_floors": number | null,"building_services": (Database["public"]['Enums']["listing_building_service"])[] | null,"building_type": Database["public"]['Enums']["listing_building_type"] | null,"city": string | null,"comfort": Database["public"]['Enums']["listing_comfort"] | null,"cooling": Database["public"]['Enums']["listing_cooling"] | null,"currency": string | null,"description": string | null,"floor": number | null,"furnishing": Database["public"]['Enums']["listing_furnishing"] | null,"has_attic": boolean | null,"has_basement": boolean | null,"has_elevator": boolean | null,"has_semibasement": boolean | null,"has_shared_yard": boolean | null,"heating": Database["public"]['Enums']["listing_heating"] | null,"house_type": Database["public"]['Enums']["listing_house_type"] | null,"id": string | null,"interior_condition": Database["public"]['Enums']["listing_interior_condition"] | null,"is_passive_house": boolean | null,"land_area_m2": number | null,"latitude": number | null,"longitude": number | null,"parking_spaces": number | null,"partitioning": Database["public"]['Enums']["listing_partitioning"] | null,"pets": Database["public"]['Enums']["listing_pets"] | null,"photo_path": string | null,"pool": Database["public"]['Enums']["listing_pool"] | null,"price": number | null,"property_type": Database["public"]['Enums']["listing_property_type"] | null,"published_at": string | null,"rooms": number | null,"smartcheck_score": number | null,"status": Database["public"]['Enums']["listing_status"] | null,"street_label": string | null,"title": string | null,"transaction": Database["public"]['Enums']["listing_transaction"] | null,"utilities": (Database["public"]['Enums']["listing_utility"])[] | null,"verification": Database["public"]['Enums']["listing_verification"] | null,"yard": Database["public"]['Enums']["listing_yard"] | null,"year_built": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "area_m2"?: number | null,"balconies"?: number | null,"bathrooms"?: number | null,"building_floors"?: number | null,"building_services"?: (Database["public"]['Enums']["listing_building_service"])[] | null,"building_type"?: Database["public"]['Enums']["listing_building_type"] | null,"city"?: string | null,"comfort"?: Database["public"]['Enums']["listing_comfort"] | null,"cooling"?: Database["public"]['Enums']["listing_cooling"] | null,"currency"?: string | null,"description"?: string | null,"floor"?: number | null,"furnishing"?: Database["public"]['Enums']["listing_furnishing"] | null,"has_attic"?: boolean | null,"has_basement"?: boolean | null,"has_elevator"?: boolean | null,"has_semibasement"?: boolean | null,"has_shared_yard"?: boolean | null,"heating"?: Database["public"]['Enums']["listing_heating"] | null,"house_type"?: Database["public"]['Enums']["listing_house_type"] | null,"id"?: string | null,"interior_condition"?: Database["public"]['Enums']["listing_interior_condition"] | null,"is_passive_house"?: boolean | null,"land_area_m2"?: number | null,"latitude"?: number | null,"longitude"?: number | null,"parking_spaces"?: number | null,"partitioning"?: Database["public"]['Enums']["listing_partitioning"] | null,"pets"?: Database["public"]['Enums']["listing_pets"] | null,"photo_path"?: string | null,"pool"?: Database["public"]['Enums']["listing_pool"] | null,"price"?: number | null,"property_type"?: Database["public"]['Enums']["listing_property_type"] | null,"published_at"?: string | null,"rooms"?: number | null,"smartcheck_score"?: number | null,"status"?: Database["public"]['Enums']["listing_status"] | null,"street_label"?: string | null,"title"?: string | null,"transaction"?: Database["public"]['Enums']["listing_transaction"] | null,"utilities"?: (Database["public"]['Enums']["listing_utility"])[] | null,"verification"?: Database["public"]['Enums']["listing_verification"] | null,"yard"?: Database["public"]['Enums']["listing_yard"] | null,"year_built"?: number | null
+                         }
+                        Update: {
+                           "area_m2"?: number | null,"balconies"?: number | null,"bathrooms"?: number | null,"building_floors"?: number | null,"building_services"?: (Database["public"]['Enums']["listing_building_service"])[] | null,"building_type"?: Database["public"]['Enums']["listing_building_type"] | null,"city"?: string | null,"comfort"?: Database["public"]['Enums']["listing_comfort"] | null,"cooling"?: Database["public"]['Enums']["listing_cooling"] | null,"currency"?: string | null,"description"?: string | null,"floor"?: number | null,"furnishing"?: Database["public"]['Enums']["listing_furnishing"] | null,"has_attic"?: boolean | null,"has_basement"?: boolean | null,"has_elevator"?: boolean | null,"has_semibasement"?: boolean | null,"has_shared_yard"?: boolean | null,"heating"?: Database["public"]['Enums']["listing_heating"] | null,"house_type"?: Database["public"]['Enums']["listing_house_type"] | null,"id"?: string | null,"interior_condition"?: Database["public"]['Enums']["listing_interior_condition"] | null,"is_passive_house"?: boolean | null,"land_area_m2"?: number | null,"latitude"?: number | null,"longitude"?: number | null,"parking_spaces"?: number | null,"partitioning"?: Database["public"]['Enums']["listing_partitioning"] | null,"pets"?: Database["public"]['Enums']["listing_pets"] | null,"photo_path"?: string | null,"pool"?: Database["public"]['Enums']["listing_pool"] | null,"price"?: number | null,"property_type"?: Database["public"]['Enums']["listing_property_type"] | null,"published_at"?: string | null,"rooms"?: number | null,"smartcheck_score"?: number | null,"status"?: Database["public"]['Enums']["listing_status"] | null,"street_label"?: string | null,"title"?: string | null,"transaction"?: Database["public"]['Enums']["listing_transaction"] | null,"utilities"?: (Database["public"]['Enums']["listing_utility"])[] | null,"verification"?: Database["public"]['Enums']["listing_verification"] | null,"yard"?: Database["public"]['Enums']["listing_yard"] | null,"year_built"?: number | null
+                         }
+                        Relationships: [
+                    
+                  ]
+                }
           }
           Functions: {
             "account_has_password":

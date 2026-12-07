@@ -118,7 +118,7 @@ describe('ListingsExplorerPage', { timeout: 20_000 }, () => {
 
   it('says when there is no listing at all for the chosen transaction', async () => {
     server.use(
-      http.get(supabaseUrl('/rest/v1/listings'), () => listingsResponse([])),
+      http.get(supabaseUrl('/rest/v1/public_listings'), () => listingsResponse([])),
       http.post(supabaseUrl('/rest/v1/rpc/listing_map_summary'), () => HttpResponse.json([])),
     );
     await renderAppRoute('/listings');

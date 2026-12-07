@@ -9,6 +9,8 @@ values
   ('11111111-1111-1111-1111-111111111111', 'owner@example.test'),
   ('22222222-2222-2222-2222-222222222222', 'other@example.test');
 
+select private.set_test_account('11111111-1111-1111-1111-111111111111', true);
+
 insert into public.score_snapshots (id, scoring_version_id, period, status, finished_at)
 select 'e0000000-0000-4000-8000-000000000001', v.id, '2026-10-01', 'superseded', now()
 from public.scoring_versions v

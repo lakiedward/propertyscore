@@ -50,7 +50,7 @@ export async function getListingMapSummary({
 
 export async function getListingMapCard(id: string) {
   const { data, error } = await supabase
-    .from('listings')
+    .from('public_listings')
     .select(MAP_CARD_COLUMNS)
     .eq('id', id)
     .eq('status', 'approved')
@@ -59,16 +59,28 @@ export async function getListingMapCard(id: string) {
   return data;
 }
 
-export async function getPublicListing(id: string) {
+export async function getPublicListing(id: string, viewerId: string | undefined) {
   const { data, error } = await supabase
-    .from('listings')
+    .from('public_listings')
     .select(PUBLIC_LISTING_COLUMNS)
     .eq('id', id)
     .eq('status', 'approved')
     .order('position', { referencedTable: 'listing_photos', ascending: true })
     .single();
-  if (error) throw toAppError(error);
-  return data;
+  if (!error) return data;
+  const publicError = toAppError(error);
+  if (publicError.code !== 'not_found' || !viewerId) throw publicError;
+
+  const preview = await supabase
+    .from('listings')
+    .select(PUBLIC_LISTING_COLUMNS)
+    .eq('id', id)
+    .eq('owner_id', viewerId)
+    .eq('status', 'approved')
+    .order('position', { referencedTable: 'listing_photos', ascending: true })
+    .single();
+  if (preview.error) throw toAppError(preview.error);
+  return preview.data;
 }
 
 export async function listExplorerListings({
@@ -81,7 +93,7 @@ export async function listExplorerListings({
   const from = page * EXPLORER_PAGE_SIZE;
   const order = EXPLORER_ORDER[sort];
   let query = supabase
-    .from('listings')
+    .from('public_listings')
     .select(LISTING_COLUMNS, { count: 'exact' })
     .eq('status', 'approved')
     .eq('transaction', transaction);
@@ -105,7 +117,7 @@ export async function listExplorerListings({
 
 export async function listListings({ transaction, limit }: ListingFilters) {
   const { data, error, count } = await supabase
-    .from('listings')
+    .from('public_listings')
     .select(LISTING_COLUMNS, { count: 'exact' })
     .eq('status', 'approved')
     .eq('transaction', transaction)

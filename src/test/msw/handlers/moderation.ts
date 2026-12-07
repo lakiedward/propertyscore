@@ -16,7 +16,7 @@ const SEEDED_MODERATION_COUNTS = [
 ] as const;
 
 export function moderationListingsResponse(listings: readonly ReviewListing[]) {
-  return http.get(supabaseUrl('/rest/v1/listings'), ({ request }) => {
+  return http.get(supabaseUrl('/rest/v1/moderation_listings'), ({ request }) => {
     const params = new URL(request.url).searchParams;
     const select = params.get('select') ?? '';
     if (!select.includes('submitted_at')) {

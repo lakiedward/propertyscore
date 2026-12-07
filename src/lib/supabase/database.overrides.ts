@@ -1,0 +1,20 @@
+import type { Database, Tables } from './database.types';
+
+type PublicSchema = Database['public'];
+type ListingRow = Tables<'listings'>;
+type ListingView = 'public_listings' | 'moderation_listings';
+
+export type AppDatabase = Omit<Database, 'public'> & {
+  public: Omit<PublicSchema, 'Views'> & {
+    Views: {
+      [View in keyof PublicSchema['Views']]: View extends ListingView
+        ? Omit<PublicSchema['Views'][View], 'Row'> & {
+            Row: Pick<
+              ListingRow,
+              Extract<keyof PublicSchema['Views'][View]['Row'], keyof ListingRow>
+            >;
+          }
+        : PublicSchema['Views'][View];
+    };
+  };
+};
