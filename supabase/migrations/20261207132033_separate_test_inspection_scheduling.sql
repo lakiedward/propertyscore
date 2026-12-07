@@ -1066,3 +1066,47 @@ begin
   end;
 end;
 $$;
+
+create function private.reject_test_account_content_write()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  caller uuid := (select auth.uid());
+begin
+  if caller is not null then
+    perform pg_advisory_xact_lock_shared(hashtext('propertyscore_test_account_scope'));
+    if private.is_test_account(caller) then
+      raise exception using errcode = '42501', message = 'forbidden';
+    end if;
+  end if;
+  return null;
+end;
+$$;
+
+revoke all on function private.reject_test_account_content_write() from public, anon, authenticated, service_role;
+
+create trigger inspection_form_versions_protect_shared_content
+  before insert or delete or update of id, version, status, points_good, points_acceptable, points_problem,
+    published_at, archived_at, created_at
+  on public.inspection_form_versions
+  for each statement execute function private.reject_test_account_content_write();
+
+create trigger inspection_form_categories_protect_shared_content
+  before insert or update or delete on public.inspection_form_categories
+  for each statement execute function private.reject_test_account_content_write();
+
+create trigger inspection_form_questions_protect_shared_content
+  before insert or update or delete on public.inspection_form_questions
+  for each statement execute function private.reject_test_account_content_write();
+
+create trigger consent_versions_protect_shared_content
+  before insert or delete or update of id, version, status, published_at, archived_at, created_at
+  on public.consent_versions
+  for each statement execute function private.reject_test_account_content_write();
+
+create trigger consent_sections_protect_shared_content
+  before insert or update or delete on public.consent_sections
+  for each statement execute function private.reject_test_account_content_write();

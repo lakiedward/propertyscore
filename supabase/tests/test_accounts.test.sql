@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(28);
+select plan(42);
 
 delete from public.listings;
 
@@ -107,6 +107,12 @@ select results_eq(
   'Even a marked owner sees only live listings in the public feed'
 );
 select is_empty($$ select id from public.moderation_listings $$, 'A non-admin gets no moderation listings');
+insert into public.favorite_listings (listing_id) values ('af000000-0000-4000-8000-000000000011');
+select results_eq(
+  $$ select listing_id::text, is_available, title from public.list_my_favorite_listings(10) $$,
+  $$ values ('af000000-0000-4000-8000-000000000011', true, 'Anunț de test') $$,
+  'The owner can still open their saved test listing'
+);
 
 set local request.jwt.claims = '{"sub":"af000000-0000-4000-8000-000000000004","role":"authenticated","user_roles":["admin"]}';
 
@@ -181,6 +187,74 @@ select is((select listing_count from public.listing_map_summary('sale') where co
 select is_empty(
   $$ select user_id from private.test_accounts where user_id = 'af000000-0000-4000-8000-000000000001' $$,
   'The marker is removed with the account'
+);
+
+delete from public.user_roles where role = 'admin' and user_id not in (
+  'af000000-0000-4000-8000-000000000003', 'af000000-0000-4000-8000-000000000004'
+);
+
+select throws_ok(
+  $$ select private.set_test_account('af000000-0000-4000-8000-000000000004', true) $$,
+  'P0001', 'last_admin', 'The last live admin cannot be moved to the test group'
+);
+
+create temporary table draft_ids (kind text primary key, id uuid not null);
+grant select, insert on draft_ids to authenticated;
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"af000000-0000-4000-8000-000000000003","role":"authenticated","user_roles":["admin"]}';
+
+select throws_ok($$ select public.delete_own_account(null) $$,
+  'P0001', 'last_admin', 'A live admin does not count as a replacement for the sole QA admin');
+select throws_ok($$ select public.create_inspection_form_draft() $$,
+  '42501', 'forbidden', 'A QA admin cannot create the shared form draft');
+select throws_ok($$ select public.create_consent_draft() $$,
+  '42501', 'forbidden', 'A QA admin cannot create the shared consent draft');
+
+set local request.jwt.claims = '{"sub":"af000000-0000-4000-8000-000000000004","role":"authenticated","user_roles":["admin"]}';
+
+select throws_ok($$ select public.delete_own_account(null) $$,
+  'P0001', 'last_admin', 'A QA admin does not replace the sole live admin');
+insert into draft_ids values
+  ('form', public.create_inspection_form_draft()),
+  ('consent', public.create_consent_draft());
+
+set local request.jwt.claims = '{"sub":"af000000-0000-4000-8000-000000000003","role":"authenticated","user_roles":["admin"]}';
+
+select throws_ok(
+  $$ update public.inspection_form_versions set points_good = 9 where id = (select id from draft_ids where kind = 'form') $$,
+  '42501', 'forbidden', 'A QA admin cannot change the shared form scoring'
+);
+select throws_ok(
+  $$ update public.inspection_form_categories set name_ro = 'QA' where form_version_id = (select id from draft_ids where kind = 'form') $$,
+  '42501', 'forbidden', 'A QA admin cannot change shared form categories'
+);
+select throws_ok(
+  $$ update public.inspection_form_questions set text_ro = 'QA' where form_version_id = (select id from draft_ids where kind = 'form') $$,
+  '42501', 'forbidden', 'A QA admin cannot change shared form questions'
+);
+select throws_ok(
+  $$ update public.consent_sections set title_ro = 'QA' where consent_version_id = (select id from draft_ids where kind = 'consent') $$,
+  '42501', 'forbidden', 'A QA admin cannot change shared consent sections'
+);
+select throws_ok(
+  $$ select public.publish_inspection_form(id) from draft_ids where kind = 'form' $$,
+  '42501', 'forbidden', 'A QA admin cannot publish the shared form'
+);
+select throws_ok(
+  $$ select public.publish_consent_version(id) from draft_ids where kind = 'consent' $$,
+  '42501', 'forbidden', 'A QA admin cannot publish the shared consent'
+);
+
+set local request.jwt.claims = '{"sub":"af000000-0000-4000-8000-000000000004","role":"authenticated","user_roles":["admin"]}';
+
+select lives_ok(
+  $$ select public.publish_inspection_form(id) from draft_ids where kind = 'form' $$,
+  'A live admin can still publish the shared form'
+);
+select lives_ok(
+  $$ select public.publish_consent_version(id) from draft_ids where kind = 'consent' $$,
+  'A live admin can still publish the shared consent'
 );
 
 select * from finish();

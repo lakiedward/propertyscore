@@ -59,7 +59,7 @@ export async function getListingMapCard(id: string) {
   return data;
 }
 
-export async function getPublicListing(id: string) {
+export async function getPublicListing(id: string, viewerId: string | undefined) {
   const { data, error } = await supabase
     .from('public_listings')
     .select(PUBLIC_LISTING_COLUMNS)
@@ -67,8 +67,20 @@ export async function getPublicListing(id: string) {
     .eq('status', 'approved')
     .order('position', { referencedTable: 'listing_photos', ascending: true })
     .single();
-  if (error) throw toAppError(error);
-  return data;
+  if (!error) return data;
+  const publicError = toAppError(error);
+  if (publicError.code !== 'not_found' || !viewerId) throw publicError;
+
+  const preview = await supabase
+    .from('listings')
+    .select(PUBLIC_LISTING_COLUMNS)
+    .eq('id', id)
+    .eq('owner_id', viewerId)
+    .eq('status', 'approved')
+    .order('position', { referencedTable: 'listing_photos', ascending: true })
+    .single();
+  if (preview.error) throw toAppError(preview.error);
+  return preview.data;
 }
 
 export async function listExplorerListings({

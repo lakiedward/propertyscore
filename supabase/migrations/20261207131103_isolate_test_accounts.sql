@@ -22,6 +22,23 @@ $$;
 revoke all on function private.is_test_account(uuid) from public, anon, authenticated, service_role;
 grant execute on function private.is_test_account(uuid) to anon, authenticated;
 
+create function private.is_last_account_scope_admin(p_user_id uuid)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.user_roles where user_id = p_user_id and role = 'admin'
+  ) and not exists (
+    select 1 from public.user_roles
+    where role = 'admin' and user_id <> p_user_id
+      and private.is_test_account(user_id) = private.is_test_account(p_user_id)
+  );
+$$;
+
+revoke all on function private.is_last_account_scope_admin(uuid) from public, anon, authenticated, service_role;
+
 create function private.require_same_account_scope(p_user_id uuid)
 returns void
 language plpgsql
@@ -66,6 +83,10 @@ begin
 
   if private.is_test_account(p_user_id) = p_is_test then
     return;
+  end if;
+
+  if p_is_test and private.is_last_account_scope_admin(p_user_id) then
+    raise exception using errcode = 'P0001', message = 'last_admin';
   end if;
 
   if exists (
@@ -920,5 +941,83 @@ begin
   left join public.profiles p on p.id = a.user_id
   where private.is_test_account(a.user_id) = (select private.is_test_account(auth.uid()))
   order by a.created_at desc, a.user_id;
+end;
+$$;
+
+create or replace function public.delete_own_account(confirmation text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  attempt_window constant interval := interval '15 minutes';
+  max_attempts constant integer := 5;
+  reauthentication_window_seconds constant integer := 600;
+  account_id uuid := (select auth.uid());
+  account_email text;
+  account_password text;
+  last_sign_in bigint;
+begin
+  if account_id is null then
+    raise exception using errcode = '42501', message = 'not_signed_in';
+  end if;
+
+  perform pg_advisory_xact_lock_shared(hashtext('propertyscore_test_account_scope'));
+  perform pg_advisory_xact_lock(hashtext('public.delete_own_account'));
+
+  select users.email, users.encrypted_password
+  into account_email, account_password
+  from auth.users
+  where users.id = account_id
+  for update;
+
+  if not found then
+    raise exception using errcode = 'P0001', message = 'account_not_found';
+  end if;
+
+  if private.is_last_account_scope_admin(account_id) then
+    raise exception using errcode = 'P0001', message = 'last_admin';
+  end if;
+
+  delete from private.account_deletion_attempts
+  where account_deletion_attempts.user_id = account_id
+    and account_deletion_attempts.attempted_at < now() - attempt_window;
+
+  if (
+    select count(*)
+    from private.account_deletion_attempts
+    where account_deletion_attempts.user_id = account_id
+  ) >= max_attempts then
+    raise exception using errcode = 'P0001', message = 'rate_limited';
+  end if;
+
+  if account_password is not null and account_password <> '' then
+    if confirmation is null
+      or extensions.crypt(confirmation, account_password) <> account_password then
+      insert into private.account_deletion_attempts (user_id) values (account_id);
+      return 'invalid_password';
+    end if;
+  else
+    if confirmation is null
+      or lower(btrim(confirmation)) <> lower(coalesce(account_email, '')) then
+      insert into private.account_deletion_attempts (user_id) values (account_id);
+      return 'email_mismatch';
+    end if;
+
+    select max((entry ->> 'timestamp')::bigint)
+    into last_sign_in
+    from jsonb_array_elements(coalesce((select auth.jwt()) -> 'amr', '[]'::jsonb)) as entry;
+
+    if last_sign_in is null
+      or last_sign_in < extract(epoch from now())::bigint - reauthentication_window_seconds then
+      raise exception using errcode = 'P0001', message = 'reauthentication_needed';
+    end if;
+  end if;
+
+  delete from auth.users as users
+  where users.id = account_id;
+
+  return 'deleted';
 end;
 $$;

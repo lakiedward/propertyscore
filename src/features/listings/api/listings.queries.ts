@@ -35,10 +35,10 @@ export const listingQueries = {
       queryFn: () => getListingMapCard(id),
       staleTime: MAP_STALE_MS,
     }),
-  detail: (id: string) =>
+  detail: (id: string, viewerId: string | undefined) =>
     queryOptions({
-      queryKey: [...listingQueries.all(), 'detail', id],
-      queryFn: () => getPublicListing(id),
+      queryKey: [...listingQueries.all(), 'detail', id, viewerId],
+      queryFn: () => getPublicListing(id, viewerId),
     }),
   explorer: (filters: ExplorerListingFilters) =>
     infiniteQueryOptions({
