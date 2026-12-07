@@ -40,17 +40,22 @@ export async function upsertInstitutions(
   return written;
 }
 
-export async function copyEducationPois(
+export async function copyAndCountEducationPois(
   sql: Sql,
   snapshotId: string,
   cityId: string,
   seenOn: string,
 ): Promise<number> {
   return withLongStatements(sql, async (transaction) => {
-    const [result] = await transaction<{ copied: number }[]>`
-      select private.copy_education_pois(${snapshotId}, ${cityId}, ${seenOn}::date) as copied
+    await transaction`
+      select private.copy_education_pois(${snapshotId}, ${cityId}, ${seenOn}::date)
     `;
-    return result?.copied ?? 0;
+    const [result] = await transaction<{ count: number }[]>`
+      select count(*)::integer as count
+      from private.poi_features
+      where snapshot_id = ${snapshotId} and city_id = ${cityId} and tags ? 'institution_id'
+    `;
+    return result?.count ?? 0;
   });
 }
 
