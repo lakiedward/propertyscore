@@ -1,9 +1,7 @@
 {
   "pageTitle": "On-site inspection and online analysis of a home",
   "examples": {
-    "values": "Sample values, for preview.",
-    "fictional": "Fictional example",
-    "illustrative": "Illustrative image"
+    "fictional": "Fictional example"
   },
   "categories": {
     "safety": {
@@ -56,11 +54,10 @@
       "action": "Check an address"
     },
     "physical": {
-      "included": "included in the price · the {{price}} online report",
+      "included": "included in the price",
       "text": "<strong>Checks across five chapters, an explained score, findings and recommendations.</strong> Buyer and seller also get the market context. Photos, the floor plan and the 360° tour complete the report; for sellers we prepare the listing for free.",
       "action": "Discover the inspection"
     },
-    "note": "The {{smartCheckPrice}} is already included in the {{physicalPrice}} inspection.",
     "imageAlt": "Bright living room, illustrative image for the service",
     "floatTitle": "From the visit to a clear report.",
     "floatText": "What was observed in the apartment, photos and the area around it."
@@ -72,10 +69,8 @@
     "lead": "<strong>Enter the address or the listing link. You get an online report about the neighbourhood:</strong> safety, the 15-minute city, transport, green spaces, schools, health, shops and the asking prices nearby. Every figure shows its source and date.",
     "price": {
       "label": "{{smartCheck}}, {{price}}, online report",
-      "kind": "Online area report",
       "features": "8 scores · safety map · local prices",
-      "cta": "Check an address",
-      "example": "See a sample report"
+      "cta": "Check an address"
     },
     "report": {
       "title": "What the report gives you",
@@ -668,8 +663,7 @@
           "text": "The period, the area analysed and what we do not know."
         }
       ],
-      "cta": "Check an address",
-      "secondary": "See a sample report"
+      "cta": "Check an address"
     },
     "comparison": {
       "label": "What the {{physical}} package adds",

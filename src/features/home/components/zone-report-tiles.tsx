@@ -31,7 +31,7 @@ export function ZoneReportTiles() {
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3 w480:gap-3.5 w1080:grid-cols-4">
-          <div className="col-span-2 flex flex-wrap items-center gap-5 rounded-2xl bg-info p-6 text-on-inverse shadow-info w820:p-7.5 w1080:row-span-2 w1080:flex-col w1080:flex-nowrap w1080:items-start">
+          <div className="col-span-2 flex flex-col items-center gap-5 rounded-2xl bg-info p-6 text-center text-on-inverse shadow-info w820:flex-row w820:flex-wrap w820:p-7.5 w820:text-left w1080:row-span-2 w1080:flex-col w1080:flex-nowrap w1080:items-start">
             <p className="text-caption font-extrabold tracking-eyebrow text-on-info-muted uppercase">
               {t('smartCheck.report.overallLabel', brands)}
             </p>
@@ -44,7 +44,7 @@ export function ZoneReportTiles() {
               label={t('smartCheck.report.scoreLabel', { score: SAMPLE_REPORT.overallScore })}
               className="w-37.5 w1080:my-auto w1080:w-55 w1080:self-center"
             />
-            <p className="max-w-90 flex-[1_1_220px] text-body text-info-surface w1080:flex-none">
+            <p className="max-w-90 flex-none text-body text-info-surface w820:flex-[1_1_220px] w1080:flex-none">
               {t('smartCheck.report.overallText')}
             </p>
           </div>
@@ -95,7 +95,6 @@ export function ZoneReportTiles() {
             </p>
           </div>
         </div>
-        <p className="mt-4 max-w-copy text-caption text-info-ink-muted">{t('examples.values')}</p>
       </div>
     </div>
   );

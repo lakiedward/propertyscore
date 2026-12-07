@@ -88,7 +88,7 @@ export function UserMenu({ user, tone, appRole, panelPath, nameDisplay = 'full' 
                 </span>
               ) : null}
             </span>
-            <ChevronDownIcon aria-hidden className="size-4" />
+            <ChevronDownIcon aria-hidden className="hidden size-4 w480:block" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-65">

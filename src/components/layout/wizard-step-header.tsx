@@ -29,7 +29,7 @@ export function WizardStepHeader({
   stepper,
 }: WizardStepHeaderProps) {
   return (
-    <div className="page-wrap pt-4 sm:pt-6">
+    <div className="page-wrap pt-10 w820:pt-6">
       <div className="flex flex-col gap-4 rounded-photo border border-card bg-card px-5 py-4 shadow-card-soft sm:gap-5 sm:px-6 sm:py-5">
         <div className="flex items-center gap-3 border-b border-border-subtle pb-4 sm:gap-4 sm:pb-5">
           <BrandMark product={tone} size={40} className="sm:size-12" />

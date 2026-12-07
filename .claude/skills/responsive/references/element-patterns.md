@@ -10,7 +10,7 @@ What each kind of element does on phones and tablets. Pick the first row that fi
 | Side panel next to a list (queue, filters, details) | below the list, collapsible, or a `Sheet` opened from a button in the toolbar | stacked or `Sheet` until `lg` | the panel content is one component used in both places |
 | Sticky aside (price card, score) | not sticky; a slim sticky bottom bar with the price and the main action when the page is long | sticky from `lg` | never two sticky bars at the bottom |
 | Hero with media | text first, media below with a fixed aspect (4/3 or 16/9) and no more than about 45% of the screen height | side by side from the export's step | decorative floating cards over the media may shrink or hide on phones; a backdrop shape behind the photo moves inside the gutter |
-| Section spacing | 64px visible top and bottom on every band (`py-16`, restored at the step); 64px between two blocks inside one band, never two paddings added up | as desktop from the step | `system.md` §Rhythm; check with `rhythm` |
+| Section spacing | 64px above and below each band (`py-16`), except 40px under the header (`pt-10 pb-16` on the first section), restored at the step; 64px between two blocks inside one band, never two paddings added up | as desktop from the step | `system.md` §Rhythm; check with `offRhythm` |
 | Band split into sub-bands of the same background | the second sub-band drops its top padding so the gap stays 64px | as drawn | |
 | Large panel or feature card | `p-6`; the drawn 28–40px returns at the step | as drawn | a wrapper that only holds inner cards may stay tighter |
 

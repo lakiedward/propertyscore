@@ -52,7 +52,7 @@ export function TrustTiersSection() {
       aria-labelledby="publish-tiers-title"
       className="bg-surface-inverse"
     >
-      <div className="page-wrap flex flex-col gap-16 py-11 w767:py-20">
+      <div className="page-wrap flex flex-col gap-16 py-16 w767:py-20">
         <div className="flex flex-col items-center gap-4.5 text-center">
           <h2
             id="publish-tiers-title"

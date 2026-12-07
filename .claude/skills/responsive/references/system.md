@@ -28,13 +28,13 @@ One set of breakpoints, widths, densities and utilities for the whole app. The v
 
 ## Rhythm and spacing
 
-The space people see, not the CSS value, is what must match. Measure it with `__layout` (`rhythm`).
+The space people see, not the CSS value, is what must match. Both sides of a boundary between two sections show the same space, 64px; only the space under the header is smaller, 40px. Absolutely positioned decorations count: a floating card that sits 16px above the section's padding adds 16px to what people see. Measure it with `__layout` (`rhythm`).
 
 | What | Phone and tablet (below the desktop step, `w820` on public pages, `md` in panels) | Desktop |
 | --- | --- | --- |
-| Section band, top and bottom | 64px visible: `py-16`, less any margin the first heading adds (`pt-12.5` when the title has `my-3.5`) | as drawn, restored at the step (`py-16 w820:py-24`) |
+| First section under the header (hero, wizard intro, single-section page) | 40px visible above, 64px below, so its bottom matches the next section's top: `pt-10 pb-16` | as drawn, restored at the step (`pt-10 pb-16 w820:pt-16 w820:pb-26`) |
+| Every other section band, top and bottom | 64px visible above and below: `py-16`, less any margin the first heading adds (`pt-12.5` when the title has `my-3.5`) | as drawn, restored at the step (`py-16 w820:py-24`) |
 | Two blocks inside one band | 64px between them: one side keeps its padding, the other drops it (`pt-0 w820:pt-14`) | as drawn |
-| Hero, below the header | 24px top (`pt-6`), 64px bottom | as drawn |
 | Large card or panel, inner padding | 24px (`p-6`); 16px for a compact list card; tighter only for a wrapper that holds inner cards | as drawn |
 | Gap between cards in a grid | 12–14px (`gap-3`, `gap-3.5`) | as drawn |
 | Heading to its content | 28–36px (`mb-7` … `mb-9`) | as drawn |

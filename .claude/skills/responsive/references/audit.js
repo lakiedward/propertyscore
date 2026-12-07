@@ -82,7 +82,7 @@ window.__layout = (w) => {
   const vw = doc.documentElement.clientWidth;
   const style = (el) => w.getComputedStyle(el);
   const main = doc.querySelector('main');
-  if (!main) return { rhythm: [], rhythmValues: [], bleed: [], panelPadding: [], headingSizes: {} };
+  if (!main) return { rhythm: [], rhythmValues: [], unevenBands: [], offRhythm: [], bleed: [], panelPadding: [], headingSizes: {} };
   const name = (el) => el.id || (typeof el.className === 'string' ? el.className.split(' ').slice(0, 3).join('.') : el.tagName.toLowerCase());
   const isPainted = (el, box) => {
     const s = style(el);
@@ -108,23 +108,54 @@ window.__layout = (w) => {
       const hasText = [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim());
       const isMedia = ['IMG', 'svg', 'CANVAS', 'VIDEO', 'BUTTON', 'INPUT'].includes(el.tagName);
       if (!(hasText || isMedia || isPainted(el, box)) || isClippedWithin(el, root)) continue;
-      top = Math.min(top, box.top);
-      bottom = Math.max(bottom, box.bottom);
+      let block = el;
+      while (style(block).display === 'inline' && block.parentElement && block.parentElement !== root) block = block.parentElement;
+      const blockBox = block.getBoundingClientRect();
+      top = Math.min(top, blockBox.top);
+      bottom = Math.max(bottom, blockBox.bottom);
     }
     return { top, bottom };
   };
-  const bands = [];
-  for (const section of main.children) {
-    const fullWidth = [...section.children].filter((child) => child.getBoundingClientRect().width >= vw - 2 && style(child).backgroundColor !== 'rgba(0, 0, 0, 0)');
-    if (fullWidth.length > 1) bands.push(...fullWidth);
-    else if (section.getBoundingClientRect().height > 0) bands.push(section);
+  const transparent = 'rgba(0, 0, 0, 0)';
+  const visibleChildren = (el) => [...el.children].filter((child) => child.getBoundingClientRect().height > 0);
+  let containers = visibleChildren(main);
+  let inherited = style(main).backgroundColor;
+  while (
+    containers.length === 1 &&
+    visibleChildren(containers[0]).some((child) => child.getBoundingClientRect().width >= vw - 2)
+  ) {
+    const [only] = containers;
+    if (style(only).backgroundColor !== transparent && visibleChildren(only).every((child) => style(child).backgroundColor === transparent)) break;
+    if (style(only).backgroundColor !== transparent) inherited = style(only).backgroundColor;
+    containers = visibleChildren(only);
   }
-  const rhythm = bands.map((band) => {
-    const box = band.getBoundingClientRect();
-    const content = ink(band);
-    return { band: name(band), background: style(band).backgroundColor, top: Math.round(content.top - box.top), bottom: Math.round(box.bottom - content.bottom) };
+  const units = [];
+  for (const container of containers) {
+    const own = style(container).backgroundColor === transparent ? inherited : style(container).backgroundColor;
+    const children = visibleChildren(container);
+    const splits = children.some((child) => child.getBoundingClientRect().width >= vw - 2 && style(child).backgroundColor !== transparent);
+    if (splits) for (const child of children) units.push({ el: child, background: style(child).backgroundColor === transparent ? own : style(child).backgroundColor });
+    else units.push({ el: container, background: own });
+  }
+  const runs = [];
+  for (const unit of units) {
+    const last = runs.at(-1);
+    if (last && last.background === unit.background && unit.background !== transparent) last.bands.push(unit.el);
+    else runs.push({ background: unit.background, bands: [unit.el] });
+  }
+  const rhythm = runs.map(({ background, bands: members }) => {
+    const first = members[0];
+    const end = members.at(-1);
+    const top = ink(first).top - first.getBoundingClientRect().top;
+    const bottom = end.getBoundingClientRect().bottom - ink(end).bottom;
+    return { band: members.map(name).join(' + '), background, top: Math.round(top), bottom: Math.round(bottom) };
   });
-  const rhythmValues = [...new Set(rhythm.slice(1).flatMap((row) => [row.top, row.bottom]).filter((value) => value > 0))].sort((a, b) => a - b);
+  const unevenBands = rhythm.slice(1).filter((row) => Math.abs(row.top - row.bottom) > 2).map((row) => `${row.band} ${row.top}/${row.bottom}`);
+  const offRhythm = vw < 820 ? rhythm.filter((row, index) => {
+    const expectedTop = index === 0 ? 40 : 64;
+    return Math.abs(row.top - expectedTop) > 2 || Math.abs(row.bottom - 64) > 2;
+  }).map((row) => `${row.band} ${row.top}/${row.bottom}`) : [];
+  const rhythmValues = [...new Set(rhythm.flatMap((row) => [row.top, row.bottom]).filter((value) => value > 0))].sort((a, b) => a - b);
   const wrap = (main.querySelector('.page-wrap') || main).getBoundingClientRect();
   const wrapPad = main.querySelector('.page-wrap') ? 0 : parseFloat(style(main).paddingLeft);
   const left = wrap.left + wrapPad;
@@ -153,7 +184,7 @@ window.__layout = (w) => {
     const sizes = [...main.querySelectorAll(tag)].filter((el) => el.getBoundingClientRect().height > 0 && !el.classList.contains('sr-only')).map((el) => Math.round(parseFloat(style(el).fontSize)));
     headingSizes[tag] = [...new Set(sizes)].sort((a, b) => a - b);
   }
-  return { rhythm, rhythmValues, bleed: bleed.slice(0, 25), panelPadding: panelPadding.slice(0, 25), headingSizes };
+  return { rhythm, rhythmValues, unevenBands, offRhythm, bleed: bleed.slice(0, 25), panelPadding: panelPadding.slice(0, 25), headingSizes };
 };
 
 window.__auditRoutes = async (routes, width, height = 812) => {

@@ -54,7 +54,7 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
           isOnHero && 'hidden',
         )}
       />
-      <div className="flex min-h-header flex-wrap items-center gap-x-3 gap-y-3 px-5 py-2 w820:gap-x-6.5 w820:py-0">
+      <div className="relative flex min-h-header flex-wrap items-center gap-x-3 gap-y-3 px-3.75 py-2 w520:px-5 w820:gap-x-6.5 w820:py-0">
         <SiteMenu
           accountPath={account?.path}
           accountSection={account?.menuSection}
@@ -66,7 +66,7 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
           to="/"
           hash={HOME_SECTION.main}
           aria-label={t('site.header.brandHome')}
-          className="rounded-md focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+          className="absolute top-1/2 left-1/2 -translate-1/2 rounded-md focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none w820:static w820:translate-none"
         >
           <Logo
             size="sm"

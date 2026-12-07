@@ -1,9 +1,7 @@
 {
   "pageTitle": "Inspecție fizică și analiză online a locuinței",
   "examples": {
-    "values": "Valori de exemplu, pentru previzualizare.",
-    "fictional": "Exemplu fictiv",
-    "illustrative": "Imagine ilustrativă"
+    "fictional": "Exemplu fictiv"
   },
   "categories": {
     "safety": {
@@ -56,11 +54,10 @@
       "action": "Verifică o adresă"
     },
     "physical": {
-      "included": "inclus în preț · raportul online de {{price}}",
+      "included": "inclus în preț",
       "text": "<strong>Verificări pe cinci capitole, scor explicat, constatări și recomandări.</strong> Cumpărătorul și vânzătorul primesc și contextul pieței. Fotografiile, planul și turul 360° completează raportul; pentru vânzător pregătim anunțul gratuit.",
       "action": "Descoperă inspecția"
     },
-    "note": "Cei {{smartCheckPrice}} sunt deja incluși în inspecția de {{physicalPrice}}.",
     "imageAlt": "Living luminos, imagine ilustrativă pentru prezentarea serviciului",
     "floatTitle": "Din vizită, într-un raport clar.",
     "floatText": "Ce s-a observat în apartament, fotografii și contextul zonei."
@@ -72,10 +69,8 @@
     "lead": "<strong>Introduci adresa sau linkul anunțului. Primești un raport online despre cartier:</strong> siguranță, orașul de 15 minute, transport, spații verzi, școli, sănătate, magazine și prețurile cerute în jur. Fiecare cifră are sursa și data lângă ea.",
     "price": {
       "label": "{{smartCheck}}, {{price}}, raport online",
-      "kind": "Raport online despre zonă",
       "features": "8 scoruri · hartă de siguranță · prețuri în zonă",
-      "cta": "Verifică o adresă",
-      "example": "Vezi un raport exemplu"
+      "cta": "Verifică o adresă"
     },
     "report": {
       "title": "Ce primești în raport",
@@ -669,8 +664,7 @@
           "text": "Perioada, aria analizată și ce nu știm."
         }
       ],
-      "cta": "Verifică o adresă",
-      "secondary": "Vezi un raport exemplu"
+      "cta": "Verifică o adresă"
     },
     "comparison": {
       "label": "Ce aduce în plus pachetul {{physical}}",

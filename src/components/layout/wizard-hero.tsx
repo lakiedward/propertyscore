@@ -77,7 +77,7 @@ export function WizardHero({
   return (
     <>
       <section aria-labelledby={titleId} className={sectionVariants({ tone })}>
-        <div className="page-wrap grid items-center gap-9 pt-5 pb-10 w560:pt-12 w560:pb-18 w1080:grid-cols-[minmax(0,1fr)_minmax(0,560px)] w1080:gap-14">
+        <div className="page-wrap grid items-center gap-9 pt-10 pb-16 w820:pt-12 w820:pb-18 w1080:grid-cols-[minmax(0,1fr)_minmax(0,560px)] w1080:gap-14">
           <div className="flex min-w-0 flex-col gap-7 w560:gap-9">
             <div className="flex flex-col gap-4">
               <p className="text-caption font-bold tracking-label text-cta uppercase">{eyebrow}</p>
@@ -151,7 +151,7 @@ export function WizardHero({
           </div>
         </div>
       </section>
-      <div className="page-wrap pt-5 sm:pt-7">
+      <div className="page-wrap pt-16 w820:pt-7">
         <div className="rounded-photo border border-card bg-card px-5 py-4 shadow-card-soft sm:px-8 sm:py-6">
           {stepper}
         </div>

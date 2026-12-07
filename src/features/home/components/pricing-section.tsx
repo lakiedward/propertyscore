@@ -78,8 +78,10 @@ export function PricingSection() {
             features={t('pricing.physical.features', { returnObjects: true })}
             cta={t('pricing.physical.cta')}
             ctaTarget={BOOKING_TARGET}
-            secondary={t('pricing.physical.secondary')}
-            secondaryHash={HOME_SECTION.deliverables}
+            secondary={{
+              label: t('pricing.physical.secondary'),
+              hash: HOME_SECTION.deliverables,
+            }}
           />
           <PriceCard
             tone="smartcheck"
@@ -102,8 +104,6 @@ export function PricingSection() {
             features={t('pricing.smartCheck.features', { returnObjects: true })}
             cta={t('pricing.smartCheck.cta')}
             actionLink={SmartCheckPriceLink}
-            secondary={t('pricing.smartCheck.secondary')}
-            secondaryHash={HOME_SECTION.deliverables}
           />
         </div>
 

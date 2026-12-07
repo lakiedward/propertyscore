@@ -36,7 +36,7 @@ export function AccountPathSection({ isSignedIn }: AccountPathSectionProps) {
       aria-labelledby="account-path-title"
       className="bg-background"
     >
-      <div className="page-wrap flex flex-col gap-7 py-11 w767:py-20">
+      <div className="page-wrap flex flex-col gap-7 py-16 w767:py-20">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
           <div className="flex flex-col gap-1.5">
             <p className="text-eyebrow leading-copy text-muted-foreground uppercase">

@@ -24,10 +24,7 @@ export function PublishHero({ isSignedIn }: PublishHeroProps) {
   ];
 
   return (
-    <section
-      aria-labelledby="publish-title"
-      className="bg-card pt-5 pb-12 w520:pt-7 w520:pb-14 w820:pt-8 w820:pb-18"
-    >
+    <section aria-labelledby="publish-title" className="bg-card pt-10 pb-16 w820:pt-8 w820:pb-18">
       <div className="page-wrap grid grid-cols-1 gap-9 w767:gap-14 w1059:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
         <div className="flex flex-col items-start justify-center gap-5.5">
           <span className="inline-flex h-8 items-center gap-2 rounded-full bg-step-coral-surface px-3.5 text-caption font-extrabold text-step-coral-ink">

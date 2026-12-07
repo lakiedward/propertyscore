@@ -47,7 +47,7 @@ const CTA_TONE = { physical: 'cta', smartcheck: 'inverse' } as const satisfies R
 type SectionProductPriceBoxProps = {
   product: Product;
   label: string;
-  kind: string;
+  kind?: string;
   amount: number;
   currency: Currency;
   footer: ReactNode;
@@ -74,7 +74,7 @@ export function ProductPriceBox({
         <BrandMark product={product} tone={MARK_TONE[product]} size={40} />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <Logo product={product} tone="inverse" size="md" hasMark={false} isDecorative />
-          <small className={kindVariants({ product })}>{kind}</small>
+          {kind ? <small className={kindVariants({ product })}>{kind}</small> : null}
         </span>
         <SplitPrice
           amount={amount}

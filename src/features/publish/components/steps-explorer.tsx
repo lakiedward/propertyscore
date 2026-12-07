@@ -43,7 +43,7 @@ export function StepsExplorer({ activeKey, onStepChange }: StepsExplorerProps) {
     <section
       id={PUBLISH_SECTION.steps}
       aria-labelledby="publish-steps-title"
-      className="bg-card py-11 w767:py-20"
+      className="bg-card py-16 w767:py-20"
     >
       <div className="page-wrap flex flex-col gap-8">
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">

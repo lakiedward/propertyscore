@@ -34,8 +34,7 @@ type SectionPriceCardProps = {
   features: readonly { title: string; text: string }[];
   cta: string;
   ctaTarget: CtaTarget;
-  secondary: string;
-  secondaryHash: HomeSectionId;
+  secondary?: { label: string; hash: HomeSectionId };
 };
 
 type PriceCardProps = PriceLinkProps<SectionPriceCardProps>;
@@ -52,7 +51,6 @@ export function PriceCard({
   ctaTarget,
   actionLink: PillLink = DefaultActionLink,
   secondary,
-  secondaryHash,
 }: PriceCardProps) {
   return (
     <article className={priceCardVariants({ tone })}>
@@ -85,9 +83,11 @@ export function PriceCard({
         >
           {cta}
         </PillLink>
-        <TextLink to="/" hash={secondaryHash} tone="inverse">
-          {secondary}
-        </TextLink>
+        {secondary ? (
+          <TextLink to="/" hash={secondary.hash} tone="inverse">
+            {secondary.label}
+          </TextLink>
+        ) : null}
       </div>
     </article>
   );
