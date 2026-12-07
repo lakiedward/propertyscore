@@ -114,6 +114,28 @@ function optionalNumber(value: number | null): string {
   return value === null ? '' : String(value);
 }
 
+type ReportHome = {
+  address_text: string;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+export function reportPrefillOf(report: ReportHome): HomeFormValues | null {
+  if (report.latitude === null || report.longitude === null) {
+    return null;
+  }
+  return {
+    addressText: report.address_text,
+    cityId: '',
+    pin: { lng: report.longitude, lat: report.latitude },
+    propertyType: 'apartment',
+    areaM2: '',
+    yearBuilt: '',
+    floor: '',
+    buildingFloors: '',
+  };
+}
+
 export function homePrefillOf(property: BookableProperty): HomeFormValues {
   return {
     addressText: property.address_text,

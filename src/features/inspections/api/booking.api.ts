@@ -55,6 +55,17 @@ export async function bookInspection(request: BookingRequest) {
   return data;
 }
 
+export async function getReportHome(reportId: string) {
+  const { data, error } = await supabase
+    .from('online_reports')
+    .select('address_text, latitude, longitude')
+    .eq('id', reportId)
+    .eq('status', 'ready')
+    .maybeSingle();
+  if (error) throw toAppError(error);
+  return data;
+}
+
 export async function getBookedInspection(id: string) {
   const { data, error } = await supabase
     .from('inspections')

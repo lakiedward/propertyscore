@@ -9,6 +9,7 @@ import {
 import {
   bookInspection,
   getBookedInspection,
+  getReportHome,
   listInspectionCities,
   listInspectionSlots,
   listMyBookableProperties,
@@ -95,6 +96,11 @@ export const inspectionQueries = {
     queryOptions({
       queryKey: [...inspectionQueries.scheduleAll(), 'blocks', inspectorIds, from, to],
       queryFn: () => listInspectorBlocks(inspectorIds, from, to),
+    }),
+  reportHome: (reportId: string) =>
+    queryOptions({
+      queryKey: [...inspectionQueries.all(), 'report-home', reportId],
+      queryFn: () => getReportHome(reportId),
     }),
   bookedAll: () => [...inspectionQueries.all(), 'booked'] as const,
   booked: (id: string) =>

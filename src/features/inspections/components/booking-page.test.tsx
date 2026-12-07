@@ -50,6 +50,8 @@ const HOME = {
   buildingFloors: 4,
 } as const;
 
+const REPORT_ID = 'd1000000-0000-4000-8000-000000000099';
+
 function tomorrowAt(hour: number, minute: number) {
   const date = new Date();
   return new Date(
@@ -93,6 +95,57 @@ describe('BookingPage', { timeout: 20_000 }, () => {
     expect(await screen.findByRole('combobox', { name: ro.booking.address.label })).toHaveValue(
       'Str. Paris 3, ap. 9',
     );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('starts a new home from the address and pin of an own Smart Check report', async () => {
+    useBookingStore.getState().chooseHome({ kind: 'new' }, null);
+    useBookingStore.getState().saveHome({ ...HOME, addressText: 'Str. Veche 1' });
+    server.use(
+      http.get(supabaseUrl('/rest/v1/online_reports'), () =>
+        HttpResponse.json({
+          address_text: 'Str. Arieș 9, Timișoara',
+          latitude: 45.74,
+          longitude: 21.21,
+        }),
+      ),
+    );
+    const { user, router } = await renderAppRoute(`/inspection?report=${REPORT_ID}`, {
+      auth: signedInAs('user'),
+    });
+
+    const picker = await screen.findByRole('radiogroup', { name: ro.booking.home.groupLabel });
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ step: 1 });
+    });
+    expect(
+      within(picker).getByRole('radio', { name: new RegExp(ro.booking.home.new.title, 'u') }),
+    ).toBeChecked();
+    await user.click(continueTo('home'));
+
+    expect(await screen.findByRole('combobox', { name: ro.booking.address.label })).toHaveValue(
+      'Str. Arieș 9, Timișoara',
+    );
+    expect(useBookingStore.getState().prefill).toEqual(
+      expect.objectContaining({
+        pin: { lng: 21.21, lat: 45.74 },
+        areaM2: '',
+        yearBuilt: '',
+      }),
+    );
+  });
+
+  it('opens the booking without a prefill when the report is not readable', async () => {
+    server.use(http.get(supabaseUrl('/rest/v1/online_reports'), () => HttpResponse.json(null)));
+    const { router } = await renderAppRoute(`/inspection?report=${REPORT_ID}`, {
+      auth: signedInAs('user'),
+    });
+
+    await screen.findByRole('radiogroup', { name: ro.booking.home.groupLabel });
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ step: 1 });
+    });
+    expect(useBookingStore.getState().prefill).toBeNull();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 

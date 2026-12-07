@@ -2,13 +2,17 @@ import { Link } from '@tanstack/react-router';
 import { ArrowRightIcon } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Logo } from '@/components/brand/logo';
-import { HOME_SECTION } from '@/components/layout/site-navigation';
 import { SERVICE_PRICES } from '@/config/pricing';
 import { scoreBand } from '@/components/report/score-bands';
 import { formatPrice } from '@/i18n/format';
 import type { ReadyReport } from '../../../../report.types';
 
-export function ClosingNextStep({ report }: { report: ReadyReport }) {
+type ClosingNextStepProps = {
+  report: ReadyReport;
+  shareToken?: string;
+};
+
+export function ClosingNextStep({ report, shareToken }: ClosingNextStepProps) {
   const { t } = useTranslation('smartCheck');
   const { score } = report.result.zone;
   const isGood = score !== null && ['good', 'top'].includes(scoreBand(score));
@@ -53,8 +57,8 @@ export function ClosingNextStep({ report }: { report: ReadyReport }) {
             />
           </p>
           <Link
-            to="/"
-            hash={HOME_SECTION.physical}
+            to="/inspection"
+            search={shareToken === undefined ? { report: report.id } : {}}
             className="group ml-auto flex items-center gap-3 text-[14px] font-extrabold text-on-inverse no-underline focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
           >
             {t('report.chapters.closing.next.book')} · {physicalPrice}
@@ -66,6 +70,13 @@ export function ClosingNextStep({ report }: { report: ReadyReport }) {
             </span>
           </Link>
         </article>
+        <Link
+          to="/check"
+          className="group ml-auto flex items-center gap-2 text-[14px] font-extrabold text-primary no-underline hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          {t('report.chapters.closing.next.another')}
+          <ArrowRightIcon aria-hidden className="size-4" />
+        </Link>
       </div>
     </section>
   );

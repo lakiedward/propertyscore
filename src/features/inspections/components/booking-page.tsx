@@ -21,6 +21,7 @@ import {
   type BookingStep,
 } from '../booking.store';
 import { useBookingText } from '../hooks/use-booking-text';
+import { useReportPrefill } from '../hooks/use-report-prefill';
 import { BookingHero } from './booking-hero';
 import { BookingStepAccess } from './booking-step-access';
 import { BookingStepDate } from './booking-step-date';
@@ -57,6 +58,7 @@ export function BookingPage() {
   const titleId = useId();
   const homeFormId = useId();
   const accessFormId = useId();
+  useReportPrefill(user !== null);
   const reachable = user ? reachableStep(booking) : 1;
   const step: BookingStep = requested > reachable ? reachable : requested;
 

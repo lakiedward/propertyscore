@@ -90,7 +90,7 @@ export function ReportChapters({
         <Chapter report={report} shareToken={shareToken} onOpenChapter={onOpenChapter} />
         {nextCard()}
       </div>
-      <ClosingChapter report={report} onOpenChapter={onOpenChapter} />
+      <ClosingChapter report={report} shareToken={shareToken} onOpenChapter={onOpenChapter} />
     </div>
   );
 }

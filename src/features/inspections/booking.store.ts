@@ -17,6 +17,7 @@ type BookingState = {
   access: BookingAccess | null;
   paymentMethod: PaymentMethod;
   chooseHome: (choice: HomeChoice, prefill: HomeFormValues | null) => void;
+  startNewHome: (prefill: HomeFormValues) => void;
   saveHome: (home: BookingHome) => void;
   pickStart: (startsAt: string | null) => void;
   markStartTaken: () => void;
@@ -45,6 +46,9 @@ export const useBookingStore = create<BookingState>()(
             ? { choice }
             : { choice, prefill, home: null, startsAt: null },
         );
+      },
+      startNewHome: (prefill) => {
+        set({ ...EMPTY, choice: { kind: 'new' }, prefill });
       },
       saveHome: (home) => {
         set((state) => ({
