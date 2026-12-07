@@ -21,4 +21,4 @@ export type ReportResult = z.infer<typeof reportSummarySchema> & {
 
 type Report = Awaited<ReturnType<typeof getReport>>;
 
-export type ReadyReport = Report & { status: 'ready'; result: ReportResult };
+export type ReadyReport = Omit<Report, 'is_retrying'> & { status: 'ready'; result: ReportResult };

@@ -196,5 +196,22 @@ describe('ReportPage', { timeout: 20_000 }, () => {
     await renderAppRoute(`/check/result/${failed.id}`, { auth: signedInAs() });
 
     expect(await screen.findByRole('alert')).toHaveTextContent(ro.report.state.failed.title);
+    expect(screen.getByText(ro.report.state.failed.description)).toBeInTheDocument();
+  });
+
+  it('says a queued report that failed an attempt is retried automatically', async () => {
+    const retrying = buildReportRow({
+      status: 'queued',
+      last_error_code: 'upstream_unavailable',
+      result: {},
+    });
+    server.use(
+      http.get(supabaseUrl('/rest/v1/online_reports'), () => HttpResponse.json([retrying])),
+    );
+    await renderAppRoute(`/check/result/${retrying.id}`, { auth: signedInAs() });
+
+    expect(await screen.findByText(ro.report.state.retrying.title)).toBeInTheDocument();
+    expect(screen.getByText(ro.report.state.retrying.description)).toBeInTheDocument();
+    expect(screen.queryByText(ro.report.state.queued.title)).not.toBeInTheDocument();
   });
 });
