@@ -14,7 +14,7 @@ select 'e0000000-0000-4000-8000-000000000001', v.id, '2026-10-01', 'superseded',
 from public.scoring_versions v
 where v.kind = 'online' and v.label = 'v1';
 
-insert into public.online_reports (id, owner_id, city_id, location, address_text, status, scoring_version_id, snapshot_id, overall_score, result, generated_at)
+insert into public.online_reports (id, owner_id, city_id, location, address_text, status, scoring_version_id, snapshot_id, overall_score, result, generated_at, declared_has_elevator)
 select
   'd0000000-0000-4000-8000-000000000011',
   '11111111-1111-1111-1111-111111111111',
@@ -26,7 +26,8 @@ select
   s.id,
   72,
   '{"schema_version": 1}',
-  now()
+  now(),
+  false
 from public.cities c, public.score_snapshots s
 where c.slug = 'timisoara' and s.id = 'e0000000-0000-4000-8000-000000000001';
 
@@ -143,9 +144,9 @@ set local role anon;
 set local request.jwt.claims = '{"role": "anon"}';
 
 select results_eq(
-  format($$ select id, address_text, overall_score from public.resolve_report_share_link('d0000000-0000-4000-8000-000000000011', %L) $$, :'second_token'),
-  $$ values ('d0000000-0000-4000-8000-000000000011'::uuid, 'Piața Victoriei 1, Timișoara'::text, 72::smallint) $$,
-  'An anonymous visitor reads the report with the active token'
+  format($$ select id, address_text, overall_score, declared_has_elevator from public.resolve_report_share_link('d0000000-0000-4000-8000-000000000011', %L) $$, :'second_token'),
+  $$ values ('d0000000-0000-4000-8000-000000000011'::uuid, 'Piața Victoriei 1, Timișoara'::text, 72::smallint, false) $$,
+  'An anonymous visitor reads the report and the declared lack of a lift with the active token'
 );
 
 select is_empty(
