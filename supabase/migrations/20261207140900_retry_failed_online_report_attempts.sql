@@ -80,6 +80,7 @@ set search_path = ''
 as $$
   update public.online_reports
   set status = 'failed', error_code = coalesce(nullif(p_error_code, ''), 'unknown'),
+      last_error_code = coalesce(nullif(p_error_code, ''), 'unknown'), last_error_at = now(),
       generation_claim_id = null, claim_expires_at = null, retry_after = null
   where id = p_report_id and status <> 'ready'
     and (p_claim_id is not null or (status <> 'failed' and retry_after is null))
