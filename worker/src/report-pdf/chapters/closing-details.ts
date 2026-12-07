@@ -1,3 +1,4 @@
+import { VIEWING_DESTINATIONS } from '../chapter.ts';
 import { esc, reportFormat } from '../format.ts';
 import type { ReportData } from '../report-data.ts';
 import { interpolate, reportSiteCopy } from '../site-copy.ts';
@@ -21,8 +22,9 @@ function isQuestionCode(code: string): code is keyof typeof QUESTION_TOPICS {
   return Object.hasOwn(QUESTION_TOPICS, code);
 }
 
-function card(copy: { eyebrow: string; title: string }, content: string): string {
-  return `<section class="viewing-card">
+function card(copy: { eyebrow: string; title: string }, content: string, id?: string): string {
+  const anchor = id === undefined ? '' : ` id="${esc(id)}"`;
+  return `<section class="viewing-card"${anchor}>
     <div class="eyebrow">${esc(copy.eyebrow)}</div>
     <h3>${esc(copy.title)}</h3>
     ${content}
@@ -35,8 +37,11 @@ function questionsCard(report: ReportData, copy: ClosingCopy['questions']): stri
     ...(report.sections.seismic?.question_codes ?? []),
   ]);
   const rows = [...codes].filter(isQuestionCode).map((code) => {
-    const topic = copy.topics[QUESTION_TOPICS[code]];
-    return `<li><span>${esc(copy.items[code])}</span><b>${esc(topic)}</b></li>`;
+    const topic = QUESTION_TOPICS[code];
+    const topicName = copy.topics[topic];
+    const label =
+      topic === 'building' ? copy.openBuilding : interpolate(copy.openTopic, { topic: topicName });
+    return `<li><span>${esc(copy.items[code])}</span><a href="#${VIEWING_DESTINATIONS[topic]}" aria-label="${esc(label)}">${esc(topicName)}</a></li>`;
   });
   return card(
     copy,
@@ -63,6 +68,7 @@ function buildingCard(report: ReportData, copy: ClosingCopy['building']): string
   return card(
     copy,
     `<p>${esc(yearText)}</p>${checks}<p class="viewing-note">${esc(copy.notTheBuilding)}</p>`,
+    VIEWING_DESTINATIONS.building,
   );
 }
 

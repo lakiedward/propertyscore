@@ -1,4 +1,4 @@
-import type { ChapterBuilder } from '../chapter.ts';
+import { VIEWING_DESTINATIONS, type ChapterBuilder } from '../chapter.ts';
 import {
   categoryEyebrow,
   chapter,
@@ -108,6 +108,7 @@ export const noiseChapter: ChapterBuilder = (report) => {
   const sourcesNote = chapterSources(report, ['noise']);
   if (section?.lden == null) {
     const head = chapterHead(report.locale, {
+      id: VIEWING_DESTINATIONS.noise,
       eyebrow: categoryEyebrow(report.locale, 'noise', summary),
       color: theme.color,
       title: t('Zgomotul din jurul adresei', 'Noise around the address'),
@@ -134,6 +135,7 @@ export const noiseChapter: ChapterBuilder = (report) => {
         );
   const loudest = sources[0];
   const head = chapterHead(report.locale, {
+    id: VIEWING_DESTINATIONS.noise,
     eyebrow: categoryEyebrow(report.locale, 'noise', summary),
     color: theme.color,
     precision:
