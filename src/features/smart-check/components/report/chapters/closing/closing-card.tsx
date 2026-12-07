@@ -16,7 +16,7 @@ export function ClosingCard({ id, eyebrow, title, lead, className, children }: C
       id={id}
       aria-labelledby={`${id}-title`}
       className={cn(
-        'min-w-0 scroll-mt-24 rounded-[28px] border border-border bg-card p-4.5 shadow-report-card w560:p-7',
+        'min-w-0 scroll-mt-40 rounded-[28px] border border-border bg-card p-4.5 shadow-report-card w560:p-7',
         className,
       )}
     >
