@@ -17,7 +17,7 @@ import type { ScoreContext, ScoreModule } from '../score-module.ts';
 import { listNeighbourPairs, smoothScores } from '../smoothing.ts';
 import { writeCategoryScores, type CellCategoryScore } from '../write-category-scores.ts';
 import {
-  copyEducationPois,
+  copyAndCountEducationPois,
   listCandidates,
   listCityCells,
   upsertInstitutions,
@@ -206,7 +206,7 @@ async function scoreCity(
     geocoder.geocode,
   );
   await upsertInstitutions(sql, city.id, seenOn, rows);
-  const pois = await copyEducationPois(sql, snapshotId, city.id, seenOn);
+  const pois = await copyAndCountEducationPois(sql, snapshotId, city.id, seenOn);
   const summary = { ...matchSummary(rows), geocoding: geocoder.tally };
   const cellIds = await listCityCells(sql, snapshotId, city.id);
 
