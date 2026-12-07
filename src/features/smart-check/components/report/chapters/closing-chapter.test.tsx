@@ -78,7 +78,7 @@ describe('ClosingChapter', { timeout: 20_000 }, () => {
       ).toBeVisible();
       expect(
         questions.getByRole('link', {
-          name: closing.questions.openTopic.replace('{{topic}}', closing.questions.topics.building),
+          name: closing.questions.openBuilding,
         }),
       ).toHaveAttribute('href', '#report-closing-building');
 
@@ -132,5 +132,18 @@ describe('ClosingChapter', { timeout: 20_000 }, () => {
     const declared = within(await screen.findByRole('region', { name: closing.declared.title }));
     expect(declared.getByText('54 m²')).toBeVisible();
     expect(declared.getAllByText(closing.declared.notDeclared)).toHaveLength(5);
+  });
+
+  it('does not call a report without a floor area undeclared when other details are', async () => {
+    await renderReport(buildReportRow({ declared_rooms: 3 }));
+
+    expect(await screen.findByText(ro.report.frame.hero.declaredSome)).toBeVisible();
+    expect(screen.queryByText(ro.report.frame.hero.noDetails)).not.toBeInTheDocument();
+  });
+
+  it('says no details were declared when none were', async () => {
+    await renderReport(buildReportRow());
+
+    expect(await screen.findByText(ro.report.frame.hero.noDetails)).toBeVisible();
   });
 });

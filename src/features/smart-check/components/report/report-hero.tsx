@@ -16,6 +16,7 @@ import {
   weakestCategory,
 } from '../../report-summary.utils';
 import type { ReadyReport } from '../../report.types';
+import { hasDeclaredDetails } from '../../viewing.utils';
 import { ReportHeroActions } from './report-hero-actions';
 import { useRegisterReportHero } from './report-hero-context';
 
@@ -120,11 +121,13 @@ export function ReportHero({ report, shareToken }: ReportHeroProps) {
               {t('report.frame.hero.ready')}
             </HeroFact>
             <HeroFact icon={<InfoIcon aria-hidden className="size-4" />}>
-              {report.declared_area_m2 === null
-                ? t('report.frame.hero.noDetails')
-                : t('report.frame.hero.declaredArea', {
+              {report.declared_area_m2 !== null
+                ? t('report.frame.hero.declaredArea', {
                     area: formatNumber(report.declared_area_m2),
-                  })}
+                  })
+                : hasDeclaredDetails(report)
+                  ? t('report.frame.hero.declaredSome')
+                  : t('report.frame.hero.noDetails')}
             </HeroFact>
           </ul>
           <ReportHeroActions report={report} shareToken={shareToken} />

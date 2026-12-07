@@ -1164,6 +1164,7 @@
           "empty": "We have no extra questions for this address.",
           "topics": { "noise": "Noise", "building": "The building", "seismic": "Seismic" },
           "openTopic": "Open the {{topic}} chapter",
+          "openBuilding": "Go to the building block",
           "items": {
             "bedroom_facade_side": "Does the bedroom face the street or the courtyard? Listen with the window open, then closed.",
             "construction_year": "What year was the building built? Ask for it in the papers: the land-register extract or the building's technical book.",
@@ -1185,15 +1186,15 @@
           "periods": {
             "before_1963": {
               "name": "Before 1963, no seismic code",
-              "check": "The building predates the first seismic code. Ask about the technical assessment, the seismic risk class and whether it has been strengthened."
+              "check": "By the declared year, the building predates the first seismic code. Confirm the year in the papers and ask about the technical assessment, the seismic risk class and whether it has been strengthened."
             },
             "p13": {
               "name": "1963–1977, the P13 code",
-              "check": "Designed to P13, before the 1977 earthquake. Ask about the technical assessment, the seismic risk class and whether it has been strengthened."
+              "check": "Buildings of this period were designed to P13, before the 1977 earthquake. Confirm the year in the papers and ask about the technical assessment, the seismic risk class and whether it has been strengthened."
             },
             "p100_1978": {
               "name": "1978–1991, the P100 codes adopted after 1977",
-              "check": "Designed to the codes adopted after the 1977 earthquake. Ask whether walls were removed or moved in the flats and whether there is an assessment."
+              "check": "Buildings of this period were designed to the codes adopted after the 1977 earthquake. Confirm the year in the papers and ask whether walls were removed or moved in the flats and whether there is an assessment."
             },
             "p100_1992": {
               "name": "1992–2006, the P100-92 code",
@@ -1239,6 +1240,7 @@
         "metaFormula": "Calculated on data from {{date}}, formula {{formula}} · radius of up to {{radius}} km",
         "ready": "Report ready",
         "noDetails": "No details declared",
+        "declaredSome": "Declared details at the end of the report",
         "declaredArea": "Declared floor area: {{area}} m²",
         "zoneScore": "Area score",
         "zoneScoreLabel": "Area score {{score}} out of 100",

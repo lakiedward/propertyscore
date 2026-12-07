@@ -1182,6 +1182,7 @@
           "empty": "Nu avem întrebări în plus pentru această adresă.",
           "topics": { "noise": "Zgomot", "building": "Clădirea", "seismic": "Seismic" },
           "openTopic": "Deschide capitolul {{topic}}",
+          "openBuilding": "Mergi la blocul Clădirea",
           "items": {
             "bedroom_facade_side": "Dormitorul dă spre stradă sau spre curte? Ascultă cu geamul deschis, apoi închis.",
             "construction_year": "În ce an a fost construit blocul? Cere-l în acte: extrasul de carte funciară sau cartea tehnică a clădirii.",
@@ -1203,15 +1204,15 @@
           "periods": {
             "before_1963": {
               "name": "Înainte de 1963, fără normativ seismic",
-              "check": "Blocul e dinainte de primul normativ seismic. Întreabă de expertiza tehnică, de clasa de risc seismic și dacă a fost consolidat."
+              "check": "După anul declarat, blocul e dinainte de primul normativ seismic. Confirmă anul din acte și întreabă de expertiza tehnică, de clasa de risc seismic și dacă a fost consolidat."
             },
             "p13": {
               "name": "1963–1977, normativul P13",
-              "check": "Proiectat după P13, înainte de cutremurul din 1977. Întreabă de expertiza tehnică, de clasa de risc seismic și dacă a fost consolidat."
+              "check": "În această perioadă, blocurile se proiectau după P13, înainte de cutremurul din 1977. Confirmă anul din acte și întreabă de expertiza tehnică, de clasa de risc seismic și dacă a fost consolidat."
             },
             "p100_1978": {
               "name": "1978–1991, normativele P100 de după 1977",
-              "check": "Proiectat după normativele adoptate după cutremurul din 1977. Întreabă dacă s-au scos sau mutat pereți în apartamente și dacă există expertiză."
+              "check": "În această perioadă, blocurile se proiectau după normativele adoptate după cutremurul din 1977. Confirmă anul din acte și întreabă dacă s-au scos sau mutat pereți în apartamente și dacă există expertiză."
             },
             "p100_1992": {
               "name": "1992–2006, normativul P100-92",
@@ -1257,6 +1258,7 @@
         "metaFormula": "Calculat pe datele din {{date}}, formula {{formula}} · rază de până la {{radius}} km",
         "ready": "Raport gata",
         "noDetails": "Fără detalii declarate",
+        "declaredSome": "Detalii declarate, la finalul raportului",
         "declaredArea": "Suprafață declarată: {{area}} m²",
         "zoneScore": "Scor de zonă",
         "zoneScoreLabel": "Scor de zonă {{score}} din 100",

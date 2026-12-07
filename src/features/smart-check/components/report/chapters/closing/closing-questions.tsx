@@ -41,7 +41,10 @@ export function ClosingQuestions({ report, onOpenChapter }: ClosingQuestionsProp
         <ol className="grid gap-3">
           {questions.map(({ code, topic }) => {
             const topicName = t(`report.chapters.closing.questions.topics.${topic}`);
-            const label = t('report.chapters.closing.questions.openTopic', { topic: topicName });
+            const label =
+              topic === 'building'
+                ? t('report.chapters.closing.questions.openBuilding')
+                : t('report.chapters.closing.questions.openTopic', { topic: topicName });
             return (
               <li
                 key={code}
