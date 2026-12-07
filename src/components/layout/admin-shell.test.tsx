@@ -43,6 +43,20 @@ describe('AdminShell', { timeout: 20_000 }, () => {
     ).toBeInTheDocument();
   });
 
+  it('shows the Smart Check attention count in both menus', async () => {
+    await renderAppRoute('/admin', { auth: signedInAs('admin') });
+
+    const attentionLabel = NAV.smartCheckAttention_few.replace('{{count}}', '2');
+    const linkName = new RegExp(`^${NAV.nav.smartCheck}\\s*${attentionLabel}$`, 'u');
+    const menus = await screen.findAllByRole('navigation', { name: NAV.navLabel });
+    expect(menus).toHaveLength(2);
+
+    for (const menu of menus) {
+      const link = await within(menu).findByRole('link', { name: linkName });
+      expect(within(link).getByText('2')).toHaveAttribute('aria-hidden', 'true');
+    }
+  });
+
   it('opens the settings inside the admin panel', async () => {
     await renderAppRoute('/admin/settings', { auth: signedInAs('admin') });
 
