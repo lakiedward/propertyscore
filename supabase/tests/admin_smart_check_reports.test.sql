@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(35);
+select plan(36);
 
 insert into auth.users (id, email)
 values
@@ -185,8 +185,10 @@ select is(
 
 reset role;
 
+update public.online_reports set last_error_code = 'report_pdf_failed', last_error_at = now() - interval '40 days'
+where id = 'af120000-0000-4000-8000-000000000012';
 update public.online_reports set last_error_code = 'report_database_failed', last_error_at = now() - interval '2 hours'
-where id in ('af120000-0000-4000-8000-000000000012', 'af120000-0000-4000-8000-000000000018');
+where id = 'af120000-0000-4000-8000-000000000018';
 update public.online_reports set error_code = 'generation_attempts_exhausted'
 where id = 'af120000-0000-4000-8000-000000000018';
 select private.fail_online_report(
@@ -200,6 +202,11 @@ select is(
   (select can_retry from public.admin_list_online_reports('failed', 'Strada 12')),
   true, 'A failed report can be restarted after the CLI releases its lease'
 );
+
+select is(
+  (select attention from public.admin_online_report_counts()),
+  3::bigint, 'The badge counts a new CLI failure even if its previous identical error is older than 30 days'
+);
 select lives_ok(
   $$ select public.admin_retry_online_report('af120000-0000-4000-8000-000000000012') $$,
   'The admin can restart after the newer CLI failure'
@@ -207,7 +214,7 @@ select lives_ok(
 select results_eq(
   $$ select last_error_code, last_error_at from public.admin_list_online_reports('all', 'Strada 12') $$,
   $$ values ('report_pdf_failed', now()) $$,
-  'Restarts preserve the newer terminal error and its timestamp together'
+  'Restart preserves the timestamp of the most recent occurrence of the same error'
 );
 
 set local request.jwt.claims = '{"sub":"af120000-0000-4000-8000-000000000004","role":"authenticated","user_roles":["admin"]}';
