@@ -1391,6 +1391,56 @@ svg.i {
   display: grid;
   gap: 22px;
 }
+.viewing-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.viewing-card {
+  break-inside: avoid;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-hero);
+  background: #fff;
+}
+.viewing-card p,
+.viewing-questions,
+.viewing-declared {
+  margin: 10px 0 0;
+}
+.viewing-note {
+  color: var(--muted);
+}
+.viewing-questions {
+  padding: 0;
+  list-style: none;
+}
+.viewing-questions li,
+.viewing-declared div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.viewing-questions b,
+.viewing-declared dd {
+  flex: none;
+  margin: 0;
+  font-weight: 700;
+}
+.viewing-declared dt {
+  color: var(--muted);
+}
+.viewing-check {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--slate50);
+}
+.viewing-check p {
+  margin-top: 4px;
+}
 .bB-next {
   padding: 28px;
   border-radius: var(--r-hero);

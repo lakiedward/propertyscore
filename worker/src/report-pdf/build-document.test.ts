@@ -546,16 +546,119 @@ describe('buildReportDocument', () => {
     expect(html).not.toContain('cartiere, plecând la 8 dimineața');
   });
 
-  it('leaves out the viewing questions even when the report carries their codes', async () => {
+  it.each([
+    {
+      locale: 'ro',
+      floor: 0,
+      meta: 'Calculat pe datele din noiembrie 2026, formula v1',
+      title: 'De întrebat la vizionare',
+      noise: 'Dormitorul dă spre stradă sau spre curte?',
+      seismic: 'Blocul are o clasă de risc seismic?',
+      topics: ['Zgomot', 'Seismic'],
+      building: [
+        'Anul construcției: 1974 (declarat)',
+        'Normativul seismic al perioadei: 1963–1977',
+        'Ce mai trebuie verificat',
+      ],
+      declared: [
+        'Ce ai declarat',
+        '<dt>Camere</dt><dd>3</dd>',
+        '<dd>58,5 m²</dd>',
+        '<dd>parter</dd>',
+        '<dd>8</dd>',
+        '<dt>Lift</dt><dd>Nu</dd>',
+        '<dd>1974</dd>',
+      ],
+    },
+    {
+      locale: 'en',
+      floor: -1,
+      meta: 'Calculated on data from November 2026, formula v1',
+      title: 'Questions for the viewing',
+      noise: 'Does the bedroom face the street or the courtyard?',
+      seismic: 'Does the building have a seismic risk class?',
+      topics: ['Noise', 'Seismic'],
+      building: [
+        'Year built: 1974 (declared)',
+        'Seismic design code of the period: 1963–1977',
+        'What still needs checking',
+      ],
+      declared: [
+        'What you declared',
+        '<dt>Rooms</dt><dd>3</dd>',
+        '<dd>58.5 m²</dd>',
+        '<dd>basement</dd>',
+        '<dd>8</dd>',
+        '<dt>Lift</dt><dd>No</dd>',
+        '<dd>1974</dd>',
+      ],
+    },
+  ] as const)('prints viewing advice and frozen report details in $locale', async (expected) => {
+    const input = reportInputSchema.parse(await exampleInput());
+    const seismic = toReportData(input).sections.seismic;
+    if (!seismic) throw new Error('The example report has no seismic section');
+    const { html } = await buildReportDocument(
+      toReportData({
+        ...input,
+        locale: expected.locale,
+        declared_rooms: 3,
+        declared_area_m2: 58.5,
+        declared_floor: expected.floor,
+        declared_building_floors: 8,
+        declared_has_elevator: false,
+        declared_construction_year: 1974,
+        result: {
+          ...input.result,
+          questions: { codes: ['bedroom_facade_side', 'unknown_question'] },
+          seismic: {
+            ...seismic,
+            building: { construction_year: 1974, period: 'p13' },
+            question_codes: ['seismic_risk_class', 'bedroom_facade_side'],
+          },
+        },
+      }),
+    );
+
+    for (const text of [
+      expected.meta,
+      expected.title,
+      ...expected.topics.map((topic) => `<b>${topic}</b></li>`),
+      ...expected.building,
+      ...expected.declared,
+    ]) {
+      expect(html).toContain(text);
+    }
+    expect(html.split(expected.noise)).toHaveLength(2);
+    expect(html).toContain(expected.seismic);
+    expect(html.indexOf(expected.noise)).toBeLessThan(html.indexOf(expected.seismic));
+    expect(html).not.toContain('unknown_question');
+  });
+
+  it('keeps older reports without viewing or formula data readable', async () => {
     const input = reportInputSchema.parse(await exampleInput());
     const { html } = await buildReportDocument(
       toReportData({
         ...input,
-        result: { ...input.result, questions: { codes: ['bedroom_facade_side'] } },
+        declared_area_m2: null,
+        result: { ...input.result, formula: undefined, questions: undefined, seismic: null },
       }),
     );
 
-    expect(html).not.toContain('De întrebat la vizionare');
-    expect(html).not.toContain('Spre ce dau dormitoarele');
+    expect(html).toContain('Calculat pe datele din noiembrie 2026 ·');
+    expect(html).toContain('Nu avem întrebări în plus pentru această adresă.');
+    expect(html).toContain('Anul construcției nu e declarat.');
+    expect(html).toContain('Scorul de zonă nu descrie clădirea.');
+    expect(html).toContain('Nu ai declarat detalii despre locuință.');
+  });
+
+  it('shows undeclared values when an older report includes only one detail', async () => {
+    const input = reportInputSchema.parse(await exampleInput());
+    const { html } = await buildReportDocument(
+      toReportData({ ...input, declared_area_m2: null, declared_has_elevator: false }),
+    );
+
+    expect(html).toContain('<dt>Lift</dt><dd>Nu</dd>');
+    expect(html).toContain('<dt>Camere</dt><dd>nedeclarat</dd>');
+    expect(html).toContain('<dt>Suprafață</dt><dd>nedeclarat</dd>');
   });
 });

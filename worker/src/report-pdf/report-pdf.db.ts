@@ -8,6 +8,12 @@ type ReportRow = {
   longitude: number;
   generated_at: Date | null;
   locale: string;
+  declared_rooms: number | null;
+  declared_area_m2: number | null;
+  declared_floor: number | null;
+  declared_building_floors: number | null;
+  declared_has_elevator: boolean | null;
+  declared_construction_year: number | null;
   status: string;
   result: unknown;
   pdf_path: string | null;
@@ -17,7 +23,9 @@ type ReadyReportRow = ReportRow & { generated_at: Date };
 
 async function readReadyReportRow(sql: SqlQueries, reportId: string): Promise<ReadyReportRow> {
   const [row] = await sql<ReportRow[]>`
-    select number, address_text, latitude, longitude, generated_at, locale, status, result, pdf_path
+    select number, address_text, latitude, longitude, generated_at, locale, status, result, pdf_path,
+      declared_rooms, declared_area_m2::double precision as declared_area_m2, declared_floor,
+      declared_building_floors, declared_has_elevator, declared_construction_year
     from public.online_reports
     where id = ${reportId}
   `;
@@ -36,6 +44,12 @@ function toReportInput(row: ReadyReportRow) {
     longitude: row.longitude,
     generated_at: row.generated_at.toISOString(),
     locale: row.locale,
+    declared_rooms: row.declared_rooms,
+    declared_area_m2: row.declared_area_m2,
+    declared_floor: row.declared_floor,
+    declared_building_floors: row.declared_building_floors,
+    declared_has_elevator: row.declared_has_elevator,
+    declared_construction_year: row.declared_construction_year,
     result: row.result,
   };
 }

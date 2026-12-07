@@ -3,6 +3,7 @@ import { sourceDate } from '../components.ts';
 import { esc, reportFormat, type Copy, labelFor, localize } from '../format.ts';
 import { icon, logo, type IconName } from '../icons.ts';
 import { SOURCE_LABELS } from '../labels.ts';
+import { closingDetails } from './closing-details.ts';
 
 const SOURCE_GROUPS: readonly { title: Copy; icon: IconName; keys: readonly string[] }[] = [
   {
@@ -48,7 +49,7 @@ export const closingChapter: ChapterBuilder = (report) => {
   const next = `<section class="bB-next"><div class="eyebrow">${t('Pasul următor', 'Next step')}</div><h2>${t('Raportul descrie zona. Verifică și apartamentul.', 'This report describes the area. Check the property too.')}</h2><div class="bB-pc one"><div class="pcard fiz"><div class="top"><span class="lock fiz"><span class="tile">${logo('fizic')}</span>Property <span class="tag">Fizic</span></span></div><div class="inc"><span class="lock sc"><span class="tile">${logo('smart')}</span>Smart <span class="tag">Check</span></span>${t(' raportul online e inclus', ' online report included')}</div><p><b>${t('Starea apartamentului o verifică un inspector,', 'An inspector checks the condition of the property on site,')}</b>${t(' la fața locului: întrebări, fotografii, plan și tur 360°.', ' with questions, photographs, a floor plan and a 360° tour.')}</p></div></div></section>`;
   const method = `<section class="bB-meth"><div class="eyebrow">${t('Surse și date', 'Sources and data')}</div><h3>${t('Aceeași adresă primește același scor, oricând o verifici.', 'The same address gets the same score whenever you check it.')}</h3><p class="l">${t('Unde nu avem date bune, îți spunem.', 'We tell you where reliable data is missing.')}</p><div class="bB-st">${groups}</div><p class="snap">${t('{0}Date din {1} · {2}.', '{0}Data from {1} · {2}.', icon('info'), esc(formatMonth(report.snapshot.period)), esc(report.city.name))}</p></section>`;
   return {
-    html: `<article class="chapter closing"><div class="wrap"><div class="below bx"><div class="bB">${next}${method}</div></div></div></article>`,
+    html: `<article class="chapter closing"><div class="wrap"><div class="below bx"><div class="bB">${closingDetails(report)}${next}${method}</div></div></div></article>`,
     maps: [],
   };
 };
