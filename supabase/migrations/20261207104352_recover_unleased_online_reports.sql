@@ -1,3 +1,13 @@
+update public.online_reports
+set status = 'failed', error_code = 'generation_abandoned'
+where id = '2c61b4d1-24c8-4d9d-aac9-6846254d60cb'
+  and number = 18
+  and status = 'generating'
+  and generation_attempts = 0
+  and claim_expires_at is null
+  and snapshot_id is null
+  and updated_at < now() - interval '15 minutes';
+
 create or replace function private.claim_next_online_report()
 returns uuid
 language plpgsql
