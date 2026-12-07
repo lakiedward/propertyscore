@@ -58,6 +58,13 @@ create policy "Owners can update their properties"
 - Internal tables and helpers live in the `private` schema, which PostgREST does not expose.
 - Triggers maintain `updated_at` and audit columns; client code never sets them.
 
+## Test accounts
+
+- The test marker lives in `private.test_accounts`, outside the public profile and JWT. With approval for the specific account, a privileged database operator runs `select private.set_test_account('<auth-user-uuid>'::uuid, true);`. Use `false` to remove it. Call the function instead of editing the table because it also updates the public listing map counts.
+- Public listing results, map tiles and counts omit test listings. Admin user lists, moderation queues and inspection calendars keep test records in the test admin's workflow. Operational dashboard counts and inspection version usage exclude test records. Version deletion still checks all references.
+- Mark the test inspector and test client before setting up availability or bookings. Inspection coverage, free slots and assignments match test clients with test inspectors and real clients with real inspectors.
+- The marker leaves account roles, owned Smart Check reports, report processing and explicit report sharing in place. Product email jobs must omit test accounts. The project currently sends only Auth emails. Provision QA users with confirmed email addresses through the approved Auth admin flow.
+
 ## Generated types
 
 - `src/lib/supabase/database.types.ts` comes only from `pnpm db:types`; never edit it.

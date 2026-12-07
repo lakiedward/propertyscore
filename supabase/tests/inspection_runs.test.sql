@@ -28,6 +28,11 @@ values
 
 grant select on fixture to authenticated, anon;
 
+-- A marked inspector retains the full field workflow on a marked client's visit.
+select private.set_test_account((select ion_id from fixture), true);
+select private.set_test_account((select mihai_id from fixture), true);
+select private.set_test_account((select admin_id from fixture), true);
+
 set local role anon;
 
 select throws_ok(
