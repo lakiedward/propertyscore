@@ -63,18 +63,7 @@ export function BookingPage() {
   const reachable = user ? reachableStep(booking) : 1;
   const step: BookingStep = requested > reachable ? reachable : requested;
 
-  if (isPreparing) {
-    return (
-      <div className="bg-surface-warm">
-        <BookingHero step={1} />
-        <div className="page-wrap pt-6 pb-14 sm:pt-9 sm:pb-24">
-          <Skeleton aria-busy className="h-150 rounded-photo" />
-        </div>
-      </div>
-    );
-  }
-
-  if (step !== requested) {
+  if (!isPreparing && step !== requested) {
     return <Navigate to="/inspection" search={{ step }} replace />;
   }
 
@@ -91,65 +80,69 @@ export function BookingPage() {
     <div className="bg-surface-warm">
       <BookingHero step={step} />
       <div className="page-wrap pt-6 pb-14 sm:pt-9 sm:pb-24">
-        <section aria-labelledby={titleId} className="flex min-w-0 flex-col gap-4.5">
-          <div className="flex flex-col gap-1">
-            <span className="text-eyebrow text-step-leaf-ink">
-              {t('booking.stepOf', { step, total: 5 })}
-            </span>
-            <h2 id={titleId} className="text-h2">
-              {t(`booking.titles.${STEP_KEYS[step]}`)}
-            </h2>
-            <p className="text-muted-foreground">{t(`booking.help.${STEP_KEYS[step]}`)}</p>
-          </div>
-          {step === 1 ? <BookingStepRequester user={user} titleId={titleId} /> : null}
-          {step === 2 ? (
-            <BookingStepHome
-              formId={homeFormId}
-              onSaved={() => {
-                goTo(3);
-              }}
-            />
-          ) : null}
-          {step === 3 && booking.home ? (
-            <BookingStepDate cityId={booking.home.cityId} cityName={city?.name ?? ''} />
-          ) : null}
-          {step === 4 && user ? (
-            <BookingStepAccess
-              user={user}
-              formId={accessFormId}
-              onSaved={() => {
-                goTo(5);
-              }}
-            />
-          ) : null}
-          {step === 5 && user && booking.home && booking.startsAt && booking.access ? (
-            <BookingStepReview
-              user={user}
-              home={booking.home}
-              startsAt={booking.startsAt}
-              access={booking.access}
-              choice={booking.choice}
+        {isPreparing ? (
+          <Skeleton aria-busy className="h-150 rounded-photo" />
+        ) : (
+          <section aria-labelledby={titleId} className="flex min-w-0 flex-col gap-4.5">
+            <div className="flex flex-col gap-1">
+              <span className="text-eyebrow text-step-leaf-ink">
+                {t('booking.stepOf', { step, total: 5 })}
+              </span>
+              <h2 id={titleId} className="text-h2">
+                {t(`booking.titles.${STEP_KEYS[step]}`)}
+              </h2>
+              <p className="text-muted-foreground">{t(`booking.help.${STEP_KEYS[step]}`)}</p>
+            </div>
+            {step === 1 ? <BookingStepRequester user={user} titleId={titleId} /> : null}
+            {step === 2 ? (
+              <BookingStepHome
+                formId={homeFormId}
+                onSaved={() => {
+                  goTo(3);
+                }}
+              />
+            ) : null}
+            {step === 3 && booking.home ? (
+              <BookingStepDate cityId={booking.home.cityId} cityName={city?.name ?? ''} />
+            ) : null}
+            {step === 4 && user ? (
+              <BookingStepAccess
+                user={user}
+                formId={accessFormId}
+                onSaved={() => {
+                  goTo(5);
+                }}
+              />
+            ) : null}
+            {step === 5 && user && booking.home && booking.startsAt && booking.access ? (
+              <BookingStepReview
+                user={user}
+                home={booking.home}
+                startsAt={booking.startsAt}
+                access={booking.access}
+                choice={booking.choice}
+                cityName={city?.name}
+                onEdit={goTo}
+                onBooked={(inspectionId) => {
+                  void navigate({
+                    to: '/inspection/confirmation/$inspectionId',
+                    params: { inspectionId },
+                  }).then(reset);
+                }}
+              />
+            ) : null}
+            <SummaryBar
+              step={step}
+              nextName={nextName}
+              nextLabel={nextLabel}
               cityName={city?.name}
-              onEdit={goTo}
-              onBooked={(inspectionId) => {
-                void navigate({
-                  to: '/inspection/confirmation/$inspectionId',
-                  params: { inspectionId },
-                }).then(reset);
-              }}
+              homeFormId={homeFormId}
+              accessFormId={accessFormId}
+              user={user}
+              onGoTo={goTo}
             />
-          ) : null}
-          <SummaryBar
-            step={step}
-            nextName={nextName}
-            nextLabel={nextLabel}
-            cityName={city?.name}
-            homeFormId={homeFormId}
-            accessFormId={accessFormId}
-            user={user}
-            onGoTo={goTo}
-          />
-        </section>
+          </section>
+        )}
       </div>
     </div>
   );
