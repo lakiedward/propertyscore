@@ -280,8 +280,8 @@ as $$
   set status = 'failed', error_code = coalesce(nullif(p_error_code, ''), 'unknown'),
       generation_claim_id = null, claim_expires_at = null
   where id = p_report_id and status <> 'ready'
-    and generation_claim_id is not distinct from p_claim_id
-    and (p_claim_id is null or claim_expires_at > now());
+    and (p_claim_id is not null or status <> 'failed')
+    and generation_claim_id is not distinct from p_claim_id;
 $$;
 
 create or replace function private.fail_online_report(p_report_id uuid, p_error_code text)

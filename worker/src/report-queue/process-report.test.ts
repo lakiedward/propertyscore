@@ -317,6 +317,64 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
     expect(await claimNextReport(sql)).toBeNull();
   });
 
+  it('records an expired PDF attempt failure and keeps its code if a legacy worker fails later', async () => {
+    const reportId = await orderReport('PDF lease expiry fixture, Sibiu');
+    const claim = await claimReport(reportId);
+    const { storage, uploads } = recordingStorage();
+    let expiresAt: Date | undefined;
+
+    await expect(
+      processReport({
+        sql,
+        ...claim,
+        logger: silentLogger,
+        storage,
+        sections: [
+          {
+            ...greenSection,
+            build: async (context) => {
+              const [row] = await sql<{ claim_expires_at: Date }[]>`
+                update public.online_reports set claim_expires_at = now() + interval '3 seconds'
+                where id = ${reportId}
+                returning claim_expires_at
+              `;
+              expiresAt = row?.claim_expires_at;
+              return greenSection.build(context);
+            },
+          },
+        ],
+        renderReport: async () => {
+          expect(expiresAt).toBeDefined();
+          await vi.waitFor(
+            async () => {
+              const [row] = await sql<{ expired: boolean }[]>`
+              select clock_timestamp() >= ${expiresAt ?? null}::timestamptz as expired
+            `;
+              expect(row?.expired).toBe(true);
+            },
+            { timeout: 6000, interval: 100 },
+          );
+          throw new WorkerError('pdf_render_failed', 'Chromium crashed after the lease expired');
+        },
+      }),
+    ).rejects.toMatchObject({ code: 'pdf_render_failed' });
+
+    expect(await readReport(reportId)).toMatchObject({
+      status: 'failed',
+      error_code: 'pdf_render_failed',
+      claim_expires_at: null,
+      pdf_path: null,
+      result: {},
+    });
+    expect(uploads).toEqual([]);
+    await sql`select private.fail_online_report(${reportId}, 'legacy_late_failure')`;
+    expect(await readReport(reportId)).toMatchObject({
+      status: 'failed',
+      error_code: 'pdf_render_failed',
+    });
+    expect(await claimNextReport(sql)).toBeNull();
+  });
+
   it('takes back a report whose worker died during generation and finishes it', async () => {
     const reportId = await orderReport('Piața Mare 3, Sibiu');
     const first = await claimReport(reportId);
