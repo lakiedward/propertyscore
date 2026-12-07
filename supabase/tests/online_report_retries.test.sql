@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(23);
+select plan(24);
 
 insert into auth.users (id, email)
 values ('d1000000-0000-4000-8000-000000000001', 'retry-owner@example.test');
@@ -147,26 +147,40 @@ select is(private.claim_next_online_report(), null, 'The queue skips ready and p
 
 insert into public.online_reports (
   id, owner_id, city_id, location, address_text, status, updated_at, claim_expires_at,
-  generation_attempts, last_error_code
+  generation_attempts, last_error_code, last_error_at
 )
 values
   ('d1000000-0000-4000-8000-000000000005', 'd1000000-0000-4000-8000-000000000001', :'sibiu_id',
     'SRID=4326;POINT(24.1520 45.7983)'::extensions.geography, 'Stale with error', 'generating',
-    now() - interval '20 minutes', now() - interval '5 minutes', 3, 'report_pdf_failed'),
+    now() - interval '20 minutes', now() - interval '5 minutes', 3, 'report_pdf_failed', now() - interval '25 minutes'),
   ('d1000000-0000-4000-8000-000000000006', 'd1000000-0000-4000-8000-000000000001', :'sibiu_id',
     'SRID=4326;POINT(24.1520 45.7983)'::extensions.geography, 'Stale without error', 'generating',
-    now() - interval '20 minutes', now() - interval '5 minutes', 3, null);
+    now() - interval '20 minutes', now() - interval '5 minutes', 3, null, null);
 
 select is(private.claim_next_online_report(), null, 'The queue closes exhausted stale attempts without claiming them');
 select results_eq(
-  $$ select status::text, error_code, last_error_code from public.online_reports
+  $$ select status::text, error_code, last_error_code, last_error_at from public.online_reports
      where id = 'd1000000-0000-4000-8000-000000000005' $$,
-  $$ values ('failed', 'report_pdf_failed', 'report_pdf_failed') $$,
-  'The exhausted lease preserves the last recorded error'
+  $$ values ('failed', 'report_pdf_failed', 'report_pdf_failed', now() - interval '25 minutes') $$,
+  'The exhausted lease preserves both the last recorded error and when it occurred'
 );
 select is(
   (select error_code from public.online_reports where id = 'd1000000-0000-4000-8000-000000000006'),
   'generation_attempts_exhausted', 'An exhausted lease without a recorded error uses the sentinel'
+);
+
+select private.claim_direct_online_report(
+  'd1000000-0000-4000-8000-000000000005', 'd1000000-0000-4000-8000-000000000105'
+);
+select private.fail_online_report(
+  'd1000000-0000-4000-8000-000000000005', 'report_pdf_failed', 'd1000000-0000-4000-8000-000000000105'
+);
+
+select results_eq(
+  $$ select status::text, error_code, last_error_code, last_error_at, retry_after is null
+     from public.online_reports where id = 'd1000000-0000-4000-8000-000000000005' $$,
+  $$ values ('failed', 'report_pdf_failed', 'report_pdf_failed', now(), true) $$,
+  'A new direct CLI failure refreshes the error timestamp, even with the same code, without retrying'
 );
 
 select * from finish();
