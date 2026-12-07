@@ -146,7 +146,7 @@
       "queued": "Your order is in line. We start as soon as a slot frees up.",
       "retrying": "Something went wrong during the calculation and we are retrying automatically. You do not need to do anything; the page updates by itself.",
       "failedTitle": "The report could not be generated",
-      "failedDescription": "We retried automatically, without success. The team can see the problem and can restart it; you do not need to order another report.",
+      "failedDescription": "The team can see the problem and restart generation. You do not need to order another report.",
       "loadError": "We can't read the report's status right now. We'll retry automatically.",
       "myReports": "See my reports",
       "contact": "Write to us",
@@ -231,7 +231,7 @@
       },
       "failed": {
         "title": "The report could not be generated",
-        "description": "We retried automatically, without success. The team can see the problem and can restart it; you do not need to order another report."
+        "description": "The team can see the problem and restart generation. You do not need to order another report."
       },
       "backToReports": "Back to my reports"
     },

@@ -117,7 +117,7 @@ begin
 
     if candidate_attempts >= 3 then
       update public.online_reports
-      set status = 'failed', error_code = 'generation_attempts_exhausted',
+      set status = 'failed', error_code = coalesce(last_error_code, 'generation_attempts_exhausted'),
           claim_expires_at = null, generation_claim_id = null, retry_after = null
       where id = candidate_id;
       continue;

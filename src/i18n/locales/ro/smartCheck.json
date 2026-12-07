@@ -148,7 +148,7 @@
       "queued": "Comanda e la rând. Începem imediat ce se eliberează un loc.",
       "retrying": "A apărut o problemă la calcul și reîncercăm automat. Nu trebuie să faci nimic; pagina se actualizează singură.",
       "failedTitle": "Raportul nu a putut fi generat",
-      "failedDescription": "Am reîncercat automat, fără succes. Echipa vede problema și îl poate reporni; nu trebuie să comanzi alt raport.",
+      "failedDescription": "Echipa vede problema și poate reporni generarea. Nu trebuie să comanzi alt raport.",
       "loadError": "Nu putem citi starea raportului acum. Reîncercăm automat.",
       "myReports": "Vezi rapoartele mele",
       "contact": "Scrie-ne",
@@ -235,7 +235,7 @@
       },
       "failed": {
         "title": "Raportul nu a putut fi generat",
-        "description": "Am reîncercat automat, fără succes. Echipa vede problema și îl poate reporni; nu trebuie să comanzi alt raport."
+        "description": "Echipa vede problema și poate reporni generarea. Nu trebuie să comanzi alt raport."
       },
       "backToReports": "Înapoi la rapoartele mele"
     },
