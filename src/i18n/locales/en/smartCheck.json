@@ -1156,6 +1156,75 @@
             "seismic": "Seismic code P100-1/2013",
             "earthquakes": "USGS and EMSC earthquakes"
           }
+        },
+        "questions": {
+          "eyebrow": "To take to the viewing",
+          "title": "Questions for the viewing",
+          "lead": "The questions come from what you declared and from the area data.",
+          "empty": "We have no extra questions for this address.",
+          "topics": { "noise": "Noise", "building": "The building", "seismic": "Seismic" },
+          "openTopic": "Open the {{topic}} chapter",
+          "items": {
+            "bedroom_facade_side": "Does the bedroom face the street or the courtyard? Listen with the window open, then closed.",
+            "construction_year": "What year was the building built? Ask for it in the papers: the land-register extract or the building's technical book.",
+            "stairs_without_elevator": "The building has no lift. Take the stairs at the viewing and think about shopping, small children or moving in.",
+            "ground_floor_damp_and_security": "Ground floor: look for damp on walls and in corners, a musty smell, and check that the windows are protected.",
+            "top_floor_roof_and_insulation": "Top floor: ask when the roof was last redone, whether water has come in, and whether the building is insulated.",
+            "consolidation_and_expertise": "Does the building have a seismic technical assessment? Has it been strengthened? Ask the owners' association.",
+            "seismic_risk_class": "Does the building have a seismic risk class? Look it up in the city hall's list of assessed buildings."
+          }
+        },
+        "building": {
+          "eyebrow": "What we know about the building",
+          "title": "The building",
+          "year": "Year built: {{year}} (declared)",
+          "period": "Seismic design code of the period: {{period}}",
+          "check": "What still needs checking",
+          "unknownYear": "The year built is not declared. The code the building was designed to depends on the year; ask for it in the papers.",
+          "notTheBuilding": "The zone score does not describe the building. Only an on-site inspection shows its condition.",
+          "periods": {
+            "before_1963": {
+              "name": "Before 1963, no seismic code",
+              "check": "The building predates the first seismic code. Ask about the technical assessment, the seismic risk class and whether it has been strengthened."
+            },
+            "p13": {
+              "name": "1963–1977, the P13 code",
+              "check": "Designed to P13, before the 1977 earthquake. Ask about the technical assessment, the seismic risk class and whether it has been strengthened."
+            },
+            "p100_1978": {
+              "name": "1978–1991, the P100 codes adopted after 1977",
+              "check": "Designed to the codes adopted after the 1977 earthquake. Ask whether walls were removed or moved in the flats and whether there is an assessment."
+            },
+            "p100_1992": {
+              "name": "1992–2006, the P100-92 code",
+              "check": "Ask about changes to the layout and the general condition of the structure."
+            },
+            "p100_2006": {
+              "name": "Since 2007, the P100-1/2006 and P100-1/2013 codes",
+              "check": "Ask for the building's technical book and the acceptance report."
+            }
+          }
+        },
+        "declared": {
+          "eyebrow": "Declared by you",
+          "title": "What you declared",
+          "none": "You did not declare any details about the home. The report describes only the area.",
+          "notDeclared": "not declared",
+          "labels": {
+            "rooms": "Rooms",
+            "area": "Floor area",
+            "floor": "Floor",
+            "buildingFloors": "Building floors",
+            "elevator": "Lift",
+            "year": "Year built"
+          },
+          "values": {
+            "area": "{{area}} m²",
+            "groundFloor": "ground floor",
+            "basement": "basement",
+            "yes": "Yes",
+            "no": "No"
+          }
         }
       }
     },
@@ -1167,6 +1236,7 @@
         "leadWeak": "Its weak point is {{weak}}.",
         "leadNoWeak": "None of the available scores are weak.",
         "meta": "Calculated on data from {{date}} · radius of up to {{radius}} km",
+        "metaFormula": "Calculated on data from {{date}}, formula {{formula}} · radius of up to {{radius}} km",
         "ready": "Report ready",
         "noDetails": "No details declared",
         "declaredArea": "Declared floor area: {{area}} m²",

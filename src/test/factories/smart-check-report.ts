@@ -14,6 +14,7 @@ type ReportRow = Pick<
   | 'declared_area_m2'
   | 'declared_floor'
   | 'declared_building_floors'
+  | 'declared_has_elevator'
   | 'declared_construction_year'
   | 'overall_score'
   | 'pdf_path'
@@ -51,6 +52,7 @@ export function buildReportRow(overrides: Partial<ReportRow> = {}): ReportRow {
     declared_area_m2: null,
     declared_floor: null,
     declared_building_floors: null,
+    declared_has_elevator: null,
     declared_construction_year: null,
     overall_score: 46,
     pdf_path: `${OWNER_ID}/${id}.pdf`,

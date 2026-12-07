@@ -1174,6 +1174,75 @@
             "seismic": "Cod seismic P100-1/2013",
             "earthquakes": "Cutremure USGS și EMSC"
           }
+        },
+        "questions": {
+          "eyebrow": "De luat la vizionare",
+          "title": "De întrebat la vizionare",
+          "lead": "Întrebările vin din ce ai declarat și din datele zonei.",
+          "empty": "Nu avem întrebări în plus pentru această adresă.",
+          "topics": { "noise": "Zgomot", "building": "Clădirea", "seismic": "Seismic" },
+          "openTopic": "Deschide capitolul {{topic}}",
+          "items": {
+            "bedroom_facade_side": "Dormitorul dă spre stradă sau spre curte? Ascultă cu geamul deschis, apoi închis.",
+            "construction_year": "În ce an a fost construit blocul? Cere-l în acte: extrasul de carte funciară sau cartea tehnică a clădirii.",
+            "stairs_without_elevator": "Blocul nu are lift. Urcă scările la vizionare și gândește-te la cumpărături, copii mici sau mutare.",
+            "ground_floor_damp_and_security": "La parter: caută urme de umezeală pe pereți și în colțuri, miros de mucegai, și verifică dacă ferestrele au protecție.",
+            "top_floor_roof_and_insulation": "La ultimul etaj: întreabă când a fost refăcută terasa sau acoperișul, dacă a plouat în casă și dacă blocul e izolat termic.",
+            "consolidation_and_expertise": "Blocul are expertiză tehnică seismică? A fost consolidat? Întreabă la asociația de proprietari.",
+            "seismic_risk_class": "Blocul are o clasă de risc seismic? Caută-l în lista primăriei cu clădirile expertizate."
+          }
+        },
+        "building": {
+          "eyebrow": "Ce știm despre bloc",
+          "title": "Clădirea",
+          "year": "Anul construcției: {{year}} (declarat)",
+          "period": "Normativul seismic al perioadei: {{period}}",
+          "check": "Ce mai trebuie verificat",
+          "unknownYear": "Anul construcției nu e declarat. Normativul după care a fost proiectat blocul depinde de an; cere-l în acte.",
+          "notTheBuilding": "Scorul de zonă nu descrie clădirea. Starea ei o vede doar o inspecție la fața locului.",
+          "periods": {
+            "before_1963": {
+              "name": "Înainte de 1963, fără normativ seismic",
+              "check": "Blocul e dinainte de primul normativ seismic. Întreabă de expertiza tehnică, de clasa de risc seismic și dacă a fost consolidat."
+            },
+            "p13": {
+              "name": "1963–1977, normativul P13",
+              "check": "Proiectat după P13, înainte de cutremurul din 1977. Întreabă de expertiza tehnică, de clasa de risc seismic și dacă a fost consolidat."
+            },
+            "p100_1978": {
+              "name": "1978–1991, normativele P100 de după 1977",
+              "check": "Proiectat după normativele adoptate după cutremurul din 1977. Întreabă dacă s-au scos sau mutat pereți în apartamente și dacă există expertiză."
+            },
+            "p100_1992": {
+              "name": "1992–2006, normativul P100-92",
+              "check": "Întreabă de modificările de compartimentare și de starea generală a structurii."
+            },
+            "p100_2006": {
+              "name": "Din 2007, normativele P100-1/2006 și P100-1/2013",
+              "check": "Cere cartea tehnică a clădirii și procesul-verbal de recepție."
+            }
+          }
+        },
+        "declared": {
+          "eyebrow": "Declarate de tine",
+          "title": "Ce ai declarat",
+          "none": "Nu ai declarat detalii despre locuință. Raportul descrie doar zona.",
+          "notDeclared": "nedeclarat",
+          "labels": {
+            "rooms": "Camere",
+            "area": "Suprafață",
+            "floor": "Etaj",
+            "buildingFloors": "Etaje bloc",
+            "elevator": "Lift",
+            "year": "Anul construcției"
+          },
+          "values": {
+            "area": "{{area}} m²",
+            "groundFloor": "parter",
+            "basement": "demisol",
+            "yes": "Da",
+            "no": "Nu"
+          }
         }
       }
     },
@@ -1185,6 +1254,7 @@
         "leadWeak": "Punctul slab e {{weak}}.",
         "leadNoWeak": "Niciunul dintre scorurile disponibile nu e slab.",
         "meta": "Calculat pe datele din {{date}} · rază de până la {{radius}} km",
+        "metaFormula": "Calculat pe datele din {{date}}, formula {{formula}} · rază de până la {{radius}} km",
         "ready": "Raport gata",
         "noDetails": "Fără detalii declarate",
         "declaredArea": "Suprafață declarată: {{area}} m²",

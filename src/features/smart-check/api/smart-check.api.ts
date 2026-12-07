@@ -16,7 +16,7 @@ import { parseReportResult } from '../report.utils';
 export const MY_REPORTS_PAGE_SIZE = 24;
 
 const REPORT_COLUMNS =
-  'id, number, status, address_text, latitude, longitude, declared_rooms, declared_area_m2, declared_floor, declared_building_floors, declared_construction_year, overall_score, result, pdf_path, created_at, generated_at' as const;
+  'id, number, status, address_text, latitude, longitude, declared_rooms, declared_area_m2, declared_floor, declared_building_floors, declared_has_elevator, declared_construction_year, overall_score, result, pdf_path, created_at, generated_at' as const;
 
 const MY_REPORT_COLUMNS =
   'id, number, status, address_text, overall_score, pdf_path, created_at, generated_at' as const;
@@ -43,6 +43,7 @@ type ReportRow = Pick<
   | 'declared_area_m2'
   | 'declared_floor'
   | 'declared_building_floors'
+  | 'declared_has_elevator'
   | 'declared_construction_year'
   | 'overall_score'
   | 'pdf_path'
@@ -82,7 +83,7 @@ export async function getSharedReport(id: string, token: string) {
     .maybeSingle();
   if (error) throw toAppError(error);
   if (!data) throw new AppError('not_found', 'Shared report link is not valid');
-  return toReport({ ...data, pdf_path: null });
+  return toReport({ declared_has_elevator: null, ...data, pdf_path: null });
 }
 
 const savedWalkRouteSchema = z.discriminatedUnion('status', [

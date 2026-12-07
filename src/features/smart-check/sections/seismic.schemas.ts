@@ -8,7 +8,14 @@ export const seismicSectionSchema = z.object({
   ag_g: z.number(),
   level: z.string().nullable(),
   comparison: z.array(z.object({ slug: z.string(), ag_g: z.number() })),
-  building: z.object({ construction_year: z.number(), period: z.string() }).nullable(),
+  question_codes: z.array(z.string()).default([]),
+  building: z
+    .object({
+      construction_year: z.number(),
+      period: z.string(),
+      codes: z.array(z.string()).default([]),
+    })
+    .nullable(),
   earthquakes: z
     .object({
       catalogue: z.string(),

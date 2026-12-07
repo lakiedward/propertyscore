@@ -22,6 +22,7 @@ import { useRegisterReportHero } from './report-hero-context';
 const HERO_MAP_RADIUS_M = 625;
 const HERO_RING_RADIUS_M = 500;
 const DATE_FORMAT = { day: 'numeric', month: 'short', year: 'numeric' } as const;
+const MONTH_FORMAT = { month: 'long', year: 'numeric' } as const;
 
 type ReportHeroProps = {
   report: ReadyReport;
@@ -103,10 +104,16 @@ export function ReportHero({ report, shareToken }: ReportHeroProps) {
           </p>
           <p className="inline-flex items-center gap-2 text-small text-on-info-soft">
             <DatabaseIcon aria-hidden className="size-4 shrink-0" />
-            {t('report.frame.hero.meta', {
-              date: formatDate(result.snapshot.period, DATE_FORMAT),
-              radius: formatNumber(analysisRadiusKm(result), { maximumFractionDigits: 1 }),
-            })}
+            {result.formula === null
+              ? t('report.frame.hero.meta', {
+                  date: formatDate(result.snapshot.period, MONTH_FORMAT),
+                  radius: formatNumber(analysisRadiusKm(result), { maximumFractionDigits: 1 }),
+                })
+              : t('report.frame.hero.metaFormula', {
+                  date: formatDate(result.snapshot.period, MONTH_FORMAT),
+                  formula: result.formula.label,
+                  radius: formatNumber(analysisRadiusKm(result), { maximumFractionDigits: 1 }),
+                })}
           </p>
           <ul className="flex flex-wrap gap-2">
             <HeroFact icon={<CheckIcon aria-hidden className="size-4 text-cta" />}>
