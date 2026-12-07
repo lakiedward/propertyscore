@@ -91,6 +91,19 @@ describe('BookingPage', { timeout: 20_000 }, () => {
     expect(continueTo('home')).toBeDisabled();
   });
 
+  it('brings a signed-out report owner back to the report prefill after signing in', async () => {
+    await renderAppRoute(`/inspection?report=${REPORT_ID}`, { auth: signedOut });
+
+    const main = await screen.findByRole('main');
+    const returnPath = encodeURIComponent(`/inspection?report=${REPORT_ID}`);
+    expect(
+      await within(main).findByRole('link', { name: ro.booking.requester.signIn.login }),
+    ).toHaveAttribute('href', `/login?redirect=${returnPath}`);
+    expect(
+      within(main).getByRole('link', { name: ro.booking.requester.signIn.signUp }),
+    ).toHaveAttribute('href', `/sign-up?redirect=${returnPath}`);
+  });
+
   it('prefills the home step from a chosen property', async () => {
     server.use(bookablePropertiesResponse([PROPERTY]));
     const { user } = await renderAppRoute('/inspection', { auth: signedInAs('user') });
