@@ -83,7 +83,7 @@ export async function getSharedReport(id: string, token: string) {
     .maybeSingle();
   if (error) throw toAppError(error);
   if (!data) throw new AppError('not_found', 'Shared report link is not valid');
-  return toReport({ declared_has_elevator: null, ...data, pdf_path: null });
+  return toReport({ ...data, pdf_path: null });
 }
 
 const savedWalkRouteSchema = z.discriminatedUnion('status', [
