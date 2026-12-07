@@ -146,11 +146,12 @@
       "description": "Calculăm scorurile pentru {{address}}. De obicei durează 2–3 minute, uneori până la 15. Pagina se actualizează singură.",
       "stoppedDescription": "Raportul pentru {{address}} se pregătește în continuare.",
       "queued": "Comanda e la rând. Începem imediat ce se eliberează un loc.",
+      "retrying": "A apărut o problemă la calcul și reîncercăm automat. Nu trebuie să faci nimic; pagina se actualizează singură.",
       "failedTitle": "Raportul nu a putut fi generat",
-      "failedDescription": "Nu te costă nimic. Încearcă din nou, iar dacă se repetă, scrie-ne.",
-      "retry": "Încearcă din nou",
+      "failedDescription": "Echipa vede problema și poate reporni generarea. Nu trebuie să comanzi alt raport.",
       "loadError": "Nu putem citi starea raportului acum. Reîncercăm automat.",
       "myReports": "Vezi rapoartele mele",
+      "contact": "Scrie-ne",
       "slow": "Durează mai mult decât de obicei. Poți închide pagina: raportul apare în Rapoartele mele când e gata.",
       "stopped": "Durează neobișnuit de mult, așa că nu mai verificăm automat. Raportul apare în Rapoartele mele când e gata. Dacă nu apare într-o oră, scrie-ne."
     },
@@ -203,9 +204,10 @@
     "note": {
       "pending_payment": "Așteaptă plata.",
       "queued": "La rând.",
+      "retrying": "Reîncercăm automat.",
       "generating": "Se pregătește.",
       "ready": "PDF și link de partajare incluse.",
-      "failed": "Nu a putut fi generat. Ne ocupăm de el."
+      "failed": "Nu a putut fi generat. Echipa îl poate reporni."
     }
   },
   "report": {
@@ -219,6 +221,10 @@
         "title": "Raportul este la rând",
         "description": "Îl începem imediat ce se eliberează un loc. Pagina se actualizează singură."
       },
+      "retrying": {
+        "title": "Reîncercăm raportul",
+        "description": "A apărut o problemă la calcul și reîncercăm automat. Nu trebuie să faci nimic; pagina se actualizează singură."
+      },
       "generating": {
         "title": "Pregătim raportul",
         "description": "De obicei durează 2–3 minute, uneori până la 15. Pagina se actualizează singură."
@@ -229,7 +235,7 @@
       },
       "failed": {
         "title": "Raportul nu a putut fi generat",
-        "description": "Ne ocupăm de el. Încearcă din nou mai târziu sau scrie-ne."
+        "description": "Echipa vede problema și poate reporni generarea. Nu trebuie să comanzi alt raport."
       },
       "backToReports": "Înapoi la rapoartele mele"
     },

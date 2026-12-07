@@ -38,6 +38,8 @@ function recordingStorage() {
 type ReportRow = {
   status: string;
   error_code: string | null;
+  last_error_code: string | null;
+  retry_after: Date | null;
   pdf_path: string | null;
   claim_expires_at: Date | null;
   generation_attempts: number;
@@ -73,16 +75,16 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
 
   async function readReport(reportId: string): Promise<ReportRow | undefined> {
     const [row] = await sql<ReportRow[]>`
-      select status, error_code, pdf_path, claim_expires_at, generation_attempts,
+      select status, error_code, last_error_code, retry_after, pdf_path, claim_expires_at, generation_attempts,
         generated_at, updated_at, result
       from public.online_reports where id = ${reportId}
     `;
     return row;
   }
 
-  async function claimReport(reportId: string): Promise<ReportClaim> {
+  async function claimReport(reportId: string, attempt = 1): Promise<ReportClaim> {
     const claim = await claimNextReport(sql);
-    expect(claim?.reportId).toBe(reportId);
+    expect(claim).toMatchObject({ reportId, attempt });
     if (!claim) throw new Error('Expected a report claim');
     return claim;
   }
@@ -289,7 +291,7 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
   it.each([
     { code: 'pdf_render_failed', error: new WorkerError('pdf_render_failed', 'Chromium crashed') },
     { code: 'report_pdf_failed', error: new Error('Unexpected PDF failure') },
-  ])('marks the report failed with $code and rolls back the result', async ({ code, error }) => {
+  ])('requeues the report after $code and rolls back the result', async ({ code, error }) => {
     const reportId = await orderReport('Piața Mare 2, Sibiu');
     const claim = await claimReport(reportId);
     const { storage, uploads } = recordingStorage();
@@ -304,20 +306,39 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
         storage,
         logger: silentLogger,
       }),
-    ).rejects.toMatchObject({ code });
+    ).rejects.toMatchObject({ code, outcome: 'requeued' });
 
     expect(renderReport).toHaveBeenCalledTimes(2);
     expect(uploads).toEqual([]);
     expect(await readReport(reportId)).toMatchObject({
-      status: 'failed',
-      error_code: code,
+      status: 'queued',
+      error_code: null,
+      last_error_code: code,
+      claim_expires_at: null,
       pdf_path: null,
       result: {},
     });
     expect(await claimNextReport(sql)).toBeNull();
+
+    await sql`update public.online_reports set retry_after = now() where id = ${reportId}`;
+    const retry = await claimReport(reportId, 2);
+    await processReport({
+      sql,
+      ...retry,
+      sections: [greenSection],
+      renderReport: () => Promise.resolve(Buffer.from('%PDF-1.7')),
+      storage,
+      logger: silentLogger,
+    });
+    expect(await readReport(reportId)).toMatchObject({
+      status: 'ready',
+      last_error_code: null,
+      retry_after: null,
+      generation_attempts: 2,
+    });
   });
 
-  it('records an expired PDF attempt failure and keeps its code if a legacy worker fails later', async () => {
+  it('requeues an expired PDF attempt and preserves its retry if a legacy worker fails later', async () => {
     const reportId = await orderReport('PDF lease expiry fixture, Sibiu');
     const claim = await claimReport(reportId);
     const { storage, uploads } = recordingStorage();
@@ -357,11 +378,12 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
           throw new WorkerError('pdf_render_failed', 'Chromium crashed after the lease expired');
         },
       }),
-    ).rejects.toMatchObject({ code: 'pdf_render_failed' });
+    ).rejects.toMatchObject({ code: 'pdf_render_failed', outcome: 'requeued' });
 
     expect(await readReport(reportId)).toMatchObject({
-      status: 'failed',
-      error_code: 'pdf_render_failed',
+      status: 'queued',
+      error_code: null,
+      last_error_code: 'pdf_render_failed',
       claim_expires_at: null,
       pdf_path: null,
       result: {},
@@ -369,8 +391,9 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
     expect(uploads).toEqual([]);
     await sql`select private.fail_online_report(${reportId}, 'legacy_late_failure')`;
     expect(await readReport(reportId)).toMatchObject({
-      status: 'failed',
-      error_code: 'pdf_render_failed',
+      status: 'queued',
+      error_code: null,
+      last_error_code: 'pdf_render_failed',
     });
     expect(await claimNextReport(sql)).toBeNull();
   });
@@ -390,7 +413,7 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
       `;
     });
 
-    const claim = await claimReport(reportId);
+    const claim = await claimReport(reportId, 2);
     await sql`select private.fail_online_report(${reportId}, 'late_failure', ${first.claimId})`;
     await sql`select private.fail_online_report(${reportId}, 'legacy_late_failure')`;
     expect(await readReport(reportId)).toMatchObject({ status: 'generating', error_code: null });

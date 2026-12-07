@@ -1,5 +1,6 @@
 import { errorCode } from '../lib/errors.ts';
 import type { Logger } from '../lib/logger.ts';
+import { ReportAttemptError } from './process-report.ts';
 import type { ReportClaim } from './report-queue.db.ts';
 
 const POLL_INTERVAL_MS = 10_000;
@@ -33,7 +34,7 @@ export async function serveReports(options: ServeReportsOptions): Promise<ServeR
 
     const { reportId } = claim;
     const startedAt = Date.now();
-    logger.info('report claimed', { report_id: reportId });
+    logger.info('report claimed', { report_id: reportId, attempt: claim.attempt });
     try {
       await options.process(claim);
       result.completed += 1;
@@ -42,7 +43,9 @@ export async function serveReports(options: ServeReportsOptions): Promise<ServeR
       result.failed += 1;
       logger.error('report not delivered', {
         report_id: reportId,
+        attempt: claim.attempt,
         code: errorCode(error),
+        outcome: error instanceof ReportAttemptError ? error.outcome : undefined,
         error: error instanceof Error ? error.message : String(error),
       });
     }

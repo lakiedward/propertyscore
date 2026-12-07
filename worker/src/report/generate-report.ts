@@ -45,6 +45,7 @@ export type GenerateReportOptions = {
   router?: ValhallaClient | null;
   earthquakes?: EarthquakeCatalog | null;
   deliver?: ReportDelivery;
+  handleFailure?: (code: string) => Promise<void>;
 };
 
 const weightsSchema = z.record(z.string(), z.number());
@@ -161,7 +162,8 @@ export async function generateReport(options: GenerateReportOptions): Promise<vo
     const code = errorCode(failure);
     if (canRecordFailure && !CODES_THAT_KEEP_THE_REPORT.has(code)) {
       try {
-        await failReport(sql, reportId, code, claimId);
+        if (options.handleFailure) await options.handleFailure(code);
+        else await failReport(sql, reportId, code, claimId);
       } catch (writeError) {
         throw reportStageError(writeError, DATABASE_FAILURE_CODE);
       }

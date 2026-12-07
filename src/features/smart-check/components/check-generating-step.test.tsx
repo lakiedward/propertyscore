@@ -1,5 +1,6 @@
 import { act, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
+import roCommon from '@/i18n/locales/ro/common.json';
 import ro from '@/i18n/locales/ro/smartCheck.json';
 import { signedInAs } from '@/test/factories/auth';
 import { buildCheckOrder, buildReportRow } from '@/test/factories/smart-check-report';
@@ -11,8 +12,11 @@ vi.mock('@/components/map/map-canvas', () => import('@/test/mocks/map-canvas'));
 
 const MINUTE_MS = 60_000;
 
-function serveReport(status: () => 'generating' | 'ready') {
-  const report = buildReportRow({ status: 'generating' });
+function serveReport(
+  status: () => 'queued' | 'generating' | 'ready' | 'failed',
+  lastErrorCode: string | null = null,
+) {
+  const report = buildReportRow({ status: 'generating', last_error_code: lastErrorCode });
   const requests: string[] = [];
   server.use(
     http.get(supabaseUrl('/rest/v1/online_reports'), () => {
@@ -60,6 +64,33 @@ describe('CheckGeneratingStep', { timeout: 30_000 }, () => {
       ),
     ).toBeVisible();
     expect(screen.getByRole('main')).not.toHaveTextContent(/sub un minut|mai puțin de un minut/u);
+  });
+
+  it('says it is retrying automatically when a queued report failed an attempt', async () => {
+    const { report } = serveReport(() => 'queued', 'upstream_unavailable');
+
+    await renderWaiting(report.id);
+
+    expect(await screen.findByText(ro.check.done.retrying)).toBeVisible();
+    expect(screen.queryByText(ro.check.done.queued)).not.toBeInTheDocument();
+    expect(screen.getByRole('main')).not.toHaveTextContent('upstream_unavailable');
+  });
+
+  it('offers My reports and contact instead of ordering a duplicate when the report failed', async () => {
+    const { report } = serveReport(() => 'failed', 'upstream_unavailable');
+
+    await renderWaiting(report.id);
+
+    expect(await screen.findByText(ro.check.done.failedDescription)).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Încearcă din nou/u })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: ro.check.done.myReports })).toHaveAttribute(
+      'href',
+      '/account/reports',
+    );
+    expect(screen.getByRole('link', { name: ro.check.done.contact })).toHaveAttribute(
+      'href',
+      `mailto:${roCommon.site.footer.email}`,
+    );
   });
 
   it('keeps checking after 15 minutes and opens a report that is ready at 16 minutes', async () => {

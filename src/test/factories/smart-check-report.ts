@@ -19,6 +19,7 @@ type ReportRow = Pick<
   | 'pdf_path'
   | 'created_at'
   | 'generated_at'
+  | 'last_error_code'
 > & { result: unknown };
 
 export const FREIDORF_REPORT_RESULT: Record<string, unknown> = freidorfResult;
@@ -56,6 +57,7 @@ export function buildReportRow(overrides: Partial<ReportRow> = {}): ReportRow {
     pdf_path: `${OWNER_ID}/${id}.pdf`,
     created_at: '2026-11-19T13:58:40.000Z',
     generated_at: '2026-11-19T13:59:23.517Z',
+    last_error_code: null,
     result: FREIDORF_REPORT_RESULT,
     ...overrides,
   };
@@ -70,12 +72,27 @@ export function toMyReportRow({
   pdf_path,
   created_at,
   generated_at,
+  last_error_code,
 }: ReportRow) {
-  return { id, number, status, address_text, overall_score, pdf_path, created_at, generated_at };
+  return {
+    id,
+    number,
+    status,
+    address_text,
+    overall_score,
+    pdf_path,
+    created_at,
+    generated_at,
+    last_error_code,
+  };
 }
 
+const SHARED_HIDDEN_COLUMNS = new Set(['pdf_path', 'last_error_code']);
+
 export function toSharedReportRow(row: ReportRow) {
-  return Object.fromEntries(Object.entries(row).filter(([column]) => column !== 'pdf_path'));
+  return Object.fromEntries(
+    Object.entries(row).filter(([column]) => !SHARED_HIDDEN_COLUMNS.has(column)),
+  );
 }
 
 export const SAVED_WALK_POLYLINE = '_alsT_ouceAAn@';

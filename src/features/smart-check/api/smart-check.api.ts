@@ -16,10 +16,10 @@ import { parseReportResult } from '../report.utils';
 export const MY_REPORTS_PAGE_SIZE = 24;
 
 const REPORT_COLUMNS =
-  'id, number, status, address_text, latitude, longitude, declared_rooms, declared_area_m2, declared_floor, declared_building_floors, declared_construction_year, overall_score, result, pdf_path, created_at, generated_at' as const;
+  'id, number, status, address_text, latitude, longitude, declared_rooms, declared_area_m2, declared_floor, declared_building_floors, declared_construction_year, overall_score, result, pdf_path, created_at, generated_at, last_error_code' as const;
 
 const MY_REPORT_COLUMNS =
-  'id, number, status, address_text, overall_score, pdf_path, created_at, generated_at' as const;
+  'id, number, status, address_text, overall_score, pdf_path, created_at, generated_at, last_error_code' as const;
 
 const reportIdSchema = z.uuid();
 
@@ -48,9 +48,18 @@ type ReportRow = Pick<
   | 'pdf_path'
   | 'created_at'
   | 'generated_at'
+  | 'last_error_code'
 > & { result: unknown };
 
-function toReport({ result, ...report }: ReportRow) {
+function withRetrying<Row extends Pick<Tables<'online_reports'>, 'status' | 'last_error_code'>>({
+  last_error_code,
+  ...row
+}: Row) {
+  return { ...row, is_retrying: row.status === 'queued' && last_error_code !== null };
+}
+
+function toReport({ result, ...row }: ReportRow) {
+  const report = withRetrying(row);
   if (report.status !== 'ready') return { ...report, result: null };
   const parsed = parseReportResult(result);
   if (!parsed) {
@@ -82,7 +91,7 @@ export async function getSharedReport(id: string, token: string) {
     .maybeSingle();
   if (error) throw toAppError(error);
   if (!data) throw new AppError('not_found', 'Shared report link is not valid');
-  return toReport({ ...data, pdf_path: null });
+  return toReport({ ...data, pdf_path: null, last_error_code: null });
 }
 
 const savedWalkRouteSchema = z.discriminatedUnion('status', [
@@ -139,7 +148,7 @@ export async function listMyReports(page = 0) {
     .order('id', { ascending: false })
     .range(from, from + MY_REPORTS_PAGE_SIZE - 1);
   if (error) throw toAppError(error);
-  return { items: data, total: count ?? data.length };
+  return { items: data.map(withRetrying), total: count ?? data.length };
 }
 
 export async function hasUnlimitedSmartCheck(userId: string) {
