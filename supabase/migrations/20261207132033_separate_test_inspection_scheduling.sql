@@ -28,6 +28,32 @@ alter policy "Inspectors can read their exceptions and admins can read every ins
     )
   );
 
+alter policy "Inspectors can add their exceptions and admins can add any"
+  on public.inspector_exceptions
+  with check (
+    (
+      (select auth.uid()) = inspector_id
+      and coalesce(((select auth.jwt()) -> 'user_roles') ? 'inspector', false)
+    )
+    or (
+      coalesce(((select auth.jwt()) -> 'user_roles') ? 'admin', false)
+      and private.is_test_account(inspector_id) = (select private.is_test_account(auth.uid()))
+    )
+  );
+
+alter policy "Inspectors can remove their exceptions and admins can remove any"
+  on public.inspector_exceptions
+  using (
+    (
+      (select auth.uid()) = inspector_id
+      and coalesce(((select auth.jwt()) -> 'user_roles') ? 'inspector', false)
+    )
+    or (
+      coalesce(((select auth.jwt()) -> 'user_roles') ? 'admin', false)
+      and private.is_test_account(inspector_id) = (select private.is_test_account(auth.uid()))
+    )
+  );
+
 alter policy "Owners can read their properties and admins can read every property"
   on public.properties
   using (
@@ -59,7 +85,10 @@ alter policy "Assigned inspectors and admins read the signed consent" on public.
       where inspections.id = inspection_consents.inspection_id
         and (
           coalesce(((select auth.jwt()) -> 'user_roles') ? 'admin', false)
-          or inspections.inspector_id = (select auth.uid())
+          or (
+            coalesce(((select auth.jwt()) -> 'user_roles') ? 'inspector', false)
+            and inspections.inspector_id = (select auth.uid())
+          )
         )
     )
   );
@@ -71,7 +100,10 @@ alter policy "Assigned inspectors and admins read the answers" on public.inspect
       where inspections.id = inspection_answers.inspection_id
         and (
           coalesce(((select auth.jwt()) -> 'user_roles') ? 'admin', false)
-          or inspections.inspector_id = (select auth.uid())
+          or (
+            coalesce(((select auth.jwt()) -> 'user_roles') ? 'inspector', false)
+            and inspections.inspector_id = (select auth.uid())
+          )
         )
     )
   );
@@ -83,7 +115,10 @@ alter policy "Assigned inspectors and admins read the media" on public.inspectio
       where inspections.id = inspection_media.inspection_id
         and (
           coalesce(((select auth.jwt()) -> 'user_roles') ? 'admin', false)
-          or inspections.inspector_id = (select auth.uid())
+          or (
+            coalesce(((select auth.jwt()) -> 'user_roles') ? 'inspector', false)
+            and inspections.inspector_id = (select auth.uid())
+          )
         )
     )
   );
@@ -112,7 +147,10 @@ alter policy "Assigned inspectors and admins read inspection files" on storage.o
       where inspections.id::text = (storage.foldername(name))[1]
         and (
           coalesce(((select auth.jwt()) -> 'user_roles') ? 'admin', false)
-          or inspections.inspector_id = (select auth.uid())
+          or (
+            coalesce(((select auth.jwt()) -> 'user_roles') ? 'inspector', false)
+            and inspections.inspector_id = (select auth.uid())
+          )
         )
     )
   );
@@ -144,7 +182,6 @@ as $$
   order by events.created_at;
 $$;
 
--- Usage statistics omit QA. The existing deletion guards still check every reference.
 create or replace function public.consent_version_usage()
 returns table (consent_version_id uuid, inspection_count integer)
 language plpgsql
@@ -785,5 +822,247 @@ begin
       '[]'::jsonb
     )
   );
+end;
+$$;
+
+create or replace function private.lock_inspection(p_inspection_id uuid)
+returns public.inspections
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  found public.inspections;
+begin
+  perform pg_advisory_xact_lock_shared(hashtext('propertyscore_test_account_scope'));
+  select * into found from public.inspections where inspections.id = p_inspection_id for update;
+  if found.id is null then
+    raise exception using errcode = 'P0001', message = 'inspection_not_found';
+  end if;
+  if private.has_role('admin') then
+    perform private.require_same_account_scope(found.requested_by);
+  end if;
+  return found;
+end;
+$$;
+
+create or replace function private.lock_existing_user(p_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform private.require_same_account_scope(p_user_id);
+  perform 1 from auth.users where users.id = p_user_id for update;
+  if not found then
+    raise exception using errcode = 'P0001', message = 'user_not_found';
+  end if;
+end;
+$$;
+
+create or replace function public.remove_inspector(p_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.has_role('admin') then
+    raise exception using errcode = '42501', message = 'forbidden';
+  end if;
+
+  perform private.require_same_account_scope(p_user_id);
+  perform 1 from auth.users where users.id = p_user_id for update;
+
+  perform 1 from public.inspector_profiles
+  where inspector_profiles.user_id = p_user_id
+  for update;
+
+  perform private.release_inspector_visits(p_user_id, 'inspector_removed');
+
+  update public.inspector_profiles set is_active = false where inspector_profiles.user_id = p_user_id;
+
+  if exists (
+    select 1 from public.user_roles
+    where user_roles.user_id = p_user_id and user_roles.role = 'inspector'
+  ) then
+    perform private.replace_user_role(p_user_id, 'inspector', 'user');
+  end if;
+end;
+$$;
+
+create or replace function public.block_user(p_user_id uuid, p_reason text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  caller uuid := (select auth.uid());
+  clean_reason text := nullif(btrim(p_reason), '');
+  booking record;
+begin
+  if caller is null or not private.has_role('admin') then
+    raise exception using errcode = '42501', message = 'forbidden';
+  end if;
+  perform private.require_same_account_scope(p_user_id);
+  if p_user_id = caller then
+    raise exception using errcode = 'P0001', message = 'cannot_block_self';
+  end if;
+  if exists (
+    select 1 from public.user_roles where user_id = p_user_id and role = 'admin'
+  ) then
+    raise exception using errcode = 'P0001', message = 'cannot_block_admin';
+  end if;
+  if clean_reason is null or char_length(clean_reason) > 300 then
+    raise exception using errcode = 'P0001', message = 'block_reason_invalid';
+  end if;
+  if not exists (select 1 from auth.users where id = p_user_id) then
+    raise exception using errcode = 'P0001', message = 'user_not_found';
+  end if;
+
+  insert into private.user_blocks (user_id, reason, blocked_by)
+  values (p_user_id, clean_reason, caller)
+  on conflict (user_id) do update
+  set reason = excluded.reason, blocked_by = excluded.blocked_by, blocked_at = now(), updated_at = now();
+
+  update auth.users
+  set banned_until = now() + interval '100 years'
+  where id = p_user_id;
+
+  delete from auth.sessions where user_id = p_user_id;
+
+  perform set_config('app.account_block_switch', 'on', true);
+  update public.listings
+  set status = 'suspended'
+  where owner_id = p_user_id and status = 'approved' and revision_of is null;
+  perform set_config('app.account_block_switch', 'off', true);
+
+  for booking in
+    select inspections.id, properties.city_id
+    from public.inspections
+    join public.properties on properties.id = inspections.property_id
+    where inspections.requested_by = p_user_id
+      and inspections.status in ('scheduled', 'inspector_assigned')
+      and inspections.starts_at > now()
+  loop
+    perform private.lock_city_schedule(booking.city_id);
+    update public.inspections
+    set
+      status = 'cancelled',
+      inspector_id = null,
+      cancelled_at = now(),
+      cancelled_by = caller,
+      cancel_reason = 'Cont blocat'
+    where id = booking.id;
+    insert into public.inspection_events (inspection_id, kind, actor_id, details)
+    values (booking.id, 'cancelled', caller, jsonb_build_object('reason', 'account_blocked'));
+  end loop;
+
+  perform 1 from public.inspector_profiles where user_id = p_user_id for update;
+
+  perform private.release_inspector_visits(p_user_id, 'inspector_blocked');
+
+  update public.inspector_profiles set is_active = false where user_id = p_user_id;
+end;
+$$;
+
+create or replace function public.unblock_user(p_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  caller uuid := (select auth.uid());
+begin
+  if caller is null or not private.has_role('admin') then
+    raise exception using errcode = '42501', message = 'forbidden';
+  end if;
+  perform private.require_same_account_scope(p_user_id);
+  if not exists (select 1 from private.user_blocks where user_id = p_user_id) then
+    raise exception using errcode = 'P0001', message = 'user_not_blocked';
+  end if;
+
+  delete from private.user_blocks where user_id = p_user_id;
+
+  update auth.users set banned_until = null where id = p_user_id;
+
+  perform set_config('app.account_block_switch', 'on', true);
+  update public.listings
+  set status = 'approved'
+  where owner_id = p_user_id and status = 'suspended';
+  perform set_config('app.account_block_switch', 'off', true);
+
+  update public.inspector_profiles
+  set is_active = true
+  where user_id = p_user_id
+    and exists (
+      select 1 from public.user_roles
+      where user_roles.user_id = p_user_id and user_roles.role = 'inspector'
+    );
+end;
+$$;
+
+create or replace function public.set_inspector_weekly_hours(
+  p_inspector_id uuid,
+  p_weekday smallint,
+  p_ranges jsonb
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  caller uuid := (select auth.uid());
+  ranges_count integer;
+  overlapping integer;
+begin
+  if caller is null or not (
+    (caller = p_inspector_id and private.has_role('inspector')) or private.has_role('admin')
+  ) then
+    raise exception using errcode = '42501', message = 'forbidden';
+  end if;
+  perform private.require_same_account_scope(p_inspector_id);
+  if not exists (select 1 from public.inspector_profiles where user_id = p_inspector_id) then
+    raise exception using errcode = 'P0001', message = 'inspector_not_found';
+  end if;
+  if p_weekday is null or p_weekday not between 1 and 7 or jsonb_typeof(p_ranges) <> 'array' then
+    raise exception using errcode = 'P0001', message = 'availability_invalid';
+  end if;
+
+  select count(*) into ranges_count from jsonb_array_elements(p_ranges);
+  if ranges_count > 4 then
+    raise exception using errcode = 'P0001', message = 'availability_invalid';
+  end if;
+
+  select count(*)
+  into overlapping
+  from rows from (jsonb_to_recordset(p_ranges) as (starts_at time, ends_at time))
+    with ordinality as first_range (starts_at, ends_at, position)
+  join rows from (jsonb_to_recordset(p_ranges) as (starts_at time, ends_at time))
+    with ordinality as second_range (starts_at, ends_at, position)
+    on first_range.position <> second_range.position
+   and first_range.starts_at <= second_range.starts_at
+   and first_range.ends_at > second_range.starts_at;
+
+  if overlapping > 0 then
+    raise exception using errcode = 'P0001', message = 'availability_invalid';
+  end if;
+
+  delete from public.inspector_weekly_hours
+  where inspector_id = p_inspector_id and weekday = p_weekday;
+
+  begin
+    insert into public.inspector_weekly_hours (inspector_id, weekday, starts_at, ends_at)
+    select p_inspector_id, p_weekday, range_row.starts_at, range_row.ends_at
+    from jsonb_to_recordset(p_ranges) as range_row (starts_at time, ends_at time);
+  exception
+    when check_violation or not_null_violation or invalid_datetime_format then
+      raise exception using errcode = 'P0001', message = 'availability_invalid';
+  end;
 end;
 $$;

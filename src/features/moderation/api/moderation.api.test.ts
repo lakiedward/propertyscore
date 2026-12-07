@@ -80,7 +80,7 @@ describe('moderation.api', () => {
       const published = buildReviewListing({ status: 'approved' });
       const revision = buildReviewListing({ revision_of: published.id });
       server.use(
-        http.get(supabaseUrl('/rest/v1/listings'), ({ request }) => {
+        http.get(supabaseUrl('/rest/v1/moderation_listings'), ({ request }) => {
           const id = new URL(request.url).searchParams.get('id')?.replace(/^eq\./, '');
           return id === published.id ? HttpResponse.json([published]) : undefined;
         }),

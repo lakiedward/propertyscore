@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(23);
+select plan(37);
 
 delete from public.inspections;
 delete from public.inspector_profiles;
@@ -138,12 +138,47 @@ select throws_ok(
   'P0001', 'wrong_city', 'A real inspector cannot be assigned to a test visit'
 );
 select throws_ok(
-  format($$ select public.assign_inspector(%L, 'af100000-0000-4000-8000-000000000003') $$, :'real_booking'),
-  'P0001', 'wrong_city', 'A test inspector cannot be assigned to a real visit'
+  format($$ select public.assign_inspector(%L, 'af100000-0000-4000-8000-000000000004') $$, :'real_booking'),
+  '42501', 'forbidden', 'A test admin cannot assign a live inspector to a live visit'
+);
+select throws_ok(
+  format($$ select public.cancel_inspection(%L, 'Cancelled') $$, :'real_booking'),
+  '42501', 'forbidden', 'A test admin cannot cancel a live visit'
+);
+select throws_ok(
+  format($$ select public.reschedule_inspection(%L, (select slot from fixture) + interval '3 hours') $$, :'real_booking'),
+  '42501', 'forbidden', 'A test admin cannot reschedule a live visit'
+);
+select throws_ok(
+  $$ select public.set_inspector('af100000-0000-4000-8000-000000000002', (select city_id from fixture)) $$,
+  '42501', 'forbidden', 'A test admin cannot change the role of a live user'
+);
+select throws_ok(
+  $$ select public.block_user('af100000-0000-4000-8000-000000000002', 'Blocked') $$,
+  '42501', 'forbidden', 'A test admin cannot block a live user'
 );
 select lives_ok(
   format($$ select public.assign_inspector(%L, 'af100000-0000-4000-8000-000000000003') $$, :'qa_booking'),
   'A test admin can assign a test inspector to a test visit'
+);
+
+set local request.jwt.claims = '{"sub":"af100000-0000-4000-8000-000000000006","role":"authenticated","user_roles":["admin"]}';
+
+select throws_ok(
+  format($$ select public.assign_inspector(%L, 'af100000-0000-4000-8000-000000000003') $$, :'real_booking'),
+  'P0001', 'wrong_city', 'A live admin cannot assign a test inspector to a live visit'
+);
+select throws_ok(
+  format($$ select public.assign_inspector(%L, 'af100000-0000-4000-8000-000000000003') $$, :'qa_booking'),
+  '42501', 'forbidden', 'A live admin cannot assign a test inspector to a test visit'
+);
+select throws_ok(
+  format($$ select public.unassign_inspector(%L) $$, :'qa_booking'),
+  '42501', 'forbidden', 'A live admin cannot unassign a test inspector from a test visit'
+);
+select lives_ok(
+  format($$ select public.assign_inspector(%L, 'af100000-0000-4000-8000-000000000004') $$, :'real_booking'),
+  'A live admin can still assign a live inspector to a live visit'
 );
 
 set local request.jwt.claims = '{"sub":"af100000-0000-4000-8000-000000000003","role":"authenticated","user_roles":["inspector"]}';
@@ -152,8 +187,34 @@ select results_eq(
   $$ select id::text from public.inspector_agenda(now(), now() + interval '30 days') $$,
   format($$ values (%L::text) $$, :'qa_booking'), 'The test inspector sees the assigned visit in the field agenda'
 );
+select results_eq(
+  format($$ select id::text from public.inspector_workspace(%L) $$, :'qa_booking'),
+  format($$ values (%L::text) $$, :'qa_booking'), 'The test inspector can open the assigned visit'
+);
 
 reset role;
+
+select throws_ok(
+  $$ select private.set_test_account('af100000-0000-4000-8000-000000000001', false) $$,
+  'P0001', 'test_account_has_active_assignment', 'Unmarking a client cannot split an active test assignment'
+);
+select throws_ok(
+  $$ select private.set_test_account('af100000-0000-4000-8000-000000000003', false) $$,
+  'P0001', 'test_account_has_active_assignment', 'Unmarking an inspector cannot split an active test assignment'
+);
+select throws_ok(
+  $$ select private.set_test_account('af100000-0000-4000-8000-000000000002', true) $$,
+  'P0001', 'test_account_has_active_assignment', 'Marking a client cannot split an active live assignment'
+);
+select throws_ok(
+  $$ select private.set_test_account('af100000-0000-4000-8000-000000000004', true) $$,
+  'P0001', 'test_account_has_active_assignment', 'Marking an inspector cannot split an active live assignment'
+);
+select ok(
+  private.is_test_account('af100000-0000-4000-8000-000000000001')
+    and not private.is_test_account('af100000-0000-4000-8000-000000000004'),
+  'A refused marker change keeps both account scopes'
+);
 
 update public.inspections
 set form_version_id = (select form_id from fixture), consent_version_id = (select consent_id from fixture)

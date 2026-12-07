@@ -50,7 +50,7 @@ export async function getListingMapSummary({
 
 export async function getListingMapCard(id: string) {
   const { data, error } = await supabase
-    .from('listings')
+    .from('public_listings')
     .select(MAP_CARD_COLUMNS)
     .eq('id', id)
     .eq('status', 'approved')
@@ -61,7 +61,7 @@ export async function getListingMapCard(id: string) {
 
 export async function getPublicListing(id: string) {
   const { data, error } = await supabase
-    .from('listings')
+    .from('public_listings')
     .select(PUBLIC_LISTING_COLUMNS)
     .eq('id', id)
     .eq('status', 'approved')
@@ -81,7 +81,7 @@ export async function listExplorerListings({
   const from = page * EXPLORER_PAGE_SIZE;
   const order = EXPLORER_ORDER[sort];
   let query = supabase
-    .from('listings')
+    .from('public_listings')
     .select(LISTING_COLUMNS, { count: 'exact' })
     .eq('status', 'approved')
     .eq('transaction', transaction);
@@ -105,7 +105,7 @@ export async function listExplorerListings({
 
 export async function listListings({ transaction, limit }: ListingFilters) {
   const { data, error, count } = await supabase
-    .from('listings')
+    .from('public_listings')
     .select(LISTING_COLUMNS, { count: 'exact' })
     .eq('status', 'approved')
     .eq('transaction', transaction)

@@ -61,8 +61,8 @@ create policy "Owners can update their properties"
 ## Test accounts
 
 - The test marker lives in `private.test_accounts`, outside the public profile and JWT. With approval for the specific account, a privileged database operator runs `select private.set_test_account('<auth-user-uuid>'::uuid, true);`. Use `false` to remove it. Call the function instead of editing the table because it also updates the public listing map counts.
-- Public listing results, map tiles and counts omit test listings. Admin user lists, moderation queues and inspection calendars keep test records in the test admin's workflow. Operational dashboard counts and inspection version usage exclude test records. Version deletion still checks all references.
-- Mark the test inspector and test client before setting up availability or bookings. Inspection coverage, free slots and assignments match test clients with test inspectors and real clients with real inspectors.
+- Query `public_listings` for the public site, `moderation_listings` for moderation, and the base `listings` table for owner access. Public listings and map totals exclude test listings. Admin lists and writes on account-owned data match the administrator's test status. Operational dashboard counts and inspection version usage exclude test records. Version deletion still checks all references.
+- Mark the test inspector and test client before setting up availability or bookings. Inspection coverage, free slots and assignments match test clients with test inspectors and real clients with real inspectors. Changing a marker is refused if the change would break the scope of an assigned or in-progress inspection.
 - The marker leaves account roles, owned Smart Check reports, report processing and explicit report sharing in place. Product email jobs must omit test accounts. The project currently sends only Auth emails. Provision QA users with confirmed email addresses through the approved Auth admin flow.
 
 ## Generated types

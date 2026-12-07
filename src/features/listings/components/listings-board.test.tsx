@@ -34,7 +34,9 @@ function countTail(template: string) {
 }
 
 function serveListings(items: ReturnType<typeof buildListing>[], total = items.length) {
-  server.use(http.get(supabaseUrl('/rest/v1/listings'), () => listingsResponse(items, total)));
+  server.use(
+    http.get(supabaseUrl('/rest/v1/public_listings'), () => listingsResponse(items, total)),
+  );
 }
 
 async function findListingButtons() {
@@ -58,7 +60,7 @@ describe('ListingsBoard', () => {
 
   it('shows the loading skeleton while the listings load', async () => {
     server.use(
-      http.get(supabaseUrl('/rest/v1/listings'), async () => {
+      http.get(supabaseUrl('/rest/v1/public_listings'), async () => {
         await delay('infinite');
         return listingsResponse([]);
       }),
@@ -184,7 +186,7 @@ describe('ListingsBoard', () => {
 
   it('shows the error state and retries', async () => {
     server.use(
-      http.get(supabaseUrl('/rest/v1/listings'), () =>
+      http.get(supabaseUrl('/rest/v1/public_listings'), () =>
         HttpResponse.json({ message: 'boom' }, { status: 500 }),
       ),
     );
@@ -207,7 +209,7 @@ describe('ListingsBoard', () => {
     );
     await findListingButtons();
     server.use(
-      http.get(supabaseUrl('/rest/v1/listings'), () =>
+      http.get(supabaseUrl('/rest/v1/public_listings'), () =>
         HttpResponse.json({ message: 'boom' }, { status: 500 }),
       ),
     );

@@ -51,7 +51,9 @@ describe('listings.api', () => {
 
     it('takes the total from Content-Range when there are more listings than one page', async () => {
       const page = [buildListing(), buildListing()];
-      server.use(http.get(supabaseUrl('/rest/v1/listings'), () => listingsResponse(page, 40)));
+      server.use(
+        http.get(supabaseUrl('/rest/v1/public_listings'), () => listingsResponse(page, 40)),
+      );
 
       const result = await listListings({ transaction: 'sale', limit: 2 });
 
@@ -61,7 +63,7 @@ describe('listings.api', () => {
 
     it('maps a permission error to a forbidden AppError', async () => {
       server.use(
-        http.get(supabaseUrl('/rest/v1/listings'), () =>
+        http.get(supabaseUrl('/rest/v1/public_listings'), () =>
           HttpResponse.json(
             {
               code: '42501',

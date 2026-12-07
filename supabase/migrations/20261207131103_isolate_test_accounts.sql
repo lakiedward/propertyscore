@@ -20,11 +20,23 @@ as $$
 $$;
 
 revoke all on function private.is_test_account(uuid) from public, anon, authenticated, service_role;
--- RLS policies resolve this function by OID. API roles still have no USAGE on private.
 grant execute on function private.is_test_account(uuid) to anon, authenticated;
 
--- Remember which approved listings were omitted from the cached public map.
--- The owner marker can be gone by the time account deletion cascades to listings.
+create function private.require_same_account_scope(p_user_id uuid)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  perform pg_advisory_xact_lock_shared(hashtext('propertyscore_test_account_scope'));
+  if private.is_test_account(p_user_id) <> private.is_test_account((select auth.uid())) then
+    raise exception using errcode = '42501', message = 'forbidden';
+  end if;
+end;
+$$;
+
+revoke all on function private.require_same_account_scope(uuid) from public, anon, authenticated, service_role;
+
 create table private.listing_map_test_exclusions (
   listing_id uuid primary key references public.listings (id) on delete cascade,
   created_at timestamptz not null default now()
@@ -41,6 +53,8 @@ as $$
 declare
   listing public.listings;
 begin
+  perform pg_advisory_xact_lock(hashtext('propertyscore_test_account_scope'));
+
   if p_is_test is null then
     raise exception using errcode = '22004', message = 'test_account_flag_required';
   end if;
@@ -50,7 +64,22 @@ begin
     raise exception using errcode = 'P0001', message = 'user_not_found';
   end if;
 
-  -- Serialize marking with listing approval, updates and account deletion.
+  if private.is_test_account(p_user_id) = p_is_test then
+    return;
+  end if;
+
+  if exists (
+    select 1 from public.inspections
+    where inspections.status in ('inspector_assigned', 'in_progress')
+      and inspections.inspector_id <> inspections.requested_by
+      and (
+        (inspections.requested_by = p_user_id and private.is_test_account(inspections.inspector_id) <> p_is_test)
+        or (inspections.inspector_id = p_user_id and private.is_test_account(inspections.requested_by) <> p_is_test)
+      )
+  ) then
+    raise exception using errcode = 'P0001', message = 'test_account_has_active_assignment';
+  end if;
+
   lock table public.listings in share row exclusive mode;
 
   if p_is_test then
@@ -175,7 +204,6 @@ create trigger listings_sync_map_counts
   on public.listings
   for each row execute function private.sync_listing_map_counts();
 
--- The exclusion still exists before the FK cascade removes it.
 create trigger listings_remove_map_counts
   before delete on public.listings
   for each row execute function private.sync_listing_map_counts();
@@ -203,6 +231,46 @@ alter policy "Users can read their favourite listings" on public.favorite_listin
     (select auth.uid()) = owner_id
     and private.can_see_listing_in_favorites(listing_id)
   );
+
+create function private.is_public_listing(p_listing_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.listings
+    where id = p_listing_id and status = 'approved' and not private.is_test_account(owner_id)
+  );
+$$;
+
+revoke all on function private.is_public_listing(uuid) from public, anon, authenticated, service_role;
+grant execute on function private.is_public_listing(uuid) to anon, authenticated;
+
+create view public.public_listings with (security_invoker = true) as
+select
+  id, status, transaction, title, street_label, city, rooms, area_m2, price, currency, latitude, longitude,
+  verification, smartcheck_score, photo_path, published_at, floor, building_floors, year_built, description,
+  property_type, bathrooms, partitioning, comfort, building_type, house_type, land_area_m2,
+  has_basement, has_semibasement, has_attic, interior_condition, heating, cooling, furnishing, pets,
+  is_passive_house, balconies, parking_spaces, utilities, building_services, has_elevator,
+  has_shared_yard, pool, yard
+from public.listings
+where status = 'approved' and private.is_public_listing(id);
+
+revoke all on public.public_listings from public, anon, authenticated;
+grant select on public.public_listings to anon, authenticated;
+
+create view public.moderation_listings with (security_invoker = true) as
+select listings.*
+from public.listings
+where status <> 'draft'
+  and coalesce(((select auth.jwt()) -> 'user_roles') ? 'admin', false)
+  and private.is_test_account(owner_id) = (select private.is_test_account(auth.uid()));
+
+revoke all on public.moderation_listings from public, anon, authenticated;
+grant select on public.moderation_listings to authenticated;
 
 alter policy "Users can read their own roles and admins can read every role" on public.user_roles
   using (
@@ -628,5 +696,229 @@ begin
   order by people.created_at desc, people.id
   limit least(greatest(coalesce(p_limit, 50), 1), 100)
   offset greatest(coalesce(p_offset, 0), 0);
+end;
+$$;
+
+create or replace function public.decide_listing(
+  p_listing_id uuid,
+  p_decision public.listing_decision,
+  p_reasons public.listing_decision_reason[],
+  p_message text
+)
+returns public.listing_decisions
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  caller uuid := (select auth.uid());
+  current_status public.listing_status;
+  listing_owner uuid;
+  original_id uuid;
+  clean_reasons public.listing_decision_reason[];
+  clean_message text := nullif(btrim(p_message), '');
+  decision_row public.listing_decisions;
+begin
+  if caller is null or not private.has_role('admin') then
+    raise exception using errcode = '42501', message = 'forbidden';
+  end if;
+
+  select revision_of into original_id
+  from public.listings
+  where id = p_listing_id;
+
+  if original_id is not null then
+    perform 1 from public.listings where id = original_id for update;
+  end if;
+
+  select status, revision_of, owner_id into current_status, original_id, listing_owner
+  from public.listings
+  where id = p_listing_id
+  for update;
+
+  if not found then
+    raise exception using errcode = 'P0001', message = 'listing_not_found';
+  end if;
+
+  perform private.require_same_account_scope(listing_owner);
+
+  if current_status <> 'pending_approval' and not (
+    current_status = 'approved' and p_decision = 'rejected' and original_id is null
+  ) then
+    raise exception using errcode = 'P0001', message = 'listing_not_pending';
+  end if;
+
+  select coalesce(array_agg(distinct reason order by reason), '{}')
+  into clean_reasons
+  from unnest(coalesce(p_reasons, '{}')) as reason;
+
+  if p_decision = 'approved' and cardinality(clean_reasons) > 0
+    or p_decision = 'rejected' and (
+      cardinality(clean_reasons) = 0
+      or not clean_reasons <@ array['photos', 'personal_data', 'price_area', 'description', 'contact_details']::public.listing_decision_reason[]
+    )
+    or p_decision = 'blocked' and (
+      cardinality(clean_reasons) = 0
+      or not clean_reasons <@ array['duplicate', 'unavailable', 'personal_data', 'rules']::public.listing_decision_reason[]
+    ) then
+    raise exception using errcode = 'P0001', message = 'decision_reason_invalid';
+  end if;
+
+  if p_decision <> 'approved' and clean_message is null then
+    raise exception using errcode = 'P0001', message = 'decision_message_required';
+  end if;
+
+  if char_length(clean_message) > 2000 then
+    raise exception using errcode = 'P0001', message = 'decision_message_too_long';
+  end if;
+
+  if original_id is not null and p_decision <> 'rejected' then
+    update public.listing_decisions set listing_id = original_id where listing_id = p_listing_id;
+
+    insert into public.listing_decisions (listing_id, decision, reasons, message, decided_by)
+    values (original_id, p_decision, clean_reasons, clean_message, caller)
+    returning * into decision_row;
+
+    if p_decision = 'approved' then
+      update public.listings as original
+      set
+        transaction = revision.transaction,
+        title = revision.title,
+        street_label = revision.street_label,
+        city = revision.city,
+        rooms = revision.rooms,
+        area_m2 = revision.area_m2,
+        price = revision.price,
+        currency = revision.currency,
+        latitude = revision.latitude,
+        longitude = revision.longitude,
+        description = revision.description,
+        floor = revision.floor,
+        building_floors = revision.building_floors,
+        year_built = revision.year_built,
+        property_type = revision.property_type,
+        bathrooms = revision.bathrooms,
+        partitioning = revision.partitioning,
+        comfort = revision.comfort,
+        building_type = revision.building_type,
+        house_type = revision.house_type,
+        land_area_m2 = revision.land_area_m2,
+        has_basement = revision.has_basement,
+        has_semibasement = revision.has_semibasement,
+        has_attic = revision.has_attic,
+        interior_condition = revision.interior_condition,
+        heating = revision.heating,
+        cooling = revision.cooling,
+        furnishing = revision.furnishing,
+        pets = revision.pets,
+        is_passive_house = revision.is_passive_house,
+        balconies = revision.balconies,
+        parking_spaces = revision.parking_spaces,
+        utilities = revision.utilities,
+        building_services = revision.building_services,
+        has_elevator = revision.has_elevator,
+        has_shared_yard = revision.has_shared_yard,
+        pool = revision.pool,
+        yard = revision.yard,
+        decided_at = decision_row.created_at
+      from public.listings as revision
+      where original.id = original_id and revision.id = p_listing_id;
+
+      delete from public.listing_photos where listing_id = original_id;
+      update public.listing_photos set listing_id = original_id where listing_id = p_listing_id;
+    else
+      update public.listings
+      set status = 'blocked', decided_at = decision_row.created_at
+      where id = original_id;
+    end if;
+
+    delete from public.listings where id = p_listing_id;
+    return decision_row;
+  end if;
+
+  if current_status = 'approved' then
+    update public.listing_decisions
+    set listing_id = p_listing_id
+    where listing_id in (select listings.id from public.listings where listings.revision_of = p_listing_id);
+
+    delete from public.listings where revision_of = p_listing_id;
+  end if;
+
+  insert into public.listing_decisions (listing_id, decision, reasons, message, decided_by)
+  values (p_listing_id, p_decision, clean_reasons, clean_message, caller)
+  returning * into decision_row;
+
+  update public.listings
+  set
+    status = p_decision::text::public.listing_status,
+    decided_at = decision_row.created_at,
+    published_at = case when p_decision = 'approved' then decision_row.created_at else published_at end
+  where id = p_listing_id;
+
+  return decision_row;
+end;
+$$;
+
+create or replace function public.set_smartcheck_unlimited(p_email text, p_is_unlimited boolean)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  caller uuid := (select auth.uid());
+  account_id uuid;
+begin
+  if caller is null or not private.has_role('admin') then
+    raise exception using errcode = '42501', message = 'forbidden';
+  end if;
+
+  if p_is_unlimited is null then
+    raise exception using errcode = 'P0001', message = 'unlimited_flag_missing';
+  end if;
+
+  select u.id into account_id
+  from auth.users u
+  where lower(u.email) = lower(btrim(p_email))
+  order by u.created_at
+  limit 1;
+
+  if account_id is null then
+    raise exception using errcode = 'P0001', message = 'account_not_found';
+  end if;
+
+  perform private.require_same_account_scope(account_id);
+
+  if p_is_unlimited then
+    insert into public.smartcheck_unlimited_accounts (user_id, granted_by)
+    values (account_id, caller)
+    on conflict (user_id) do nothing;
+  else
+    delete from public.smartcheck_unlimited_accounts where user_id = account_id;
+  end if;
+
+  return account_id;
+end;
+$$;
+
+create or replace function public.list_smartcheck_unlimited_accounts()
+returns table (user_id uuid, email text, full_name text, granted_at timestamptz)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.has_role('admin') then
+    raise exception using errcode = '42501', message = 'forbidden';
+  end if;
+
+  return query
+  select a.user_id, u.email::text, p.full_name, a.created_at
+  from public.smartcheck_unlimited_accounts a
+  join auth.users u on u.id = a.user_id
+  left join public.profiles p on p.id = a.user_id
+  where private.is_test_account(a.user_id) = (select private.is_test_account(auth.uid()))
+  order by a.created_at desc, a.user_id;
 end;
 $$;

@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(21);
+select plan(28);
 
 delete from public.listings;
 
@@ -101,6 +101,12 @@ select is(
   (select count(*)::integer from public.listings where owner_id = auth.uid()), 2,
   'A marked owner keeps access to both approved and pending listings'
 );
+select results_eq(
+  $$ select id::text from public.public_listings order by id $$,
+  $$ values ('af000000-0000-4000-8000-000000000012') $$,
+  'Even a marked owner sees only live listings in the public feed'
+);
+select is_empty($$ select id from public.moderation_listings $$, 'A non-admin gets no moderation listings');
 
 set local request.jwt.claims = '{"sub":"af000000-0000-4000-8000-000000000004","role":"authenticated","user_roles":["admin"]}';
 
@@ -127,6 +133,14 @@ select is_empty(
   $$ select id from public.listings where id in ('af000000-0000-4000-8000-000000000011', 'af000000-0000-4000-8000-000000000013') $$,
   'The live admin moderation queue omits test listings'
 );
+select throws_ok(
+  $$ select public.decide_listing('af000000-0000-4000-8000-000000000013', 'approved', '{}', null) $$,
+  '42501', 'forbidden', 'A live admin cannot act on a test listing'
+);
+select throws_ok(
+  $$ select public.set_smartcheck_unlimited('account-fixture-qa-owner@example.test', true) $$,
+  '42501', 'forbidden', 'A live admin cannot change the Smart Check access of a test account'
+);
 
 set local request.jwt.claims = '{"sub":"af000000-0000-4000-8000-000000000003","role":"authenticated","user_roles":["admin"]}';
 
@@ -134,6 +148,19 @@ select results_eq(
   $$ select email from public.admin_list_users('account-fixture-') order by email $$,
   $$ values ('account-fixture-qa-admin@example.test'), ('account-fixture-qa-owner@example.test') $$,
   'The QA admin can work with the marked account'
+);
+select results_eq(
+  $$ select id::text from public.moderation_listings where status = 'approved' $$,
+  $$ values ('af000000-0000-4000-8000-000000000011') $$,
+  'The QA moderation queue lists test approvals and excludes real listings'
+);
+select throws_ok(
+  $$ select public.decide_listing('af000000-0000-4000-8000-000000000012', 'rejected', '{photos}', 'Photo review') $$,
+  '42501', 'forbidden', 'A QA admin cannot act on a live listing'
+);
+select throws_ok(
+  $$ select public.set_smartcheck_unlimited('account-fixture-real-owner@example.test', true) $$,
+  '42501', 'forbidden', 'A QA admin cannot change the Smart Check access of a live account'
 );
 select lives_ok(
   $$ select public.decide_listing('af000000-0000-4000-8000-000000000013', 'approved', '{}', null) $$,
