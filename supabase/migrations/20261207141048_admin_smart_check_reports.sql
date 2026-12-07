@@ -12,6 +12,21 @@ alter policy "Owners and admins in the same account group can read online report
 
 create index online_reports_created_at_id_idx on public.online_reports (created_at desc, id desc);
 
+create table private.online_report_retry_actors (
+  report_id uuid primary key references public.online_reports (id) on delete cascade,
+  admin_id uuid not null references auth.users (id) on delete cascade
+);
+
+alter table private.online_report_retry_actors enable row level security;
+revoke all on private.online_report_retry_actors from public, anon, authenticated, service_role;
+
+create index online_report_retry_actors_admin_id_idx on private.online_report_retry_actors (admin_id);
+
+insert into private.online_report_retry_actors (report_id, admin_id)
+select id, admin_retried_by from public.online_reports where admin_retried_by is not null;
+
+alter table public.online_reports drop column admin_retried_by;
+
 create function private.online_report_is_stuck(
   p_status public.online_report_status,
   p_updated_at timestamptz,
@@ -31,6 +46,23 @@ $$;
 revoke all on function private.online_report_is_stuck(public.online_report_status, timestamptz, timestamptz, timestamptz)
   from public, anon, authenticated, service_role;
 
+create function private.online_report_can_retry(
+  p_status public.online_report_status,
+  p_is_stuck boolean,
+  p_claim_expires_at timestamptz
+)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select (p_claim_expires_at is null or p_claim_expires_at <= now())
+    and (p_status = 'failed' or p_is_stuck);
+$$;
+
+revoke all on function private.online_report_can_retry(public.online_report_status, boolean, timestamptz)
+  from public, anon, authenticated, service_role;
+
 create function public.admin_list_online_reports(
   p_status text default 'attention',
   p_search text default null,
@@ -44,6 +76,7 @@ returns table (
   status public.online_report_status,
   is_stuck boolean,
   is_retrying boolean,
+  can_retry boolean,
   error_code text,
   last_error_code text,
   last_error_at timestamptz,
@@ -77,14 +110,16 @@ begin
 
   return query
   select
-    r.id, r.number, r.status, state.is_stuck, state.is_retrying, r.error_code, r.last_error_code,
+    r.id, r.number, r.status, state.is_stuck, state.is_retrying,
+    private.online_report_can_retry(r.status, state.is_stuck, r.claim_expires_at), r.error_code, r.last_error_code,
     r.last_error_at, r.generation_attempts, r.address_text, cities.name, owner.email::text,
     r.overall_score, r.created_at, r.updated_at, r.generated_at, r.admin_retried_at,
     retried_by.id, retried_by.email::text, r.snapshot_id
   from public.online_reports r
   join public.cities on cities.id = r.city_id
   join auth.users as owner on owner.id = r.owner_id
-  left join auth.users as retried_by on retried_by.id = r.admin_retried_by
+  left join private.online_report_retry_actors as retry_actor on retry_actor.report_id = r.id
+  left join auth.users as retried_by on retried_by.id = retry_actor.admin_id
     and private.is_test_account(retried_by.id) = caller_is_test
   cross join lateral (
     select private.online_report_is_stuck(r.status, r.updated_at, r.claim_expires_at, r.retry_after) as is_stuck,
@@ -151,6 +186,8 @@ as $$
 declare
   caller uuid := (select auth.uid());
   target public.online_reports;
+  preserved_code text;
+  preserved_at timestamptz;
 begin
   if caller is null or not private.has_role('admin') then
     raise exception using errcode = '42501', message = 'forbidden';
@@ -163,19 +200,34 @@ begin
   end if;
   perform private.require_same_account_scope(target.owner_id);
 
-  if target.status <> 'failed' and not private.online_report_is_stuck(
-    target.status, target.updated_at, target.claim_expires_at, target.retry_after
+  if not private.online_report_can_retry(
+    target.status,
+    private.online_report_is_stuck(target.status, target.updated_at, target.claim_expires_at, target.retry_after),
+    target.claim_expires_at
   ) then
     raise exception using errcode = 'P0001', message = 'report_not_retryable';
   end if;
 
+  select candidate.code, candidate.occurred_at into preserved_code, preserved_at
+  from (values
+    (target.last_error_code, target.last_error_at, false),
+    (target.error_code, target.updated_at, true)
+  ) as candidate(code, occurred_at, is_terminal)
+  where candidate.code is not null
+    and (not candidate.is_terminal or target.error_code is distinct from target.last_error_code or target.last_error_at is null)
+  order by candidate.code in ('generation_attempts_exhausted', 'unknown'),
+    candidate.occurred_at desc nulls last, candidate.is_terminal desc
+  limit 1;
+
   update public.online_reports
   set status = 'queued', error_code = null, generation_attempts = 0, retry_after = null,
       claim_expires_at = null, generation_claim_id = null, snapshot_id = null,
-      admin_retried_at = now(), admin_retried_by = caller,
-      last_error_code = coalesce(target.last_error_code, target.error_code),
-      last_error_at = coalesce(target.last_error_at, case when target.error_code is not null then target.updated_at end)
+      admin_retried_at = now(), last_error_code = preserved_code, last_error_at = preserved_at
   where id = target.id;
+
+  insert into private.online_report_retry_actors (report_id, admin_id)
+  values (target.id, caller)
+  on conflict (report_id) do update set admin_id = excluded.admin_id;
 
   perform pg_notify('online_report_queued', target.id::text);
 end;

@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(24);
+select plan(35);
 
 insert into auth.users (id, email)
 values
@@ -160,6 +160,88 @@ reset role;
 select is(
   private.claim_next_online_report('af120000-0000-4000-8000-000000000099'),
   'af120000-0000-4000-8000-000000000011'::uuid, 'The same report is available to the worker after restart'
+);
+
+select private.claim_direct_online_report(
+  'af120000-0000-4000-8000-000000000012', 'af120000-0000-4000-8000-000000000098'
+);
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"af120000-0000-4000-8000-000000000002","role":"authenticated","user_roles":["admin"]}';
+
+select is(
+  (select can_retry from public.admin_list_online_reports('failed', 'Strada 12')),
+  false, 'A failed report awaiting CLI generation has no admin retry action'
+);
+select throws_ok(
+  $$ select public.admin_retry_online_report('af120000-0000-4000-8000-000000000012') $$,
+  'P0001', 'report_not_retryable', 'Manual restart rejects a failed report with a live CLI lease'
+);
+select is(
+  (select generation_claim_id from public.online_reports where id = 'af120000-0000-4000-8000-000000000012'),
+  'af120000-0000-4000-8000-000000000098'::uuid,
+  'Rejecting the conflict does not revoke the CLI lease'
+);
+
+reset role;
+
+update public.online_reports set last_error_code = 'report_database_failed', last_error_at = now() - interval '2 hours'
+where id in ('af120000-0000-4000-8000-000000000012', 'af120000-0000-4000-8000-000000000018');
+update public.online_reports set error_code = 'generation_attempts_exhausted'
+where id = 'af120000-0000-4000-8000-000000000018';
+select private.fail_online_report(
+  'af120000-0000-4000-8000-000000000012', 'report_pdf_failed', 'af120000-0000-4000-8000-000000000098'
+);
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"af120000-0000-4000-8000-000000000002","role":"authenticated","user_roles":["admin"]}';
+
+select is(
+  (select can_retry from public.admin_list_online_reports('failed', 'Strada 12')),
+  true, 'A failed report can be restarted after the CLI releases its lease'
+);
+select lives_ok(
+  $$ select public.admin_retry_online_report('af120000-0000-4000-8000-000000000012') $$,
+  'The admin can restart after the newer CLI failure'
+);
+select results_eq(
+  $$ select last_error_code, last_error_at from public.admin_list_online_reports('all', 'Strada 12') $$,
+  $$ values ('report_pdf_failed', now()) $$,
+  'Restarts preserve the newer terminal error and its timestamp together'
+);
+
+set local request.jwt.claims = '{"sub":"af120000-0000-4000-8000-000000000004","role":"authenticated","user_roles":["admin"]}';
+
+select lives_ok(
+  $$ select public.admin_retry_online_report('af120000-0000-4000-8000-000000000018') $$,
+  'The QA admin can restart the exhausted QA report'
+);
+select results_eq(
+  $$ select last_error_code, last_error_at from public.admin_list_online_reports('all', 'Strada 18') $$,
+  $$ values ('report_database_failed', now() - interval '2 hours') $$,
+  'The previous specific error and its timestamp survive a later generic failure'
+);
+
+reset role;
+select private.set_test_account('af120000-0000-4000-8000-000000000001', true);
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"af120000-0000-4000-8000-000000000004","role":"authenticated","user_roles":["admin"]}';
+
+select results_eq(
+  $$ select admin_retried_at is not null, admin_retried_by, admin_retried_by_email
+     from public.admin_list_online_reports('all', 'Strada 12') $$,
+  $$ values (true, null::uuid, null::text) $$,
+  'A report moved to QA keeps its restart timestamp and hides the live admin identity'
+);
+select is(
+  (select to_jsonb(r) ? 'admin_retried_by' from public.online_reports r
+    where r.id = 'af120000-0000-4000-8000-000000000012'),
+  false, 'The direct report row does not expose the private identity'
+);
+select throws_ok(
+  $$ select * from private.online_report_retry_actors $$,
+  '42501', null, 'The application admin cannot read the private audit table'
 );
 
 select * from finish();
