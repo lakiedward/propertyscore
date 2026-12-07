@@ -18,7 +18,7 @@ export const Route = createFileRoute('/_site/listings/$listingId')({
     warmFavoriteIds(context.queryClient, context.auth);
     try {
       const listing = await context.queryClient.query({
-        ...listingQueries.detail(params.listingId),
+        ...listingQueries.detail(params.listingId, context.auth.user?.id),
         staleTime: 'static',
       });
       return { title: listing.title };
@@ -39,5 +39,6 @@ export const Route = createFileRoute('/_site/listings/$listingId')({
 
 function ListingRoute() {
   const { listingId } = Route.useParams();
-  return <ListingPage listingId={listingId} />;
+  const { auth } = Route.useRouteContext();
+  return <ListingPage listingId={listingId} viewerId={auth.user?.id} />;
 }
