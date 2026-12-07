@@ -710,10 +710,23 @@ isOneToOne: false
               "city_id": string,"city_name": string,"full_name": string,"is_active": boolean,"phone": string,"user_id": string
             }[]
                            },
+"admin_list_online_reports":
+{ Args: { "p_before"?: string,"p_before_id"?: string,"p_limit"?: number,"p_search"?: string,"p_status"?: string }; Returns: {
+              "address_text": string,"admin_retried_at": string,"admin_retried_by": string,"admin_retried_by_email": string,"city_name": string,"created_at": string,"error_code": string,"generated_at": string,"generation_attempts": number,"id": string,"is_retrying": boolean,"is_stuck": boolean,"last_error_at": string,"last_error_code": string,"number": number,"overall_score": number,"owner_email": string,"snapshot_id": string,"status": Database["public"]['Enums']["online_report_status"],"updated_at": string
+            }[]
+                           },
 "admin_list_users":
 { Args: { "p_blocked"?: boolean,"p_city_id"?: string,"p_limit"?: number,"p_offset"?: number,"p_role"?: Database["public"]['Enums']["app_role"],"p_search": string }; Returns: {
               "block_reason": string,"created_at": string,"email": string,"full_name": string,"inspector_city_id": string,"inspector_city_name": string,"is_blocked": boolean,"phone": string,"roles": (Database["public"]['Enums']["app_role"])[],"total_count": number,"user_id": string
             }[]
+                           },
+"admin_online_report_counts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "attention": number,"failed": number,"generating": number,"queued": number,"ready": number
+            }[]
+                           },
+"admin_retry_online_report":
+{ Args: { "p_report_id": string }; Returns: undefined
                            },
 "admin_unassigned_count":
 { Args: Record<PropertyKey, never>; Returns: number

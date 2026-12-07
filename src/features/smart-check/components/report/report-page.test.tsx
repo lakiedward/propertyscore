@@ -31,6 +31,17 @@ describe('ReportPage', { timeout: 20_000 }, () => {
     expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'report-tab-summary');
   });
 
+  it('lets an admin read another owner’s report without PDF and share actions', async () => {
+    const report = buildReportRow({ owner_id: 'a0000000-0000-4000-8000-000000000003' });
+    server.use(http.get(supabaseUrl('/rest/v1/online_reports'), () => HttpResponse.json([report])));
+    await renderAppRoute(`/check/result/${report.id}`, { auth: signedInAs('admin') });
+
+    expect(await screen.findByRole('heading', { name: report.address_text })).toBeVisible();
+    expect(screen.queryByRole('button', { name: ro.report.share.action })).toBeNull();
+    expect(screen.queryByRole('button', { name: ro.report.pdf.download.ro })).toBeNull();
+    expect(screen.queryByRole('button', { name: ro.report.pdf.download.en })).toBeNull();
+  });
+
   it('shows one chapter at a time and switches from its tab', async () => {
     const { user } = await renderAppRoute(`/check/result/${SEEDED_REPORT.id}`, {
       auth: signedInAs(),

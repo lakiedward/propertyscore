@@ -100,7 +100,11 @@ describe('smart-check.api', () => {
       }),
     );
 
-    await expect(listMyReports(1)).resolves.toEqual({ items: [], total: 30 });
+    await expect(listMyReports(SEEDED_REPORT.owner_id, 1)).resolves.toEqual({
+      items: [],
+      total: 30,
+    });
+    expect(seen.search?.get('owner_id')).toBe(`eq.${SEEDED_REPORT.owner_id}`);
     expect(seen.search?.get('order')).toBe('created_at.desc,id.desc');
     expect(seen.search?.get('offset')).toBe(String(MY_REPORTS_PAGE_SIZE));
   });
@@ -112,7 +116,7 @@ describe('smart-check.api', () => {
       ),
     );
 
-    const error = await caught(listMyReports());
+    const error = await caught(listMyReports(SEEDED_REPORT.owner_id));
     expect(isAppError(error) && error.code).toBe('forbidden');
   });
 });

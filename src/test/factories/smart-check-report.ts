@@ -5,6 +5,7 @@ import freidorfResult from './fixtures/smart-check-report-freidorf.json';
 type ReportRow = Pick<
   Tables<'online_reports'>,
   | 'id'
+  | 'owner_id'
   | 'number'
   | 'status'
   | 'address_text'
@@ -42,6 +43,7 @@ export function buildReportRow(overrides: Partial<ReportRow> = {}): ReportRow {
   const id = `d1000000-0000-4000-8000-${String(sequence).padStart(12, '0')}`;
   return {
     id,
+    owner_id: OWNER_ID,
     number: sequence,
     status: 'ready',
     address_text: FREIDORF_ADDRESS.address,
@@ -75,7 +77,9 @@ export function toMyReportRow({
 }
 
 export function toSharedReportRow(row: ReportRow) {
-  return Object.fromEntries(Object.entries(row).filter(([column]) => column !== 'pdf_path'));
+  return Object.fromEntries(
+    Object.entries(row).filter(([column]) => column !== 'pdf_path' && column !== 'owner_id'),
+  );
 }
 
 export const SAVED_WALK_POLYLINE = '_alsT_ouceAAn@';
