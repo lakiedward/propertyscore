@@ -10,7 +10,7 @@ import { reportInputSchema, type ReportData } from '../report-pdf/report-data.ts
 import { processReport } from './process-report.ts';
 import type { ReportPdfStorage, StoredReportPdfStorage } from './report-pdf-storage.ts';
 import { processNextReportPdfVariant } from './report-pdf-variants.ts';
-import { claimNextReport, REPORT_QUEUE_CHANNEL } from './report-queue.db.ts';
+import { claimNextReport, REPORT_QUEUE_CHANNEL, type ReportClaim } from './report-queue.db.ts';
 
 const silentLogger = createLogger('error', () => undefined);
 
@@ -78,6 +78,13 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
       from public.online_reports where id = ${reportId}
     `;
     return row;
+  }
+
+  async function claimReport(reportId: string): Promise<ReportClaim> {
+    const claim = await claimNextReport(sql);
+    expect(claim?.reportId).toBe(reportId);
+    if (!claim) throw new Error('Expected a report claim');
+    return claim;
   }
 
   beforeAll(async () => {
@@ -148,7 +155,7 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
     });
     await listener.unlisten();
 
-    expect(await claimNextReport(sql)).toBe(reportId);
+    const claim = await claimReport(reportId);
     const { storage, uploads } = recordingStorage();
     const renderReport = vi.fn((raw: unknown) => {
       expect(raw).toMatchObject({ address_text: 'Piața Mare 1, Sibiu' });
@@ -157,7 +164,7 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
 
     await processReport({
       sql,
-      reportId,
+      ...claim,
       sections: [greenSection],
       renderReport,
       storage,
@@ -204,7 +211,7 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
 
   it('replaces the PDF from the saved result even when a section has no data', async () => {
     const reportId = await orderReport('Adresă sintetică pentru PDF, Sibiu');
-    expect(await claimNextReport(sql)).toBe(reportId);
+    const claim = await claimReport(reportId);
     const originalPdf = Buffer.from('%PDF-1.7 original');
     const updatedPdf = Buffer.from('%PDF-1.7 updated');
     const storage = {
@@ -213,7 +220,7 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
     };
     await processReport({
       sql,
-      reportId,
+      ...claim,
       sections: [
         { key: 'green', build: () => Promise.resolve({ schema_version: 1, status: 'no_data' }) },
         { key: 'questions', build: () => Promise.resolve({ schema_version: 1, status: 'legacy' }) },
@@ -244,11 +251,11 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
 
   it('does not replace an existing PDF when a rendered section of its result is unreadable', async () => {
     const reportId = await orderReport('Adresă sintetică cu date invalide, Sibiu');
-    expect(await claimNextReport(sql)).toBe(reportId);
+    const claim = await claimReport(reportId);
     const { storage: generationStorage } = recordingStorage();
     await processReport({
       sql,
-      reportId,
+      ...claim,
       sections: [greenSection],
       renderReport: () => Promise.resolve(Buffer.from('%PDF-1.7 old')),
       storage: generationStorage,
@@ -268,7 +275,6 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
 
   it('does not render or upload when the report has no stored PDF', async () => {
     const reportId = await orderReport('Adresă sintetică fără PDF, Sibiu');
-    expect(await claimNextReport(sql)).toBe(reportId);
     await generateReport({ sql, reportId, sections: [greenSection], logger: silentLogger });
     const storage = { replace: vi.fn<StoredReportPdfStorage['replace']>() };
     const renderReport = vi.fn(() => Promise.resolve(Buffer.from('%PDF-1.7')));
@@ -285,14 +291,14 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
     { code: 'report_pdf_failed', error: new Error('Unexpected PDF failure') },
   ])('marks the report failed with $code and rolls back the result', async ({ code, error }) => {
     const reportId = await orderReport('Piața Mare 2, Sibiu');
-    expect(await claimNextReport(sql)).toBe(reportId);
+    const claim = await claimReport(reportId);
     const { storage, uploads } = recordingStorage();
     const renderReport = vi.fn(() => Promise.reject(error));
 
     await expect(
       processReport({
         sql,
-        reportId,
+        ...claim,
         sections: [greenSection],
         renderReport,
         storage,
@@ -313,8 +319,8 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
 
   it('takes back a report whose worker died during generation and finishes it', async () => {
     const reportId = await orderReport('Piața Mare 3, Sibiu');
-    expect(await claimNextReport(sql)).toBe(reportId);
-    await sql`select private.begin_online_report(${reportId})`;
+    const first = await claimReport(reportId);
+    await sql`select private.begin_online_report(${reportId}, ${first.claimId})`;
     expect(await claimNextReport(sql)).toBeNull();
 
     await sql.begin(async (transaction) => {
@@ -326,11 +332,14 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
       `;
     });
 
-    expect(await claimNextReport(sql)).toBe(reportId);
+    const claim = await claimReport(reportId);
+    await sql`select private.fail_online_report(${reportId}, 'late_failure', ${first.claimId})`;
+    await sql`select private.fail_online_report(${reportId}, 'legacy_late_failure')`;
+    expect(await readReport(reportId)).toMatchObject({ status: 'generating', error_code: null });
     const { storage } = recordingStorage();
     await processReport({
       sql,
-      reportId,
+      ...claim,
       sections: [greenSection],
       renderReport: () => Promise.resolve(Buffer.from('%PDF-1.7')),
       storage,
@@ -341,6 +350,51 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
       status: 'ready',
       pdf_path: `${OWNER_ID}/${reportId}.pdf`,
       generation_attempts: 2,
+    });
+  });
+
+  it('keeps an active CLI lease and rejects its late completion after the queue takes over', async () => {
+    const reportId = await orderReport('CLI recovery fixture, Sibiu');
+
+    await expect(
+      generateReport({
+        sql,
+        reportId,
+        logger: silentLogger,
+        sections: [
+          {
+            ...greenSection,
+            build: async (context) => {
+              await sql.begin(async (transaction) => {
+                await transaction`set local session_replication_role = replica`;
+                await transaction`
+                update public.online_reports set updated_at = now() - interval '20 minutes'
+                where id = ${reportId}
+              `;
+              });
+              expect(await claimNextReport(sql)).toBeNull();
+
+              await sql.begin(async (transaction) => {
+                await transaction`set local session_replication_role = replica`;
+                await transaction`
+                update public.online_reports set claim_expires_at = now() - interval '1 minute'
+                where id = ${reportId}
+              `;
+              });
+              await claimReport(reportId);
+              return greenSection.build(context);
+            },
+          },
+        ],
+      }),
+    ).rejects.toThrow('report_claim_lost');
+
+    expect(await readReport(reportId)).toMatchObject({
+      status: 'generating',
+      error_code: null,
+      pdf_path: null,
+      generation_attempts: 1,
+      result: {},
     });
   });
 });

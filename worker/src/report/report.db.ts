@@ -2,6 +2,7 @@ import type { JsonObject, Sql, SqlQueries } from '../db/sql.ts';
 import { WorkerError } from '../lib/errors.ts';
 import type { AddressScores } from './address-scores.ts';
 import type { DeclaredDetails } from './declared.ts';
+import { isMissingReportClaimFunction } from './report-errors.ts';
 
 export type StartedReport = {
   snapshotId: string;
@@ -22,7 +23,38 @@ export type ReportRequest = {
   declared?: DeclaredDetails;
 };
 
-export async function beginReport(sql: Sql, reportId: string): Promise<StartedReport> {
+export async function claimDirectReport(
+  sql: Sql,
+  reportId: string,
+  claimId: string,
+): Promise<boolean> {
+  try {
+    await sql`select private.claim_direct_online_report(${reportId}, ${claimId})`;
+    return true;
+  } catch (error) {
+    if (!isMissingReportClaimFunction(error)) throw error;
+    return false;
+  }
+}
+
+export async function extendReportClaim(
+  sql: Sql,
+  reportId: string,
+  claimId: string | null,
+): Promise<boolean> {
+  const [row] = await sql<{ extended: boolean }[]>`
+    select private.extend_online_report_claim(
+      ${reportId}${claimId === null ? sql`` : sql`, ${claimId}`}
+    ) as extended
+  `;
+  return row?.extended ?? false;
+}
+
+export async function beginReport(
+  sql: Sql,
+  reportId: string,
+  claimId: string | null,
+): Promise<StartedReport> {
   const [row] = await sql<
     {
       snapshot_id: string;
@@ -35,7 +67,7 @@ export async function beginReport(sql: Sql, reportId: string): Promise<StartedRe
     }[]
   >`
     select started.*, v.params, v.weights
-    from private.begin_online_report(${reportId}) as started
+    from private.begin_online_report(${reportId}${claimId === null ? sql`` : sql`, ${claimId}`}) as started
     join public.score_snapshots s on s.id = started.snapshot_id
     join public.scoring_versions v on v.id = s.scoring_version_id
   `;
@@ -54,6 +86,7 @@ export async function beginReport(sql: Sql, reportId: string): Promise<StartedRe
 export async function completeReport(
   sql: SqlQueries,
   reportId: string,
+  claimId: string | null,
   started: StartedReport,
   sections: JsonObject,
   scores: AddressScores,
@@ -61,13 +94,20 @@ export async function completeReport(
   await sql`
     select private.complete_online_report(
       ${reportId}, ${started.snapshotId}, ${started.cellId}, ${sql.json(sections)}::jsonb,
-      ${sql.json(scores)}::jsonb
+      ${sql.json(scores)}::jsonb${claimId === null ? sql`` : sql`, ${claimId}`}
     )
   `;
 }
 
-export async function failReport(sql: Sql, reportId: string, code: string): Promise<void> {
-  await sql`select private.fail_online_report(${reportId}, ${code})`;
+export async function failReport(
+  sql: Sql,
+  reportId: string,
+  code: string,
+  claimId: string | null,
+): Promise<void> {
+  await sql`
+    select private.fail_online_report(${reportId}, ${code}${claimId === null ? sql`` : sql`, ${claimId}`})
+  `;
 }
 
 export async function insertReport(sql: Sql, request: ReportRequest): Promise<string> {

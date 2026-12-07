@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { WorkerError } from '../lib/errors.ts';
 import { createLogger } from '../lib/logger.ts';
+import type { ReportClaim } from './report-queue.db.ts';
 import { serveReports } from './serve-reports.ts';
 import { createWorkSignal } from './work-signal.ts';
 
@@ -21,7 +22,7 @@ function queueOf(items: (string | null | Error)[], controller: AbortController) 
       return Promise.resolve(null);
     }
     if (next instanceof Error) return Promise.reject(next);
-    return Promise.resolve(next);
+    return Promise.resolve(next === null ? null : { reportId: next, claimId: next });
   });
 }
 
@@ -43,7 +44,10 @@ describe('serveReports', () => {
     });
 
     expect(result).toEqual({ completed: 2, failed: 0 });
-    expect(process.mock.calls).toEqual([['report-a'], ['report-b']]);
+    expect(process.mock.calls).toEqual([
+      [{ reportId: 'report-a', claimId: 'report-a' }],
+      [{ reportId: 'report-b', claimId: 'report-b' }],
+    ]);
     expect(waitForWork).toHaveBeenCalledWith(10_000, controller.signal);
     expect(lines.filter((line) => line.message === 'report delivered')).toHaveLength(2);
   });
@@ -51,7 +55,7 @@ describe('serveReports', () => {
   it('keeps serving after a report fails and logs its code', async () => {
     const controller = new AbortController();
     const claim = queueOf(['broken', 'fine'], controller);
-    const process = vi.fn((reportId: string) =>
+    const process = vi.fn(({ reportId }: ReportClaim) =>
       reportId === 'broken'
         ? Promise.reject(new WorkerError('pdf_render_failed', 'Chromium crashed'))
         : Promise.resolve(),
@@ -109,11 +113,12 @@ describe('serveReports', () => {
 
     const result = await serveReports({
       claim: () => {
-        if (nextReport <= 5) return Promise.resolve(`new-${nextReport++}`);
+        if (nextReport <= 5)
+          return Promise.resolve({ reportId: `new-${nextReport}`, claimId: String(nextReport++) });
         controller.abort();
         return Promise.resolve(null);
       },
-      process: (reportId) => {
+      process: ({ reportId }) => {
         deliveries.push(`report:${reportId}`);
         variants.push(`${reportId}-en`);
         return Promise.resolve();
@@ -168,7 +173,7 @@ describe('serveReports', () => {
 
   it('finishes the report in progress before it stops', async () => {
     const controller = new AbortController();
-    const claim = vi.fn(() => Promise.resolve('last'));
+    const claim = vi.fn(() => Promise.resolve({ reportId: 'last', claimId: 'last' }));
     const process = vi.fn(() => {
       controller.abort();
       return Promise.resolve();

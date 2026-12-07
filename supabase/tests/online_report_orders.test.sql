@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(50);
+select plan(51);
 
 insert into auth.users (id, email, raw_user_meta_data)
 values
@@ -354,7 +354,7 @@ set claim_expires_at = null, updated_at = now() - interval '14 minutes', generat
 where id = :'first_report';
 
 select is(
-  private.claim_next_online_report(),
+  private.claim_next_online_report('d1000000-0000-4000-8000-000000000001'),
   null,
   'A recently updated generating report without a lease is not taken'
 );
@@ -365,6 +365,12 @@ where id = :'first_report';
 
 select is(
   private.claim_next_online_report(),
+  null,
+  'A worker without claim ownership does not take a generating report without a lease'
+);
+
+select is(
+  private.claim_next_online_report('d1000000-0000-4000-8000-000000000001'),
   :'first_report'::uuid,
   'A generating report without a lease is taken after 15 minutes without progress'
 );
@@ -376,7 +382,8 @@ select results_eq(
 );
 
 update public.online_reports
-set claim_expires_at = now() - interval '1 minute', updated_at = now() - interval '20 minutes', generation_attempts = 3
+set claim_expires_at = now() - interval '1 minute', updated_at = now() - interval '20 minutes',
+    generation_attempts = 3
 where id = :'first_report';
 
 select is(

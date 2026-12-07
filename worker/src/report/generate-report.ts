@@ -1,8 +1,11 @@
+import { randomUUID } from 'node:crypto';
+
 import { z } from 'zod';
 
 import type { JsonObject, Sql, SqlTransaction } from '../db/sql.ts';
 import { errorCode } from '../lib/errors.ts';
 import type { Logger } from '../lib/logger.ts';
+import { startLeaseRenewal, type LeaseRenewal } from '../report-queue/lease-renewal.ts';
 import type { ValhallaClient } from '../routing/valhalla.ts';
 import { CATEGORY_KEYS, type CategoryKey } from '../scoring/categories.ts';
 import type { EarthquakeCatalog } from '../scoring/seismic/earthquake-catalog.ts';
@@ -11,18 +14,32 @@ import {
   overallScore,
   type AddressScores,
 } from './address-scores.ts';
-import { beginReport, completeReport, failReport, type StartedReport } from './report.db.ts';
+import {
+  beginReport,
+  claimDirectReport,
+  completeReport,
+  extendReportClaim,
+  failReport,
+  type StartedReport,
+} from './report.db.ts';
 import { reportStageError } from './report-errors.ts';
 import type { ReportSection, ReportSectionContext } from './report-section.ts';
 
-const CODES_THAT_KEEP_THE_REPORT = new Set(['report_already_ready', 'report_in_progress']);
+const CODES_THAT_KEEP_THE_REPORT = new Set([
+  'report_already_ready',
+  'report_in_progress',
+  'report_claim_lost',
+]);
 const DATABASE_FAILURE_CODE = 'report_database_failed';
+const LEASE_RENEWAL_MS = 5 * 60_000;
 
 type ReportDelivery = (transaction: SqlTransaction, reportId: string) => Promise<void>;
 
 export type GenerateReportOptions = {
   sql: Sql;
   reportId: string;
+  claimId?: string | null;
+  leaseRenewalMs?: number;
   sections: readonly ReportSection[];
   logger: Logger;
   router?: ValhallaClient | null;
@@ -70,8 +87,24 @@ async function addressScores(
 
 export async function generateReport(options: GenerateReportOptions): Promise<void> {
   const { sql, reportId, logger } = options;
+  let claimId = options.claimId ?? null;
+  let canRecordFailure = false;
+  let lease: LeaseRenewal | undefined;
   try {
-    const started = await beginReport(sql, reportId);
+    if (options.claimId === undefined) {
+      const directClaimId = randomUUID();
+      if (await claimDirectReport(sql, reportId, directClaimId)) claimId = directClaimId;
+    }
+    canRecordFailure = true;
+    if (claimId !== null || options.claimId === null) {
+      lease = startLeaseRenewal(
+        reportId,
+        () => extendReportClaim(sql, reportId, claimId),
+        options.leaseRenewalMs ?? LEASE_RENEWAL_MS,
+        logger,
+      );
+    }
+    const started = await beginReport(sql, reportId, claimId);
     const built: JsonObject = {};
     const exact = new Map<CategoryKey, number>();
     const context = {
@@ -111,11 +144,12 @@ export async function generateReport(options: GenerateReportOptions): Promise<vo
     const { deliver } = options;
     if (deliver) {
       await sql.begin(async (transaction) => {
-        await completeReport(transaction, reportId, started, built, scores);
+        await completeReport(transaction, reportId, claimId, started, built, scores);
+        lease?.stop();
         await deliver(transaction, reportId);
       });
     } else {
-      await completeReport(sql, reportId, started, built, scores);
+      await completeReport(sql, reportId, claimId, started, built, scores);
     }
     logger.info('report ready', {
       report_id: reportId,
@@ -125,13 +159,15 @@ export async function generateReport(options: GenerateReportOptions): Promise<vo
   } catch (error) {
     const failure = reportStageError(error, DATABASE_FAILURE_CODE);
     const code = errorCode(failure);
-    if (!CODES_THAT_KEEP_THE_REPORT.has(code)) {
+    if (canRecordFailure && !CODES_THAT_KEEP_THE_REPORT.has(code)) {
       try {
-        await failReport(sql, reportId, code);
+        await failReport(sql, reportId, code, claimId);
       } catch (writeError) {
         throw reportStageError(writeError, DATABASE_FAILURE_CODE);
       }
     }
     throw failure;
+  } finally {
+    lease?.stop();
   }
 }
