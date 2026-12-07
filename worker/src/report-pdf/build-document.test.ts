@@ -558,4 +558,29 @@ describe('buildReportDocument', () => {
     expect(html).not.toContain('De întrebat la vizionare');
     expect(html).not.toContain('Spre ce dau dormitoarele');
   });
+
+  it.each([
+    ['ro', 'Programează inspecția · 500 lei', 'Verifică altă adresă'],
+    ['en', 'Book the inspection · RON 500', 'Check another address'],
+  ] as const)(
+    'links the %s report to inspection and a new check',
+    async (locale, book, another) => {
+      const reportId = 'd1000000-0000-4000-8000-000000000001';
+      const input = reportInputSchema.parse({ ...(await exampleInput()), id: reportId, locale });
+      const { html } = await buildReportDocument(toReportData(input));
+
+      expect(html).toContain(
+        `href="https://propertyscore-app.netlify.app/inspection?report=${reportId}">${book}</a>`,
+      );
+      expect(html).toContain(`href="https://propertyscore-app.netlify.app/check">${another}</a>`);
+    },
+  );
+
+  it('links a standalone report without an id to the blank inspection wizard', async () => {
+    const input = reportInputSchema.parse(await exampleInput());
+    const { html } = await buildReportDocument(toReportData(input));
+
+    expect(html).toContain('href="https://propertyscore-app.netlify.app/inspection"');
+    expect(html).not.toContain('/inspection?report=');
+  });
 });

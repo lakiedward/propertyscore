@@ -1397,6 +1397,19 @@ svg.i {
   background: #fff;
   border: 1px solid var(--border);
 }
+.bB-book,
+.bB-another {
+  display: inline-block;
+  margin-top: 12px;
+  font-weight: 800;
+  text-decoration: underline;
+}
+.bB-book {
+  color: var(--lime);
+}
+.bB-another {
+  color: var(--forest);
+}
 .bB-pc {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
