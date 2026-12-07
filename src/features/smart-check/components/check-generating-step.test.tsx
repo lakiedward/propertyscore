@@ -87,6 +87,12 @@ describe('CheckGeneratingStep', { timeout: 30_000 }, () => {
 
     await waitMinutes(30);
     expect(await screen.findByText(ro.check.done.stopped)).toBeVisible();
+    expect(
+      screen.getByText(
+        ro.check.done.stoppedDescription.replace('{{address}}', report.address_text),
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole('main')).not.toHaveTextContent('Pagina se actualizează singură');
     expect(screen.getByRole('link', { name: ro.check.done.myReports })).toHaveAttribute(
       'href',
       '/account/reports',
@@ -96,6 +102,26 @@ describe('CheckGeneratingStep', { timeout: 30_000 }, () => {
     await waitMinutes(10);
 
     expect(requests).toHaveLength(checksAtStop);
+  });
+
+  it('checks once more at 30 minutes and opens a report that became ready just before', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let ready = false;
+    const { report } = serveReport(() => (ready ? 'ready' : 'generating'));
+    const { router } = await renderWaiting(report.id);
+
+    await waitMinutes(29);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(45_000);
+    });
+    expect(router.state.location.pathname).toBe('/check');
+    ready = true;
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20_000);
+    });
+
+    expect(router.state.location.pathname).toBe(`/check/result/${report.id}`);
   });
 
   it('checks less often after 15 minutes', async () => {

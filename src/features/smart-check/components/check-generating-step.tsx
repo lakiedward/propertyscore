@@ -63,6 +63,12 @@ export function CheckGeneratingStep({ reportId, order, onCreated }: CheckGenerat
   const report = useQuery(smartCheckQueries.report(reportId, REFRESH_BY_PHASE[waitPhase]));
   const retry = useCreateOnlineReport();
   const status = report.data?.status;
+  const { refetch } = report;
+  const isStopped = waitPhase === 'stopped';
+
+  useEffect(() => {
+    if (isStopped) void refetch();
+  }, [isStopped, refetch]);
 
   if (status === 'ready') {
     return <Navigate to="/check/result/$reportId" params={{ reportId }} replace />;
@@ -86,7 +92,7 @@ export function CheckGeneratingStep({ reportId, order, onCreated }: CheckGenerat
         >
           {isFailed ? (
             <CircleAlertIcon className="size-8" />
-          ) : waitPhase === 'stopped' ? (
+          ) : isStopped ? (
             <ClockIcon className="size-8" />
           ) : (
             <LoaderCircleIcon className="size-8 animate-spin" />
@@ -98,17 +104,19 @@ export function CheckGeneratingStep({ reportId, order, onCreated }: CheckGenerat
         <p className="max-w-copy text-body text-muted-foreground">
           {isFailed
             ? t('check.done.failedDescription')
-            : t('check.done.description', { address: order.address })}
+            : isStopped
+              ? t('check.done.stoppedDescription', { address: order.address })
+              : t('check.done.description', { address: order.address })}
         </p>
         {status === 'queued' && waitPhase === 'normal' ? (
           <p className="text-small text-ink-soft">{t('check.done.queued')}</p>
         ) : null}
         {!isFailed && waitPhase !== 'normal' ? (
           <p className="text-small text-ink-soft">
-            {waitPhase === 'stopped' ? t('check.done.stopped') : t('check.done.slow')}
+            {isStopped ? t('check.done.stopped') : t('check.done.slow')}
           </p>
         ) : null}
-        {report.isError && !report.data ? (
+        {report.isError && !report.data && !isStopped ? (
           <p className="text-small text-destructive">{t('check.done.loadError')}</p>
         ) : null}
         {retry.isError ? (

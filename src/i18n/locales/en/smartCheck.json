@@ -142,6 +142,7 @@
     "done": {
       "title": "Preparing the report",
       "description": "We are calculating the scores for {{address}}. It usually takes 2–3 minutes, sometimes up to 15. The page updates by itself.",
+      "stoppedDescription": "The report for {{address}} is still being prepared.",
       "queued": "Your order is in line. We start as soon as a slot frees up.",
       "failedTitle": "The report could not be generated",
       "failedDescription": "It costs you nothing. Try again, and if it happens again, write to us.",

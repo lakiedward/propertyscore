@@ -144,6 +144,7 @@
     "done": {
       "title": "Pregătim raportul",
       "description": "Calculăm scorurile pentru {{address}}. De obicei durează 2–3 minute, uneori până la 15. Pagina se actualizează singură.",
+      "stoppedDescription": "Raportul pentru {{address}} se pregătește în continuare.",
       "queued": "Comanda e la rând. Începem imediat ce se eliberează un loc.",
       "failedTitle": "Raportul nu a putut fi generat",
       "failedDescription": "Nu te costă nimic. Încearcă din nou, iar dacă se repetă, scrie-ne.",
