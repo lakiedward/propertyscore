@@ -34,7 +34,7 @@ export async function getModerationCounts(): Promise<ModerationCounts> {
 export async function listModerationQueue(status: ModerationStatus, page = 0) {
   const from = page * QUEUE_PAGE_SIZE;
   const { data, error, count } = await supabase
-    .from('listings')
+    .from('moderation_listings')
     .select(QUEUE_COLUMNS, { count: 'exact' })
     .eq('status', status)
     .order(status === 'pending_approval' ? 'submitted_at' : 'decided_at', {
@@ -49,7 +49,7 @@ export async function listModerationQueue(status: ModerationStatus, page = 0) {
 
 export async function getModerationListing(id: string) {
   const { data, error } = await supabase
-    .from('listings')
+    .from('moderation_listings')
     .select(REVIEW_COLUMNS)
     .eq('id', id)
     .neq('status', 'draft')
@@ -66,7 +66,7 @@ export async function getModerationListing(id: string) {
 
 async function getPublishedListing(id: string) {
   const { data, error } = await supabase
-    .from('listings')
+    .from('moderation_listings')
     .select(REVIEW_COLUMNS)
     .eq('id', id)
     .order('position', { referencedTable: 'listing_photos', ascending: true })

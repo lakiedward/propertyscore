@@ -234,7 +234,7 @@ describe('ModerationPage', { timeout: 20_000 }, () => {
   it('loads the next listings of the queue only when the admin asks for them', async () => {
     const listings = Array.from({ length: QUEUE_PAGE_SIZE + 1 }, () => buildReviewListing());
     server.use(
-      http.get(supabaseUrl('/rest/v1/listings'), ({ request }) => {
+      http.get(supabaseUrl('/rest/v1/moderation_listings'), ({ request }) => {
         const params = new URL(request.url).searchParams;
         const id = params.get('id')?.replace(/^eq\./, '');
         if (id) {

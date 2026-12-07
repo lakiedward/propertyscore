@@ -81,7 +81,7 @@ function compareBy(order: string | null) {
 }
 
 export const listingHandlers = [
-  http.get(supabaseUrl('/rest/v1/listings'), ({ request }) => {
+  http.get(supabaseUrl('/rest/v1/public_listings'), ({ request }) => {
     const params = new URL(request.url).searchParams;
     const status = eqValue(params, 'status');
     const transaction = eqValue(params, 'transaction');
