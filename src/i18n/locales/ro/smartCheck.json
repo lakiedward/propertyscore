@@ -143,15 +143,15 @@
     },
     "done": {
       "title": "Pregătim raportul",
-      "description": "Calculăm scorurile pentru {{address}}. Durează de obicei sub un minut, iar pagina se actualizează singură.",
-      "queued": "Comanda e în coadă și începe în câteva secunde.",
+      "description": "Calculăm scorurile pentru {{address}}. De obicei durează 2–3 minute, uneori până la 15. Pagina se actualizează singură.",
+      "queued": "Comanda e la rând. Începem imediat ce se eliberează un loc.",
       "failedTitle": "Raportul nu a putut fi generat",
       "failedDescription": "Nu te costă nimic. Încearcă din nou, iar dacă se repetă, scrie-ne.",
       "retry": "Încearcă din nou",
       "loadError": "Nu putem citi starea raportului acum. Reîncercăm automat.",
       "myReports": "Vezi rapoartele mele",
       "slow": "Durează mai mult decât de obicei. Poți închide pagina: raportul apare în Rapoartele mele când e gata.",
-      "stopped": "Nu mai verificăm automat. Raportul apare în Rapoartele mele când e gata."
+      "stopped": "Durează neobișnuit de mult, așa că nu mai verificăm automat. Raportul apare în Rapoartele mele când e gata. Dacă nu apare într-o oră, scrie-ne."
     },
     "bar": {
       "label": "Sumarul comenzii",
@@ -201,8 +201,8 @@
     "open": "Deschide",
     "note": {
       "pending_payment": "Așteaptă plata.",
-      "queued": "La rând. Începem în câteva secunde.",
-      "generating": "Gata în câteva minute.",
+      "queued": "La rând.",
+      "generating": "Se pregătește.",
       "ready": "PDF și link de partajare incluse.",
       "failed": "Nu a putut fi generat. Ne ocupăm de el."
     }
@@ -216,11 +216,11 @@
       },
       "queued": {
         "title": "Raportul este la rând",
-        "description": "Începem să îl pregătim în câteva secunde. Pagina se actualizează singură."
+        "description": "Îl începem imediat ce se eliberează un loc. Pagina se actualizează singură."
       },
       "generating": {
         "title": "Pregătim raportul",
-        "description": "Durează de obicei mai puțin de un minut. Pagina se actualizează singură."
+        "description": "De obicei durează 2–3 minute, uneori până la 15. Pagina se actualizează singură."
       },
       "ready": {
         "title": "Raportul nu poate fi afișat",
