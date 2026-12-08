@@ -420,6 +420,12 @@
           "detailCount": "{{count}} around",
           "detailNearest": "nearest at {{distance}}",
           "far": "<strong>Too far to matter:</strong> {{list}}. We show them on the map, but they do not change the score.",
+          "farCombined": "<strong>Distant features:</strong> {{list}}. Their combined effect is shown in the breakdown.",
+          "steps": {
+            "night_offset": "Night-time adjustment",
+            "far_types": "Distant features",
+            "limit": "Score limit"
+          },
           "hint": "Tap a row: the map keeps only its elements.",
           "adjustment": {
             "label": "Neighbourhood adjustment",

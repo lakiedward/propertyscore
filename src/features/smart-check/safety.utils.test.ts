@@ -3,10 +3,56 @@ import { FREIDORF_REPORT_RESULT } from '@/test/factories/smart-check-report';
 import { heatRaster } from './safety-heat';
 import { parseReportResult } from './report.utils';
 import { safetyElementOverlays } from './safety-map-layers';
-import { chipOfType, helpRows, nearestElement, safetyBreakdown, walkMinutes } from './safety.utils';
+import {
+  chipOfType,
+  helpRows,
+  nearestElement,
+  safetyBreakdown,
+  walkMinutes,
+  type SafetyBreakdown,
+  type SafetyRow,
+} from './safety.utils';
 
 const result = parseReportResult(FREIDORF_REPORT_RESULT);
 const safety = result?.sections.safety;
+
+const NIGHT_STEPS = [
+  { key: 'start', points: 50 },
+  { key: 'night_offset', points: -3 },
+  { key: 'shop', points: 2 },
+  { key: 'park', points: -6 },
+  { key: 'isolated_passage', points: -2 },
+  { key: 'far_types', points: -1 },
+];
+
+function freidorfV2(scores: Record<string, number> = {}, nightSteps?: typeof NIGHT_STEPS) {
+  const raw = FREIDORF_REPORT_RESULT.safety as { address: { night: object } };
+  const address = nightSteps
+    ? { ...raw.address, night: { ...raw.address.night, waterfall: nightSteps } }
+    : raw.address;
+  const parsed = parseReportResult({
+    ...FREIDORF_REPORT_RESULT,
+    safety: {
+      ...raw,
+      address,
+      schema_version: 2,
+      address_day: 58,
+      address_night: 44,
+      ...scores,
+    },
+  })?.sections.safety;
+  if (!parsed) throw new Error('v2 safety does not parse');
+  return parsed;
+}
+
+function signed(rows: readonly SafetyRow[]) {
+  return rows.map((row) => [row.type, row.points]);
+}
+
+function totals(breakdown: SafetyBreakdown) {
+  const { start, up, down, kept, adjustment, score } = breakdown;
+  return [start, up, down, kept, adjustment, score];
+}
 
 describe('safetyBreakdown', () => {
   it('splits the contributions of a moment into raises and lowers that add up to the score', () => {
@@ -45,20 +91,51 @@ describe('safetyBreakdown', () => {
     },
   );
 
-  it('adds up the stored v2 steps of the night like the PDF, apart from rounding each contribution', () => {
-    const raw = FREIDORF_REPORT_RESULT.safety as Record<string, unknown>;
-    const v1 = parseReportResult(FREIDORF_REPORT_RESULT)?.sections.safety;
-    const v2 = parseReportResult({
-      ...FREIDORF_REPORT_RESULT,
-      safety: { ...raw, schema_version: 2, address_day: 56, address_night: 44 },
-    })?.sections.safety;
-    if (!v1 || !v2) throw new Error('safety does not parse');
+  it('shows the stored v2 steps of the night, not each contribution rounded on its own', () => {
+    const night = safetyBreakdown(freidorfV2(), 'night');
+    expect(signed(night.lowers)).toEqual([
+      ['park', -6],
+      ['isolated_passage', -2],
+    ]);
+    expect(signed(night.raises)).toEqual([['shop', 2]]);
+    expect(night.lowers[0]).toMatchObject({ count: 1, nearestM: 109, isStep: false });
+    expect(totals(night)).toEqual([50, 2, 8, 0, 0, 44]);
+  });
 
-    const night = safetyBreakdown(v2, 'night');
-    expect([night.start, night.up, night.down, night.score]).toEqual([50, 2, 8, 44]);
-    expect(night.adjustment).toBe(0);
-    expect(night.lowers).toEqual(safetyBreakdown(v1, 'night').lowers);
-    expect(night.raises).toEqual(safetyBreakdown(v1, 'night').raises);
+  it('keeps the unsmoothed v2 day in the bar and leaves the smoothing to the adjustment', () => {
+    const day = safetyBreakdown(freidorfV2(), 'day');
+    expect(signed(day.raises)).toEqual([['shop', 9]]);
+    expect(signed(day.lowers)).toEqual([
+      ['isolated_passage', -2],
+      ['park', -1],
+    ]);
+    expect(totals(day)).toEqual([50, 9, 3, 6, 2, 58]);
+  });
+
+  it('lists the formula steps of a v2 waterfall as rows of their own', () => {
+    const night = safetyBreakdown(freidorfV2({ address_night: 40 }, NIGHT_STEPS), 'night');
+    expect(signed(night.lowers)).toEqual([
+      ['park', -6],
+      ['night_offset', -3],
+      ['isolated_passage', -2],
+      ['far_types', -1],
+    ]);
+    expect(night.lowers.filter((row) => row.isStep).map((row) => row.type)).toEqual([
+      'night_offset',
+      'far_types',
+    ]);
+    expect(night.hasFarStep).toBe(true);
+    expect(totals(night)).toEqual([50, 2, 12, 0, 0, 40]);
+  });
+
+  it('keeps the v1 rows as each contribution rounded', () => {
+    if (!safety) throw new Error('fixture has no safety section');
+    const night = safetyBreakdown(safety, 'night');
+    expect(signed(night.lowers)).toEqual([
+      ['park', -5],
+      ['isolated_passage', -2],
+    ]);
+    expect(night.hasFarStep).toBe(false);
   });
 });
 

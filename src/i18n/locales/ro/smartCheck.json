@@ -429,6 +429,12 @@
           "detailCount": "{{count}} în jur",
           "detailNearest": "cel mai aproape la {{distance}}",
           "far": "<strong>Prea departe ca să conteze:</strong> {{list}}. Le arătăm pe hartă, dar nu schimbă scorul.",
+          "farCombined": "<strong>Elemente îndepărtate:</strong> {{list}}. Efectul lor apare cumulat în cascadă.",
+          "steps": {
+            "night_offset": "Ajustare pentru noapte",
+            "far_types": "Elemente îndepărtate",
+            "limit": "Limită de scor"
+          },
           "hint": "Apasă pe un rând: pe hartă rămân doar elementele lui.",
           "adjustment": {
             "label": "Ajustare după vecini",
