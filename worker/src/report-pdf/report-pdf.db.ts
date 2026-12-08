@@ -28,8 +28,9 @@ async function readReadyReportRow(sql: SqlQueries, reportId: string): Promise<Re
   return { ...row, generated_at: row.generated_at };
 }
 
-function toReportInput(row: ReadyReportRow) {
+function toReportInput(row: ReadyReportRow, reportId: string) {
   return {
+    id: reportId,
     number: Number(row.number),
     address_text: row.address_text,
     latitude: row.latitude,
@@ -41,7 +42,7 @@ function toReportInput(row: ReadyReportRow) {
 }
 
 export async function readReadyReport(sql: SqlQueries, reportId: string): Promise<unknown> {
-  return toReportInput(await readReadyReportRow(sql, reportId));
+  return toReportInput(await readReadyReportRow(sql, reportId), reportId);
 }
 
 export async function readStoredReportPdf(sql: SqlQueries, reportId: string) {
@@ -49,5 +50,5 @@ export async function readStoredReportPdf(sql: SqlQueries, reportId: string) {
   if (row.pdf_path === null) {
     throw new WorkerError('report_pdf_not_stored', 'The ready report has no stored PDF to replace');
   }
-  return { path: row.pdf_path, input: toReportInput(row) };
+  return { path: row.pdf_path, input: toReportInput(row, reportId) };
 }
