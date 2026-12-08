@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(51);
+select plan(59);
 
 insert into auth.users (id, email, raw_user_meta_data)
 values
@@ -28,8 +28,38 @@ select private.seed_cell_scores(:'snapshot_id', :'sibiu_id');
 
 update private.cell_scores set categories = '{"green": 60}'::jsonb where snapshot_id = :'snapshot_id';
 
+select ok(
+  not has_function_privilege('anon', 'private.online_coverage_at(double precision, double precision)', 'execute')
+  and not has_function_privilege('authenticated', 'private.online_coverage_at(double precision, double precision)', 'execute'),
+  'Clients can only check coverage through the public API'
+);
+
 set local role anon;
 set local request.jwt.claims = '{"role": "anon"}';
+
+select results_eq(
+  $$ select * from public.check_online_coverage(45.7983, 24.1520) $$,
+  $$ values (false, null::text, 'no_ready_snapshot'::text) $$,
+  'A visitor can check a pin while no snapshot is ready'
+);
+
+select results_eq(
+  $$ select * from public.check_online_coverage(46.5, 25.5) $$,
+  $$ values (false, null::text, 'outside_coverage'::text) $$,
+  'A pin outside the cities is refused before looking for a snapshot'
+);
+
+select results_eq(
+  $$ select * from public.check_online_coverage(null, 24.1520) $$,
+  $$ values (false, null::text, 'location_invalid'::text) $$,
+  'A missing coordinate returns one invalid-location row'
+);
+
+select results_eq(
+  $$ select * from public.check_online_coverage(45.7983, 181) $$,
+  $$ values (false, null::text, 'location_invalid'::text) $$,
+  'An out-of-range coordinate returns one invalid-location row'
+);
 
 select throws_ok(
   $$ select id from public.smartcheck_unlimited_accounts $$,
@@ -85,8 +115,30 @@ update public.score_snapshots
 set status = 'ready', finished_at = now(), source_dates = '{"osm": "2026-10-31"}'
 where id = :'snapshot_id';
 
+set local role anon;
+set local request.jwt.claims = '{"role": "anon"}';
+
+select results_eq(
+  $$ select * from public.check_online_coverage(45.7983, 24.1520) $$,
+  $$ values (true, 'sibiu'::text, null::text) $$,
+  'A visitor receives only the decision, city and reason for a covered pin'
+);
+
+select results_eq(
+  $$ select * from public.check_online_coverage(44.43, 26.10) $$,
+  $$ values (false, null::text, 'outside_coverage'::text) $$,
+  'A pin in a city without a scored cell is outside coverage'
+);
+
+reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "22222222-2222-2222-2222-222222222222", "role": "authenticated", "user_roles": ["user"]}';
+
+select results_eq(
+  $$ select * from public.check_online_coverage(45.7983, 24.1520) $$,
+  $$ values (true, 'sibiu'::text, null::text) $$,
+  'Coverage is independent of payment and account status'
+);
 
 select throws_ok(
   $$ select public.create_online_report('Piața Mare 1, Sibiu', 45.7983, 24.1520) $$,
