@@ -79,9 +79,7 @@ export function safetyMomentScore(safety: Safety, when: SafetyWhen): number {
 export function safetyBreakdown(safety: Safety, when: SafetyWhen): SafetyBreakdown {
   const moment = safety.address[when];
   const start = Math.round(safety.address.start);
-  const raw = Math.round(moment.score);
   const score = safetyMomentScore(safety, when);
-  const adjustment = safety.schema_version === 2 ? score - raw : null;
   const rows = moment.contributions
     .map((item) => ({
       type: item.type,
@@ -92,8 +90,19 @@ export function safetyBreakdown(safety: Safety, when: SafetyWhen): SafetyBreakdo
     .filter((row) => row.points !== 0);
   const raises = rows.filter((row) => row.points > 0).sort((a, b) => b.points - a.points);
   const lowers = rows.filter((row) => row.points < 0).sort((a, b) => a.points - b.points);
-  const down = lowers.reduce((sum, row) => sum - row.points, 0);
-  const up = Math.max(0, raw - start + down);
+  const steps =
+    safety.schema_version === 2
+      ? moment.waterfall
+          ?.filter((step) => step.key !== 'start')
+          .map((step) => Math.round(step.points))
+      : undefined;
+  const down = steps
+    ? steps.reduce((sum, points) => (points < 0 ? sum - points : sum), 0)
+    : lowers.reduce((sum, row) => sum - row.points, 0);
+  const up = steps
+    ? steps.reduce((sum, points) => (points > 0 ? sum + points : sum), 0)
+    : Math.max(0, Math.round(moment.score) - start + down);
+  const adjustment = safety.schema_version === 2 ? score - (start + up - down) : null;
   const farTypes = moment.far_types.map((type) => ({
     type,
     distanceM: nearestLandmark(safety.landmarks, type)?.distance_m ?? null,
