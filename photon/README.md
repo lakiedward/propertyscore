@@ -13,16 +13,29 @@ CORS permite site-ul PropertyScore și adresele locale de dezvoltare de pe portu
 ## Actualizarea lunară P3
 
 1. Alege un extras România numit `photon-dump-romania-release-YYMMDD.jsonl.zst` și verifică suma publicată. Notează revizia activă și spațiul liber pe volumul serviciului. Volumul trebuie să țină simultan indexul activ, arhiva de transfer și indexul nou.
-2. Construiește indexul local cu același Photon 1.3.0 și Java 21. Folosește un director gol și verifică local că indexul pornește și că `/status` arată data extrasului.
+2. Construiește indexul local cu același Photon 1.3.0 și Java 21, într-un director gol. Comenzile se opresc la prima eroare, deci arhiva și suma ei apar doar după un import reușit. Pornește local indexul construit și verifică că `/status` arată data extrasului înainte de transfer.
 
    ```bash
-   set -o pipefail
+   set -euo pipefail
    mkdir romania-YYMMDD
    zstd -dc photon-dump-romania-release-YYMMDD.jsonl.zst |
      java -Xms128m -Xmx4g -XX:ActiveProcessorCount=4 -jar photon-1.3.0.jar import -j 4 -data-dir romania-YYMMDD -import-file -
    tar -czf romania-YYMMDD.tar.gz romania-YYMMDD
+   sha256sum romania-YYMMDD.tar.gz > romania-YYMMDD.tar.gz.sha256
    ```
 
-3. În proiectul PropertyScore, selectează serviciul `photon-ro` și volumul lui. Încarcă arhiva terminată cu [Railway Volume Files](https://docs.railway.com/volumes). Într-o sesiune SSH a serviciului, extrage arhiva din volum într-un director temporar din `/data`, verifică indexul extras și mută directorul rezultat în `/data/romania-YYMMDD`. Verifică să lipsească destinația înainte de mutare.
-4. Setează `PHOTON_DATA_REVISION=YYMMDD` și repornește serviciul. Volumul poate impune o scurtă pauză. Verifică data din `/status`, căutările Piața Mare Sibiu și Piața Victoriei Timișoara și căutarea inversă la `lat=45.7528923&lon=21.2249951`.
-5. Dacă proba eșuează, setează revizia anterioară și redeploiază. Păstrează indexul activ și indexul anterior. După verificări, elimină arhiva temporară și reviziile mai vechi confirmate ca inactive.
+3. Serviciul rămâne pornit pe revizia activă pe toată durata pașilor 3 și 4. În proiectul PropertyScore, selectează serviciul `photon-ro` și volumul lui. Încarcă arhiva și fișierul `.sha256` cu [Railway Volume Files](https://docs.railway.com/volumes) în `/data`. Într-o sesiune SSH a serviciului, verifică suma înainte de extragere și oprește-te dacă nu se potrivește:
+
+   ```bash
+   set -euo pipefail
+   cd /data
+   sha256sum -c romania-YYMMDD.tar.gz.sha256
+   test ! -e /data/romania-YYMMDD
+   mkdir /data/tmp-YYMMDD
+   tar -xzf romania-YYMMDD.tar.gz -C /data/tmp-YYMMDD
+   mv /data/tmp-YYMMDD/romania-YYMMDD /data/romania-YYMMDD
+   rmdir /data/tmp-YYMMDD
+   ```
+
+4. Notează valoarea curentă a `PHOTON_DATA_REVISION` (implicit `261206`). Setează `PHOTON_DATA_REVISION=YYMMDD` în variabilele serviciului și aplică schimbarea cu **Deploy**. Un **Restart** păstrează variabilele deploymentului existent și pornește din nou revizia veche. Volumul poate impune o scurtă pauză. Confirmă că `/status` arată data noului extras, apoi verifică Piața Mare Sibiu, Piața Victoriei Timișoara și căutarea inversă la `lat=45.7528923&lon=21.2249951`.
+5. Dacă oricare probă eșuează, setează din nou `PHOTON_DATA_REVISION` la valoarea notată, aplică cu **Deploy** și confirmă în `/status` data reviziei anterioare. Păstrează indexul activ și indexul anterior. După verificări, elimină arhiva, fișierul `.sha256` și reviziile mai vechi confirmate ca inactive.
