@@ -10,6 +10,7 @@ import {
   HIDDEN_CHIPS_BY_DEFAULT,
   landmarkTypes,
   safetyBreakdown,
+  safetyMomentScore,
   safetyTypeMeta,
   type SafetyWhen,
 } from '../../../../safety.utils';
@@ -65,8 +66,8 @@ export function SafetyMapBlock({ report }: SafetyMapBlockProps) {
   };
 
   const moments = [
-    { key: 'day', icon: SunIcon, score: Math.round(safety.address.day.score) },
-    { key: 'night', icon: MoonIcon, score: Math.round(safety.address.night.score) },
+    { key: 'day', icon: SunIcon, score: safetyMomentScore(safety, 'day') },
+    { key: 'night', icon: MoonIcon, score: safetyMomentScore(safety, 'night') },
   ] as const;
 
   return (

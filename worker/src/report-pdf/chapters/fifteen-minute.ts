@@ -132,7 +132,12 @@ function choiceTiles(locale: ReportLocale, section: FifteenMinute): string {
 function subScore(
   key: CategoryKey,
   report: ReportData,
-  rows: readonly { label: string; minutes: number | null; mode?: string | null }[],
+  rows: readonly {
+    label: string;
+    minutes: number | null;
+    mode?: string | null;
+    approximate?: boolean;
+  }[],
 ): string {
   const { t, formatMinutes } = reportFormat(report.locale);
   const summary = report.categories[key];
@@ -149,21 +154,33 @@ function subScore(
     .filter(Boolean)
     .join(' · ');
   const items = rows
-    .map(
-      (row) =>
-        `<li><span>${esc(row.label)}</span><b>${row.minutes === null ? '–' : `${formatMinutes(row.minutes)}${row.mode === 'car' ? t(' cu mașina', ' by car') : ''}`}</b></li>`,
-    )
+    .map((row) => {
+      const minutes =
+        row.minutes === null
+          ? '–'
+          : [
+              row.approximate ? t('aproximativ', 'about') : '',
+              formatMinutes(row.minutes),
+              row.mode === 'car' ? t('cu mașina', 'by car') : '',
+            ]
+              .filter(Boolean)
+              .join(' ');
+      return `<li><span>${esc(row.label)}</span><b>${esc(minutes)}</b></li>`;
+    })
     .join('');
   return `<section class="card fqsub"><div class="fqsub-h">${categoryTile(key)}<span><b>${esc(theme.name)}</b><small>${esc(standing)}</small></span><span class="fqsub-s" style="color:${theme.color}">${String(Math.round(summary.score))}</span></div><ul>${items}</ul></section>`;
 }
 
 function subScores(report: ReportData): string {
+  const educationSection = report.sections.education;
   const education = subScore(
     'education',
     report,
-    (report.sections.education?.levels ?? []).map((level) => ({
+    (educationSection?.levels ?? []).map((level) => ({
       label: labelFor(report.locale, EDUCATION_LEVELS, level.key),
       minutes: level.nearest_min,
+      approximate:
+        educationSection?.schema_version === 2 && level.distance_method === 'straight_line',
     })),
   );
   const health = subScore(

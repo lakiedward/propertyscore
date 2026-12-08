@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
 import type { JsonObject, Sql } from '../../db/sql.ts';
-import { sectionParams } from '../../report/cell-category.ts';
+import { readCellCategory, sectionParams } from '../../report/cell-category.ts';
 import type { ReportSection } from '../../report/report-section.ts';
-import { errorCode, WorkerError } from '../../lib/errors.ts';
+import { errorCode } from '../../lib/errors.ts';
 import type { Logger } from '../../lib/logger.ts';
 import type { Leg, LngLat, ValhallaClient } from '../../routing/valhalla.ts';
 import { type DistanceMethod, legsFromOrigin } from '../../routing/walk-access.ts';
@@ -23,9 +23,6 @@ const countsSchema = {
 };
 
 export const fifteenMinuteReportSchema = z.object({
-  score: z.number().int().min(0).max(100).nullable(),
-  city_avg: z.object({ score: z.number().int().min(0).max(100).nullable() }),
-  city_percentile: z.number().int().min(0).max(100).nullable(),
   covered: z.number().int().min(0),
   total: z.number().int().min(0),
   walk_speed_kmh: z.number().positive(),
@@ -101,12 +98,6 @@ export type ReportCandidate = {
   is_24h: boolean | null;
 };
 
-export type ReportCell = {
-  score: number | null;
-  cityAvg: number | null;
-  cityPercentile: number | null;
-};
-
 type RoutedCandidate = ReportCandidate & { leg: Leg | null };
 
 export type TypicalCellCount = { group: string; n15: number; isCensored: boolean };
@@ -153,7 +144,6 @@ export function assembleFifteenMinuteReport(input: {
   params: FifteenMinuteParams;
   candidates: readonly RoutedCandidate[];
   coveredKeys: ReadonlySet<string>;
-  cell: ReportCell;
   typical: ReadonlyMap<string, number | null>;
   distanceMethod: DistanceMethod;
 }): Assembled {
@@ -235,9 +225,6 @@ export function assembleFifteenMinuteReport(input: {
 
   const scored = categories.filter((category) => category.status !== 'no_data');
   return {
-    score: input.cell.score,
-    city_avg: { score: input.cell.cityAvg },
-    city_percentile: input.cell.cityPercentile,
     covered: scored.filter((category) => category.status === 'ok').length,
     total: scored.length,
     walk_speed_kmh: params.walk_speed_kmh,
@@ -263,52 +250,6 @@ export function routeTargets(assembled: Assembled): Assembled['places'] {
     if (!current || place.minutes < current.minutes) nearestPerCategory.set(place.category, place);
   }
   return [...nearestPerCategory.values()].sort((a, b) => a.minutes - b.minutes);
-}
-
-async function readReportCell(
-  sql: Sql,
-  snapshotId: string,
-  origin: LngLat,
-): Promise<ReportCell & { cityId: string }> {
-  const [row] = await sql<
-    {
-      city_id: string;
-      score: number | null;
-      city_avg: number | null;
-      city_percentile: number | null;
-    }[]
-  >`
-    with origin as (
-      select extensions.st_point(${origin.lng}, ${origin.lat}, 4326)::extensions.geography as point
-    ),
-    cell as (
-      select g.id, g.city_id, c.slug
-      from public.score_snapshots s
-      join public.scoring_versions v on v.id = s.scoring_version_id
-      cross join origin
-      join private.grid_cells g
-        on g.id = private.find_grid_cell(origin.point, (v.params ->> 'cell_size_m')::integer)
-      join public.cities c on c.id = g.city_id
-      where s.id = ${snapshotId}
-    )
-    select
-      cell.city_id,
-      (cs.categories ->> 'fifteen_minute')::integer as score,
-      (s.stats #>> array['cities', cell.slug, 'categories', 'fifteen_minute', 'avg'])::integer as city_avg,
-      private.cell_score_percentile(
-        ${snapshotId}, cell.city_id, 'fifteen_minute', (cs.categories ->> 'fifteen_minute')::numeric
-      ) as city_percentile
-    from cell
-    join public.score_snapshots s on s.id = ${snapshotId}
-    left join private.cell_scores cs on cs.snapshot_id = s.id and cs.cell_id = cell.id
-  `;
-  if (!row) throw new WorkerError('address_outside_coverage', 'The address is outside the grid');
-  return {
-    cityId: row.city_id,
-    score: row.score,
-    cityAvg: row.city_avg,
-    cityPercentile: row.score === null ? null : row.city_percentile,
-  };
 }
 
 async function readCoveredKeys(
@@ -394,25 +335,24 @@ async function buildFifteenMinuteReport(options: {
   sql: Sql;
   router: ValhallaClient | null;
   snapshotId: string;
+  cityId: string;
   origin: LngLat;
   params: FifteenMinuteParams;
   logger: Logger;
 }): Promise<FifteenMinuteReport> {
-  const { sql, router, snapshotId, origin, params, logger } = options;
-  const cell = await readReportCell(sql, snapshotId, origin);
+  const { sql, router, snapshotId, cityId, origin, params, logger } = options;
   const [coveredKeys, candidates] = await Promise.all([
-    readCoveredKeys(sql, snapshotId, cell.cityId, params),
+    readCoveredKeys(sql, snapshotId, cityId, params),
     readCandidates(sql, snapshotId, origin, params),
   ]);
   const [typicalCells, legs] = await Promise.all([
-    readTypicalCells(sql, snapshotId, cell.cityId, params, coveredKeys),
+    readTypicalCells(sql, snapshotId, cityId, params, coveredKeys),
     legsFromOrigin(router, origin, candidates, params.walk_speed_kmh, params.walk_detour_factor),
   ]);
   const assembled = assembleFifteenMinuteReport({
     params,
     candidates: candidates.map((candidate, index) => ({ ...candidate, leg: legs[index] ?? null })),
     coveredKeys,
-    cell,
     typical: typicalGroupCounts(typicalCells),
     distanceMethod: router ? 'pedestrian_routing' : 'straight_line',
   });
@@ -455,19 +395,22 @@ async function buildFifteenMinuteReport(options: {
 
 export const fifteenMinuteReportSection: ReportSection = {
   key: 'fifteen_minute',
-  build: async ({ sql, router, snapshotId, latitude, longitude, params, logger }) => {
+  build: async ({ sql, router, snapshotId, cellId, latitude, longitude, params, logger }) => {
+    const cell = await readCellCategory(sql, snapshotId, cellId, 'fifteen_minute');
+    if (typeof cell?.score !== 'number') return { schema_version: 2, status: 'no_data' };
     const report = await buildFifteenMinuteReport({
       sql,
       router: router ?? null,
       snapshotId,
+      cityId: cell.cityId,
       origin: { lng: longitude, lat: latitude },
       params: parseFifteenMinuteParams(sectionParams(params, 'fifteen_minute')),
       logger,
     });
     const { isochrones, ...rest } = report;
     const section: JsonObject = {
-      schema_version: 1,
-      status: report.score === null ? 'no_data' : 'scored',
+      schema_version: 2,
+      status: 'scored',
       ...rest,
       isochrones: isochrones.map((isochrone) => ({
         minutes: isochrone.minutes,

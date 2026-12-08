@@ -3,10 +3,12 @@ import {
   ClockIcon,
   FlagIcon,
   FlameIcon,
+  GaugeIcon,
   HouseIcon,
   LeafIcon,
   LightbulbIcon,
   MapPinIcon,
+  MoonIcon,
   PillIcon,
   HeartPulseIcon,
   RouteIcon,
@@ -46,8 +48,14 @@ const SAFETY_TYPES: Readonly<Record<string, SafetyTypeMeta>> = {
   transit_stop: { icon: BusIcon, colorVar: '--ps-steel-600' },
 };
 
+const FORMULA_STEPS: Readonly<Record<string, SafetyTypeMeta>> = {
+  night_offset: { icon: MoonIcon, colorVar: '--ps-violet-600' },
+  far_types: { icon: MapPinIcon, colorVar: '--ps-slate-700' },
+  limit: { icon: GaugeIcon, colorVar: '--ps-slate-700' },
+};
+
 export function safetyTypeMeta(type: string): SafetyTypeMeta {
-  return SAFETY_TYPES[type] ?? FALLBACK_TYPE;
+  return SAFETY_TYPES[type] ?? FORMULA_STEPS[type] ?? FALLBACK_TYPE;
 }
 
 export type SafetyRow = {
@@ -55,40 +63,92 @@ export type SafetyRow = {
   points: number;
   count: number;
   nearestM: number | null;
+  isStep: boolean;
 };
 
 export type SafetyBreakdown = {
   start: number;
   score: number;
+  adjustment: number | null;
   raises: SafetyRow[];
   lowers: SafetyRow[];
   up: number;
   down: number;
   kept: number;
   farTypes: { type: string; distanceM: number | null }[];
+  hasFarStep: boolean;
 };
+
+export function safetyMomentScore(safety: Safety, when: SafetyWhen): number {
+  if (safety.schema_version === 2) {
+    return Math.round(when === 'day' ? safety.address_day : safety.address_night);
+  }
+  return Math.round(safety.address[when].score);
+}
+
+type SafetyMoment = Safety['address'][SafetyWhen];
+
+function contributionRows(moment: SafetyMoment): SafetyRow[] {
+  return moment.contributions.map((item) => ({
+    type: item.type,
+    points: Math.round(item.points),
+    count: item.count,
+    nearestM: item.nearest_m,
+    isStep: false,
+  }));
+}
+
+function waterfallRows(
+  moment: SafetyMoment,
+  waterfall: NonNullable<SafetyMoment['waterfall']>,
+): SafetyRow[] {
+  const byType = new Map(moment.contributions.map((item) => [item.type, item]));
+  return waterfall
+    .filter((step) => step.key !== 'start')
+    .map((step) => {
+      const item = byType.get(step.key);
+      return {
+        type: step.key,
+        points: Math.round(step.points),
+        count: item?.count ?? 0,
+        nearestM: item?.nearest_m ?? null,
+        isStep: step.key in FORMULA_STEPS,
+      };
+    });
+}
 
 export function safetyBreakdown(safety: Safety, when: SafetyWhen): SafetyBreakdown {
   const moment = safety.address[when];
   const start = Math.round(safety.address.start);
-  const score = Math.round(moment.score);
-  const rows = moment.contributions
-    .map((item) => ({
-      type: item.type,
-      points: Math.round(item.points),
-      count: item.count,
-      nearestM: item.nearest_m,
-    }))
-    .filter((row) => row.points !== 0);
+  const score = safetyMomentScore(safety, when);
+  const isV2 = safety.schema_version === 2;
+  const waterfall = isV2 ? moment.waterfall : undefined;
+  const rows = (waterfall ? waterfallRows(moment, waterfall) : contributionRows(moment)).filter(
+    (row) => row.points !== 0,
+  );
   const raises = rows.filter((row) => row.points > 0).sort((a, b) => b.points - a.points);
   const lowers = rows.filter((row) => row.points < 0).sort((a, b) => a.points - b.points);
   const down = lowers.reduce((sum, row) => sum - row.points, 0);
-  const up = Math.max(0, score - start + down);
+  const up = waterfall
+    ? raises.reduce((sum, row) => sum + row.points, 0)
+    : Math.max(0, Math.round(moment.score) - start + down);
+  const adjustment = isV2 ? score - (start + up - down) : null;
   const farTypes = moment.far_types.map((type) => ({
     type,
     distanceM: nearestLandmark(safety.landmarks, type)?.distance_m ?? null,
   }));
-  return { start, score, raises, lowers, up, down, kept: Math.max(0, score - start), farTypes };
+  return {
+    start,
+    score,
+    adjustment,
+    raises,
+    lowers,
+    up,
+    down,
+    kept: Math.max(0, isV2 ? up - down : score - start),
+    farTypes,
+    hasFarStep: rows.some((row) => row.type === 'far_types'),
+  };
 }
 
 function nearestLandmark(
