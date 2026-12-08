@@ -1,14 +1,16 @@
-import { act, screen, within } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { delay, http, HttpResponse } from 'msw';
 import { formatList } from '@/i18n/format';
 import { changeLocale } from '@/i18n/i18n';
 import enCommon from '@/i18n/locales/en/common.json';
 import en from '@/i18n/locales/en/smartCheck.json';
 import roCommon from '@/i18n/locales/ro/common.json';
 import ro from '@/i18n/locales/ro/smartCheck.json';
+import { PHOTON_TIMEOUT_MS } from '@/lib/geocoding/photon.api';
 import { signedInAs, TEST_USER_ID } from '@/test/factories/auth';
 import { buildProfile } from '@/test/factories/profile';
 import { buildCheckOrder, buildReportRow } from '@/test/factories/smart-check-report';
+import { mapCanvasStubControl, STUB_PICK_LABEL } from '@/test/mocks/map-canvas-control';
 import { server } from '@/test/msw/server';
 import { supabaseUrl } from '@/test/msw/supabase-url';
 import { renderAppRoute } from '@/test/render';
@@ -243,6 +245,77 @@ describe('CheckPage', () => {
     await user.click(screen.getByRole('button', { name: ro.check.bar.continueTo.confirm }));
 
     expect(await screen.findByText(stepEyebrow(locales[0], 2))).toBeVisible();
+  });
+
+  describe('when the address service does not answer', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('shows the search error after one request instead of searching forever', async () => {
+      let requests = 0;
+      server.use(
+        http.get('https://photon.komoot.io/api/', async () => {
+          requests += 1;
+          await delay('infinite');
+          return HttpResponse.json({ features: [] });
+        }),
+      );
+      const { user } = await renderCheckout('address');
+
+      await user.type(
+        await screen.findByRole('combobox', { name: ro.check.address.label }),
+        'Strada Paris',
+      );
+      await waitFor(() => {
+        expect(requests).toBe(1);
+      });
+      expect(screen.queryByText(roCommon.addressPicker.searchError)).not.toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(PHOTON_TIMEOUT_MS));
+
+      expect(await screen.findByText(roCommon.addressPicker.searchError)).toBeVisible();
+      await act(() => vi.advanceTimersByTimeAsync(PHOTON_TIMEOUT_MS * 2));
+      expect(requests).toBe(1);
+    });
+
+    it('continues with a typed address when the pin address cannot be found', async () => {
+      let requests = 0;
+      server.use(
+        http.get('https://photon.komoot.io/reverse', async () => {
+          requests += 1;
+          await delay('infinite');
+          return HttpResponse.json({ features: [] });
+        }),
+        http.get('https://photon.komoot.io/api/', () => HttpResponse.json({ features: [] })),
+      );
+      const { user, router } = await renderCheckout('address');
+
+      await user.click(await screen.findByRole('button', { name: STUB_PICK_LABEL }));
+      expect(screen.getByText(roCommon.addressPicker.resolving)).toBeVisible();
+      await waitFor(() => {
+        expect(requests).toBe(1);
+      });
+      await act(() => vi.advanceTimersByTimeAsync(PHOTON_TIMEOUT_MS));
+
+      expect(await screen.findByText(roCommon.addressPicker.noReverse)).toBeVisible();
+      await user.type(
+        screen.getByRole('combobox', { name: ro.check.address.label }),
+        'Strada Mea 5, Timișoara',
+      );
+      await user.click(screen.getByRole('button', { name: ro.check.bar.continueTo.confirm }));
+
+      expect(await screen.findByText(stepEyebrow(locales[0], 2))).toBeVisible();
+      const [pinLng, pinLat] = mapCanvasStubControl.pickPosition;
+      expect(router.state.location.search).toMatchObject({
+        address: 'Strada Mea 5, Timișoara',
+        lat: pinLat,
+        lng: pinLng,
+      });
+    });
   });
 
   it('sums up the declared details in the order bar', async () => {
