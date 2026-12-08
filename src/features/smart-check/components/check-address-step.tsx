@@ -55,7 +55,7 @@ export function CheckAddressStep({
       form.setValue('pin', pin ? { lng: pin[0], lat: pin[1] } : null, { shouldValidate });
     },
   });
-  const coverage = useCoverageCheck();
+  const coverage = useCoverageCheck({ address: location.address, pin: location.pin });
   const isOutside = location.pin !== null && findCoveredCity(location.pin) === undefined;
   const refusal = coverage.refusalAt(location.pin);
   const pinError = validationMessage(form.formState.errors.pin?.message);

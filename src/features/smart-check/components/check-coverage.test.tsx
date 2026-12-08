@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { formatList } from '@/i18n/format';
 import en from '@/i18n/locales/en/smartCheck.json';
@@ -33,6 +33,30 @@ function refused(reason: string) {
   return HttpResponse.json({ covered: false, city_slug: null, reason });
 }
 
+function heldAnswer(answer: () => Response) {
+  const gate: { open?: () => void } = {};
+  const held = new Promise<null>((resolve) => {
+    gate.open = () => {
+      resolve(null);
+    };
+  });
+  server.use(
+    http.post(coverageUrl, async () => {
+      await held;
+      return answer();
+    }),
+  );
+  return () => {
+    gate.open?.();
+  };
+}
+
+const COVERED = () => HttpResponse.json({ covered: true, city_slug: 'timisoara', reason: null });
+const ANSWERS = [
+  ['covered', COVERED],
+  ['unreachable', () => HttpResponse.error()],
+] as const;
+
 function renderStep(path: string, locale: 'ro' | 'en' = 'ro', options = {}) {
   server.use(
     http.get(supabaseUrl('/rest/v1/profiles'), () => HttpResponse.json(buildProfile({ locale }))),
@@ -49,6 +73,7 @@ async function continueFromSearch(locale: 'ro' | 'en' = 'ro') {
   );
   await user.click(await screen.findByRole('option', { name: /Strada Paris 3/ }));
   await user.click(screen.getByRole('button', { name: copy.bar.continueTo.confirm }));
+  return user;
 }
 
 describe('Smart Check coverage', () => {
@@ -117,6 +142,45 @@ describe('Smart Check coverage', () => {
     ).toBeVisible();
     expect(screen.getByText(stepEyebrow(ro.check, 2))).toBeVisible();
   });
+
+  it.each(ANSWERS)(
+    'stays on step 1 when the address changes while a %s answer is pending',
+    async (_, answer) => {
+      const release = heldAnswer(answer);
+
+      const user = await continueFromSearch();
+      await user.type(screen.getByRole('combobox', { name: ro.check.address.label }), ' bis');
+      release();
+
+      const form = screen.getByRole('form', { name: ro.check.address.label });
+      await waitFor(() => {
+        expect(form).toHaveAttribute('aria-busy', 'false');
+      });
+      expect(screen.getByText(stepEyebrow(ro.check, 1))).toBeVisible();
+    },
+  );
+
+  it.each(ANSWERS)(
+    'stays on step 2 when the pin moves while a %s answer is pending',
+    async (_, answer) => {
+      const release = heldAnswer(answer);
+      mapCanvasStubControl.pickPosition = MOVED_PIN;
+      const { user } = await renderStep(
+        `/check?step=confirm&address=${encodeURIComponent(address)}&lat=${String(lat)}&lng=${String(lng)}`,
+      );
+
+      await user.click(await screen.findByRole('button', { name: ro.check.confirm.move }));
+      await user.click(screen.getByRole('button', { name: ro.check.bar.continueTo.details }));
+      await user.click(screen.getByRole('button', { name: STUB_PICK_LABEL }));
+      release();
+
+      const form = screen.getByRole('form', { name: ro.check.confirm.question });
+      await waitFor(() => {
+        expect(form).toHaveAttribute('aria-busy', 'false');
+      });
+      expect(screen.getByText(stepEyebrow(ro.check, 2))).toBeVisible();
+    },
+  );
 
   it('explains a refused payment with the Smart Check message and offers to change the address', async () => {
     server.use(

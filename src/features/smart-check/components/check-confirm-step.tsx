@@ -37,9 +37,9 @@ export function CheckConfirmStep({
   const [isMoving, setIsMoving] = useState(false);
   const currentPin = location.pin ?? pin;
   const isOutside = findCoveredCity(currentPin) === undefined;
-  const coverage = useCoverageCheck();
-  const refusal = coverage.refusalAt(currentPin);
   const current = { address: location.address, pin: currentPin };
+  const coverage = useCoverageCheck(current);
+  const refusal = coverage.refusalAt(currentPin);
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();

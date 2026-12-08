@@ -8,7 +8,7 @@ import { supabaseUrl } from '../supabase-url';
 
 export const SEEDED_REPORT = buildReportRow();
 
-export const COVERED_LOCATION = { covered: true, city_slug: 'timisoara', reason: null };
+const COVERED_LOCATION = { covered: true, city_slug: 'timisoara', reason: null };
 
 export const SEEDED_SHARE_TOKEN = 'a'.repeat(48);
 
