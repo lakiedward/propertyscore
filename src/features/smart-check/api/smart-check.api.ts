@@ -16,7 +16,7 @@ import { parseReportResult } from '../report.utils';
 export const MY_REPORTS_PAGE_SIZE = 24;
 
 const REPORT_COLUMNS =
-  'id, number, status, address_text, latitude, longitude, declared_rooms, declared_area_m2, declared_floor, declared_building_floors, declared_construction_year, overall_score, result, pdf_path, created_at, generated_at, last_error_code' as const;
+  'id, owner_id, number, status, address_text, latitude, longitude, declared_rooms, declared_area_m2, declared_floor, declared_building_floors, declared_construction_year, overall_score, result, pdf_path, created_at, generated_at, last_error_code' as const;
 
 const MY_REPORT_COLUMNS =
   'id, number, status, address_text, overall_score, pdf_path, created_at, generated_at, last_error_code' as const;
@@ -49,7 +49,7 @@ type ReportRow = Pick<
   | 'created_at'
   | 'generated_at'
   | 'last_error_code'
-> & { result: unknown };
+> & { result: unknown; owner_id: string | null };
 
 function withRetrying<Row extends Pick<Tables<'online_reports'>, 'status' | 'last_error_code'>>({
   last_error_code,
@@ -91,7 +91,7 @@ export async function getSharedReport(id: string, token: string) {
     .maybeSingle();
   if (error) throw toAppError(error);
   if (!data) throw new AppError('not_found', 'Shared report link is not valid');
-  return toReport({ ...data, pdf_path: null, last_error_code: null });
+  return toReport({ ...data, owner_id: null, pdf_path: null, last_error_code: null });
 }
 
 const savedWalkRouteSchema = z.discriminatedUnion('status', [
@@ -139,11 +139,12 @@ export async function requestSavedWalkRoute(
   return parsed.data;
 }
 
-export async function listMyReports(page = 0) {
+export async function listMyReports(ownerId: string, page = 0) {
   const from = page * MY_REPORTS_PAGE_SIZE;
   const { data, error, count } = await supabase
     .from('online_reports')
     .select(MY_REPORT_COLUMNS, { count: 'exact' })
+    .eq('owner_id', ownerId)
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
     .range(from, from + MY_REPORTS_PAGE_SIZE - 1);

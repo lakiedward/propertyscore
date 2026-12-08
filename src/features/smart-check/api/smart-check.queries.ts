@@ -28,7 +28,7 @@ export const smartCheckQueries = {
   myReports: (ownerId: string) =>
     infiniteQueryOptions({
       queryKey: [...smartCheckQueries.reports(), 'mine', ownerId],
-      queryFn: ({ pageParam }) => listMyReports(pageParam),
+      queryFn: ({ pageParam }) => listMyReports(ownerId, pageParam),
       initialPageParam: 0,
       getNextPageParam: (lastPage, pages) => {
         const loaded = pages.reduce((count, page) => count + page.items.length, 0);

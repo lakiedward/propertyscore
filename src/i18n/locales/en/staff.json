@@ -172,5 +172,107 @@
       "error": "We couldn't load the exceptions. Try again.",
       "kindWithNote": "{{kind}} · {{note}}"
     }
+  },
+  "smartCheck": {
+    "description": "Ordered Smart Check reports and the accounts that can generate them without paying.",
+    "tabs": {
+      "label": "Smart Check sections",
+      "reports": "Reports",
+      "access": "Access"
+    },
+    "reports": {
+      "title": "Reports",
+      "hint": "Newest first.",
+      "attentionHint": "Failed, stuck or retrying reports.",
+      "search": {
+        "label": "Search reports",
+        "placeholder": "Number, address or the owner's email"
+      },
+      "filters": {
+        "label": "Filter by status",
+        "attention": "Needs attention",
+        "all": "All",
+        "queued": "In line",
+        "generating": "Generating",
+        "ready": "Ready",
+        "failed": "Failed"
+      },
+      "state": {
+        "pending_payment": "Awaiting payment",
+        "queued": "In line",
+        "generating": "Generating",
+        "retrying": "Retrying",
+        "ready": "Ready",
+        "failed": "Failed",
+        "stuck": "Stuck"
+      },
+      "columns": {
+        "number": "No.",
+        "address": "Address",
+        "owner": "Owner",
+        "created": "Ordered",
+        "status": "Status",
+        "attempts": "Attempts",
+        "error": "Error",
+        "score": "Score"
+      },
+      "attempts": "{{attempts}}/{{max}}",
+      "open": "Open the details of report #{{number}}",
+      "more": "Load more",
+      "error": "We can't load the reports right now.",
+      "empty": {
+        "attention": "No reports need attention",
+        "title": "No reports for this filter"
+      },
+      "sheet": {
+        "title": "Report #{{number}}",
+        "description": "The report details and restarting it.",
+        "openReport": "Open the report",
+        "rows": {
+          "address": "Address",
+          "city": "City",
+          "owner": "Owner",
+          "created": "Ordered",
+          "generated": "Generated",
+          "attempts": "Attempts",
+          "errorCode": "Error code",
+          "lastErrorCode": "Last error",
+          "lastErrorAt": "Last error at",
+          "retriedAt": "Restarted by an admin",
+          "retriedBy": "Restarted by",
+          "snapshot": "Snapshot",
+          "score": "Score"
+        }
+      },
+      "retry": {
+        "action": "Restart",
+        "title": "Restart report #{{number}}?",
+        "description": "The report will be calculated again on the current data. The user sees it in My reports when it is ready.",
+        "confirm": "Restart",
+        "pending": "Restarting…",
+        "done": "Report #{{number}} was restarted and is in line again."
+      }
+    },
+    "access": {
+      "title": "Free access",
+      "hint": "The accounts here can order Smart Check reports without paying.",
+      "listLabel": "Accounts with access",
+      "error": "We can't load the access list right now.",
+      "empty": "No account has free access.",
+      "granted": "granted on {{date}}",
+      "grant": {
+        "label": "Give an account access",
+        "placeholder": "The account's email",
+        "action": "Give access",
+        "done": "The account {{email}} now has access."
+      },
+      "revoke": {
+        "action": "Remove access",
+        "label": "Remove access for {{email}}",
+        "title": "Remove access for {{email}}?",
+        "description": "The account can no longer order reports without paying. Reports already ordered stay.",
+        "confirm": "Remove access"
+      }
+    }
   }
 }

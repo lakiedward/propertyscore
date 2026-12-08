@@ -173,5 +173,107 @@
       "error": "Nu am putut încărca excepțiile. Încearcă din nou.",
       "kindWithNote": "{{kind}} · {{note}}"
     }
+  },
+  "smartCheck": {
+    "description": "Rapoartele Smart Check comandate și conturile care le pot genera fără plată.",
+    "tabs": {
+      "label": "Secțiuni Smart Check",
+      "reports": "Rapoarte",
+      "access": "Acces"
+    },
+    "reports": {
+      "title": "Rapoarte",
+      "hint": "Cele mai noi primele.",
+      "attentionHint": "Rapoarte eșuate, blocate sau în reîncercare.",
+      "search": {
+        "label": "Caută rapoarte",
+        "placeholder": "Număr, adresă sau e-mailul proprietarului"
+      },
+      "filters": {
+        "label": "Filtrează după stare",
+        "attention": "Necesită atenție",
+        "all": "Toate",
+        "queued": "La rând",
+        "generating": "Se generează",
+        "ready": "Gata",
+        "failed": "Eșuate"
+      },
+      "state": {
+        "pending_payment": "Așteaptă plata",
+        "queued": "La rând",
+        "generating": "Se generează",
+        "retrying": "Reîncercare",
+        "ready": "Gata",
+        "failed": "Eșuat",
+        "stuck": "Blocat"
+      },
+      "columns": {
+        "number": "Nr.",
+        "address": "Adresă",
+        "owner": "Proprietar",
+        "created": "Comandat",
+        "status": "Stare",
+        "attempts": "Încercări",
+        "error": "Eroare",
+        "score": "Scor"
+      },
+      "attempts": "{{attempts}}/{{max}}",
+      "open": "Deschide detaliile raportului #{{number}}",
+      "more": "Încarcă mai multe",
+      "error": "Nu putem încărca rapoartele acum.",
+      "empty": {
+        "attention": "Niciun raport care să necesite atenție",
+        "title": "Niciun raport pentru acest filtru"
+      },
+      "sheet": {
+        "title": "Raportul #{{number}}",
+        "description": "Detaliile raportului și repornirea lui.",
+        "openReport": "Deschide raportul",
+        "rows": {
+          "address": "Adresă",
+          "city": "Oraș",
+          "owner": "Proprietar",
+          "created": "Comandat",
+          "generated": "Generat",
+          "attempts": "Încercări",
+          "errorCode": "Cod eroare",
+          "lastErrorCode": "Ultima eroare",
+          "lastErrorAt": "Ora ultimei erori",
+          "retriedAt": "Repornit de admin",
+          "retriedBy": "Repornit de",
+          "snapshot": "Snapshot",
+          "score": "Scor"
+        }
+      },
+      "retry": {
+        "action": "Repornește",
+        "title": "Repornești raportul #{{number}}?",
+        "description": "Raportul va fi calculat din nou pe datele actuale. Utilizatorul îl vede în Rapoartele mele când e gata.",
+        "confirm": "Repornește",
+        "pending": "Repornim…",
+        "done": "Raportul #{{number}} a fost repornit și e din nou la rând."
+      }
+    },
+    "access": {
+      "title": "Acces fără plată",
+      "hint": "Conturile de aici pot comanda rapoarte Smart Check fără să plătească.",
+      "listLabel": "Conturi cu acces",
+      "error": "Nu putem încărca lista de acces acum.",
+      "empty": "Niciun cont nu are acces fără plată.",
+      "granted": "acordat pe {{date}}",
+      "grant": {
+        "label": "Dă acces unui cont",
+        "placeholder": "E-mailul contului",
+        "action": "Dă acces",
+        "done": "Contul {{email}} are acum acces."
+      },
+      "revoke": {
+        "action": "Ia accesul",
+        "label": "Ia accesul pentru {{email}}",
+        "title": "Iei accesul pentru {{email}}?",
+        "description": "Contul nu mai poate comanda rapoarte fără plată. Rapoartele deja comandate rămân.",
+        "confirm": "Ia accesul"
+      }
+    }
   }
 }

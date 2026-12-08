@@ -5,6 +5,7 @@ import {
   ClipboardCheckIcon,
   ClipboardListIcon,
   CreditCardIcon,
+  FileSearchIcon,
   DownloadIcon,
   FilePenLineIcon,
   FileTextIcon,
@@ -73,6 +74,12 @@ export const ADMIN_NAVIGATION = [
       { id: 'appointments', to: '/admin/appointments', icon: CalendarDaysIcon },
       { id: 'inspections', to: '/admin/inspections', icon: ClipboardCheckIcon },
       { id: 'content', to: '/admin/content', icon: FilePenLineIcon, brand: 'physical' },
+      {
+        id: 'smartCheck',
+        to: '/admin/smart-check',
+        icon: FileSearchIcon,
+        brand: 'smartcheck',
+      },
     ],
   },
   {

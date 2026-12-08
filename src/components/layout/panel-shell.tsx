@@ -187,6 +187,19 @@ export function PanelShell({
                     className="inline-flex min-h-11 items-center rounded-md px-3 text-body-sm font-semibold whitespace-nowrap text-on-inverse focus-visible:ring-3 focus-visible:ring-focus-inverse focus-visible:outline-none data-[status=active]:bg-cta data-[status=active]:font-extrabold data-[status=active]:text-cta-foreground"
                   >
                     {item.label}
+                    {item.id === 'smartCheck' &&
+                    navCounts?.smartCheck &&
+                    navCounts.smartCheck.value > 0 ? (
+                      <>
+                        <span
+                          aria-hidden
+                          className="ml-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-sidebar-count px-1.5 text-meta font-extrabold text-sidebar-count-foreground tabular-nums ring-1 ring-sidebar-count-foreground/30"
+                        >
+                          {formatNumber(navCounts.smartCheck.value)}
+                        </span>
+                        <span className="sr-only">{navCounts.smartCheck.label}</span>
+                      </>
+                    ) : null}
                   </Link>
                 </li>
               ))}

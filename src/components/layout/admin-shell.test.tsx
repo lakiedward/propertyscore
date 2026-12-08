@@ -18,7 +18,7 @@ describe('AdminShell', { timeout: 20_000 }, () => {
       'aria-current',
       'page',
     );
-    expect(within(sidebar).getAllByRole('link')).toHaveLength(13);
+    expect(within(sidebar).getAllByRole('link')).toHaveLength(14);
     expect(screen.getAllByText(roCommon.panel.userMenu.role.admin).length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: roCommon.panel.backToSite })).toHaveAttribute(
       'href',
@@ -41,6 +41,38 @@ describe('AdminShell', { timeout: 20_000 }, () => {
         { timeout: 5_000 },
       ),
     ).toBeInTheDocument();
+  });
+
+  it('shows the Smart Check attention count in both menus', async () => {
+    await renderAppRoute('/admin', { auth: signedInAs('admin') });
+
+    const attentionLabel = NAV.smartCheckAttention_few.replace('{{count}}', '2');
+    const linkName = new RegExp(`^${NAV.nav.smartCheck}\\s*${attentionLabel}$`, 'u');
+    const menus = await screen.findAllByRole('navigation', { name: NAV.navLabel });
+    expect(menus).toHaveLength(2);
+
+    for (const menu of menus) {
+      const link = await within(menu).findByRole('link', { name: linkName });
+      expect(within(link).getByText('2')).toHaveAttribute('aria-hidden', 'true');
+    }
+  });
+
+  it('lists Smart Check right after Property Fizic and marks only it as the open page', async () => {
+    await renderAppRoute('/admin/smart-check', { auth: signedInAs('admin') });
+
+    const menus = await screen.findAllByRole('navigation', { name: NAV.navLabel });
+    expect(menus).toHaveLength(2);
+
+    for (const menu of menus) {
+      const hrefs = within(menu)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'));
+      expect(hrefs.indexOf('/admin/smart-check')).toBe(hrefs.indexOf('/admin/content') + 1);
+      const current = within(menu)
+        .getAllByRole('link')
+        .filter((link) => link.getAttribute('aria-current') === 'page');
+      expect(current.map((link) => link.getAttribute('href'))).toEqual(['/admin/smart-check']);
+    }
   });
 
   it('opens the settings inside the admin panel', async () => {
