@@ -57,6 +57,24 @@ describe('AdminShell', { timeout: 20_000 }, () => {
     }
   });
 
+  it('lists Smart Check right after Property Fizic and marks only it as the open page', async () => {
+    await renderAppRoute('/admin/smart-check', { auth: signedInAs('admin') });
+
+    const menus = await screen.findAllByRole('navigation', { name: NAV.navLabel });
+    expect(menus).toHaveLength(2);
+
+    for (const menu of menus) {
+      const hrefs = within(menu)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'));
+      expect(hrefs.indexOf('/admin/smart-check')).toBe(hrefs.indexOf('/admin/content') + 1);
+      const current = within(menu)
+        .getAllByRole('link')
+        .filter((link) => link.getAttribute('aria-current') === 'page');
+      expect(current.map((link) => link.getAttribute('href'))).toEqual(['/admin/smart-check']);
+    }
+  });
+
   it('opens the settings inside the admin panel', async () => {
     await renderAppRoute('/admin/settings', { auth: signedInAs('admin') });
 
