@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import type { JsonObject, Sql } from '../../db/sql.ts';
 import { readCellCategory, sectionParams } from '../../report/cell-category.ts';
-import type { ReportSection } from '../../report/report-section.ts';
+import type { CategoryReportStatus, ReportSection } from '../../report/report-section.ts';
 import { routeFromAddress } from './accessibility.address.ts';
 import {
   listCityCells,
@@ -216,6 +216,8 @@ function drivingTargets(rows: readonly DestinationRow[]) {
   return rows.map(({ id, longitude: lng, latitude: lat }) => ({ id, lng, lat }));
 }
 
+type AccessibilitySection = JsonObject & { status: CategoryReportStatus };
+
 async function carOnlySection({
   sql,
   citySlug,
@@ -223,7 +225,7 @@ async function carOnlySection({
   latitude,
   router,
   logger,
-}: Parameters<ReportSection['build']>[0]): Promise<JsonObject | null> {
+}: Parameters<ReportSection['build']>[0]): Promise<AccessibilitySection | null> {
   if (!router) return null;
   const destinations = await readDestinations(sql, { citySlug });
   const routes = await routeByCar(
@@ -329,7 +331,7 @@ export function accessibilitySection(input: {
   routeKeyOf?: (routeId: string | null) => string | null;
   reach?: JsonObject | null;
   maxMinutes?: number | null;
-}): JsonObject {
+}): AccessibilitySection {
   const { inputs, transit } = input;
   const addressTrips = input.addressTrips ?? new Map<string, Itinerary>();
   const routeKeyOf = input.routeKeyOf ?? (() => null);
@@ -457,7 +459,7 @@ export function accessibilitySection(input: {
 
 export const accessibilityReportSection: ReportSection = {
   key: 'accessibility',
-  build: async (context) => {
+  build: async (context): Promise<AccessibilitySection | null> => {
     const { sql, snapshotId, cellId, latitude, longitude, params, logger, router } = context;
     const cell = await readCellCategory(sql, snapshotId, cellId, 'accessibility');
     if (!cell) return carOnlySection(context);

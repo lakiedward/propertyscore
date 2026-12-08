@@ -3,6 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSql, type Sql } from '../db/sql.ts';
 import { WorkerError } from '../lib/errors.ts';
 import { createLogger } from '../lib/logger.ts';
+import { fifteenMinuteReportSection } from '../scoring/fifteen-minute/fifteen-minute.report.ts';
+import { interpolateAddressCategories } from './address-scores.ts';
 import { generateReport } from './generate-report.ts';
 import { insertReport } from './report.db.ts';
 import type { ReportSection } from './report-section.ts';
@@ -18,7 +20,13 @@ const PIATA_MARE = { latitude: 45.7983, longitude: 24.152 };
 
 const greenSection: ReportSection = {
   key: 'green',
-  build: ({ citySlug, latitude }) => Promise.resolve({ city: citySlug, latitude }),
+  build: ({ citySlug, latitude }) =>
+    Promise.resolve({ status: 'scored', city: citySlug, latitude }),
+};
+
+const noiseSection: ReportSection = {
+  key: 'noise',
+  build: () => Promise.resolve({ status: 'scored' }),
 };
 
 const brokenSection: ReportSection = {
@@ -97,7 +105,12 @@ describe.skipIf(!databaseUrl)('generateReport against the local database', () =>
       addressText: 'Piața Mare 1, Sibiu',
       locale: 'en',
     });
-    await generateReport({ sql, reportId, sections: [greenSection], logger: silentLogger });
+    await generateReport({
+      sql,
+      reportId,
+      sections: [greenSection, noiseSection],
+      logger: silentLogger,
+    });
 
     const [report] = await sql<
       {
@@ -124,6 +137,84 @@ describe.skipIf(!databaseUrl)('generateReport against the local database', () =>
       categories: { green: { score: 70, city_avg: 70, weight: 10 }, safety: { score: null } },
       green: { city: 'sibiu', latitude: PIATA_MARE.latitude },
     });
+  });
+
+  it('excludes interpolated scores without a scored chapter and hides chapters without a score', async () => {
+    const [cell] = await sql<{ id: string }[]>`
+      select private.find_grid_cell(
+        extensions.st_point(${PIATA_MARE.longitude}, ${PIATA_MARE.latitude}, 4326)::extensions.geography,
+        175
+      ) as id
+    `;
+    if (!cell) throw new Error('Missing report cell');
+    await sql`
+      update private.cell_scores
+      set categories = categories || case when cell_id = ${cell.id}
+        then '{"accessibility":95}'::jsonb
+        else '{"accessibility":95,"fifteen_minute":80}'::jsonb
+      end
+      where snapshot_id = ${snapshotId}
+    `;
+    try {
+      const location = { latitude: PIATA_MARE.latitude + 0.0001, longitude: PIATA_MARE.longitude };
+      const scores = await interpolateAddressCategories(sql, {
+        ...location,
+        snapshotId,
+        cellId: cell.id,
+      });
+      expect(scores).toMatchObject({ accessibility: 95, fifteen_minute: 80 });
+      const reportId = await insertReport(sql, {
+        ownerEmail: OWNER_EMAIL,
+        ...location,
+        addressText: 'Piața Mare, Sibiu',
+        locale: 'ro',
+      });
+      await generateReport({
+        sql,
+        reportId,
+        sections: [
+          greenSection,
+          fifteenMinuteReportSection,
+          {
+            key: 'accessibility',
+            build: () =>
+              Promise.resolve({ schema_version: 1, status: 'car_only', destinations: [] }),
+          },
+          {
+            key: 'air',
+            build: () => Promise.resolve({ schema_version: 1, status: 'scored' }),
+          },
+        ],
+        logger: silentLogger,
+      });
+      const [report] = await sql<
+        { status: string; overall_score: number; result: Record<string, unknown> }[]
+      >`
+        select status, overall_score, result from public.online_reports where id = ${reportId}
+      `;
+      expect(report).toMatchObject({
+        status: 'ready',
+        overall_score: 70,
+        result: {
+          zone: { score: 70 },
+          categories: {
+            accessibility: { score: null },
+            fifteen_minute: { score: null },
+            air: { score: null },
+            green: { score: 70 },
+            noise: { score: null },
+          },
+          accessibility: { schema_version: 1, status: 'car_only', destinations: [] },
+          fifteen_minute: { schema_version: 2, status: 'no_data' },
+          air: { schema_version: 1, status: 'no_data' },
+        },
+      });
+    } finally {
+      await sql`
+        update private.cell_scores set categories = categories - 'accessibility' - 'fifteen_minute'
+        where snapshot_id = ${snapshotId}
+      `;
+    }
   });
 
   it('stores the declared apartment details on the report row', async () => {
@@ -181,9 +272,7 @@ describe.skipIf(!databaseUrl)('generateReport against the local database', () =>
     `;
     expect(report?.status).toBe('ready');
     for (const key of [
-      'safety',
       'accessibility',
-      'fifteen_minute',
       'noise',
       'air',
       'industry',
@@ -192,6 +281,9 @@ describe.skipIf(!databaseUrl)('generateReport against the local database', () =>
       'investment',
     ]) {
       expect(report?.result[key]).toMatchObject({ schema_version: 1, status: 'no_data' });
+    }
+    for (const key of ['safety', 'fifteen_minute']) {
+      expect(report?.result[key]).toMatchObject({ schema_version: 2, status: 'no_data' });
     }
     expect(report?.result.seismic).toMatchObject({
       schema_version: 1,

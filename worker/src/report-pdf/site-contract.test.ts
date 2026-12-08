@@ -2,7 +2,9 @@ import { readFile } from 'node:fs/promises';
 
 import { describe, expect, it } from 'vitest';
 
+import { fifteenMinuteChapter } from './chapters/fifteen-minute.ts';
 import { investmentChapter } from './chapters/investment.ts';
+import { safetyChapter } from './chapters/safety.ts';
 import { reportInputSchema, toReportData } from './report-data.ts';
 
 const SITE_FIXTURE = new URL(
@@ -25,6 +27,74 @@ async function freidorfReport() {
 describe('report contract with the site', () => {
   it('renders every section of the real report the site validates', async () => {
     expect(toReportData(await freidorfReport()).unreadableSections).toEqual([]);
+  });
+
+  it('keeps the saved cell scores in a new PDF of a version 1 Safety report', async () => {
+    const report = toReportData(await freidorfReport());
+    const safety = report.sections.safety;
+    if (safety?.schema_version !== 1) throw new Error('Missing version 1 Safety fixture');
+    const html = safetyChapter(report)?.html;
+    expect(html).toContain(
+      `Ziua adresa are ${Math.round(safety.day)}, noaptea ${Math.round(safety.night)}.`,
+    );
+    expect(html).not.toContain('Ajustare după vecini');
+  });
+
+  it('uses the adjusted address scores in the version 2 Safety lead, badges and waterfall', async () => {
+    const input = await freidorfReport();
+    const oldSafety = input.result.safety as Record<string, unknown>;
+    const { day: cellDay, night: cellNight, ...baseSafety } = oldSafety;
+    expect([cellDay, cellNight]).not.toEqual([82, 47]);
+    const report = toReportData({
+      ...input,
+      result: {
+        ...input.result,
+        safety: { ...baseSafety, schema_version: 2, address_day: 82, address_night: 47 },
+      },
+    });
+    const safety = report.sections.safety;
+    if (safety?.schema_version !== 2) throw new Error('Missing version 2 Safety fixture');
+    const html = safetyChapter(report)?.html;
+    expect(html).toContain('Ziua adresa are 82, noaptea 47.');
+    expect(html).toContain('Ziua <b>82</b>');
+    expect(html).toContain('Noaptea <b>47</b>');
+    expect(html).toContain('De ce are adresa 82 ziua');
+    expect(html).toContain('De ce are adresa 47 noaptea');
+    for (const [raw, final] of [
+      [safety.address.day.score, 82],
+      [safety.address.night.score, 47],
+    ] as const) {
+      const difference = final - raw;
+      expect(html).toContain(
+        `Ajustare după vecini</b> ${raw} ${difference < 0 ? '−' : '+'} ${Math.abs(difference)} = <b>${final}</b>`,
+      );
+    }
+    const english = safetyChapter({ ...report, locale: 'en' })?.html;
+    expect(english).toContain('The address scores 82 by day and 47 at night.');
+    expect(english).toContain('Neighbour adjustment');
+  });
+
+  it('prints the summary score for both versions of the 15 minute chapter', async () => {
+    const input = await freidorfReport();
+    const section: Record<string, unknown> = {
+      ...(input.result.fifteen_minute as Record<string, unknown>),
+      schema_version: 2,
+    };
+    delete section.score;
+    delete section.city_avg;
+    delete section.city_percentile;
+    const report = toReportData(input);
+    const summary = report.categories.fifteen_minute.score;
+    expect(summary).not.toBeNull();
+    const legacy = fifteenMinuteChapter(report)?.html;
+    const current = fifteenMinuteChapter(
+      toReportData({
+        ...input,
+        result: { ...input.result, fifteen_minute: section },
+      }),
+    )?.html;
+    expect(current).toBe(legacy);
+    expect(current).toContain(`15 minute · ${summary} / 100`);
   });
 
   it('preserves the declared decimal and stored estimates in the PDF chapter', async () => {

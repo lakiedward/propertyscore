@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PointSafety } from './safety.formula.ts';
-import { heatJson, smoothedAddressScore, walkedLandmarks } from './safety.report.ts';
+import { heatJson, smoothedAddressScores, walkedLandmarks } from './safety.report.ts';
 import { v1Params } from './safety.test-params.ts';
 
 const params = v1Params();
@@ -64,7 +64,7 @@ describe('walkedLandmarks', () => {
   });
 });
 
-describe('smoothedAddressScore', () => {
+describe('smoothedAddressScores', () => {
   const moment = (rawScore: number) => ({
     score: Math.round(rawScore),
     rawScore,
@@ -87,17 +87,23 @@ describe('smoothedAddressScore', () => {
     const day = Math.round(params.smoothing.self * 80 + params.smoothing.neighbours * 60);
     const night = Math.round(params.smoothing.self * 60 + params.smoothing.neighbours * 40);
     const weights = params.moment_weights;
-    expect(smoothedAddressScore(point, neighbours, params)).toBe(
-      Math.round((weights.day * day + weights.night * night) / (weights.day + weights.night)),
-    );
+    expect(smoothedAddressScores(point, neighbours, params)).toEqual({
+      day,
+      night,
+      total: Math.round(
+        (weights.day * day + weights.night * night) / (weights.day + weights.night),
+      ),
+    });
   });
 
   it('keeps the address score when no neighbour has raw scores', () => {
     const params = v1Params();
     const weights = params.moment_weights;
-    expect(smoothedAddressScore(point, [{ reason: 'no_data' }], params)).toBe(
-      Math.round((weights.day * 80 + weights.night * 60) / (weights.day + weights.night)),
-    );
+    expect(smoothedAddressScores(point, [{ reason: 'no_data' }], params)).toEqual({
+      day: 80,
+      night: 60,
+      total: Math.round((weights.day * 80 + weights.night * 60) / (weights.day + weights.night)),
+    });
   });
 });
 
