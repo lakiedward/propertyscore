@@ -87,7 +87,6 @@
   --color-cta-pressed: var(--cta-pressed);
   --color-cta-foreground: var(--cta-foreground);
   --color-brand: var(--brand);
-  --color-brand-highlight: var(--brand-highlight);
   --color-link-hover: var(--link-hover);
   --color-surface-alt: var(--surface-alt);
   --color-surface-sunken: var(--surface-sunken);
@@ -332,12 +331,14 @@
   --tracking-snug-title: -0.02em;
   --tracking-figure: -0.03em;
 
-  --tracking-brand: -0.04em;
+  --tracking-brand: -0.02em;
   --radius-wordmark: 0.24em 0.24em 0.24em 0.06em;
   --spacing-wordmark-x: 0.3em;
   --spacing-wordmark-top: 0.15em;
   --spacing-wordmark-bottom: 0.1em;
   --spacing-wordmark-gap: 0.14em;
+  --spacing-logo-mark: 1.5em;
+  --spacing-logo-gap: 0.25em;
   --text-logo-2xs: 12.5px;
   --text-nav-sm: 11px;
   --text-status: 12.5px;
@@ -577,7 +578,6 @@
   --ps-cream-scene: #f3f4ed;
   --ps-cream-chip: #f3f2ea;
   --ps-green-on-inverse-bright: #eaf2ec;
-  --ps-green-highlight: #e4f0d2;
   --ps-green-subtle: #e1e8de;
   --ps-ink-900: #172b22;
   --ps-lime-100: #f4f9cf;
@@ -759,7 +759,6 @@
   --cta-pressed: var(--ps-lime-pressed);
   --cta-foreground: var(--ps-green-800);
   --brand: var(--ps-green-800);
-  --brand-highlight: var(--ps-green-highlight);
   --link-hover: var(--ps-green-600);
   --surface-alt: var(--ps-green-100);
   --surface-sunken: var(--ps-cream-200);
@@ -1019,6 +1018,11 @@
   @media (max-width: 520px) {
     width: calc(100% - 30px);
   }
+}
+
+@utility page-bleed {
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
 }
 
 @utility touch-target {

@@ -1,6 +1,6 @@
 import { cva } from 'class-variance-authority';
 import { useTranslation } from 'react-i18next';
-import { BrandMark } from '@/components/brand/brand-mark';
+import { Logo } from '@/components/brand/logo';
 import { useTrustLabel } from '@/hooks/use-trust-label';
 import { formatNumber } from '@/i18n/format';
 import { cn } from '@/lib/utils';
@@ -27,7 +27,7 @@ const trustBadgeVariants = cva(
   },
 );
 
-const MARK_SIZE = { sm: 16, md: 20 } as const;
+const LOGO_SIZE = { sm: '2xs', md: 'xs' } as const;
 
 type TrustBadgeProps = {
   kind: TrustKind;
@@ -39,14 +39,18 @@ type TrustBadgeProps = {
 export function TrustBadge({ kind, score, size = 'sm', className }: TrustBadgeProps) {
   const { t } = useTranslation();
   const trustLabel = useTrustLabel();
-  const markSize = MARK_SIZE[size];
+  const logoSize = LOGO_SIZE[size];
 
   return (
     <span className={cn(trustBadgeVariants({ kind, size }), className)}>
       <span className="sr-only">{trustLabel(kind, score)}</span>
-      {kind === 'physical' ? <BrandMark product="physical" size={markSize} /> : null}
-      {kind === 'online' ? <BrandMark product="smartcheck" tone="inverse" size={markSize} /> : null}
-      <span aria-hidden="true">{t(TRUST_KEYS[kind].short)}</span>
+      {kind === 'physical' ? (
+        <Logo product="physical" tone="inverse" size={logoSize} isDecorative />
+      ) : null}
+      {kind === 'online' ? (
+        <Logo product="smartcheck" tone="inverse" size={logoSize} isDecorative />
+      ) : null}
+      {kind === 'none' ? <span aria-hidden="true">{t(TRUST_KEYS[kind].short)}</span> : null}
       {kind === 'online' && score != null ? (
         <span aria-hidden="true" className="rounded-full bg-on-inverse/20 px-1.5 tabular-nums">
           {formatNumber(score)}

@@ -62,7 +62,7 @@ export function PricingSection() {
                 product="physical"
                 tone="inverse"
                 size="xl"
-                className="gap-2.5 max-w520:text-logo-bundle"
+                className="text-logo-sm w820:text-logo-xl"
               />
             }
             amount={SERVICE_PRICES.physical.amount}
@@ -90,7 +90,7 @@ export function PricingSection() {
                 product="smartcheck"
                 tone="inverse"
                 size="xl"
-                className="gap-2.5 max-w520:text-logo-bundle"
+                className="text-logo-sm w820:text-logo-xl"
               />
             }
             amount={SERVICE_PRICES.smartCheck.amount}

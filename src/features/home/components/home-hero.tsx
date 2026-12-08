@@ -24,7 +24,7 @@ export function HomeHero() {
             className="mb-10 text-center text-section leading-[1.2] text-brand w820:mt-4.75 w820:mb-5 w820:text-left w820:text-display"
           >
             <span className="block">{t('hero.titleLead')}</span>
-            <span className="marker-under">{t('hero.titleAccent')}</span>
+            <span className="block text-info">{t('hero.titleAccent')}</span>
           </h1>
           <p className="max-w-130 text-lead-sm text-muted-foreground">{t('hero.lead')}</p>
           <div
@@ -34,7 +34,7 @@ export function HomeHero() {
           >
             <ServiceCard
               tone="online"
-              destination={{ to: '/check' }}
+              destination={{ to: '/', hash: HOME_SECTION.smartCheck }}
               amount={SERVICE_PRICES.smartCheck.amount}
               currency={SERVICE_PRICES.smartCheck.currency}
               action={t('hero.smartCheck.action')}
@@ -43,7 +43,7 @@ export function HomeHero() {
                   product="smartcheck"
                   tone="inverse"
                   size="card"
-                  className="gap-1 text-logo-sm w820:gap-2 w820:text-logo-card [&>svg]:size-7 w820:[&>svg]:size-8.5"
+                  className="text-logo-sm w820:text-logo-card"
                 />
               }
             >
@@ -60,7 +60,7 @@ export function HomeHero() {
                   product="physical"
                   tone="inverse"
                   size="card"
-                  className="gap-1 text-logo-sm w820:gap-2 w820:text-logo-card [&>svg]:size-7 w820:[&>svg]:size-8.5"
+                  className="text-logo-sm w820:text-logo-card"
                 />
               }
               extra={
@@ -71,7 +71,7 @@ export function HomeHero() {
                   >
                     <PlusIcon className="size-3" strokeWidth={3} />
                   </span>
-                  <Logo product="smartcheck" tone="inverse" size="inline" typeface="body" />
+                  <Logo product="smartcheck" tone="inverse" size="inline" />
                   <span className="text-meta font-medium text-on-inverse-faint">
                     {t('hero.physical.included')}
                   </span>

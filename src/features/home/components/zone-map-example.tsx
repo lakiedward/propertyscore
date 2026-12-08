@@ -215,13 +215,13 @@ export function ZoneMapExample() {
           }
         }}
         aria-label={t('smartCheck.map.layersLabel')}
-        className="w-full flex-nowrap gap-1.5 rounded-full bg-on-inverse/8 p-1.25 w820:w-fit w820:flex-wrap"
+        className="w-full flex-nowrap gap-1.5 rounded-full bg-on-inverse/8 p-1.25"
       >
         {LAYERS.map((option) => (
           <ToggleGroupItem
             key={option}
             value={option}
-            className="touch-target h-10 flex-1 rounded-full px-4 text-small font-bold text-on-info-muted hover:bg-on-inverse/10 hover:text-on-inverse data-[state=on]:bg-card data-[state=on]:text-info-ink w820:flex-none"
+            className="touch-target h-10 flex-1 rounded-full px-4 text-small font-bold text-on-info-muted hover:bg-on-inverse/10 hover:text-on-inverse data-[state=on]:bg-card data-[state=on]:text-info-ink"
           >
             {t(`smartCheck.map.layers.${option}`)}
           </ToggleGroupItem>

@@ -2,6 +2,7 @@ import { cva } from 'class-variance-authority';
 import { CheckIcon, type LucideIcon } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { BrandMark } from '@/components/brand/brand-mark';
+import { Logo } from '@/components/brand/logo';
 import type { WizardTone } from '@/components/navigation/wizard-tone';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -43,7 +44,6 @@ const priceLabelVariants = cva('text-meta font-extrabold tracking-label uppercas
 
 type WizardHeroProps = {
   tone: WizardTone;
-  eyebrow: string;
   title: string;
   text: string;
   includesLabel: string;
@@ -59,7 +59,6 @@ type WizardHeroProps = {
 
 export function WizardHero({
   tone,
-  eyebrow,
   title,
   text,
   includesLabel,
@@ -80,14 +79,18 @@ export function WizardHero({
         <div className="page-wrap grid items-center gap-9 pt-10 pb-16 w820:pt-12 w820:pb-18 w1080:grid-cols-[minmax(0,1fr)_minmax(0,560px)] w1080:gap-14">
           <div className="flex min-w-0 flex-col gap-7 w560:gap-9">
             <div className="flex flex-col gap-4">
-              <p className="text-caption font-bold tracking-label text-cta uppercase">{eyebrow}</p>
+              <Logo
+                product={tone}
+                tone="inverse"
+                className="self-start text-logo-sm w820:text-logo-md"
+              />
               <h1 id={titleId} className="text-hero-title font-extrabold text-balance">
                 {title}
               </h1>
               <p
                 className={softTextVariants({
                   tone,
-                  className: 'max-w-[32em] text-lead-sm w560:text-lead w560:leading-copy',
+                  className: 'max-w-[32em] text-body w820:text-lead w820:leading-copy',
                 })}
               >
                 {text}

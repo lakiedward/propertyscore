@@ -25,7 +25,9 @@ export function ZoneReportTiles() {
     <div className="bg-card pt-0 pb-16 text-info-ink w820:pt-14 w960:pb-20">
       <div className="page-wrap">
         <div className="mb-9 grid grid-cols-1 gap-x-12 gap-y-4 w760:grid-cols-2">
-          <h3 className="text-h2 text-info-ink">{t('smartCheck.report.title')}</h3>
+          <h3 className="text-center text-h2 text-info-ink w760:text-left">
+            {t('smartCheck.report.title')}
+          </h3>
           <p className="max-w-copy text-lead-sm text-info-ink-muted">
             {t('smartCheck.report.text')}
           </p>

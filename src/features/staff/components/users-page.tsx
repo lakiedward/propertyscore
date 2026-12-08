@@ -114,7 +114,7 @@ export function UsersPage() {
                     replace: true,
                   });
                 }}
-                className="h-10 pl-9 text-body sm:text-body-sm"
+                className="h-control pl-9"
               />
             </div>
             <Select
@@ -130,7 +130,7 @@ export function UsersPage() {
             >
               <SelectTrigger
                 aria-label={t('users.city.label')}
-                className="h-10 w-full min-w-0 sm:w-48"
+                className="h-control w-full min-w-0 sm:w-48"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -154,7 +154,7 @@ export function UsersPage() {
             >
               <SelectTrigger
                 aria-label={t('users.status.label')}
-                className="h-10 w-full min-w-0 sm:w-48"
+                className="h-control w-full min-w-0 sm:w-48"
               >
                 <SelectValue />
               </SelectTrigger>

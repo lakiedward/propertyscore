@@ -30,7 +30,7 @@ export function AuthPhotoPanel() {
           aria-label={t('auth:layout.brandHome')}
           className="rounded-md focus-visible:ring-3 focus-visible:ring-focus-inverse focus-visible:outline-none"
         >
-          <Logo tone="inverse" size="md" isDecorative className="gap-1 leading-none" />
+          <Logo tone="inverse" size="md" isDecorative />
         </Link>
         <Link
           to="/"

@@ -12,9 +12,16 @@ export const TextLink: LinkComponent<typeof TextLinkAnchor> = (props) => (
   <CreatedTextLink {...props} />
 );
 
-function TextLinkAnchor({ tone, size, className, children, ...props }: TextLinkAnchorProps) {
+function TextLinkAnchor({
+  tone,
+  size,
+  hitArea,
+  className,
+  children,
+  ...props
+}: TextLinkAnchorProps) {
   return (
-    <a className={cn(textLinkVariants({ tone, size }), className)} {...props}>
+    <a className={cn(textLinkVariants({ tone, size, hitArea }), className)} {...props}>
       {children}
     </a>
   );

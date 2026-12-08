@@ -5,8 +5,8 @@ type PanelIntroProps = { eyebrow: string; lead: string; accent: string; text: Re
 
 export function PanelIntro({ eyebrow, lead, accent, text }: PanelIntroProps) {
   return (
-    <div className="grid grid-cols-1 items-center gap-x-9.5 gap-y-4 pt-6.25 pb-6 w820:grid-cols-2">
-      <div>
+    <div className="grid grid-cols-1 items-center gap-x-9.5 gap-y-4 pb-6 w820:grid-cols-2 sm:pt-6.25">
+      <div className="text-center sm:text-left">
         <p className="text-micro leading-normal font-bold tracking-[0.07em] text-ink-soft uppercase">
           {eyebrow}
         </p>

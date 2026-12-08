@@ -15,8 +15,18 @@ export function AlreadyRegisteredNotice({ redirect }: AlreadyRegisteredNoticePro
         t={t}
         i18nKey="signUp.alreadyRegistered.text"
         components={{
-          signIn: <TextLink to="/login" search={{ redirect }} size="inherit" className="px-0.5" />,
-          reset: <TextLink to="/password-reset" size="inherit" className="px-0.5" />,
+          signIn: (
+            <TextLink
+              to="/login"
+              search={{ redirect }}
+              size="inherit"
+              hitArea="inline"
+              className="px-0.5"
+            />
+          ),
+          reset: (
+            <TextLink to="/password-reset" size="inherit" hitArea="inline" className="px-0.5" />
+          ),
         }}
       />
     </AuthNotice>

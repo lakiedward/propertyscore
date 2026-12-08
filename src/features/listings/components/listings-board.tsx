@@ -1,6 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
-import { ArrowRightIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/layout/empty-state';
@@ -9,12 +7,15 @@ import type { MapFocus } from '@/components/map/map-canvas';
 import type { LngLat } from '@/components/map/map.config';
 import { boundsOf } from '@/components/map/map.utils';
 import { MapPin } from '@/components/map/map-pin';
+import { PillLink } from '@/components/navigation/pill-link';
+import { StickyTabBar } from '@/components/navigation/sticky-tab-bar';
 import { ListingCard } from '@/components/property/listing-card';
 import { Price } from '@/components/property/price';
 import { TrustBadge } from '@/components/trust/trust-badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { BELOW_SM_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { useTrustLabel } from '@/hooks/use-trust-label';
 import { formatNumber, formatPrice, toCurrency } from '@/i18n/format';
 import { LISTINGS_PREVIEW_LIMIT, listingQueries } from '../api/listings.queries';
@@ -38,6 +39,9 @@ export function ListingsBoard({ transaction, onTransactionChange }: ListingsBoar
   const [hoveredId, setHoveredId] = useState<string>();
   const [focus, setFocus] = useState<MapFocus>();
   const cardRefs = useRef(new Map<string, HTMLButtonElement>());
+  const mapRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const isNarrow = useMediaQuery(BELOW_SM_QUERY);
 
   const items = query.data?.items ?? [];
   const activeId = items.some((item) => item.id === selectedId) ? selectedId : items[0]?.id;
@@ -48,6 +52,10 @@ export function ListingsBoard({ transaction, onTransactionChange }: ListingsBoar
     setSelectedId(undefined);
     setFocus(undefined);
     onTransactionChange(next);
+    listRef.current?.scrollTo({ top: 0 });
+    if (isNarrow) {
+      mapRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
   };
 
   const handleCardSelect = (listing: Listing) => {
@@ -56,11 +64,24 @@ export function ListingsBoard({ transaction, onTransactionChange }: ListingsBoar
       position: [listing.longitude, listing.latitude],
       requestId: (previous?.requestId ?? 0) + 1,
     }));
+    if (isNarrow) {
+      mapRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
   };
 
   const handlePinSelect = (listing: Listing) => {
     setSelectedId(listing.id);
-    cardRefs.current.get(listing.id)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const card = cardRefs.current.get(listing.id);
+    const list = listRef.current;
+    if (!card || !list) {
+      return;
+    }
+    if (isNarrow) {
+      const offset = card.getBoundingClientRect().top - list.getBoundingClientRect().top;
+      list.scrollTo({ top: list.scrollTop + offset, behavior: 'smooth' });
+      return;
+    }
+    card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   };
 
   const describe = (listing: Listing) => {
@@ -79,27 +100,29 @@ export function ListingsBoard({ transaction, onTransactionChange }: ListingsBoar
   };
 
   return (
-    <div className="mt-2 flex flex-col rounded-2xl bg-card p-3.5 shadow-bundle">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-1 pt-1 pb-3.5">
-        <TransactionSwitch value={transaction} onChange={handleTransactionChange} />
-        <p className="text-small text-muted-foreground" aria-live="polite">
+    <div className="mt-2 flex flex-col sm:rounded-2xl sm:bg-card sm:p-3.5 sm:shadow-bundle">
+      <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-3 sm:px-1 sm:pt-1 sm:pb-3.5">
+        <StickyTabBar className="mb-3.5 border-b border-border-subtle sm:mb-0 sm:border-0">
+          <TransactionSwitch
+            value={transaction}
+            onChange={handleTransactionChange}
+            className="w-full bg-surface-alt sm:w-auto sm:bg-surface-leaf"
+            itemClassName="flex-1 font-extrabold text-ink-soft data-[state=on]:shadow-tab sm:flex-none sm:font-bold sm:text-brand sm:data-[state=on]:shadow-none"
+          />
+        </StickyTabBar>
+        <p className="sr-only text-small text-muted-foreground sm:not-sr-only" aria-live="polite">
           {query.data && firstItem
             ? t(`board.count.${transaction}`, { count: query.data.total, city: firstItem.city })
             : null}
         </p>
-        <Link
+        <PillLink
           to="/listings"
           search={{ transaction }}
-          className="touch-target ml-auto inline-flex items-center gap-2 rounded-full text-small font-extrabold text-brand hover:text-link-hover focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+          className="order-last mx-auto mt-5 shrink-0 whitespace-nowrap sm:order-none sm:mt-0 sm:mr-0 sm:ml-auto sm:min-h-0 sm:gap-2 sm:bg-transparent sm:px-0 sm:text-small sm:text-brand sm:hover:bg-transparent sm:hover:text-link-hover"
+          bubbleClassName="sm:size-7.5"
         >
           {t('board.viewAll')}
-          <span
-            aria-hidden
-            className="grid size-7.5 place-items-center rounded-full bg-cta text-brand"
-          >
-            <ArrowRightIcon className="size-4" />
-          </span>
-        </Link>
+        </PillLink>
       </div>
 
       {hasError ? (
@@ -117,20 +140,24 @@ export function ListingsBoard({ transaction, onTransactionChange }: ListingsBoar
         <EmptyState title={t('board.empty.title')} description={t('board.empty.description')} />
       ) : (
         <div className="grid grid-cols-1 gap-3.5 lg:h-140 lg:grid-cols-[1.45fr_1fr]">
-          <div className="relative h-95 overflow-hidden rounded-xl lg:h-full">
+          <div
+            ref={mapRef}
+            className="relative -mx-3.75 h-95 scroll-mt-21 overflow-hidden w520:-mx-4.5 sm:mx-0 sm:scroll-mt-0 sm:rounded-xl lg:h-full"
+          >
             <LazyMapCanvas
               label={t('board.mapLabel')}
               center={TIMISOARA_CENTER}
               zoom={14}
               bounds={boundsOf(items.map((item) => [item.longitude, item.latitude]))}
               focus={focus}
-              fallbackClassName="size-full rounded-xl"
+              fallbackClassName="size-full sm:rounded-xl"
               errorFallback={
                 <Alert className="h-full">
                   <AlertDescription>{t('board.mapError')}</AlertDescription>
                 </Alert>
               }
               className="size-full"
+              hasCooperativeGestures={isNarrow}
               markers={items.map((listing) => {
                 const { currency, label } = describe(listing);
                 return {
@@ -153,9 +180,10 @@ export function ListingsBoard({ transaction, onTransactionChange }: ListingsBoar
             />
           </div>
           <ul
+            ref={listRef}
             aria-label={t('board.listLabel')}
             aria-busy={query.isPending}
-            className="flex max-h-105 flex-col gap-2.5 overflow-y-auto lg:max-h-none"
+            className="flex max-h-93 flex-col gap-2 overflow-y-auto overscroll-y-contain sm:max-h-105 sm:gap-2.5 sm:overscroll-y-auto lg:max-h-none"
           >
             {query.isPending
               ? Array.from({ length: LISTINGS_PREVIEW_LIMIT }, (_, index) => (
@@ -186,7 +214,7 @@ export function ListingsBoard({ transaction, onTransactionChange }: ListingsBoar
                             currency={currency}
                             period={listing.transaction === 'rent' ? 'month' : undefined}
                             size="sm"
-                            className="text-lg tracking-snug-title text-brand"
+                            className="text-body tracking-snug-title text-brand sm:text-lg"
                           />
                         }
                         meta={t('card.meta', {

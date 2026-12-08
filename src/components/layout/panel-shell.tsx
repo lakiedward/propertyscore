@@ -1,10 +1,11 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import { cva } from 'class-variance-authority';
 import { ArrowLeftIcon, PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BrandMark } from '@/components/brand/brand-mark';
 import { Logo } from '@/components/brand/logo';
+import { useActiveTabInView } from '@/hooks/use-active-tab-in-view';
 import { useStoredFlag } from '@/hooks/use-stored-flag';
 import { formatNumber } from '@/i18n/format';
 import { cn } from '@/lib/utils';
@@ -87,7 +88,9 @@ export function PanelShell({
   const brandHomeLabel = t('panel.brandHome', { brand: t('brand.core') });
   const areaLabel = t(`panel.${area}.label`);
   const currentItem = findCurrentNavItem(groups, pathname);
-  const tabsRef = useActiveTabInView(pathname);
+  const tabsRef = useActiveTabInView<HTMLElement>(pathname, {
+    activeSelector: '[data-status="active"]',
+  });
 
   return (
     <div data-density="compact" data-panel-area={area} className="flex min-h-svh bg-card">
@@ -224,13 +227,13 @@ function SidebarLink({ item, count, isCollapsed }: SidebarLinkProps) {
         aria-hidden
         className="absolute inset-y-2 -left-3 hidden w-1 rounded-r-sm bg-sidebar-band group-data-[status=active]:block"
       />
-      {item.brand ? (
-        <BrandMark product={item.brand} size={40} className="-m-0.5" />
-      ) : (
-        <span className="grid size-9 shrink-0 place-items-center rounded-thumb bg-sidebar-icon-tile text-sidebar-icon group-data-[status=active]:bg-sidebar-icon-tile-active group-data-[status=active]:text-sidebar-icon-active">
+      <span className="grid size-9 shrink-0 place-items-center rounded-thumb bg-sidebar-icon-tile text-sidebar-icon group-data-[status=active]:bg-sidebar-icon-tile-active group-data-[status=active]:text-sidebar-icon-active">
+        {item.brand ? (
+          <BrandMark product={item.brand} tone="inverse" size={24} />
+        ) : (
           <Icon aria-hidden className="size-5" />
-        </span>
-      )}
+        )}
+      </span>
       <span className={cn('min-w-0 flex-1', isCollapsed && 'sr-only')}>{item.label}</span>
       {hasCount ? (
         <>
@@ -248,24 +251,4 @@ function SidebarLink({ item, count, isCollapsed }: SidebarLinkProps) {
       ) : null}
     </Link>
   );
-}
-
-function useActiveTabInView(pathname: string) {
-  const tabsRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const nav = tabsRef.current;
-    const activeTab = nav?.querySelector<HTMLElement>('[data-status="active"]');
-    if (!nav || !activeTab) {
-      return;
-    }
-    const tabStart = activeTab.offsetLeft;
-    const tabEnd = tabStart + activeTab.offsetWidth;
-    const isHidden = tabStart < nav.scrollLeft || tabEnd > nav.scrollLeft + nav.clientWidth;
-    if (isHidden) {
-      nav.scrollLeft = tabStart - (nav.clientWidth - activeTab.offsetWidth) / 2;
-    }
-  }, [pathname]);
-
-  return tabsRef;
 }

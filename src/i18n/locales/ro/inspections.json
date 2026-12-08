@@ -53,7 +53,6 @@
     "pageTitle": "Programează inspecția Property Fizic",
     "stepOf": "Pasul {{step}} din {{total}}",
     "hero": {
-      "eyebrow": "Vizită la fața locului · pentru proprietari",
       "title": "Programează inspecția",
       "text": "Un inspector PropertyScore vine la locuință, se uită cu atenție la fiecare cameră și îți lasă un book clar, cu poze. Tu alegi doar ziua.",
       "includesLabel": "Ce include inspecția",

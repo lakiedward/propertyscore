@@ -56,8 +56,8 @@ describe('HomePage', { timeout: 20_000 }, () => {
 
     const priceActions = main.getAllByRole('link', { name: roHome.smartCheck.price.cta });
     expect(priceActions).toHaveLength(2);
+    expect(heroAction).toHaveAttribute('href', '/#smart-check');
     for (const action of [
-      heroAction,
       ...priceActions,
       main.getByRole('link', {
         name: roHome.smartCheck.steps.cta.replace('{{price}}', price),
@@ -73,7 +73,9 @@ describe('HomePage', { timeout: 20_000 }, () => {
       within(hero).getByRole('link', { name: new RegExp(roHome.hero.physical.action) }),
     ).toHaveAttribute('href', '/#physical');
 
-    await user.click(heroAction);
+    const [firstPriceAction] = priceActions;
+    if (!firstPriceAction) throw new Error('missing Smart Check price action');
+    await user.click(firstPriceAction);
 
     expect(
       await screen.findByRole('heading', { name: roSmartCheck.check.heading.address.title }),

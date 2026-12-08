@@ -2,7 +2,6 @@ import { getRouteApi, Link } from '@tanstack/react-router';
 import { cva } from 'class-variance-authority';
 import { ArrowRightIcon, FileCheckIcon, PlusIcon, type LucideIcon } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
-import { BrandMark } from '@/components/brand/brand-mark';
 import { Logo } from '@/components/brand/logo';
 import { HOME_SECTION, type HomeSectionId } from '@/components/layout/site-navigation';
 import { DEFAULT_TRANSACTION } from '@/config/home-search';
@@ -48,7 +47,7 @@ export function ListingsSection() {
           <SectionTitle
             id="listings-title"
             size="listings"
-            className="text-brand"
+            className="text-center text-brand sm:text-left"
             accentClassName="text-muted-foreground"
             lead={t('listings.titleLead')}
             accent={
@@ -73,12 +72,10 @@ export function ListingsSection() {
               className="flex flex-wrap items-center gap-2"
             >
               <li className="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary pr-3 pl-1.5">
-                <BrandMark product="physical" size={20} />
-                <Logo product="physical" tone="inverse" size="2xs" hasMark={false} />
+                <Logo product="physical" tone="inverse" size="2xs" />
               </li>
               <li className="inline-flex h-8 items-center gap-1.5 rounded-full bg-info pr-3 pl-1.5">
-                <BrandMark product="smartcheck" tone="inverse" size={20} />
-                <Logo product="smartcheck" tone="inverse" size="2xs" hasMark={false} />
+                <Logo product="smartcheck" tone="inverse" size="2xs" />
               </li>
               <li className="inline-flex h-8 items-center rounded-full border border-dashed border-trust-none-border px-3 text-meta font-extrabold text-muted-foreground">
                 {t('common:trust.noneShort')}
@@ -96,7 +93,7 @@ export function ListingsSection() {
             });
           }}
         />
-        <div className="mt-5 grid grid-cols-1 gap-4 w860:grid-cols-2">
+        <div className="mt-16 grid grid-cols-1 gap-4 w860:grid-cols-2 sm:mt-5">
           {LINK_CARDS.map((card) => {
             const Icon = card.icon;
             return (
@@ -104,25 +101,25 @@ export function ListingsSection() {
                 key={card.key}
                 to="/"
                 hash={card.hash}
-                className="group flex items-center gap-4 rounded-xl border border-border-subtle bg-card px-5.5 py-5 shadow-link-card transition-shadow duration-(--duration-fast) hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
+                className="group grid grid-cols-[auto_1fr_auto] items-center gap-x-3.5 gap-y-1 rounded-xl border border-border-subtle bg-card px-5.5 py-5 shadow-link-card transition-shadow duration-(--duration-fast) hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none sm:flex sm:gap-4"
               >
                 <span className={cardIconVariants({ tone: card.tone })}>
                   <Icon aria-hidden className="size-5" />
                 </span>
-                <span className="flex flex-1 flex-col gap-1">
-                  <span className="text-meta font-extrabold text-muted-foreground">
+                <span className="contents sm:flex sm:flex-1 sm:flex-col sm:gap-1">
+                  <span className="col-start-2 row-start-1 text-caption font-extrabold text-muted-foreground sm:text-meta">
                     {t(`listings.cards.${card.key}.eyebrow`, brands)}
                   </span>
-                  <span className="text-lg font-extrabold tracking-[-0.01em] text-brand">
+                  <span className="col-span-3 mt-3.5 text-lg font-extrabold tracking-[-0.01em] text-brand sm:mt-0">
                     {t(`listings.cards.${card.key}.title`)}
                   </span>
-                  <span className="text-small text-muted-foreground">
+                  <span className="col-span-3 text-small text-muted-foreground">
                     {t(`listings.cards.${card.key}.text`)}
                   </span>
                 </span>
                 <ArrowRightIcon
                   aria-hidden
-                  className="mt-1 size-5 text-brand transition-transform duration-(--duration-fast) group-hover:translate-x-1"
+                  className="col-start-3 row-start-1 size-10 rounded-full bg-surface-alt p-2.5 text-brand transition-transform duration-(--duration-fast) group-hover:translate-x-1 sm:mt-1 sm:size-5 sm:rounded-none sm:bg-transparent sm:p-0"
                 />
               </Link>
             );

@@ -2,8 +2,8 @@ import { Link } from '@tanstack/react-router';
 import { ArrowRightIcon, BadgeCheckIcon, MapPinIcon, Rotate3dIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { BrandMark } from '@/components/brand/brand-mark';
 import { Logo } from '@/components/brand/logo';
+import { ProductChip } from '@/components/trust/product-chip';
 import { HOME_SECTION, PUBLISH_SECTION } from '@/components/layout/site-navigation';
 import { SERVICE_PRICES } from '@/config/pricing';
 import { SplitPrice } from '@/components/property/split-price';
@@ -89,7 +89,7 @@ type TierCardProps = {
 function TierCard({ kind }: TierCardProps) {
   const { t } = useTranslation(['publish', 'common']);
   const style = TIER_STYLES[kind];
-  const zone = t('tiers.smartCheck.zone', { score: TIER_LISTING.zoneScore });
+  const zone = t('tiers.smartCheck.zone', { score: formatNumber(TIER_LISTING.zoneScore) });
   const condition = t('tiers.physical.condition', {
     score: formatNumber(TIER_LISTING.conditionScore, { minimumFractionDigits: 1 }),
   });
@@ -114,34 +114,13 @@ function TierCard({ kind }: TierCardProps) {
               </span>
             ) : null}
             {kind === 'physical' ? (
-              <ProductChip className="bg-primary">
-                <BrandMark product="physical" size={24} />
-                <Logo
-                  product="physical"
-                  tone="inverse"
-                  size="2xs"
-                  hasMark={false}
-                  isDecorative
-                  className="text-[13px]"
-                />
-                <span className="tabular-nums">
-                  {formatNumber(TIER_LISTING.conditionScore, { minimumFractionDigits: 1 })}
-                </span>
-              </ProductChip>
+              <ProductChip
+                product="physical"
+                value={formatNumber(TIER_LISTING.conditionScore, { minimumFractionDigits: 1 })}
+              />
             ) : null}
             {kind === 'plain' ? null : (
-              <ProductChip className="bg-info">
-                <BrandMark product="smartcheck" tone="inverse" size={24} />
-                <Logo
-                  product="smartcheck"
-                  tone="inverse"
-                  size="2xs"
-                  hasMark={false}
-                  isDecorative
-                  className="text-[13px]"
-                />
-                <span className="tabular-nums">{TIER_LISTING.zoneScore}</span>
-              </ProductChip>
+              <ProductChip product="smartcheck" value={formatNumber(TIER_LISTING.zoneScore)} />
             )}
           </span>
           {kind === 'physical' ? (
@@ -311,24 +290,6 @@ function TierLink({ kind }: TierLinkProps) {
         <ArrowRightIcon aria-hidden />
       </Link>
     </Button>
-  );
-}
-
-type ProductChipProps = {
-  className: string;
-  children: ReactNode;
-};
-
-function ProductChip({ className, children }: ProductChipProps) {
-  return (
-    <span
-      className={cn(
-        'inline-flex h-8 items-center gap-1.5 rounded-full pr-2.5 pl-1 text-caption font-extrabold text-on-inverse shadow-tier-chip',
-        className,
-      )}
-    >
-      {children}
-    </span>
   );
 }
 

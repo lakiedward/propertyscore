@@ -2,7 +2,6 @@ import { Link } from '@tanstack/react-router';
 import { HouseIcon, MenuIcon, XIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BrandMark } from '@/components/brand/brand-mark';
 import { Logo } from '@/components/brand/logo';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -164,20 +163,18 @@ export function SiteMenu({
             {t('site.menu.home')}
           </Link>
           <div className="grid grid-cols-2 gap-2 w820:hidden">
-            <Button asChild variant="cta" size="nav">
+            <Button asChild variant="inverse" size="nav">
               <Link
                 to="/inspection"
                 onClick={handleNavigate}
                 aria-label={t('site.header.physical')}
               >
-                <BrandMark product="physical" size={18} />
-                <Logo product="physical" size="2xs" hasMark={false} isDecorative />
+                <Logo product="physical" size="2xs" isDecorative />
               </Link>
             </Button>
             <Button asChild variant="info" size="nav">
               <Link to="/check" onClick={handleNavigate} aria-label={t('site.header.smartCheck')}>
-                <BrandMark product="smartcheck" tone="inverse" size={18} />
-                <Logo product="smartcheck" tone="inverse" size="2xs" hasMark={false} isDecorative />
+                <Logo product="smartcheck" tone="inverse" size="2xs" isDecorative />
               </Link>
             </Button>
             <Button asChild variant="outlineInverse" size="nav" className="col-span-2">

@@ -1,7 +1,7 @@
 import { cva } from 'class-variance-authority';
 import { useTranslation } from 'react-i18next';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { oneOf } from '@/lib/utils';
+import { cn, oneOf } from '@/lib/utils';
 import type { ListingTransaction } from '../listing.types';
 
 const TRANSACTIONS: readonly ListingTransaction[] = ['sale', 'rent'];
@@ -18,7 +18,7 @@ const switchVariants = cva('', {
 const optionVariants = cva('data-[state=on]:bg-primary data-[state=on]:text-primary-foreground', {
   variants: {
     variant: {
-      pill: 'h-10 rounded-full px-4 text-small font-bold text-brand',
+      pill: 'h-11 rounded-full px-4 text-small font-bold text-brand sm:h-10',
       segment: 'h-11 rounded-[6px] px-4.5 text-caption font-action text-ink-soft',
     },
   },
@@ -29,6 +29,8 @@ type TransactionSwitchProps = {
   onChange: (transaction: ListingTransaction) => void;
   label?: string;
   variant?: 'pill' | 'segment';
+  className?: string;
+  itemClassName?: string;
 };
 
 export function TransactionSwitch({
@@ -36,6 +38,8 @@ export function TransactionSwitch({
   onChange,
   label,
   variant = 'pill',
+  className,
+  itemClassName,
 }: TransactionSwitchProps) {
   const { t } = useTranslation('listings');
 
@@ -50,10 +54,14 @@ export function TransactionSwitch({
         }
       }}
       aria-label={label ?? t('board.transactionLabel')}
-      className={switchVariants({ variant })}
+      className={cn(switchVariants({ variant }), className)}
     >
       {TRANSACTIONS.map((option) => (
-        <ToggleGroupItem key={option} value={option} className={optionVariants({ variant })}>
+        <ToggleGroupItem
+          key={option}
+          value={option}
+          className={cn(optionVariants({ variant }), itemClassName)}
+        >
           {t(`transaction.${option}`)}
         </ToggleGroupItem>
       ))}

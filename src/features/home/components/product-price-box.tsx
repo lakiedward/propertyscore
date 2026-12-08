@@ -23,7 +23,7 @@ const kindVariants = cva('text-caption', {
 });
 
 const amountVariants = cva('text-price-box', {
-  variants: { product: { physical: 'text-cta', smartcheck: '' } },
+  variants: { product: { physical: 'text-on-inverse', smartcheck: '' } },
 });
 
 const footerVariants = cva(
@@ -35,10 +35,6 @@ const footerTextVariants = cva('text-caption font-semibold', {
   variants: { product: { physical: 'text-on-inverse-soft', smartcheck: 'text-on-info-muted' } },
 });
 
-const MARK_TONE = { physical: 'color', smartcheck: 'inverse' } as const satisfies Record<
-  Product,
-  'color' | 'inverse'
->;
 const CTA_TONE = { physical: 'cta', smartcheck: 'inverse' } as const satisfies Record<
   Product,
   'cta' | 'inverse'
@@ -70,10 +66,17 @@ export function ProductPriceBox({
 }: ProductPriceBoxProps) {
   return (
     <div role="group" aria-label={label} className={boxVariants({ product })}>
-      <div className="flex items-center gap-3 px-5 py-4.5">
-        <BrandMark product={product} tone={MARK_TONE[product]} size={40} />
+      <div className="flex items-center gap-1 px-5 py-4.5 w820:gap-3">
+        <BrandMark product={product} tone="inverse" size={40} className="size-7 w820:size-10" />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <Logo product={product} tone="inverse" size="md" hasMark={false} isDecorative />
+          <Logo
+            product={product}
+            tone="inverse"
+            size="md"
+            hasMark={false}
+            isDecorative
+            className="text-logo-sm w820:text-logo-md"
+          />
           {kind ? <small className={kindVariants({ product })}>{kind}</small> : null}
         </span>
         <SplitPrice

@@ -59,7 +59,7 @@ export function PriceCard({
         <SplitPrice
           amount={amount}
           currency={currency}
-          className="text-title-lg leading-none font-extrabold tracking-[-0.045em] text-cta w520:text-[56px]"
+          className="text-title-lg leading-none font-extrabold tracking-[-0.045em] text-on-inverse w520:text-[56px]"
           currencyClassName="text-lead-sm font-extrabold tracking-normal text-on-inverse"
         />
       </div>

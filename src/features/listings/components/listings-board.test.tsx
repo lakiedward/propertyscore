@@ -1,10 +1,12 @@
 import { screen, within } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
+import { onTestFinished } from 'vitest';
 import { formatPrice } from '@/i18n/format';
 import roCommon from '@/i18n/locales/ro/common.json';
 import roListings from '@/i18n/locales/ro/listings.json';
 import { buildListing } from '@/test/factories/listing';
 import { mapCanvasStubControl } from '@/test/mocks/map-canvas-control';
+import { controllableMatchMedia } from '@/test/mocks/match-media';
 import { listingsResponse } from '@/test/msw/handlers/listings';
 import { server } from '@/test/msw/server';
 import { supabaseUrl } from '@/test/msw/supabase-url';
@@ -148,6 +150,34 @@ describe('ListingsBoard', () => {
     await user.click(screen.getByRole('radio', { name: roListings.transaction.rent }));
 
     expect(handleChange).toHaveBeenCalledWith('rent');
+  });
+
+  it('scrolls a phone back up to the map when the transaction changes', async () => {
+    vi.stubGlobal('matchMedia', controllableMatchMedia(true).matchMedia);
+    onTestFinished(() => {
+      vi.stubGlobal('matchMedia', controllableMatchMedia(false).matchMedia);
+    });
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+    scrollIntoView.mockClear();
+    const { user } = await renderWithProviders(
+      <ListingsBoard transaction="sale" onTransactionChange={vi.fn()} />,
+    );
+
+    await user.click(screen.getByRole('radio', { name: roListings.transaction.rent }));
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' });
+  });
+
+  it('keeps the page in place on wider screens when the transaction changes', async () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+    scrollIntoView.mockClear();
+    const { user } = await renderWithProviders(
+      <ListingsBoard transaction="sale" onTransactionChange={vi.fn()} />,
+    );
+
+    await user.click(screen.getByRole('radio', { name: roListings.transaction.rent }));
+
+    expect(scrollIntoView).not.toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' });
   });
 
   it('selects a listing when its card is chosen', async () => {

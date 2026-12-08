@@ -2,7 +2,6 @@ import { Link } from '@tanstack/react-router';
 import { UserRoundIcon } from 'lucide-react';
 import { useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BrandMark } from '@/components/brand/brand-mark';
 import { Logo } from '@/components/brand/logo';
 import { useActiveSection } from '@/hooks/use-active-section';
 import { useScrollProgress } from '@/hooks/use-scroll-progress';
@@ -30,7 +29,6 @@ type SiteHeaderProps = {
 export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: SiteHeaderProps) {
   const { t } = useTranslation();
   const isOnHero = heroTone !== null;
-  const isOnPhysicalHero = heroTone === 'physical';
   const headerRef = useRef<HTMLElement>(null);
   const sectionNav = useSectionNav();
   const activeSection = useActiveSection(sectionNav?.links.map((link) => link.id) ?? []);
@@ -72,13 +70,13 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
             size="sm"
             tone={isOnHero ? 'inverse' : 'color'}
             isDecorative
-            className="gap-1 w820:hidden"
+            className="w820:hidden"
           />
           <Logo
             size="md"
             tone={isOnHero ? 'inverse' : 'color'}
             isDecorative
-            className="hidden gap-1 w820:inline-flex"
+            className="hidden w820:inline-flex"
           />
         </Link>
         {sectionNav ? (
@@ -142,31 +140,27 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
               className={cn(isOnHero ? 'border-card' : 'border-info')}
             >
               <Link to="/check" aria-label={t('site.header.smartCheck')}>
-                <BrandMark product="smartcheck" tone={isOnHero ? 'color' : 'inverse'} size={18} />
                 <Logo
                   product="smartcheck"
                   tone={isOnHero ? 'color' : 'inverse'}
                   size="2xs"
-                  hasMark={false}
+
                   isDecorative
                 />
               </Link>
             </Button>
             <Button
               asChild
-              variant={isOnPhysicalHero ? 'cta' : 'default'}
+              variant={isOnHero ? 'inverse' : 'default'}
               size="nav"
-              className={cn(
-                isOnPhysicalHero ? 'border-cta' : 'border-primary hover:bg-primary-pressed',
-              )}
+              className={cn(isOnHero ? 'border-card' : 'border-primary hover:bg-primary-pressed')}
             >
               <Link to="/inspection" aria-label={t('site.header.physical')}>
-                <BrandMark product="physical" size={18} />
                 <Logo
                   product="physical"
-                  tone={isOnPhysicalHero ? 'color' : 'inverse'}
+                  tone={isOnHero ? 'color' : 'inverse'}
                   size="2xs"
-                  hasMark={false}
+
                   isDecorative
                 />
               </Link>

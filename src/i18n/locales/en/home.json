@@ -1,8 +1,5 @@
 {
   "pageTitle": "On-site inspection and online analysis of a home",
-  "examples": {
-    "fictional": "Fictional example"
-  },
   "categories": {
     "safety": {
       "name": "Safety and quiet",
@@ -92,7 +89,6 @@
       "perM2": "/m²"
     },
     "map": {
-      "eyebrow": "In detail · Area map",
       "titleLead": "See the area on the map.",
       "titleAccent": "Route by route.",
       "text": "Walking routes to school, the stop, the park, the pharmacy and the shop, the transport lines that pass near the home, and the safety map. For safety, every OpenStreetMap feature raises or lowers the score, and the farther ones count less.",
@@ -172,11 +168,7 @@
       "navLabel": "Inspection chapters",
       "pinsLabel": "Choose the chapter on the illustration",
       "pinLabel": "Explore the {{chapter}} chapter",
-      "sceneTag": "Interactive illustration",
       "imageAlt": "Architectural illustration of a building with an apartment shown in section, for exploring the inspection chapters",
-      "imageNote": "Illustrative image, not a real property.",
-      "questionCount_one": "{{count}} question covered",
-      "questionCount_other": "{{count}} questions covered",
       "limit": "The questions guide the observation. The score and conclusions are explained in the report; anything inaccessible or not checked is marked as such.",
       "chapters": {
         "building": {
@@ -256,8 +248,6 @@
         "buyer": "I'm buying",
         "seller": "I'm selling"
       },
-      "serviceName": "Physical inspection · {{price}}",
-      "serviceText": "For buyer and seller: the visit, the physical and online report, photos, the floor plan and the 360° tour. For sellers, a free professional listing too.",
       "steps": {
         "buyer": {
           "start": {
@@ -288,62 +278,6 @@
           }
         }
       }
-    },
-    "finding": {
-      "kicker": "Example from a {{physical}} report",
-      "title": "See what a real finding looks like",
-      "text": "Window, damp or systems: the observation, the impact, the recommendation and the photos.",
-      "open": "Open the example",
-      "close": "Close the example",
-      "intro": "A fictional example shows how we turn a check into an observation, a possible impact, a recommendation and the related photo.",
-      "photoAlt": "Illustrative image of an inspector photographing a window frame in an apartment",
-      "photoCaption": "Illustrative image of the visit",
-      "eyebrow": "From the visit to the report",
-      "heading": "Example of a finding in the report.",
-      "reportIntro": "Every finding shows the inspection method, the observation, the possible impact and the recommended action.",
-      "tabsLabel": "Sample findings",
-      "fields": {
-        "method": "Inspection method",
-        "observation": "Finding",
-        "impact": "Possible impact",
-        "recommendation": "Recommendation",
-        "photos": "Photo documentation"
-      },
-      "examples": {
-        "windows": {
-          "tab": "Windows",
-          "status": "Repair recommended",
-          "ref": "F-01 · Living room · window",
-          "title": "The window does not close evenly.",
-          "method": "Visual examination and a manual open–close test.",
-          "observation": "The sash touches the frame in the lower corner and the handle resists when closing. Part of the seal has come loose.",
-          "impact": "Possibly reduced airtightness and thermal comfort. Air leakage was not measured.",
-          "recommendation": "Have a joinery specialist check and adjust the closing mechanism, fix the seal and repeat the closing test.",
-          "photos": "Overview and detail photos of the contact area and the seal, linked to finding F-01."
-        },
-        "damp": {
-          "tab": "Damp",
-          "status": "Investigation recommended",
-          "ref": "U-01 · Bedroom · outside wall",
-          "title": "Signs of damp on the wall finish.",
-          "method": "Visual inspection of the accessible surface; no moisture measurements.",
-          "observation": "A stain and local paint peeling are visible in the lower corner of the wall. The source of the damp and whether it is active are not confirmed.",
-          "impact": "The finish is damaged locally. Redoing it may only last a while if the source of the damp remains.",
-          "recommendation": "Find the source through specialist checks and moisture measurements before redoing the finish.",
-          "photos": "An overview photo for location and details of the stain and the finish, linked to finding U-01."
-        },
-        "systems": {
-          "tab": "Systems",
-          "status": "No visible defects",
-          "ref": "I-01 · Living room · radiator",
-          "title": "Connections without visible leaks.",
-          "method": "Visual examination of the radiator and the accessible connections. The system was not switched on.",
-          "observation": "No traces of water, deposits or corrosion at the accessible joints at the time of the visit.",
-          "impact": "The observation describes the visible condition. Pressure tightness and how the heating works remain unconfirmed.",
-          "recommendation": "An operating test and a check of the connections under working conditions by qualified staff before confirming the condition of the system.",
-          "photos": "An overview photo and details of the accessible connections, linked to finding I-01."
-        }
-      }
     }
   },
   "deliverables": {
@@ -367,18 +301,22 @@
         "Local asking prices"
       ],
       "separate": "{{price}} on its own",
+      "showSlide": "Show {{name}}",
       "totalLabel": "The whole package",
       "cta": "Book the inspection"
     },
     "tabsLabel": "See the report and the materials",
     "tabs": {
       "report": {
+        "short": "Inspection",
         "text": "Findings, photos and recommendations"
       },
       "zone": {
+        "short": "Area",
         "text": "Safety, market and surroundings"
       },
       "visual": {
+        "short": "Photos 360°",
         "name": "Photos, plan and 360°",
         "text": "Every room, at hand after the visit"
       }
@@ -529,7 +467,7 @@
     },
     "shellNote": "Illustrative preview. The report content depends on the visit and the available data.",
     "listing": {
-      "cardBadge": "Physically checked · {{date}}",
+      "cardBadge": "Checked by {{physical}} · {{date}}",
       "cardTitle": "2-room apartment, Centre",
       "cardArea": "Centre area, Timișoara",
       "cardFacts": {
@@ -540,31 +478,31 @@
       },
       "title": "Selling? Get your listing <accent>ready-made. For free.</accent>",
       "text": "After the inspection, we use the photos, the plan and the reports to prepare a complete listing on PropertyScore. You pay nothing extra, and the listing appears only after you confirm it.",
-      "steps": [
-        {
-          "title": "We do the inspection",
-          "text": "{{physical}} · {{price}}"
+      "steps": {
+        "inspect": {
+          "title": "We do the inspection"
         },
-        {
+        "prepare": {
           "title": "We prepare the listing",
           "text": "From the visit materials"
         },
-        {
+        "publish": {
           "title": "You confirm and we publish",
           "text": "In the list and on the map"
         }
-      ],
+      },
       "includesTitle": "What the listing contains",
-      "includes": [
-        "Professional photos",
-        "Polycam plan",
-        "360° tour by room",
-        "The physical report in the listing",
-        "The {{smartCheck}} scores",
-        "Local rents and prices"
-      ],
+      "includes": {
+        "photos": "Professional photos",
+        "plan": "Polycam plan",
+        "tour": "360° tour by room",
+        "report": "The physical report in the listing",
+        "scores": "The {{smartCheck}} scores",
+        "prices": "Local rents and prices"
+      },
       "cta": "Book the inspection · {{price}}",
-      "link": "See where the listing appears"
+      "link": "See where the listing appears",
+      "stepProduct": "{{physical}} · {{price}}"
     }
   },
   "listings": {
