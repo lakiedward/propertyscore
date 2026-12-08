@@ -79,10 +79,19 @@ async function buildSection(
 async function addressScores(
   sql: Sql,
   started: StartedReport,
+  built: Record<string, JsonObject>,
   exact: ReadonlyMap<CategoryKey, number>,
 ): Promise<AddressScores> {
   const categories = await interpolateAddressCategories(sql, started);
-  for (const [key, score] of exact) categories[key] = score;
+  for (const key of CATEGORY_KEYS) {
+    const section = built[key];
+    if (section?.status !== 'scored') {
+      categories[key] = null;
+      continue;
+    }
+    categories[key] = exact.get(key) ?? categories[key];
+    if (categories[key] === null) built[key] = { ...section, status: 'no_data' };
+  }
   return { overall: overallScore(categories, weightsSchema.parse(started.weights)), categories };
 }
 
@@ -106,7 +115,7 @@ export async function generateReport(options: GenerateReportOptions): Promise<vo
       );
     }
     const started = await beginReport(sql, reportId, claimId);
-    const built: JsonObject = {};
+    const built: Record<string, JsonObject> = {};
     const exact = new Map<CategoryKey, number>();
     const context = {
       ...started,
@@ -141,7 +150,7 @@ export async function generateReport(options: GenerateReportOptions): Promise<vo
       const key = categoryKey(section.key);
       if (result.score !== null && key !== null) exact.set(key, result.score);
     }
-    const scores = await addressScores(sql, started, exact);
+    const scores = await addressScores(sql, started, built, exact);
     const { deliver } = options;
     if (deliver) {
       await sql.begin(async (transaction) => {

@@ -421,6 +421,7 @@
           "titleDay": "De ce are adresa {{score}} ziua",
           "titleNight": "De ce are adresa {{score}} noaptea",
           "equation": "<strong>{{start}}</strong> punct de pornire <up>+{{up}}</up> ce ridică <down>−{{down}}</down> ce coboară = <strong>{{score}}</strong>",
+          "equationAdjusted": "<strong>{{start}}</strong> punct de pornire <up>+{{up}}</up> ce ridică <down>−{{down}}</down> ce coboară <adjust>{{adjustment}}</adjust> ajustare după vecini = <strong>{{score}}</strong>",
           "raises": "Ce ridică scorul",
           "lowers": "Ce coboară scorul",
           "empty": "Nimic din jur.",
@@ -428,7 +429,17 @@
           "detailCount": "{{count}} în jur",
           "detailNearest": "cel mai aproape la {{distance}}",
           "far": "<strong>Prea departe ca să conteze:</strong> {{list}}. Le arătăm pe hartă, dar nu schimbă scorul.",
-          "hint": "Apasă pe un rând: pe hartă rămân doar elementele lui."
+          "farCombined": "<strong>Elemente îndepărtate:</strong> {{list}}. Efectul lor apare cumulat în cascadă.",
+          "steps": {
+            "night_offset": "Ajustare pentru noapte",
+            "far_types": "Elemente îndepărtate",
+            "limit": "Limită de scor"
+          },
+          "hint": "Apasă pe un rând: pe hartă rămân doar elementele lui.",
+          "adjustment": {
+            "label": "Ajustare după vecini",
+            "detail": "Scorul ține cont și de zonele vecine, ca să nu sară brusc de la o stradă la alta."
+          }
         },
         "score": {
           "better": "Mai bine decât <strong>{{percent}}%</strong> din zonele din {{city}}",

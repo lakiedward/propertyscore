@@ -97,7 +97,6 @@ const assembled = assembleFifteenMinuteReport({
     candidate('swimming_pool', 7, 1440),
   ],
   coveredKeys: new Set(['supermarket', 'convenience', 'pharmacy', 'swimming_pool']),
-  cell: { score: 88, cityAvg: 64, cityPercentile: 81 },
   typical: new Map([
     ['shops', 2],
     ['pharmacies', null],
@@ -153,13 +152,8 @@ describe('assembleFifteenMinuteReport', () => {
     ]);
   });
 
-  it('carries the cell score and the city comparison', () => {
-    expect(assembled).toMatchObject({
-      score: 88,
-      city_avg: { score: 64 },
-      city_percentile: 81,
-      walk_speed_kmh: 4.5,
-    });
+  it('retains the configured walking speed', () => {
+    expect(assembled.walk_speed_kmh).toBe(4.5);
   });
 
   it('produces a result the report schema accepts', () => {
@@ -185,7 +179,6 @@ describe('routeTargets', () => {
       params: allParams,
       candidates: categories.map((key, index) => candidate(key, index + 1, 300 + index * 20)),
       coveredKeys: new Set(categories),
-      cell: { score: 88, cityAvg: 64, cityPercentile: 81 },
       typical: new Map(),
       distanceMethod: 'pedestrian_routing',
     });
@@ -196,7 +189,7 @@ describe('routeTargets', () => {
 });
 
 describe('fifteenMinuteReportSection', () => {
-  it('keeps scores, walking times and successful routes after a later route request fails', async () => {
+  it('uses the given cell and keeps walking times and successful routes after a request fails', async () => {
     const allParams = testParams();
     const candidates = allParams.categories
       .slice(0, 14)
@@ -204,10 +197,16 @@ describe('fifteenMinuteReportSection', () => {
         candidate(key, index + 1, 120 + index * 40, { lng: (index + 1) / 1000, lat: 0 }),
       );
     const sql = Object.assign(
-      (query: TemplateStringsArray) => {
+      (query: TemplateStringsArray, ...values: unknown[]) => {
         const statement = query.join('');
-        if (statement.includes('with origin')) {
-          return [{ city_id: 'synthetic-city', score: 88, city_avg: 64, city_percentile: 81 }];
+        if (statement.includes('cs.inputs ->')) {
+          expect(values).toEqual([
+            'fifteen_minute',
+            'fifteen_minute',
+            'synthetic-snapshot',
+            'synthetic-cell',
+          ]);
+          return [{ city_id: 'synthetic-city', score: 88, inputs: null }];
         }
         if (statement.includes('private.city_category_stats')) {
           return candidates.map(({ key }) => ({ category: key }));
@@ -264,9 +263,11 @@ describe('fifteenMinuteReportSection', () => {
         },
       });
 
-    const complete = fifteenMinuteReportSchema.parse(
-      await fifteenMinuteReportSection.build({ ...context, router: router(false) }),
-    );
+    const section = await fifteenMinuteReportSection.build({ ...context, router: router(false) });
+    expect(section).toMatchObject({ schema_version: 2, status: 'scored' });
+    for (const key of ['score', 'city_avg', 'city_percentile'])
+      expect(section).not.toHaveProperty(key);
+    const complete = fifteenMinuteReportSchema.parse(section);
     const partial = fifteenMinuteReportSchema.parse(
       await fifteenMinuteReportSection.build({ ...context, router: router(true) }),
     );

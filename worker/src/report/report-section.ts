@@ -19,6 +19,8 @@ export type ReportSectionContext = {
   earthquakes?: EarthquakeCatalog | null;
 };
 
+export type CategoryReportStatus = 'scored' | 'car_only' | 'no_data';
+
 export type ReportSection = {
   key: CategoryKey | ContextKey;
   build: (context: ReportSectionContext) => Promise<JsonObject | null>;

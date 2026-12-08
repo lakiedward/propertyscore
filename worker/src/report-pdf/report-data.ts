@@ -41,10 +41,8 @@ const safetyMomentSchema = z.object({
   far_types: z.array(z.string()).default([]),
 });
 
-const safetySchema = z.object({
+const safetyBaseSchema = z.object({
   status: z.literal('scored'),
-  day: score,
-  night: score,
   address: z.object({
     score,
     start: z.number(),
@@ -67,6 +65,27 @@ const safetySchema = z.object({
     })
     .optional(),
 });
+
+const safetyAddressMomentSchema = safetyMomentSchema.extend({
+  waterfall: z.array(z.object({ key: z.string(), points: z.number().int() })),
+});
+
+const safetySchema = z.union([
+  safetyBaseSchema.extend({
+    schema_version: z.literal(1).optional(),
+    day: score,
+    night: score,
+  }),
+  safetyBaseSchema.extend({
+    schema_version: z.literal(2),
+    address_day: score.int(),
+    address_night: score.int(),
+    address: safetyBaseSchema.shape.address.extend({
+      day: safetyAddressMomentSchema,
+      night: safetyAddressMomentSchema,
+    }),
+  }),
+]);
 
 const scoredAccessibilitySchema = z.object({
   status: z.literal('scored'),
