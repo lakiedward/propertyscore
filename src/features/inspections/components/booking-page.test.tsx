@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
+import { env } from '@/config/env';
 import roCommon from '@/i18n/locales/ro/common.json';
 import ro from '@/i18n/locales/ro/inspections.json';
 import { STUB_PICK_LABEL } from '@/test/mocks/map-canvas-control';
@@ -260,9 +261,7 @@ describe('BookingPage', { timeout: 20_000 }, () => {
   });
 
   it('waits for the address of a moved pin before saving the home', async () => {
-    server.use(
-      http.get('https://photon.komoot.io/reverse', () => new Promise<never>(() => undefined)),
-    );
+    server.use(http.get(`${env.photonUrl}/reverse`, () => new Promise<never>(() => undefined)));
     useBookingStore.getState().chooseHome({ kind: 'new' }, null);
     useBookingStore.getState().saveHome(HOME);
     const { user } = await renderAppRoute('/inspection?step=2', { auth: signedInAs('user') });
