@@ -44,6 +44,22 @@ describe('safetyBreakdown', () => {
       );
     },
   );
+
+  it('adds up the stored v2 steps of the night like the PDF, apart from rounding each contribution', () => {
+    const raw = FREIDORF_REPORT_RESULT.safety as Record<string, unknown>;
+    const v1 = parseReportResult(FREIDORF_REPORT_RESULT)?.sections.safety;
+    const v2 = parseReportResult({
+      ...FREIDORF_REPORT_RESULT,
+      safety: { ...raw, schema_version: 2, address_day: 56, address_night: 44 },
+    })?.sections.safety;
+    if (!v1 || !v2) throw new Error('safety does not parse');
+
+    const night = safetyBreakdown(v2, 'night');
+    expect([night.start, night.up, night.down, night.score]).toEqual([50, 2, 8, 44]);
+    expect(night.adjustment).toBe(0);
+    expect(night.lowers).toEqual(safetyBreakdown(v1, 'night').lowers);
+    expect(night.raises).toEqual(safetyBreakdown(v1, 'night').raises);
+  });
 });
 
 describe('helpRows', () => {

@@ -12,6 +12,7 @@ const safetyMomentSchema = z.object({
     }),
   ),
   far_types: z.array(z.string()).default([]),
+  waterfall: z.array(z.object({ key: z.string(), points: z.number() })).optional(),
 });
 
 const safetyBaseSchema = z.object({
