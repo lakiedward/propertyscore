@@ -71,7 +71,7 @@ describe('report contract with the site', () => {
     }
     const english = safetyChapter({ ...report, locale: 'en' })?.html;
     expect(english).toContain('The address scores 82 by day and 47 at night.');
-    expect(english).toContain('Neighbour adjustment');
+    expect(english).toContain('Neighbourhood adjustment');
   });
 
   it('prints the summary score for both versions of the 15 minute chapter', async () => {

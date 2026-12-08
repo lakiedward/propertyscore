@@ -86,7 +86,7 @@ function waterfall(locale: ReportLocale, safety: Safety, when: 'day' | 'night'):
   const difference = displayed - score;
   const adjustment =
     safety.schema_version === 2
-      ? `<p class="sfeq"><b>${t('Ajustare după vecini', 'Neighbour adjustment')}</b> ${String(score)} ${difference < 0 ? '−' : '+'} ${String(Math.abs(difference))} = <b>${String(displayed)}</b></p>`
+      ? `<p class="sfeq"><b>${t('Ajustare după vecini', 'Neighbourhood adjustment')}</b> ${String(score)} ${difference < 0 ? '−' : '+'} ${String(Math.abs(difference))} = <b>${String(displayed)}</b></p>`
       : '';
   const kept = Math.max(0, score - start);
   const color = CATEGORY_THEME.safety.color;
