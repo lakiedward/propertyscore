@@ -1,6 +1,7 @@
-import { screen, waitFor } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { act, screen, waitFor } from '@testing-library/react';
+import { delay, http, HttpResponse } from 'msw';
 import type { LngLat } from '@/components/map/map.config';
+import { PHOTON_TIMEOUT_MS } from '@/lib/geocoding/photon.api';
 import {
   PARIS_STREET,
   photonFeature,
@@ -92,15 +93,55 @@ describe('usePinnedAddress', () => {
     expect(onChange).toHaveBeenLastCalledWith({ address: '', pin: FAST_PIN });
   });
 
-  it('marks a failed lookup', async () => {
+  it('marks a failed lookup after a single request', async () => {
+    const requests: string[] = [];
+    const countRequest = ({ request }: { request: Request }) => {
+      requests.push(request.url);
+    };
+    server.events.on('request:start', countRequest);
     server.use(photonReverseFailure());
     const onChange = vi.fn();
     const { user } = await renderWithProviders(<Harness onChange={onChange} />);
 
     await user.click(screen.getByRole('button', { name: 'fast' }));
 
-    expect(await screen.findByText('failed', {}, { timeout: 4000 })).toBeVisible();
+    expect(await screen.findByText('failed')).toBeVisible();
+    server.events.removeListener('request:start', countRequest);
     expect(onChange).toHaveBeenLastCalledWith({ address: '', pin: FAST_PIN });
+    expect(requests.filter((url) => url.includes('/reverse'))).toHaveLength(1);
+  });
+
+  it('stops looking up a pin that gets no answer and keeps the pin for a typed address', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let requests = 0;
+      server.use(
+        http.get('https://photon.komoot.io/reverse', async () => {
+          requests += 1;
+          await delay('infinite');
+          return HttpResponse.json({ features: [] });
+        }),
+      );
+      const onChange = vi.fn();
+      const { user } = await renderWithProviders(<Harness onChange={onChange} />);
+
+      await user.click(screen.getByRole('button', { name: 'fast' }));
+      expect(output('state')).toHaveTextContent('resolving');
+      await waitFor(() => {
+        expect(requests).toBe(1);
+      });
+      await act(() => vi.advanceTimersByTimeAsync(PHOTON_TIMEOUT_MS));
+
+      expect(await screen.findByText('failed')).toBeVisible();
+      expect(onChange).toHaveBeenLastCalledWith({ address: '', pin: FAST_PIN });
+
+      await user.click(screen.getByRole('button', { name: 'type' }));
+
+      expect(output('state')).toHaveTextContent('idle');
+      expect(onChange).toHaveBeenLastCalledWith({ address: 'Strada Paris', pin: FAST_PIN });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('keeps the address of the last pin when an earlier lookup answers late', async () => {
