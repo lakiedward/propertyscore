@@ -8,6 +8,8 @@ import { supabaseUrl } from '../supabase-url';
 
 export const SEEDED_REPORT = buildReportRow();
 
+export const COVERED_LOCATION = { covered: true, city_slug: 'timisoara', reason: null };
+
 export const SEEDED_SHARE_TOKEN = 'a'.repeat(48);
 
 export const CREATED_SHARE_TOKEN = 'b'.repeat(48);
@@ -48,6 +50,9 @@ export const smartCheckHandlers = [
       isSharedRequest(body, 'p_report_id', 'p_token') ? [toSharedReportRow(SEEDED_REPORT)] : [],
     );
   }),
+  http.post(supabaseUrl('/rest/v1/rpc/check_online_coverage'), () =>
+    HttpResponse.json(COVERED_LOCATION),
+  ),
   http.get(supabaseUrl('/rest/v1/report_share_links'), () => HttpResponse.json([])),
   http.post(supabaseUrl('/rest/v1/rpc/create_report_share_link'), () =>
     HttpResponse.json(CREATED_SHARE_TOKEN),
