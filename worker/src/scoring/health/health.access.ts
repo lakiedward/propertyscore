@@ -63,7 +63,7 @@ export function nearestByCar(
   return nearest;
 }
 
-async function carLegs(
+export async function carLegs(
   router: ValhallaClient | null,
   origin: LngLat,
   candidates: readonly Candidate[],

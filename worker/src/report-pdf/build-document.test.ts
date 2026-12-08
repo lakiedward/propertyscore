@@ -7,6 +7,7 @@ import { buildReportDocument } from './build-document.ts';
 import { accessibilityChapter } from './chapters/accessibility.ts';
 import { fifteenMinuteChapter } from './chapters/fifteen-minute.ts';
 import { greenChapter } from './chapters/green.ts';
+import { safetyChapter } from './chapters/safety.ts';
 import { reportInputSchema, toReportData } from './report-data.ts';
 
 async function exampleInput(): Promise<Record<string, unknown>> {
@@ -213,6 +214,49 @@ describe('buildReportDocument', () => {
     expect(legend).not.toContain('15 minute pe jos');
     expect(maps[0]?.layers.map((layer) => layer.kind)).toEqual(['circle']);
   });
+
+  it.each([
+    ['ro', 'Școală', 'Farmacie', 'aproximativ', 'cu mașina'],
+    ['en', 'School', 'Pharmacy', 'about', 'by car'],
+  ] as const)(
+    'prints saved and address travel times in %s',
+    async (locale, school, pharmacy, approximate, byCar) => {
+      const input = reportInputSchema.parse({ ...(await exampleInput()), locale });
+      const saved = toReportData(input);
+      const old = fifteenMinuteChapter(saved)?.html;
+      expect(old).toContain(`<span>${school}</span><b>4 min</b>`);
+      expect(old).not.toContain(`<b>${approximate} 4 min</b>`);
+
+      const updated = toReportData({
+        ...input,
+        result: {
+          ...input.result,
+          education: {
+            ...saved.sections.education,
+            schema_version: 2,
+            distance_origin: 'address',
+            levels: [{ key: 'school', nearest_min: 7.6, distance_method: 'straight_line' }],
+          },
+          health: {
+            ...saved.sections.health,
+            schema_version: 2,
+            layers: [
+              { key: 'h1', minutes: 0.3, mode: 'walk', place: { name: 'Pharmacy A' } },
+              { key: 'h4', minutes: 8.6, mode: 'car', place: { name: 'Hospital A' } },
+              { key: 'h5', minutes: 0.3, mode: 'walk', place: { name: 'Pharmacy B' } },
+            ],
+          },
+        },
+      });
+      expect(updated.unreadableSections).toEqual([]);
+      const nearby = fifteenMinuteChapter(updated)?.html;
+      expect(nearby).toContain(`<span>${school}</span><b>${approximate} 8 min</b>`);
+      expect(nearby).toContain(`<span>${pharmacy}</span><b>0 min</b>`);
+      const help = safetyChapter(updated)?.html;
+      expect(help).toMatch(/<small>Pharmacy B<\/small>.*?<b>0 min<\/b>/u);
+      expect(help).toContain(`<b>9 min</b><small>${byCar}</small>`);
+    },
+  );
 
   it('explains routed times and only states the walking pace when saved', async () => {
     const input = reportInputSchema.parse(await exampleInput());

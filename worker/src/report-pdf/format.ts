@@ -87,8 +87,8 @@ function createReportFormat(locale: ReportLocale) {
     return `${formatNumber(metres / 1000, 1)} km`;
   }
 
-  function formatMinutes(minutes: number): string {
-    return `${formatNumber(Math.max(1, Math.round(minutes)))} min`;
+  function formatMinutes(minutes: number, minimum = 1): string {
+    return `${formatNumber(Math.max(minimum, Math.round(minutes)))} min`;
   }
 
   function formatDate(isoDate: string): string {

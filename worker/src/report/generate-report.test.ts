@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createSql, type Sql } from '../db/sql.ts';
 import { WorkerError } from '../lib/errors.ts';
+import type { ValhallaClient } from '../routing/valhalla.ts';
 import { createLogger } from '../lib/logger.ts';
 import { generateReport } from './generate-report.ts';
 import { insertReport } from './report.db.ts';
@@ -187,8 +188,6 @@ describe.skipIf(!databaseUrl)('generateReport against the local database', () =>
       'noise',
       'air',
       'industry',
-      'education',
-      'health',
       'investment',
     ]) {
       expect(report?.result[key]).toMatchObject({ schema_version: 1, status: 'no_data' });
@@ -201,6 +200,214 @@ describe.skipIf(!databaseUrl)('generateReport against the local database', () =>
       level: 'moderate',
       city: { slug: 'sibiu', ag_g: 0.2 },
     });
+    for (const key of ['education', 'health']) {
+      expect(report?.result[key]).toMatchObject({ schema_version: 2, status: 'no_data' });
+    }
+  });
+
+  it('stores travel times from the address using the snapshot candidates and keeps the scores', async () => {
+    const [cell] = await sql<
+      { id: string; city_id: string; longitude: number; latitude: number }[]
+    >`
+      select id, city_id, extensions.st_x(center::extensions.geometry) as longitude,
+        extensions.st_y(center::extensions.geometry) as latitude
+      from private.grid_cells
+      where id = private.find_grid_cell(
+        extensions.st_point(${PIATA_MARE.longitude}, ${PIATA_MARE.latitude}, 4326)::extensions.geography, 175
+      )
+    `;
+    if (!cell) throw new Error('Missing fixture cell');
+    const snapshotEducation = {
+      levels: {
+        kindergarten: { t1: null, t2: null, s: 0 },
+        school: { t1: 12, t2: 16, s: 0.6 },
+        high_school: { t1: null, t2: null, s: 0 },
+      },
+      counts: { m15: 1 },
+      nearest_ids: [],
+      distance_method: 'pedestrian_routing',
+    };
+    const snapshotHealth = {
+      h1: { value: 0.7, n: 1, mode: 'walk' },
+      h2: { value: 0.7, n: 1, mode: 'walk' },
+      h3: { value: 0.7, n: 1, mode: 'walk' },
+      h4: { value: 0.7, n: null, mode: 'car' },
+      h5: { value: 0.7, n: null, mode: 'car' },
+      missing: [],
+    };
+    const points = [
+      ['education_school', 'School A', PIATA_MARE.longitude + 0.001],
+      ['education_school', 'School B', PIATA_MARE.longitude + 0.002],
+      ['health_pharmacy', 'Pharmacy', PIATA_MARE.longitude + 0.003],
+      ['health_primary', 'Doctor', PIATA_MARE.longitude + 0.004],
+      ['health_clinic', 'Clinic', PIATA_MARE.longitude + 0.005],
+      ['health_emergency', 'Hospital', PIATA_MARE.longitude + 0.006],
+      ['health_pharmacy_night', 'Night pharmacy', PIATA_MARE.longitude + 0.007],
+    ] as const;
+    const routeCalls: Parameters<ValhallaClient['matrix']>[0][] = [];
+    const router: ValhallaClient = {
+      matrix: (request) => {
+        routeCalls.push(request);
+        if (request.costing === 'auto')
+          return Promise.reject(new Error('Test car routing unavailable'));
+        return Promise.resolve([
+          request.targets.map(({ lng }) => {
+            if (Math.abs(lng - points[4][2]) < 0.000001) return null;
+            return Math.abs(lng - points[1][2]) < 0.000001
+              ? { seconds: 240, meters: 350 }
+              : { seconds: 420, meters: 600 };
+          }),
+        ]);
+      },
+      isochrones: () => Promise.resolve([]),
+      route: () => Promise.resolve(null),
+      tilesetDate: () => Promise.resolve(null),
+    };
+    const generate = async (routing: ValhallaClient | null) => {
+      const reportId = await insertReport(sql, {
+        ownerEmail: OWNER_EMAIL,
+        ...PIATA_MARE,
+        addressText: 'Adresă sintetică, Sibiu',
+        locale: 'ro',
+      });
+      await generateReport({
+        sql,
+        reportId,
+        sections: REPORT_SECTIONS.filter(({ key }) => key === 'education' || key === 'health'),
+        logger: silentLogger,
+        router: routing,
+      });
+      const [report] = await sql<{ status: string; result: Record<string, unknown> }[]>`
+        select status, result from public.online_reports where id = ${reportId}
+      `;
+      return report;
+    };
+
+    await sql`
+      update private.cell_scores
+      set categories = categories || '{"education": 63, "health": 70}'::jsonb
+      where snapshot_id = ${snapshotId}
+    `;
+    await sql`
+      update private.cell_scores set inputs = inputs || ${sql.json({
+        education: snapshotEducation,
+        health: snapshotHealth,
+      })}::jsonb where snapshot_id = ${snapshotId} and cell_id = ${cell.id}
+    `;
+    try {
+      const legacy = await generate(null);
+      expect(legacy?.result.education).toMatchObject({
+        schema_version: 2,
+        distance_origin: 'cell_center',
+        levels: [
+          { key: 'kindergarten', nearest_min: null, distance_method: null },
+          { key: 'school', nearest_min: 12, distance_method: null },
+          { key: 'high_school', nearest_min: null, distance_method: null },
+        ],
+      });
+      for (const [category, name, longitude] of points) {
+        await sql`
+          insert into private.poi_features (snapshot_id, city_id, source_ref, category, name, location, tags)
+          values (${snapshotId}, ${cell.city_id}, ${'test:' + name}, ${category}, ${name},
+            extensions.st_point(${longitude}, ${PIATA_MARE.latitude}, 4326)::extensions.geography,
+            jsonb_build_object('institution_id', gen_random_uuid(), 'entity', ${name}::text,
+              'levels', jsonb_build_array('primary'), 'ownership', 'public'))
+        `;
+      }
+
+      const routed = await generate(router);
+      expect(routeCalls).toHaveLength(3);
+      for (const call of routeCalls) {
+        expect(call.sources).toEqual([{ lat: PIATA_MARE.latitude, lng: PIATA_MARE.longitude }]);
+        expect(call.sources[0]).not.toEqual({ lat: cell.latitude, lng: cell.longitude });
+      }
+      const byCar = routeCalls.find((call) => call.costing === 'auto');
+      expect(byCar?.targets.map(({ lng }) => lng.toFixed(6))).toEqual([
+        points[5][2].toFixed(6),
+        points[6][2].toFixed(6),
+      ]);
+      expect(routed).toMatchObject({
+        status: 'ready',
+        result: {
+          categories: { education: { score: 63 }, health: { score: 70 } },
+          education: {
+            schema_version: 2,
+            distance_origin: 'address',
+            levels: [
+              { key: 'kindergarten', nearest_min: null, distance_method: null },
+              {
+                key: 'school',
+                nearest_min: 4,
+                second_min: 7,
+                distance_method: 'pedestrian_routing',
+              },
+              { key: 'high_school', nearest_min: null, distance_method: null },
+            ],
+            institutions: [{ name: 'School B', walk_m: 350 }],
+          },
+          health: {
+            schema_version: 2,
+            layers: [
+              { key: 'h1', minutes: 7, mode: 'walk', distance_method: 'pedestrian_routing' },
+              { key: 'h2', minutes: 7, mode: 'walk', distance_method: 'pedestrian_routing' },
+              {
+                key: 'h3',
+                mode: 'walk',
+                distance_method: 'straight_line',
+                place: { name: 'Clinic' },
+              },
+              {
+                key: 'h4',
+                mode: 'car',
+                distance_method: 'straight_line',
+                place: { name: 'Hospital' },
+              },
+              {
+                key: 'h5',
+                mode: 'car',
+                distance_method: 'straight_line',
+                place: { name: 'Night pharmacy' },
+              },
+            ],
+          },
+        },
+      });
+
+      const estimated = await generate(null);
+      const [fallback] = await sql<{ metres: number; speed: number; detour: number }[]>`
+        select extensions.st_distance(p.location,
+          extensions.st_point(${PIATA_MARE.longitude}, ${PIATA_MARE.latitude}, 4326)::extensions.geography) as metres,
+          (v.params #>> '{education,walk_speed_kmh}')::float8 as speed,
+          (v.params #>> '{education,walk_detour_factor}')::float8 as detour
+        from private.poi_features p
+        join public.score_snapshots s on s.id = p.snapshot_id
+        join public.scoring_versions v on v.id = s.scoring_version_id
+        where p.snapshot_id = ${snapshotId} and p.source_ref = 'test:School A'
+      `;
+      if (!fallback) throw new Error('Missing estimation fixture');
+      const walkingMetres = fallback.metres * fallback.detour;
+      const estimatedSeconds = Math.round(walkingMetres / (fallback.speed / 3.6));
+      expect(estimated?.result.education).toMatchObject({
+        distance_origin: 'address',
+        levels: [
+          { key: 'kindergarten', nearest_min: null, distance_method: null },
+          {
+            key: 'school',
+            nearest_min: Math.round(estimatedSeconds / 6) / 10,
+            distance_method: 'straight_line',
+          },
+          { key: 'high_school', nearest_min: null, distance_method: null },
+        ],
+        institutions: [{ name: 'School A', walk_m: Math.round(walkingMetres) }],
+      });
+    } finally {
+      await sql`delete from private.poi_features where snapshot_id = ${snapshotId}`;
+      await sql`
+        update private.cell_scores
+        set categories = categories - 'education' - 'health', inputs = inputs - 'education' - 'health'
+        where snapshot_id = ${snapshotId}
+      `;
+    }
   });
 
   it('marks the report failed with the code of the section that broke', async () => {
