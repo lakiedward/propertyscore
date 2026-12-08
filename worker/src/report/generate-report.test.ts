@@ -243,6 +243,9 @@ describe.skipIf(!databaseUrl)('generateReport against the local database', () =>
       ['health_clinic', 'Clinic', PIATA_MARE.longitude + 0.005],
       ['health_emergency', 'Hospital', PIATA_MARE.longitude + 0.006],
       ['health_pharmacy_night', 'Night pharmacy', PIATA_MARE.longitude + 0.007],
+      ['education_school', 'School C', PIATA_MARE.longitude + 0.009],
+      ['education_school', 'School D', PIATA_MARE.longitude + 0.009],
+      ['education_school', 'Out-of-range school', PIATA_MARE.longitude + 0.1],
     ] as const;
     const routeCalls: Parameters<ValhallaClient['matrix']>[0][] = [];
     const router: ValhallaClient = {
@@ -321,6 +324,26 @@ describe.skipIf(!databaseUrl)('generateReport against the local database', () =>
         expect(call.sources).toEqual([{ lat: PIATA_MARE.latitude, lng: PIATA_MARE.longitude }]);
         expect(call.sources[0]).not.toEqual({ lat: cell.latitude, lng: cell.longitude });
       }
+      const educationTargets = routeCalls.find((call) =>
+        call.targets.some(({ lng }) => Math.abs(lng - points[1][2]) < 0.000001),
+      )?.targets;
+      const shortlisted = await sql<{ poi_id: string }[]>`
+        select candidate.poi_id
+        from public.score_snapshots s
+        join public.scoring_versions v on v.id = s.scoring_version_id
+        cross join lateral private.education_candidates(
+          s.id, ${cell.city_id}, 'education_school',
+          (v.params #>> '{education,levels,school,zero_min}')::float8 *
+            ((v.params #>> '{education,walk_speed_kmh}')::float8 * 1000 / 60),
+          (v.params #>> '{education,max_candidates}')::int
+        ) candidate
+        where s.id = ${snapshotId} and candidate.cell_id = ${cell.id}
+        order by candidate.straight_m, candidate.poi_id
+      `;
+      expect(shortlisted).toHaveLength(4);
+      expect(
+        educationTargets?.map((target) => ('poi_id' in target ? target.poi_id : null)),
+      ).toEqual(shortlisted.map(({ poi_id }) => poi_id));
       const byCar = routeCalls.find((call) => call.costing === 'auto');
       expect(byCar?.targets.map(({ lng }) => lng.toFixed(6))).toEqual([
         points[5][2].toFixed(6),

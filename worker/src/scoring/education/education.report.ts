@@ -49,7 +49,6 @@ const educationCandidateSchema = candidateSchema.extend({
 async function readCandidates(
   sql: SqlQueries,
   snapshotId: string,
-  cityId: string,
   cellId: string,
   origin: LngLat,
   params: EducationParams,
@@ -61,17 +60,29 @@ async function readCandidates(
     radius_m: params.levels[key].zero_min * metersPerMinute,
   }));
   const rows = await sql`
-    select target.key, p.poi_id, p.institution_id, p.entity, p.poi_lng as lng, p.poi_lat as lat,
+    select target.key, p.id as poi_id,
+      (p.tags ->> 'institution_id')::uuid as institution_id,
+      p.tags ->> 'entity' as entity,
+      extensions.st_x(p.location::extensions.geometry) as lng,
+      extensions.st_y(p.location::extensions.geometry) as lat,
       extensions.st_distance(
-        extensions.st_point(p.poi_lng, p.poi_lat, 4326)::extensions.geography,
+        p.location,
         extensions.st_point(${origin.lng}, ${origin.lat}, 4326)::extensions.geography
       ) as straight_m
-    from jsonb_to_recordset(${sql.json(targets)}::jsonb) target(key text, category text, radius_m float8)
-    cross join lateral private.education_candidates(
-      ${snapshotId}, ${cityId}, target.category, target.radius_m, ${params.max_candidates}
+    from private.cell_scores cs
+    join private.grid_cells g on g.id = cs.cell_id
+    cross join jsonb_to_recordset(${sql.json(targets)}::jsonb) target(key text, category text, radius_m float8)
+    cross join lateral (
+      select p.id, p.location, p.tags, extensions.st_distance(p.location, g.center) as distance_m
+      from private.poi_features p
+      where p.snapshot_id = cs.snapshot_id and p.city_id = g.city_id
+        and p.category = target.category
+        and extensions.st_dwithin(p.location, g.center, target.radius_m)
+      order by distance_m, p.id
+      limit ${params.max_candidates}
     ) p
-    where p.cell_id = ${cellId}
-    order by target.key, p.straight_m, p.poi_id
+    where cs.snapshot_id = ${snapshotId} and cs.cell_id = ${cellId}
+    order by target.key, p.distance_m, p.id
   `;
   return z.array(educationCandidateSchema).parse(rows);
 }
@@ -166,14 +177,7 @@ export const educationReportSection: ReportSection = {
     `;
     const observedAt = source?.legacy_observed_at?.toISOString();
     const origin = { lat: latitude, lng: longitude };
-    const candidates = await readCandidates(
-      sql,
-      snapshotId,
-      cell.cityId,
-      cellId,
-      origin,
-      educationParams,
-    );
+    const candidates = await readCandidates(sql, snapshotId, cellId, origin, educationParams);
     const fromAddress =
       candidates.length > 0 || (await snapshotHasEducationPois(sql, snapshotId, cell.cityId));
     const { walk_speed_kmh, walk_detour_factor } = educationParams;

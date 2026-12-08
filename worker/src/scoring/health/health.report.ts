@@ -62,7 +62,6 @@ async function readCandidates(
   });
   if (!targets.length) return [];
 
-  // Select the snapshot shortlist at the cell centre before measuring from the address.
   const rows = await sql`
     select
       p.key, target.mode, p.poi_id, p.name, p.lng, p.lat,
