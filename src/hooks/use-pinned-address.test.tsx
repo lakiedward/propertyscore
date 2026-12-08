@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import type { LngLat } from '@/components/map/map.config';
+import { env } from '@/config/env';
 import { PHOTON_TIMEOUT_MS } from '@/lib/geocoding/photon.api';
 import {
   PARIS_STREET,
@@ -116,7 +117,7 @@ describe('usePinnedAddress', () => {
     try {
       let requests = 0;
       server.use(
-        http.get('https://photon.komoot.io/reverse', async () => {
+        http.get(`${env.photonUrl}/reverse`, async () => {
           requests += 1;
           await delay('infinite');
           return HttpResponse.json({ features: [] });
@@ -151,7 +152,7 @@ describe('usePinnedAddress', () => {
     });
     let hasSlowAnswered = false;
     server.use(
-      http.get('https://photon.komoot.io/reverse', async ({ request }) => {
+      http.get(`${env.photonUrl}/reverse`, async ({ request }) => {
         const isSlow = new URL(request.url).searchParams.get('lat') === String(SLOW_PIN[1]);
         if (isSlow) {
           await slowGate;
