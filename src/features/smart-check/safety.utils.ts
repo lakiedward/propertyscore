@@ -60,6 +60,7 @@ export type SafetyRow = {
 export type SafetyBreakdown = {
   start: number;
   score: number;
+  adjustment: number | null;
   raises: SafetyRow[];
   lowers: SafetyRow[];
   up: number;
@@ -68,10 +69,19 @@ export type SafetyBreakdown = {
   farTypes: { type: string; distanceM: number | null }[];
 };
 
+export function safetyMomentScore(safety: Safety, when: SafetyWhen): number {
+  if (safety.schema_version === 2) {
+    return Math.round(when === 'day' ? safety.address_day : safety.address_night);
+  }
+  return Math.round(safety.address[when].score);
+}
+
 export function safetyBreakdown(safety: Safety, when: SafetyWhen): SafetyBreakdown {
   const moment = safety.address[when];
   const start = Math.round(safety.address.start);
-  const score = Math.round(moment.score);
+  const raw = Math.round(moment.score);
+  const score = safetyMomentScore(safety, when);
+  const adjustment = safety.schema_version === 2 ? score - raw : null;
   const rows = moment.contributions
     .map((item) => ({
       type: item.type,
@@ -83,12 +93,22 @@ export function safetyBreakdown(safety: Safety, when: SafetyWhen): SafetyBreakdo
   const raises = rows.filter((row) => row.points > 0).sort((a, b) => b.points - a.points);
   const lowers = rows.filter((row) => row.points < 0).sort((a, b) => a.points - b.points);
   const down = lowers.reduce((sum, row) => sum - row.points, 0);
-  const up = Math.max(0, score - start + down);
+  const up = Math.max(0, raw - start + down);
   const farTypes = moment.far_types.map((type) => ({
     type,
     distanceM: nearestLandmark(safety.landmarks, type)?.distance_m ?? null,
   }));
-  return { start, score, raises, lowers, up, down, kept: Math.max(0, score - start), farTypes };
+  return {
+    start,
+    score,
+    adjustment,
+    raises,
+    lowers,
+    up,
+    down,
+    kept: Math.max(0, score - start),
+    farTypes,
+  };
 }
 
 function nearestLandmark(

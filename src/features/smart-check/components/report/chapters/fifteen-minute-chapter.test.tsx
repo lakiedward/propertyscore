@@ -13,6 +13,7 @@ import { server } from '@/test/msw/server';
 import { supabaseUrl } from '@/test/msw/supabase-url';
 import { renderAppRoute, renderWithProviders } from '@/test/render';
 import { WALK_LIMIT_MIN } from '../../../fifteen-minute.utils';
+import { scoredCategories } from '../../../report-summary.utils';
 import { parseReportResult } from '../../../report.utils';
 import { FifteenMinuteChapter } from './fifteen-minute-chapter';
 
@@ -99,5 +100,65 @@ describe('FifteenMinuteChapter', { timeout: 20_000 }, () => {
       screen.getByText(`${copy.map.sourceNoDate} ${copy.map.method.estimated}`),
     ).toBeInTheDocument();
     expect(screen.queryByText(copy.precision.routed)).not.toBeInTheDocument();
+  });
+
+  it('renders a v2 section without its own cell score exactly like the v1 one', async () => {
+    const section = Object.fromEntries(
+      Object.entries(FREIDORF_REPORT_RESULT.fifteen_minute as Record<string, unknown>).filter(
+        ([key]) => !['score', 'city_avg', 'city_percentile'].includes(key),
+      ),
+    );
+    const chapterText = async (fifteenMinute: unknown) => {
+      const result = parseReportResult({
+        ...FREIDORF_REPORT_RESULT,
+        fifteen_minute: fifteenMinute,
+      });
+      if (!result?.sections.fifteen_minute) throw new Error('The section does not parse');
+      const view = await renderWithProviders(
+        <FifteenMinuteChapter
+          report={{ ...buildReportRow(), status: 'ready', result }}
+          onOpenChapter={vi.fn()}
+        />,
+      );
+      await screen.findByRole('heading', { level: 2 });
+      const text = view.container.textContent;
+      view.unmount();
+      return text;
+    };
+
+    const textV1 = await chapterText(FREIDORF_REPORT_RESULT.fifteen_minute);
+    const textV2 = await chapterText({ ...section, schema_version: 2 });
+
+    expect(textV1).toContain('42');
+    expect(textV2).toBe(textV1);
+  });
+
+  it('leaves the 15-minute score out of the chapter and the summary when it has no data', async () => {
+    const result = parseReportResult({
+      ...FREIDORF_REPORT_RESULT,
+      fifteen_minute: { schema_version: 2, status: 'no_data' },
+      categories: {
+        ...(FREIDORF_REPORT_RESULT.categories as Record<string, unknown>),
+        fifteen_minute: { score: null, city_avg: null, percentile: null, histogram: [], weight: 0 },
+      },
+    });
+    if (!result) throw new Error('The report does not parse');
+    expect(result.sections.fifteen_minute).toBeNull();
+    expect(scoredCategories(result).map((item) => item.key)).not.toContain('fifteen_minute');
+
+    await renderWithProviders(
+      <FifteenMinuteChapter
+        report={{ ...buildReportRow(), status: 'ready', result }}
+        onOpenChapter={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 2,
+        name: copy.headline.none.replace('{{limit}}', String(WALK_LIMIT_MIN)),
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Tu · /)).not.toBeInTheDocument();
   });
 });

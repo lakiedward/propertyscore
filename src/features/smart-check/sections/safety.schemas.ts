@@ -14,10 +14,8 @@ const safetyMomentSchema = z.object({
   far_types: z.array(z.string()).default([]),
 });
 
-export const safetySectionSchema = z.object({
+const safetyBaseSchema = z.object({
   status: z.literal('scored'),
-  day: scoreSchema,
-  night: scoreSchema,
   address: z.object({
     score: scoreSchema,
     start: z.number(),
@@ -48,3 +46,16 @@ export const safetySectionSchema = z.object({
     })
     .optional(),
 });
+
+export const safetySectionSchema = z.union([
+  safetyBaseSchema.extend({
+    schema_version: z.literal(2),
+    address_day: scoreSchema,
+    address_night: scoreSchema,
+  }),
+  safetyBaseSchema.extend({
+    schema_version: z.literal(1).optional(),
+    day: scoreSchema,
+    night: scoreSchema,
+  }),
+]);
