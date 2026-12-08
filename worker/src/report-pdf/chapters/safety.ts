@@ -149,7 +149,7 @@ function helpRows(report: ReportData, safety: Safety): HelpRow[] {
         title: labelFor(report.locale, HEALTH_LAYERS, layer.key),
         name: layer.place?.name ?? null,
         metres: null,
-        value: formatMinutes(layer.minutes, report.sections.health?.schema_version === 2 ? 0 : 1),
+        value: formatMinutes(layer.minutes),
         detail: layer.mode === 'car' ? t('cu mașina', 'by car') : t('pe jos', 'on foot'),
       },
     ];

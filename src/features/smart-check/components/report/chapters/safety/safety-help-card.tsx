@@ -8,9 +8,10 @@ const MIN_BAR_PERCENT = 2;
 
 type SafetyHelpCardProps = {
   rows: readonly HelpRow[];
+  addressTimes: boolean;
 };
 
-export function SafetyHelpCard({ rows }: SafetyHelpCardProps) {
+export function SafetyHelpCard({ rows, addressTimes }: SafetyHelpCardProps) {
   const { t } = useTranslation('smartCheck');
   if (rows.length === 0) return null;
   const longest = Math.max(...rows.map((row) => row.barValue), 1) * BAR_HEADROOM;
@@ -47,18 +48,23 @@ export function SafetyHelpCard({ rows }: SafetyHelpCardProps) {
       <ol aria-label={t('report.chapters.safety.help.listLabel')} className="mt-4 grid">
         {rows.map((row) => {
           const Icon = row.icon;
+          const minutes = Math.round(row.minutes ?? 0);
           const value =
             row.metres === null
-              ? t('report.chapters.safety.help.minutes', { count: Math.round(row.minutes ?? 0) })
+              ? t('report.chapters.safety.help.minutes', {
+                  count: addressTimes ? Math.max(1, minutes) : minutes,
+                })
               : formatDistanceM(row.metres);
           const detail =
             row.mode === 'car'
               ? t('report.chapters.safety.help.car')
               : t('report.chapters.safety.help.walk', {
-                  minutes: t('report.chapters.safety.help.minutes', {
-                    count:
-                      row.metres === null ? Math.round(row.minutes ?? 0) : walkMinutes(row.metres),
-                  }),
+                  minutes:
+                    row.metres === null
+                      ? value
+                      : t('report.chapters.safety.help.minutes', {
+                          count: walkMinutes(row.metres),
+                        }),
                 });
           return (
             <li

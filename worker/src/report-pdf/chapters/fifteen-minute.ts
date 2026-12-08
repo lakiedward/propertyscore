@@ -137,7 +137,6 @@ function subScore(
     minutes: number | null;
     mode?: string | null;
     approximate?: boolean;
-    allowZero?: boolean;
   }[],
 ): string {
   const { t, formatMinutes } = reportFormat(report.locale);
@@ -161,7 +160,7 @@ function subScore(
           ? '–'
           : [
               row.approximate ? t('aproximativ', 'about') : '',
-              formatMinutes(row.minutes, row.allowZero ? 0 : 1),
+              formatMinutes(row.minutes),
               row.mode === 'car' ? t('cu mașina', 'by car') : '',
             ]
               .filter(Boolean)
@@ -193,7 +192,6 @@ function subScores(report: ReportData): string {
         label: labelFor(report.locale, HEALTH_LAYERS, layer.key),
         minutes: layer.minutes,
         mode: layer.mode,
-        allowZero: report.sections.health?.schema_version === 2,
       })),
   );
   return education || health ? `<div class="fqsubs">${education}${health}</div>` : '';

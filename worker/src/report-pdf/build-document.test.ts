@@ -226,6 +226,10 @@ describe('buildReportDocument', () => {
       const old = fifteenMinuteChapter(saved)?.html;
       expect(old).toContain(`<span>${school}</span><b>4 min</b>`);
       expect(old).not.toContain(`<b>${approximate} 4 min</b>`);
+      const savedHelp = safetyChapter(saved)?.html;
+      expect(savedHelp?.match(/<small>Farmacia Vlad<\/small>.*?<\/li>/u)?.[0]).toContain(
+        '<b>9 min</b>',
+      );
 
       const updated = toReportData({
         ...input,
@@ -243,7 +247,7 @@ describe('buildReportDocument', () => {
             layers: [
               { key: 'h1', minutes: 0.3, mode: 'walk', place: { name: 'Pharmacy A' } },
               { key: 'h4', minutes: 8.6, mode: 'car', place: { name: 'Hospital A' } },
-              { key: 'h5', minutes: 0.3, mode: 'walk', place: { name: 'Pharmacy B' } },
+              { key: 'h5', minutes: 0, mode: 'walk', place: { name: 'Pharmacy B' } },
             ],
           },
         },
@@ -251,9 +255,11 @@ describe('buildReportDocument', () => {
       expect(updated.unreadableSections).toEqual([]);
       const nearby = fifteenMinuteChapter(updated)?.html;
       expect(nearby).toContain(`<span>${school}</span><b>${approximate} 8 min</b>`);
-      expect(nearby).toContain(`<span>${pharmacy}</span><b>0 min</b>`);
       const help = safetyChapter(updated)?.html;
-      expect(help).toMatch(/<small>Pharmacy B<\/small>.*?<b>0 min<\/b>/u);
+      expect
+        .soft(help?.match(/<small>Pharmacy B<\/small>.*?<\/li>/u)?.[0])
+        .toContain('<b>1 min</b>');
+      expect(nearby).toContain(`<span>${pharmacy}</span><b>1 min</b>`);
       expect(help).toContain(`<b>9 min</b><small>${byCar}</small>`);
     },
   );
