@@ -272,13 +272,7 @@ describe.skipIf(!databaseUrl)('generateReport against the local database', () =>
       select status, result from public.online_reports where id = ${reportId}
     `;
     expect(report?.status).toBe('ready');
-    for (const key of [
-      'accessibility',
-      'noise',
-      'air',
-      'industry',
-      'investment',
-    ]) {
+    for (const key of ['accessibility', 'noise', 'air', 'industry', 'investment']) {
       expect(report?.result[key]).toMatchObject({ schema_version: 1, status: 'no_data' });
     }
     for (const key of ['safety', 'fifteen_minute']) {
