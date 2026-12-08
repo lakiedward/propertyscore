@@ -412,6 +412,7 @@
           "titleDay": "Why the address scores {{score}} by day",
           "titleNight": "Why the address scores {{score}} by night",
           "equation": "<strong>{{start}}</strong> starting point <up>+{{up}}</up> what raises it <down>−{{down}}</down> what lowers it = <strong>{{score}}</strong>",
+          "equationAdjusted": "<strong>{{start}}</strong> starting point <up>+{{up}}</up> what raises it <down>−{{down}}</down> what lowers it <adjust>{{adjustment}}</adjust> neighbourhood adjustment = <strong>{{score}}</strong>",
           "raises": "What raises the score",
           "lowers": "What lowers the score",
           "empty": "Nothing nearby.",
@@ -419,7 +420,11 @@
           "detailCount": "{{count}} around",
           "detailNearest": "nearest at {{distance}}",
           "far": "<strong>Too far to matter:</strong> {{list}}. We show them on the map, but they do not change the score.",
-          "hint": "Tap a row: the map keeps only its elements."
+          "hint": "Tap a row: the map keeps only its elements.",
+          "adjustment": {
+            "label": "Neighbourhood adjustment",
+            "detail": "The score also takes the neighbouring areas into account, so it does not jump from one street to the next."
+          }
         },
         "score": {
           "better": "Better than <strong>{{percent}}%</strong> of the areas in {{city}}",

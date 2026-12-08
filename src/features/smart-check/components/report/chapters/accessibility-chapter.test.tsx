@@ -4,6 +4,7 @@ import ro from '@/i18n/locales/ro/smartCheck.json';
 import { FREIDORF_REPORT_RESULT, buildReportRow } from '@/test/factories/smart-check-report';
 import { renderWithProviders } from '@/test/render';
 import type { ReadyReport } from '../../../report.types';
+import { scoredCategories } from '../../../report-summary.utils';
 import { parseReportResult } from '../../../report.utils';
 import { AccessibilityChapter } from './accessibility-chapter';
 import { ClosingMethod } from './closing/closing-method';
@@ -243,4 +244,38 @@ describe('AccessibilityChapter', () => {
       }
     },
   );
+
+  it('shows the road card and leaves Accessibility out of the summary when the zone is car only', async () => {
+    const destination = readyReport().result.sections.accessibility?.destinations[0];
+    if (!destination) throw new Error('The fixture has no destination');
+    const report = readyReport({
+      ...FREIDORF_REPORT_RESULT,
+      accessibility: {
+        schema_version: 1,
+        status: 'car_only',
+        destinations: [
+          {
+            ...destination,
+            car_route: { seconds: 480, meters: 3500, polyline6: '_njgvA_idng@o}@ozD_|Bo}@' },
+            minutes: null,
+            route: null,
+            path: [],
+          },
+        ],
+      },
+      categories: {
+        ...(FREIDORF_REPORT_RESULT.categories as Record<string, unknown>),
+        accessibility: { score: null, city_avg: null, percentile: null, histogram: [], weight: 0 },
+      },
+    });
+    expect(report.result.sections.accessibility?.status).toBe('car_only');
+
+    await renderWithProviders(<AccessibilityChapter report={report} onOpenChapter={vi.fn()} />);
+    expect(await screen.findByRole('heading', { name: copy.headlineNoData })).toBeVisible();
+    expect(screen.getByRole('region', { name: copy.car.mapLabel })).toBeVisible();
+
+    const scored = scoredCategories(report.result).map((category) => category.key);
+    expect(scored).toContain('safety');
+    expect(scored).not.toContain('accessibility');
+  });
 });

@@ -15,7 +15,35 @@ describe('safetyBreakdown', () => {
     expect(day.raises.every((row) => row.points > 0)).toBe(true);
     expect(day.lowers.every((row) => row.points < 0)).toBe(true);
     expect(day.start + day.up - day.down).toBe(day.score);
+    expect(day.adjustment).toBeNull();
   });
+
+  it.each([
+    ['day', 59, 3],
+    ['night', 44, 0],
+    ['night', 40, -4],
+  ] as const)(
+    'ends a v2 %s breakdown on the smoothed score %i through an adjustment of %i',
+    (when, smoothed, adjustment) => {
+      const raw = FREIDORF_REPORT_RESULT.safety as Record<string, unknown>;
+      const parsed = parseReportResult({
+        ...FREIDORF_REPORT_RESULT,
+        safety: {
+          ...raw,
+          schema_version: 2,
+          address_day: when === 'day' ? smoothed : 56,
+          address_night: when === 'night' ? smoothed : 46,
+        },
+      })?.sections.safety;
+      if (!parsed) throw new Error('v2 safety does not parse');
+      const breakdown = safetyBreakdown(parsed, when);
+      expect(breakdown.score).toBe(smoothed);
+      expect(breakdown.adjustment).toBe(adjustment);
+      expect(breakdown.start + breakdown.up - breakdown.down + (breakdown.adjustment ?? 0)).toBe(
+        breakdown.score,
+      );
+    },
+  );
 });
 
 describe('helpRows', () => {
