@@ -60,6 +60,22 @@ describe('report contract with the site', () => {
     expect(html).toContain('Noaptea <b>47</b>');
     expect(html).toContain('De ce are adresa 82 ziua');
     expect(html).toContain('De ce are adresa 47 noaptea');
+    const rawRows = Array.from(
+      html?.matchAll(/<div class="sfwfc">(.+?)<p class="sfeq"><b>Ajustare după vecini/gu) ?? [],
+      ([, section]) =>
+        Array.from(
+          section?.matchAll(/class="p">([+−]\d+)<\/span>/gu) ?? [],
+          ([, points]) => points,
+        ),
+    );
+    expect(rawRows).toEqual([
+      ['+9', '−2', '−1'],
+      ['+2', '−6', '−2'],
+    ]);
+    expect(html).toContain('<i style="flex:6;background:');
+    expect(html).toContain(
+      '<b class="u">+2</b> ce ridică <b class="d">−8</b> ce coboară = <b>44</b>',
+    );
     for (const [raw, final] of [
       [safety.address.day.score, 82],
       [safety.address.night.score, 47],
@@ -72,6 +88,49 @@ describe('report contract with the site', () => {
     const english = safetyChapter({ ...report, locale: 'en' })?.html;
     expect(english).toContain('The address scores 82 by day and 47 at night.');
     expect(english).toContain('Neighbourhood adjustment');
+  });
+
+  it('explains nonzero special steps in the version 2 waterfall without place metadata', async () => {
+    const input = await freidorfReport();
+    const source = toReportData(input).sections.safety;
+    if (!source) throw new Error('Missing Safety fixture');
+    const raw = input.result.safety as { address: { day: unknown } };
+    const report = toReportData({
+      ...input,
+      result: {
+        ...input.result,
+        safety: {
+          ...source,
+          schema_version: 2,
+          address_day: 58,
+          address_night: 44,
+          address: {
+            ...source.address,
+            day: raw.address.day,
+            night: {
+              ...source.address.night,
+              waterfall: [
+                { key: 'start', points: 50 },
+                { key: 'shop', points: 2 },
+                { key: 'night_offset', points: -4 },
+                { key: 'far_types', points: 1 },
+                { key: 'limit', points: -5 },
+              ],
+              far_types: ['lighting'],
+            },
+          },
+        },
+      },
+    });
+    const ro = safetyChapter(report)?.html;
+    expect(ro).toContain('<b>Ajustare pentru noapte</b></span><span class="p">−4</span>');
+    expect(ro).toContain('<b>Elemente îndepărtate</b></span><span class="p">+1</span>');
+    expect(ro).toContain('<b>Limită de scor</b></span><span class="p">−5</span>');
+    expect(ro).toMatch(/iluminat[^<]*\. Efectul lor apare cumulat în cascadă\./u);
+    const en = safetyChapter({ ...report, locale: 'en' })?.html;
+    expect(en).toContain('<b>Night-time adjustment</b></span><span class="p">−4</span>');
+    expect(en).toContain('<b>Distant features</b></span><span class="p">+1</span>');
+    expect(en).toContain('<b>Score limit</b></span><span class="p">−5</span>');
   });
 
   it('prints the summary score for both versions of the 15 minute chapter', async () => {
