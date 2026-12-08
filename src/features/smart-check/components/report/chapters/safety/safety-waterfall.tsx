@@ -27,6 +27,38 @@ type WaterfallRowProps = {
   onFocusType: (type: string) => void;
 };
 
+function StepRow({ row }: { row: SafetyRow }) {
+  const { t } = useTranslation('smartCheck');
+  const meta = safetyTypeMeta(row.type);
+  const Icon = meta.icon;
+  return (
+    <li
+      style={{ '--c': `var(${meta.colorVar})` } as CSSProperties}
+      className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2.5 p-2"
+    >
+      <span
+        aria-hidden="true"
+        className="grid size-8 place-items-center rounded-[9px] bg-[color-mix(in_srgb,var(--c)_13%,var(--card))] text-(--c)"
+      >
+        <Icon className="size-4.25" />
+      </span>
+      <b className="min-w-0 text-[14px] leading-[1.25] font-bold">
+        {t(`report.chapters.safety.waterfall.steps.${row.type}`, {
+          defaultValue: t('report.chapters.safety.types.other'),
+        })}
+      </b>
+      <span
+        className={cn(
+          'text-[15px] font-extrabold tabular-nums',
+          row.points < 0 ? 'text-[color:var(--ps-coral-600)]' : 'text-success',
+        )}
+      >
+        {rowSigned(row.points)}
+      </span>
+    </li>
+  );
+}
+
 function WaterfallRow({ row, isFocused, onFocusType }: WaterfallRowProps) {
   const { t } = useTranslation('smartCheck');
   const meta = safetyTypeMeta(row.type);
@@ -94,7 +126,8 @@ export function SafetyWaterfall({
   onFocusType,
 }: SafetyWaterfallProps) {
   const { t } = useTranslation('smartCheck');
-  const { start, score, adjustment, raises, lowers, up, down, kept, farTypes } = breakdown;
+  const { start, score, adjustment, raises, lowers, up, down, kept, farTypes, hasFarStep } =
+    breakdown;
   const remainder = Math.max(0, 100 - start - kept - down);
   const farList = farTypes
     .map(({ type, distanceM }) => {
@@ -126,14 +159,18 @@ export function SafetyWaterfall({
         </p>
       ) : (
         <ul>
-          {rows.map((row) => (
-            <WaterfallRow
-              key={row.type}
-              row={row}
-              isFocused={focusedType === row.type}
-              onFocusType={onFocusType}
-            />
-          ))}
+          {rows.map((row) =>
+            row.isStep ? (
+              <StepRow key={row.type} row={row} />
+            ) : (
+              <WaterfallRow
+                key={row.type}
+                row={row}
+                isFocused={focusedType === row.type}
+                onFocusType={onFocusType}
+              />
+            ),
+          )}
         </ul>
       )}
     </div>
@@ -198,7 +235,11 @@ export function SafetyWaterfall({
           <span className="[&_b]:text-foreground">
             <Trans
               t={t}
-              i18nKey="report.chapters.safety.waterfall.far"
+              i18nKey={
+                hasFarStep
+                  ? 'report.chapters.safety.waterfall.farCombined'
+                  : 'report.chapters.safety.waterfall.far'
+              }
               values={{ list: farList }}
               components={{ strong: <b /> }}
             />
