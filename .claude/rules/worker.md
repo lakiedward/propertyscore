@@ -117,6 +117,8 @@ Modules are idempotent: running a snapshot twice overwrites, never duplicates. B
 - The query is fixed in code rather than in `params.seismic`, so it applies to reports on snapshots of any formula version; changing it changes new reports only, because the list is frozen with the report.
 - The address goes out rounded to 3 decimals (about 100 m). A catalogue that fails or times out (30 s) is logged as `earthquake catalogue skipped` with its name and code, and the other one is still used (only the catalogues that gave events are credited); when both fail `earthquakes` is null, the report is still completed, and the chapter falls back to the design acceleration as its title. Tests never call the services: they pass their own `fetch` or catalogue.
 
+Report travel times in Education and Health use the snapshot candidate lists and route from the address. Health keeps the travel mode chosen at snapshot time. Both use a straight-line estimate when routing fails. When the snapshot has no education POIs, the Education report keeps the saved cell-centre times and sets `distance_origin: cell_center`. The category scores remain interpolated.
+
 ## Health source imports
 
 `import-health-sources [--dir <path>] [--city <slug> …] [--valid-from YYYY-MM-DD]` fills the two reference tables the Health score reads, from files in `--dir` (default `SOURCES_DIR/health`). It runs before `build-snapshot`, never inside it.

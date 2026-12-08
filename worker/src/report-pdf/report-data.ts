@@ -272,8 +272,15 @@ const industrySchema = z.object({
 
 const educationSchema = z.object({
   status: z.literal('scored'),
+  schema_version: z.literal([1, 2]).optional(),
   legacy_observed_at: z.iso.datetime().optional(),
-  levels: z.array(z.object({ key: z.string(), nearest_min: z.number().nullable() })),
+  levels: z.array(
+    z.object({
+      key: z.string(),
+      nearest_min: z.number().nullable(),
+      distance_method: z.enum(['pedestrian_routing', 'straight_line']).nullish(),
+    }),
+  ),
   institutions: z.array(
     z.object({
       id: z.string(),
@@ -286,6 +293,7 @@ const educationSchema = z.object({
 
 const healthSchema = z.object({
   status: z.literal('scored'),
+  schema_version: z.literal([1, 2]).optional(),
   layers: z.array(
     z.object({
       key: z.string(),
