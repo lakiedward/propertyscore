@@ -4,7 +4,7 @@ Photon 1.3.0 rulează pe Java 21 și folosește doar [extrasul României](https:
 
 ## Railway
 
-Construiește din directorul `photon/`. Configurează o replică, un volum la `/data`, portul HTTP `2322` și verificarea de pornire `/status`. Acordă până la 1.200 de secunde pentru verificarea de pornire. Configurează plafonul la 1 vCPU și 1,5 GB RAM. Procesul Java folosește cel mult 512 MB pentru heap. Serviciul deschide indexul pregătit în `/data/romania-YYMMDD` și oprește pornirea dacă directorul lipsește.
+Construiește din directorul `photon/`. Configurează o replică, un volum la `/data`, portul HTTP `2322` și verificarea de pornire `/status`. Acordă până la 1.200 de secunde pentru verificarea de pornire. Configurează plafonul la 1 vCPU și 1,5 GB RAM. Procesul Java folosește cel mult 512 MB pentru heap. Serviciul deschide indexul pregătit în `/data/romania-YYMMDD` și oprește pornirea dacă directorul lipsește. După ce `/status` răspunde, `start.sh` citește o dată fișierele indexului și trimite câteva căutări de probă, ca prima căutare a unui vizitator să nu aștepte citirea indexului de pe volum. Încălzirea rulează lângă server: nu întârzie verificarea de pornire, iar dacă pică scrie motivul în log și serviciul rămâne pornit. Linia `Photon index warm-up finished` din log arată cât a durat.
 
 Folosește domeniul HTTPS al serviciului ca valoare pentru `VITE_PHOTON_URL` în contextul Production, cu acces la build, înaintea tagului de publicare. Domeniul trebuie să apară și în directiva `connect-src` din `netlify.toml`. Dacă ștergi branch-ul P19 după îmbinare, fixează mai întâi sursa Railway pe commitul aprobat din `main`.
 
