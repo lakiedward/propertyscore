@@ -1,11 +1,9 @@
 import { cva } from 'class-variance-authority';
 import { CheckIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { HomeSectionId } from '@/components/layout/site-navigation';
 import { PillLink } from '@/components/navigation/pill-link';
 import { ctaLinkOptions, type CtaTarget } from '../home.constants';
 import type { PriceLinkProps } from './smart-check-price-link';
-import { TextLink } from '@/components/navigation/text-link';
 import { SplitPrice } from '@/components/property/split-price';
 import type { Currency } from '@/i18n/format';
 
@@ -34,7 +32,6 @@ type SectionPriceCardProps = {
   features: readonly { title: string; text: string }[];
   cta: string;
   ctaTarget: CtaTarget;
-  secondary?: { label: string; hash: HomeSectionId };
 };
 
 type PriceCardProps = PriceLinkProps<SectionPriceCardProps>;
@@ -50,7 +47,6 @@ export function PriceCard({
   cta,
   ctaTarget,
   actionLink: PillLink = DefaultActionLink,
-  secondary,
 }: PriceCardProps) {
   return (
     <article className={priceCardVariants({ tone })}>
@@ -63,7 +59,9 @@ export function PriceCard({
           currencyClassName="text-lead-sm font-extrabold tracking-normal text-on-inverse"
         />
       </div>
-      <p className="text-body text-on-inverse-bright w520:text-lead-sm">{summary}</p>
+      <p className="text-center text-body text-on-inverse-bright w520:text-lead-sm w820:text-left">
+        {summary}
+      </p>
       {badge}
       <ul className="flex flex-col gap-3.5 border-t border-on-inverse/16 pt-4.5">
         {features.map((feature) => (
@@ -76,18 +74,13 @@ export function PriceCard({
           </li>
         ))}
       </ul>
-      <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-2">
+      <div className="mt-auto flex flex-wrap items-center justify-center gap-x-5 gap-y-3 pt-2">
         <PillLink
           {...(ctaTarget === undefined ? HOME_LINK : ctaLinkOptions(ctaTarget))}
           tone={CTA_TONE[tone]}
         >
           {cta}
         </PillLink>
-        {secondary ? (
-          <TextLink to="/" hash={secondary.hash} tone="inverse">
-            {secondary.label}
-          </TextLink>
-        ) : null}
       </div>
     </article>
   );

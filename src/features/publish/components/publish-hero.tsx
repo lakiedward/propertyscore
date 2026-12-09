@@ -27,13 +27,13 @@ export function PublishHero({ isSignedIn }: PublishHeroProps) {
     <section aria-labelledby="publish-title" className="bg-card pt-10 pb-16 w820:pt-8 w820:pb-18">
       <div className="page-wrap grid grid-cols-1 gap-9 w767:gap-14 w1059:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
         <div className="flex flex-col items-start justify-center gap-5.5">
-          <span className="inline-flex h-8 items-center gap-2 rounded-full bg-step-coral-surface px-3.5 text-caption font-extrabold text-step-coral-ink">
+          <span className="inline-flex h-8 items-center gap-2 self-center rounded-full bg-step-coral-surface px-3.5 text-caption font-extrabold text-step-coral-ink w820:self-auto">
             <KeyRoundIcon aria-hidden className="size-4" />
             {t('hero.eyebrow')}
           </span>
           <h1
             id="publish-title"
-            className="text-[38px] leading-[1.14] font-extrabold tracking-title text-foreground w767:text-[60px]"
+            className="self-stretch text-center text-[38px] leading-[1.14] font-extrabold tracking-title text-foreground w767:text-[60px] w820:text-left"
           >
             <Trans
               t={t}
@@ -43,7 +43,7 @@ export function PublishHero({ isSignedIn }: PublishHeroProps) {
               }}
             />
           </h1>
-          <p className="max-w-130 text-lead-sm font-medium text-foreground w767:text-xl w767:leading-relaxed-copy">
+          <p className="max-w-130 self-center text-center text-lead-sm font-medium text-foreground w767:text-xl w767:leading-relaxed-copy w820:self-auto w820:text-left">
             {t('hero.lead')}
           </p>
           <div className="flex w-full flex-col gap-3 w560:w-auto w560:flex-row w560:flex-wrap w560:items-center">
@@ -79,16 +79,19 @@ export function PublishHero({ isSignedIn }: PublishHeroProps) {
             </Button>
           </div>
           {isSignedIn ? null : (
-            <p className="-mt-2 flex items-start gap-2 text-small leading-copy text-muted-foreground">
+            <p className="-mt-2 flex items-start gap-2 self-center text-small leading-copy text-muted-foreground w820:self-auto">
               <LockIcon aria-hidden className="mt-0.75 size-4 shrink-0" />
               {t('hero.accountHint')}
             </p>
           )}
-          <dl className="flex flex-wrap gap-x-8 gap-y-3">
+          <dl className="flex w-full items-start justify-between gap-x-3 w820:w-auto w820:flex-wrap w820:justify-start w820:gap-x-8 w820:gap-y-3">
             {stats.map((stat) => (
-              <div key={stat.key} className="flex flex-col-reverse gap-0.5">
+              <div
+                key={stat.key}
+                className="flex flex-col-reverse gap-0.5 last:text-right w820:last:text-left"
+              >
                 <dt className="text-caption leading-copy text-muted-foreground">{stat.label}</dt>
-                <dd className="text-[26px] leading-copy font-extrabold tracking-figure text-foreground tabular-nums">
+                <dd className="text-card-title leading-copy font-extrabold tracking-figure whitespace-nowrap text-foreground tabular-nums w820:text-[26px]">
                   {stat.value}
                 </dd>
               </div>

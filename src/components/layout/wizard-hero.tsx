@@ -30,11 +30,14 @@ const softTextVariants = cva('', {
   },
 });
 
-const metaVariants = cva('flex max-w-150 flex-col gap-2.5 border-t pt-5', {
-  variants: {
-    tone: { physical: 'border-on-inverse/16', smartcheck: 'border-info-foreground/16' },
+const metaVariants = cva(
+  'flex max-w-150 flex-col items-center gap-2.5 border-t pt-5 text-center w560:items-start w560:text-left',
+  {
+    variants: {
+      tone: { physical: 'border-on-inverse/16', smartcheck: 'border-info-foreground/16' },
+    },
   },
-});
+);
 
 const priceLabelVariants = cva('text-meta font-extrabold tracking-label uppercase', {
   variants: {
@@ -78,12 +81,8 @@ export function WizardHero({
       <section aria-labelledby={titleId} className={sectionVariants({ tone })}>
         <div className="page-wrap grid items-center gap-9 pt-10 pb-16 w820:pt-12 w820:pb-18 w1080:grid-cols-[minmax(0,1fr)_minmax(0,560px)] w1080:gap-14">
           <div className="flex min-w-0 flex-col gap-7 w560:gap-9">
-            <div className="flex flex-col gap-4">
-              <Logo
-                product={tone}
-                tone="inverse"
-                className="self-start text-logo-sm w820:text-logo-md"
-              />
+            <div className="flex flex-col items-center gap-4 text-center w560:items-start w560:text-left">
+              <Logo product={tone} tone="inverse" />
               <h1 id={titleId} className="text-hero-title font-extrabold text-balance">
                 {title}
               </h1>
@@ -98,7 +97,7 @@ export function WizardHero({
             </div>
             <ul
               aria-label={includesLabel}
-              className="grid max-w-150 gap-x-8 gap-y-3.5 w560:grid-cols-2"
+              className="hidden max-w-150 gap-x-8 gap-y-3.5 w560:grid-cols-2 w820:grid"
             >
               {includes.map((item) => (
                 <li key={item.key} className="flex items-start gap-3 text-body font-semibold">
@@ -116,7 +115,8 @@ export function WizardHero({
               <p
                 className={softTextVariants({
                   tone,
-                  className: 'flex flex-wrap items-center gap-x-6 gap-y-2 text-small font-semibold',
+                  className:
+                    'flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-small font-semibold w560:justify-start',
                 })}
               >
                 {facts.map(({ key, icon: Icon, text: factText }) => (
@@ -127,7 +127,14 @@ export function WizardHero({
                 ))}
               </p>
               {note ? (
-                <p className={softTextVariants({ tone, className: 'text-caption' })}>{note}</p>
+                <p
+                  className={softTextVariants({
+                    tone,
+                    className: 'hidden text-caption w820:block',
+                  })}
+                >
+                  {note}
+                </p>
               ) : null}
             </div>
           </div>

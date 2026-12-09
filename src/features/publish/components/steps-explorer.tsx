@@ -11,6 +11,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { PUBLISH_SECTION } from '@/components/layout/site-navigation';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useActiveTabInView } from '@/hooks/use-active-tab-in-view';
 import { cn, oneOf } from '@/lib/utils';
 import { PUBLISH_STEP_KEYS, PUBLISH_STEPS, type PublishStepKey } from '../publish.steps';
 import { StepPreview } from './step-preview';
@@ -20,9 +21,17 @@ type StepsExplorerProps = {
   onStepChange: (step: PublishStepKey) => void;
 };
 
+const STEP_NAV_BUTTON_CLASS =
+  'gap-1.5 border-(length:--border-width-control) px-3.5 font-bold w480:gap-2 w480:px-4 w767:h-9 w767:gap-1.5 w767:px-3.5 w767:text-small';
+
 export function StepsExplorer({ activeKey, onStepChange }: StepsExplorerProps) {
   const { t } = useTranslation('publish');
   const activeIndex = PUBLISH_STEPS.findIndex((step) => step.key === activeKey);
+  const stepListRef = useActiveTabInView<HTMLDivElement>(activeKey, {
+    activeSelector: '[data-state="active"]',
+    behavior: 'smooth',
+    shouldAlwaysCenter: true,
+  });
   const lastIndex = PUBLISH_STEPS.length - 1;
 
   const handleValueChange = (value: string) => {
@@ -47,7 +56,7 @@ export function StepsExplorer({ activeKey, onStepChange }: StepsExplorerProps) {
     >
       <div className="page-wrap flex flex-col gap-8">
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
-          <div className="flex flex-col gap-3">
+          <div className="flex w-full flex-col gap-3 text-center w820:w-auto w820:text-left">
             <h2 id="publish-steps-title" className="text-h2 leading-heading text-foreground">
               <Trans
                 t={t}
@@ -59,7 +68,7 @@ export function StepsExplorer({ activeKey, onStepChange }: StepsExplorerProps) {
             </h2>
             <p className="text-lead-sm leading-copy text-muted-foreground">{t('steps.intro')}</p>
           </div>
-          <div className="flex flex-wrap gap-2.5">
+          <div className="grid w-full grid-cols-2 gap-2.5 w820:flex w820:w-auto w820:flex-wrap">
             <InfoChip
               icon={<ClockIcon />}
               title={t('steps.duration.title')}
@@ -73,7 +82,10 @@ export function StepsExplorer({ activeKey, onStepChange }: StepsExplorerProps) {
           </div>
         </div>
         <Tabs value={activeKey} onValueChange={handleValueChange} className="gap-5">
-          <div className="scrollbar-none overflow-x-auto p-0.5 pb-2 w1059:overflow-visible w1059:pb-0.5">
+          <div
+            ref={stepListRef}
+            className="scrollbar-none scroll-fade-x overflow-x-auto p-0.5 pr-6 pb-2 w1059:overflow-visible w1059:mask-none w1059:pr-0.5 w1059:pb-0.5"
+          >
             <TabsList
               variant="line"
               aria-label={t('steps.listLabel')}
@@ -143,11 +155,11 @@ export function StepsExplorer({ activeKey, onStepChange }: StepsExplorerProps) {
               key={step.key}
               value={step.key}
               className={cn(
-                'grid grid-cols-1 gap-6 rounded-[28px] p-5 text-base w767:grid-cols-2 w767:p-8',
+                'grid grid-cols-1 gap-3.5 rounded-[28px] p-5 text-base w767:grid-cols-2 w767:gap-6 w767:p-8',
                 step.hue.panel,
               )}
             >
-              <div className="flex flex-col justify-center gap-3.5">
+              <div className="contents w767:flex w767:flex-col w767:justify-center w767:gap-3.5">
                 <p
                   className={cn(
                     'text-caption leading-copy font-extrabold tracking-eyebrow tabular-nums',
@@ -180,34 +192,34 @@ export function StepsExplorer({ activeKey, onStepChange }: StepsExplorerProps) {
                   <LightbulbIcon aria-hidden className={cn('size-4.5 shrink-0', step.hue.ink)} />
                   {t(`steps.items.${step.key}.tip`)}
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className="order-last flex justify-center gap-2 pt-2.5 w767:order-none w767:flex-wrap w767:justify-start w767:gap-2 w767:pt-0">
                   <Button
                     variant="ghost"
-                    size="sm"
                     disabled={index === 0}
                     onClick={() => {
                       goTo(index - 1);
                     }}
-                    className="touch-target border-(length:--border-width-control) font-bold"
+                    className={STEP_NAV_BUTTON_CLASS}
                   >
                     <ArrowLeftIcon aria-hidden />
                     {t('steps.previous')}
                   </Button>
                   <Button
                     variant="outline"
-                    size="sm"
                     disabled={index === lastIndex}
                     onClick={() => {
                       goTo(index + 1);
                     }}
-                    className="touch-target border-(length:--border-width-control) font-bold"
+                    className={STEP_NAV_BUTTON_CLASS}
                   >
                     {t('steps.next')}
                     <ArrowRightIcon aria-hidden />
                   </Button>
                 </div>
               </div>
-              <StepPreview stepKey={step.key} stepIndex={index} />
+              <div className="mt-2.5 min-w-0 w767:mt-0 w767:grid">
+                <StepPreview stepKey={step.key} stepIndex={index} />
+              </div>
             </TabsContent>
           ))}
         </Tabs>
@@ -224,7 +236,7 @@ type InfoChipProps = {
 
 function InfoChip({ icon, title, text }: InfoChipProps) {
   return (
-    <span className="flex items-center gap-3 rounded-tile border border-border-hairline bg-card px-4 py-3">
+    <span className="flex flex-col items-center gap-2.5 rounded-tile border border-border-hairline bg-card px-3 py-4 text-center w820:flex-row w820:gap-3 w820:px-4 w820:py-3 w820:text-left">
       <span
         aria-hidden="true"
         className="grid size-10 shrink-0 place-items-center rounded-lg bg-step-coral-surface text-step-coral-ink [&_svg]:size-5"

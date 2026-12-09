@@ -19,4 +19,12 @@ describe('Logo', () => {
 
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
+
+  it('boxes Fizic in forest with lime text on an accent surface', async () => {
+    await renderWithProviders(<Logo product="physical" surface="accent" />);
+
+    const box = screen.getByText(roCommon.brand.wordmark.physical.mark);
+    expect(box).toHaveClass('bg-primary', 'text-cta');
+    expect(box).not.toHaveClass('bg-cta');
+  });
 });

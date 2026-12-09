@@ -32,9 +32,6 @@ export function ReportPanel() {
             decoding="async"
             className="absolute inset-0 size-full object-cover"
           />
-          <figcaption className="absolute bottom-3 left-3 rounded-[5px] bg-photo-note px-2.5 py-1.75 text-micro leading-normal font-[650] text-foreground">
-            {t('deliverables.report.photoCaption')}
-          </figcaption>
         </figure>
         <div>
           <div className="mb-3.25 flex items-center justify-between gap-3.5 text-meta text-brand">

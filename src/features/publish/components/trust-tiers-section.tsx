@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { ArrowRightIcon, BadgeCheckIcon, MapPinIcon, Rotate3dIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Logo } from '@/components/brand/logo';
 import { ProductChip } from '@/components/trust/product-chip';
@@ -8,11 +8,15 @@ import { HOME_SECTION, PUBLISH_SECTION } from '@/components/layout/site-navigati
 import { SERVICE_PRICES } from '@/config/pricing';
 import { SplitPrice } from '@/components/property/split-price';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { BELOW_W1059_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { formatNumber, formatPrice } from '@/i18n/format';
-import { cn } from '@/lib/utils';
+import { cn, oneOf } from '@/lib/utils';
 import { TIER_LISTING, TIER_PHOTO } from '../publish.example';
 
-type TierKind = 'plain' | 'smartcheck' | 'physical';
+const TIER_KINDS = ['plain', 'smartcheck', 'physical'] as const;
+
+type TierKind = (typeof TIER_KINDS)[number];
 
 const TRUST_LEVELS = 3;
 
@@ -44,7 +48,14 @@ const TIER_STYLES: Record<
 };
 
 export function TrustTiersSection() {
-  const { t } = useTranslation('publish');
+  const { t } = useTranslation(['publish', 'common']);
+  const isStacked = useMediaQuery(BELOW_W1059_QUERY);
+  const [tier, setTier] = useState<TierKind>('plain');
+  const tierLabels: Record<TierKind, string> = {
+    plain: t('tiers.plain.name'),
+    smartcheck: t('common:brand.smartcheck'),
+    physical: t('common:brand.physical'),
+  };
 
   return (
     <section
@@ -65,11 +76,42 @@ export function TrustTiersSection() {
             {t('tiers.intro')}
           </p>
         </div>
-        <ul className="grid grid-cols-1 items-end gap-x-4.5 gap-y-7.5 w1059:grid-cols-3 w1059:gap-4.5">
-          <TierCard kind="plain" />
-          <TierCard kind="smartcheck" />
-          <TierCard kind="physical" />
-        </ul>
+        {isStacked ? (
+          <Tabs
+            value={tier}
+            onValueChange={(value) => {
+              setTier(oneOf(TIER_KINDS, value) ?? 'plain');
+            }}
+            className="gap-5"
+          >
+            <TabsList
+              variant="pill"
+              aria-label={t('tiers.tabsLabel')}
+              className="mx-auto grid w-full max-w-110 grid-cols-3"
+            >
+              {TIER_KINDS.map((kind) => (
+                <TabsTrigger
+                  key={kind}
+                  value={kind}
+                  className="min-w-0 truncate group-data-[variant=pill]/tabs-list:h-11 group-data-[variant=pill]/tabs-list:px-1"
+                >
+                  {tierLabels[kind]}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            {TIER_KINDS.map((kind) => (
+              <TabsContent key={kind} value={kind}>
+                <TierCard kind={kind} as="div" className="mx-auto max-w-110" />
+              </TabsContent>
+            ))}
+          </Tabs>
+        ) : (
+          <ul className="grid grid-cols-3 items-end gap-4.5">
+            {TIER_KINDS.map((kind) => (
+              <TierCard key={kind} kind={kind} />
+            ))}
+          </ul>
+        )}
         <p className="text-center text-small leading-copy text-on-inverse-mist">
           <Trans
             t={t}
@@ -84,9 +126,11 @@ export function TrustTiersSection() {
 
 type TierCardProps = {
   kind: TierKind;
+  as?: 'li' | 'div';
+  className?: string;
 };
 
-function TierCard({ kind }: TierCardProps) {
+function TierCard({ kind, as: Root = 'li', className }: TierCardProps) {
   const { t } = useTranslation(['publish', 'common']);
   const style = TIER_STYLES[kind];
   const zone = t('tiers.smartCheck.zone', { score: formatNumber(TIER_LISTING.zoneScore) });
@@ -95,7 +139,9 @@ function TierCard({ kind }: TierCardProps) {
   });
 
   return (
-    <li className={cn('flex flex-col gap-4 rounded-[22px] px-4 pt-4 pb-5', style.card)}>
+    <Root
+      className={cn('flex flex-col gap-4 rounded-[22px] px-4 pt-4 pb-5', style.card, className)}
+    >
       <div aria-hidden="true" className="overflow-hidden rounded-tile bg-card shadow-tier-photo">
         <div className="relative aspect-16/10 max-h-55 bg-surface-physical-col w1059:max-h-none">
           <img
@@ -125,7 +171,7 @@ function TierCard({ kind }: TierCardProps) {
           </span>
           {kind === 'physical' ? (
             <span className="absolute right-2.5 bottom-2.5 inline-flex h-6.5 items-center gap-1 rounded-full bg-foreground/78 px-2.25 text-meta font-extrabold text-primary-foreground">
-              <Rotate3dIcon className="size-3.5" />
+              <Rotate3dIcon aria-hidden className="size-3.5" />
               {t('tiers.physical.tour')}
             </span>
           ) : null}
@@ -149,13 +195,13 @@ function TierCard({ kind }: TierCardProps) {
               </ListingChip>
             ) : (
               <ListingChip className="bg-zone-chip font-extrabold text-info">
-                <MapPinIcon className="size-3.5" />
+                <MapPinIcon aria-hidden className="size-3.5" />
                 {zone}
               </ListingChip>
             )}
             {kind === 'physical' ? (
               <ListingChip className="bg-primary font-extrabold text-cta">
-                <BadgeCheckIcon className="size-3.5" />
+                <BadgeCheckIcon aria-hidden className="size-3.5" />
                 {condition}
               </ListingChip>
             ) : null}
@@ -195,7 +241,7 @@ function TierCard({ kind }: TierCardProps) {
         </span>
         {kind === 'plain' ? null : <TierLink kind={kind} />}
       </div>
-    </li>
+    </Root>
   );
 }
 

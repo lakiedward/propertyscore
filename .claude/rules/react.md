@@ -48,7 +48,7 @@ paths:
 
 ## Panel page titles
 
-- In the account, partner and admin panels the page title lives only in the shell's top bar: `PanelShell` renders the current sidebar section as the page's single `h1` (21/800, visible from `md`, `sr-only` on phones, where the active tab shows it). A panel page never repeats it: no visible `h1`, no eyebrow above it, no second title.
+- In the account, partner and admin panels the page title lives only in the shell's top bar: `PanelShell` renders the current sidebar section as the page's single `h1` (21/800, visible from `md`, `sr-only` on phones, where the open menu marks the active section). A panel page never repeats it: no visible `h1`, no eyebrow above it, no second title.
 - What a page adds above its content goes into `PanelPageHeader`: an optional description (counts, a short explanation) and actions (an "Adaugă anunț" button, status tabs). With neither, it renders nothing; a page with no content yet has no component at all.
 - A page below a section (an editor, a detail view) keeps its own specific heading as an `h2` with its back link, because the bar already holds the `h1`.
 

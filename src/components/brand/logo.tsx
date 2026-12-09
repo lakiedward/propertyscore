@@ -51,7 +51,7 @@ const markVariants = cva(
     variants: {
       product: {
         core: '',
-        physical: 'bg-cta text-cta-foreground',
+        physical: '',
         smartcheck: '',
       },
       tone: {
@@ -64,6 +64,7 @@ const markVariants = cva(
       },
     },
     compoundVariants: [
+      { product: 'physical', surface: 'default', className: 'bg-cta text-cta-foreground' },
       { product: 'physical', surface: 'accent', className: 'bg-primary text-cta' },
       { product: 'core', tone: 'color', className: 'bg-cta text-cta-foreground' },
       { product: 'core', tone: 'inverse', className: 'bg-cta text-cta-foreground' },
@@ -101,7 +102,12 @@ export function Logo({
       aria-hidden={isDecorative ? true : undefined}
     >
       {hasMark ? (
-        <BrandMark product={product} tone={tone} size={null} className="h-logo-mark w-auto" />
+        <BrandMark
+          product={product}
+          tone={tone}
+          size={null}
+          className="size-auto h-logo-mark w-auto"
+        />
       ) : null}
       <span className="inline-flex items-baseline gap-wordmark-gap" aria-hidden="true">
         <span className={leadVariants({ product, tone })}>

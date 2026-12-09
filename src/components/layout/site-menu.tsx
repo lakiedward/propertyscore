@@ -1,13 +1,21 @@
 import { Link } from '@tanstack/react-router';
-import { HouseIcon, MenuIcon, XIcon } from 'lucide-react';
+import { HouseIcon, XIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Logo } from '@/components/brand/logo';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
 import { SERVICE_PRICES } from '@/config/pricing';
 import { formatPrice } from '@/i18n/format';
 import { cn } from '@/lib/utils';
+import { MenuTriggerButton } from './menu-trigger-button';
 import { PANEL_LINK_KEYS, type PanelPath } from './panel-paths';
 import { SITE_MENU_HEADING_CLASS, SITE_MENU_LINK_CLASS } from './site-menu-styles';
 import { HOME_SECTION, type HomeSectionId, type SectionNav } from './site-navigation';
@@ -108,19 +116,7 @@ export function SiteMenu({
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <SheetTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className={cn(
-            'size-11 shrink-0 rounded-md border',
-            triggerTone === 'inverse'
-              ? 'border-on-inverse/45 text-on-inverse hover:bg-on-inverse/10 hover:text-on-inverse focus-visible:ring-focus-inverse'
-              : 'border-border-control text-brand hover:bg-surface-alt hover:text-brand',
-          )}
-          aria-label={t('site.header.openMenu')}
-        >
-          <MenuIcon aria-hidden />
-        </Button>
+        <MenuTriggerButton tone={triggerTone} />
       </SheetTrigger>
       <SheetContent
         side="left"
@@ -128,6 +124,7 @@ export function SiteMenu({
         className="flex w-full flex-col gap-0 overflow-hidden border-none bg-surface-inverse p-0 text-on-inverse data-[side=left]:w-full data-[side=left]:sm:max-w-105"
       >
         <SheetTitle className="sr-only">{t('site.menu.label')}</SheetTitle>
+        <SheetDescription className="sr-only">{t('site.menu.description')}</SheetDescription>
         <div className="flex min-h-19 shrink-0 items-center justify-between gap-4 border-b border-on-inverse/14 px-5.5">
           <Link
             to="/"
@@ -163,21 +160,21 @@ export function SiteMenu({
             {t('site.menu.home')}
           </Link>
           <div className="grid grid-cols-2 gap-2 w820:hidden">
-            <Button asChild variant="inverse" size="nav">
+            <Button asChild variant="inverse" size="lg">
               <Link
                 to="/inspection"
                 onClick={handleNavigate}
                 aria-label={t('site.header.physical')}
               >
-                <Logo product="physical" size="2xs" isDecorative />
+                <Logo product="physical" size="xs" isDecorative />
               </Link>
             </Button>
-            <Button asChild variant="info" size="nav">
+            <Button asChild variant="info" size="lg">
               <Link to="/check" onClick={handleNavigate} aria-label={t('site.header.smartCheck')}>
-                <Logo product="smartcheck" tone="inverse" size="2xs" isDecorative />
+                <Logo product="smartcheck" tone="inverse" size="xs" isDecorative />
               </Link>
             </Button>
-            <Button asChild variant="outlineInverse" size="nav" className="col-span-2">
+            <Button asChild variant="outlineInverse" size="lg" className="col-span-2">
               <Link to="/publish" onClick={handleNavigate}>
                 {t('site.header.publish')}
               </Link>

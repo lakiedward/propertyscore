@@ -13,6 +13,7 @@ export function BookingStepDate({ cityId, cityName }: BookingStepDateProps) {
 
   return (
     <InspectionDatePicker
+      isFlatOnPhones
       cityId={cityId}
       cityName={cityName}
       startsAt={startsAt}

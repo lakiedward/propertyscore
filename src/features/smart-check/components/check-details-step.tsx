@@ -25,6 +25,7 @@ import {
   type CheckDetailsSearch,
 } from '../smart-check.schemas';
 import { CheckSummaryBar } from './check-summary-bar';
+import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 
 type NumberFieldName = 'rooms' | 'area' | 'floor' | 'floors' | 'year';
 type UnknownGroup = 'size' | 'floor' | 'year';
@@ -93,7 +94,7 @@ export function CheckDetailsStep({
           id={formId}
           noValidate
           onSubmit={(event) => void handleSubmit(event)}
-          className="flex flex-col gap-6 rounded-lg border border-card bg-card p-5 shadow-card-soft w767:p-7"
+          className={cn('flex flex-col gap-6', wizardPanelVariants({ tone: 'smartcheck' }))}
         >
           <div className="flex flex-col gap-2 border-b border-border-subtle pb-5">
             <p className="text-body">{t('check.details.intro')}</p>

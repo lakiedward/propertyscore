@@ -51,4 +51,40 @@ describe('PricingComparison', () => {
     const zone = within(table).getByRole('row', { name: /Analiza zonei/ });
     expect(within(zone).getByText(`${VALUE_LABELS.partial}:`)).toHaveClass('sr-only');
   });
+
+  it('shows a short header and a row note for the phone matrix', async () => {
+    await renderWithProviders(
+      <PricingComparison
+        caption="Comparație servicii"
+        featureHeader="Ce primești"
+        columns={[
+          {
+            key: 'physical',
+            header: 'Property Fizic · 500 lei',
+            shortHeader: 'PF',
+            tone: 'physical',
+          },
+          { key: 'online', header: 'Smart Check · 30 lei', shortHeader: 'SC', tone: 'online' },
+        ]}
+        rows={[
+          {
+            key: 'listing',
+            label: 'Anunț de vânzare',
+            note: 'PF îl face, SC îl publici tu',
+            cells: [
+              { value: 'yes', text: 'Îl facem noi' },
+              { value: 'partial', text: 'Îl publici tu' },
+            ],
+          },
+        ]}
+        valueLabels={VALUE_LABELS}
+      />,
+    );
+
+    const table = screen.getByRole('table', { name: 'Comparație servicii' });
+    expect(within(table).getByText('PF')).toHaveClass('w820:hidden');
+    expect(within(table).getByText('Property Fizic · 500 lei')).toHaveClass('hidden', 'w820:block');
+    const listing = within(table).getByRole('rowheader', { name: /Anunț de vânzare/ });
+    expect(within(listing).getByText('PF îl face, SC îl publici tu')).toHaveClass('w820:hidden');
+  });
 });

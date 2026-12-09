@@ -3,11 +3,12 @@ import { useEffect, useRef } from 'react';
 type ActiveTabInViewOptions = {
   activeSelector: string;
   behavior?: ScrollBehavior;
+  shouldAlwaysCenter?: boolean;
 };
 
 export function useActiveTabInView<T extends HTMLElement>(
   key: unknown,
-  { activeSelector, behavior = 'auto' }: ActiveTabInViewOptions,
+  { activeSelector, behavior = 'auto', shouldAlwaysCenter = false }: ActiveTabInViewOptions,
 ) {
   const listRef = useRef<T>(null);
 
@@ -20,10 +21,10 @@ export function useActiveTabInView<T extends HTMLElement>(
     const tabStart = activeTab.offsetLeft;
     const tabEnd = tabStart + activeTab.offsetWidth;
     const isHidden = tabStart < list.scrollLeft || tabEnd > list.scrollLeft + list.clientWidth;
-    if (isHidden) {
+    if (isHidden || shouldAlwaysCenter) {
       list.scrollTo({ left: tabStart - (list.clientWidth - activeTab.offsetWidth) / 2, behavior });
     }
-  }, [key, activeSelector, behavior]);
+  }, [key, activeSelector, behavior, shouldAlwaysCenter]);
 
   return listRef;
 }

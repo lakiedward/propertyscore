@@ -18,7 +18,7 @@ What each kind of element does on phones and tablets. Pick the first row that fi
 
 | Element | Phone | Tablet | Notes |
 | --- | --- | --- | --- |
-| Panel sidebar | the shell's tab row | sidebar from `md` | built in `PanelShell` |
+| Panel sidebar | the same sidebar in a left `Sheet` opened from the bar | sidebar from `md` | built in `PanelShell` |
 | Tabs, status tabs, segmented filters | one scrolling row: `scrollbar-none scroll-fade-x`, `w-max` list, the active one scrolled into view | as desktop | never wrap tabs onto two lines |
 | Header actions | into the menu drawer, keep the account control and the one main action | as the export draws it | built in `SiteHeader` |
 | Breadcrumbs, back links | only the back link ("← Anunțurile mele") with `touch-target` | as desktop | |

@@ -158,7 +158,6 @@
     "lead": "<strong>La vizită, un arhitect sau inspector parcurge cinci capitole de verificare: clădire, apartament, instalații, confort și riscuri.</strong> Raportul explică scorul PropertyScore, observațiile, limitele verificării și pașii recomandați. Analiza online inclusă adaugă contextul zonei și reperele pieței.",
     "price": {
       "label": "{{physical}}, {{price}}, {{smartCheck}} inclus",
-      "kind": "Inspecție la fața locului",
       "cta": "Programează inspecția",
       "include": "Include"
     },
@@ -327,7 +326,6 @@
       "titleAccent": "Ce merită clarificat.",
       "text": "Constatări documentate, fotografii și recomandări. Înțelegi ce a fost verificat la vizită și unde sunt necesare investigații suplimentare.",
       "photoAlt": "Imagine ilustrativă a inspecției unei ferestre",
-      "photoCaption": "Vizită ilustrativă · apartament demonstrativ",
       "listTitle": "Din raportul vizitei",
       "listDate": "28.09.2026 · exemplu fictiv",
       "lines": {
@@ -465,7 +463,6 @@
       },
       "note": "Plan de prezentare realizat cu Polycam; alegi camera din plan pentru a deschide panorama ei 360°."
     },
-    "shellNote": "Previzualizare ilustrativă. Conținutul raportului depinde de vizită și de datele disponibile.",
     "listing": {
       "cardBadge": "Verificat de {{physical}} · {{date}}",
       "cardTitle": "Apartament 2 camere, Centru",
@@ -553,12 +550,13 @@
     "existing": "Intră în cont"
   },
   "pricing": {
+    "switchLabel": "Alege serviciul",
     "titleLead": "Alege cât vrei să afli.",
     "titleAccent": "Despre <zone>zonă</zone> sau despre <home>locuință</home>.",
     "lead": "<strong>Începi cu {{smartCheck}}, ca să compari adresele.</strong> Când ai găsit locuința potrivită, {{physical}} îți arată în ce stare e și ce merită clarificat înainte să decizi. {{smartCheck}} e inclus.",
     "physical": {
       "summary": "Starea locuinței, verificată la fața locului. Plus tot ce afli din {{smartCheck}}.",
-      "included": "Include {{smartCheck}}",
+      "includedLogo": "Include <logo />",
       "features": [
         {
           "title": "Cineva vine să vadă locuința",
@@ -577,8 +575,7 @@
           "text": "Îl pregătim noi și îl publicăm după confirmarea ta."
         }
       ],
-      "cta": "Alege data vizitei",
-      "secondary": "Vezi ce primești"
+      "cta": "Alege data vizitei"
     },
     "smartCheck": {
       "summary": "Zona și piața, din date publice. Pornești doar de la adresă.",
@@ -630,6 +627,7 @@
           "smartCheck": "Nu"
         },
         "listing": {
+          "note": "{{physical}}: îl facem noi · {{smartCheck}}: îl publici tu",
           "label": "Anunț de vânzare făcut de noi",
           "physical": "Da, îl facem noi, gratuit",
           "smartCheck": "Îl publici tu, tot gratuit"
@@ -645,9 +643,7 @@
       "eyebrow": "Consultanță cu un expert",
       "titleLead": "Ai un raport și vrei să-l înțelegi?",
       "titleAccent": "Vorbește cu un expert.",
-      "text": "Video sau telefon, când îți convine.",
-      "short": "<strong>30 min</strong> pentru o întrebare clară",
-      "long": "<strong>60 min</strong> pentru o decizie completă",
+      "text": "Video sau telefon, 30 sau 60 de minute, când îți convine.",
       "topicsTitle": "Despre ce putem vorbi",
       "topics": {
         "report": {

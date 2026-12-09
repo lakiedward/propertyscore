@@ -18,10 +18,6 @@ const boxVariants = cva('w-full overflow-hidden rounded-xl text-on-inverse', {
   variants: { product: { physical: 'bg-primary', smartcheck: 'bg-info' } },
 });
 
-const kindVariants = cva('text-caption', {
-  variants: { product: { physical: 'text-on-inverse-faint', smartcheck: 'text-on-info-muted' } },
-});
-
 const amountVariants = cva('text-price-box', {
   variants: { product: { physical: 'text-on-inverse', smartcheck: '' } },
 });
@@ -43,7 +39,6 @@ const CTA_TONE = { physical: 'cta', smartcheck: 'inverse' } as const satisfies R
 type SectionProductPriceBoxProps = {
   product: Product;
   label: string;
-  kind?: string;
   amount: number;
   currency: Currency;
   footer: ReactNode;
@@ -56,7 +51,6 @@ type ProductPriceBoxProps = PriceLinkProps<SectionProductPriceBoxProps>;
 export function ProductPriceBox({
   product,
   label,
-  kind,
   amount,
   currency,
   footer,
@@ -77,7 +71,6 @@ export function ProductPriceBox({
             isDecorative
             className="text-logo-sm w820:text-logo-md"
           />
-          {kind ? <small className={kindVariants({ product })}>{kind}</small> : null}
         </span>
         <SplitPrice
           amount={amount}

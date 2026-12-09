@@ -127,7 +127,6 @@ export function PhysicalSection() {
               <ProductPriceBox
                 product="physical"
                 label={t('physical.price.label', { price, ...brands })}
-                kind={t('physical.price.kind')}
                 amount={SERVICE_PRICES.physical.amount}
                 currency={SERVICE_PRICES.physical.currency}
                 footer={

@@ -393,6 +393,10 @@
   --text-section-sm--line-height: 1.12;
   --text-section-sm--letter-spacing: -0.04em;
   --text-section-sm--font-weight: 740;
+  --text-hero-phone: clamp(34px, 10.6vw, 40px);
+  --text-hero-phone--line-height: 1.2;
+  --text-hero-phone--letter-spacing: -0.04em;
+  --text-hero-phone--font-weight: 740;
   --text-hero-title: clamp(34px, 4vw, 52px);
   --text-hero-title--line-height: 1.06;
   --text-hero-title--letter-spacing: -0.034em;

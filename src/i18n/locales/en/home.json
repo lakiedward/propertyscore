@@ -158,7 +158,6 @@
     "lead": "<strong>During the visit, an architect or inspector goes through five chapters: building, apartment, systems, comfort and risks.</strong> The report explains the PropertyScore score, the findings, the limits of the inspection and the recommended next steps. The included online analysis adds the area context and market benchmarks.",
     "price": {
       "label": "{{physical}}, {{price}}, {{smartCheck}} included",
-      "kind": "On-site inspection",
       "cta": "Book the inspection",
       "include": "Includes"
     },
@@ -327,7 +326,6 @@
       "titleAccent": "What is worth clarifying.",
       "text": "Documented findings, photos and recommendations. You understand what was checked during the visit and where further investigation is needed.",
       "photoAlt": "Illustrative image of a window being inspected",
-      "photoCaption": "Illustrative visit · sample apartment",
       "listTitle": "From the visit report",
       "listDate": "28.09.2026 · fictional example",
       "lines": {
@@ -465,7 +463,6 @@
       },
       "note": "Presentation plan made with Polycam; pick a room on the plan to open its 360° panorama."
     },
-    "shellNote": "Illustrative preview. The report content depends on the visit and the available data.",
     "listing": {
       "cardBadge": "Checked by {{physical}} · {{date}}",
       "cardTitle": "2-room apartment, Centre",
@@ -553,12 +550,13 @@
     "existing": "Sign in"
   },
   "pricing": {
+    "switchLabel": "Choose a service",
     "titleLead": "Choose how much you want to know.",
     "titleAccent": "About the <zone>area</zone> or about the <home>home</home>.",
     "lead": "<strong>Start with {{smartCheck}} to compare addresses.</strong> Once you have found the right home, {{physical}} shows its condition and what to clarify before you decide. {{smartCheck}} is included.",
     "physical": {
       "summary": "The condition of the home, checked on site. Plus everything {{smartCheck}} tells you.",
-      "included": "Includes {{smartCheck}}",
+      "includedLogo": "Includes <logo />",
       "features": [
         {
           "title": "Someone comes to see the home",
@@ -577,8 +575,7 @@
           "text": "We prepare it and publish it once you confirm."
         }
       ],
-      "cta": "Pick the visit date",
-      "secondary": "See what you get"
+      "cta": "Pick the visit date"
     },
     "smartCheck": {
       "summary": "The area and the market, from public data. You only need the address.",
@@ -630,6 +627,7 @@
           "smartCheck": "No"
         },
         "listing": {
+          "note": "{{physical}}: we make it · {{smartCheck}}: you publish it",
           "label": "A sale listing made by us",
           "physical": "Yes, we make it, for free",
           "smartCheck": "You publish it yourself, also for free"
@@ -645,9 +643,7 @@
       "eyebrow": "Talk to an expert",
       "titleLead": "Have a report and want to understand it?",
       "titleAccent": "Talk to an expert.",
-      "text": "Video or phone, whenever suits you.",
-      "short": "<strong>30 min</strong> for one clear question",
-      "long": "<strong>60 min</strong> for a complete decision",
+      "text": "Video or phone, 30 or 60 minutes, whenever suits you.",
       "topicsTitle": "What we can talk about",
       "topics": {
         "report": {

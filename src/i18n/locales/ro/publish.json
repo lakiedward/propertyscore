@@ -171,6 +171,7 @@
     "titleLead": "Același apartament.",
     "titleAccent": "Altă încredere.",
     "intro": "Un anunț verificat răspunde la întrebări înainte să fie puse. Vezi cum apare al tău în căutare la fiecare nivel.",
+    "tabsLabel": "Niveluri de încredere",
     "listing": {
       "meta_one": "{{count}} cameră · {{area}} m²",
       "meta_few": "{{count}} camere · {{area}} m²",

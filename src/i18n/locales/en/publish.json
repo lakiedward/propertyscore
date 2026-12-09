@@ -175,6 +175,7 @@
     "titleLead": "Same apartment.",
     "titleAccent": "Different trust.",
     "intro": "A verified listing answers questions before they are asked. See how yours appears in search at each level.",
+    "tabsLabel": "Trust levels",
     "listing": {
       "meta_one": "{{count}} room · {{area}} m²",
       "meta_other": "{{count}} rooms · {{area}} m²",

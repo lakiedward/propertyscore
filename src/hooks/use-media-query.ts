@@ -2,6 +2,12 @@ import { useSyncExternalStore } from 'react';
 
 export const BELOW_SM_QUERY = '(max-width: 639px)';
 
+export const BELOW_W820_QUERY = '(max-width: 820px)';
+
+export const MD_UP_QUERY = '(min-width: 768px)';
+
+export const BELOW_W1059_QUERY = '(max-width: 1059px)';
+
 export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
     (onChange) => {

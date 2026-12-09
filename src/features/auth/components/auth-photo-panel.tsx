@@ -10,7 +10,7 @@ export function AuthPhotoPanel() {
   return (
     <section
       aria-label={t('common:brand.core')}
-      className="relative isolate flex min-h-130 grow basis-120 flex-col justify-between overflow-hidden bg-primary p-[clamp(24px,4vw,48px)] text-on-inverse w920:sticky w920:top-0 w920:h-svh w920:max-h-svh w920:min-h-[min(100vh,640px)] w920:self-start"
+      className="relative isolate hidden min-h-130 grow basis-120 flex-col justify-between overflow-hidden bg-primary p-[clamp(24px,4vw,48px)] text-on-inverse w920:sticky w920:top-0 w920:flex w920:h-svh w920:max-h-svh w920:min-h-[min(100vh,640px)] w920:self-start"
     >
       <img
         src={heroImage}

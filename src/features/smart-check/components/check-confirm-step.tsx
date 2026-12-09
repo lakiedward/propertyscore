@@ -11,6 +11,8 @@ import { useCheckAddressLabels } from '../hooks/use-check-address-labels';
 import { ADDRESS_MIN_LENGTH, type CheckDetailsSearch } from '../smart-check.schemas';
 import { CheckOutsideNotice } from './check-outside-notice';
 import { CheckSummaryBar } from './check-summary-bar';
+import { wizardPanelVariants } from '@/components/layout/wizard-panel';
+import { cn } from '@/lib/utils';
 
 type CheckConfirmStepProps = {
   address: string;
@@ -57,7 +59,7 @@ export function CheckConfirmStep({
         noValidate
         aria-label={t('check.confirm.question')}
         onSubmit={handleSubmit}
-        className="flex flex-col gap-4 rounded-lg border border-card bg-card p-5 shadow-card-soft w767:p-7"
+        className={cn('flex flex-col gap-4', wizardPanelVariants({ tone: 'smartcheck' }))}
       >
         <AddressPinMap
           tone="smartcheck"

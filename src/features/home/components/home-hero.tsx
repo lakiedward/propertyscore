@@ -21,7 +21,7 @@ export function HomeHero() {
         <div>
           <h1
             id="home-title"
-            className="mb-10 text-center text-section leading-[1.2] text-brand w820:mt-4.75 w820:mb-5 w820:text-left w820:text-display"
+            className="mb-10 text-center text-hero-phone text-brand w820:mt-4.75 w820:mb-5 w820:text-left w820:text-display"
           >
             <span className="block">{t('hero.titleLead')}</span>
             <span className="block text-info">{t('hero.titleAccent')}</span>

@@ -24,6 +24,7 @@ import livingSmallImage from '@/assets/home/hero-living-800.webp';
 import livingImage from '@/assets/home/hero-living.webp';
 import { SAMPLE_REPORT } from '../data/sample-report';
 import { useBrandNames } from '../hooks/use-brand-names';
+import { NumberedSteps } from './numbered-steps';
 
 const SAMPLE_FACTS = [
   { key: 'area', icon: RulerIcon },
@@ -129,33 +130,23 @@ export function ListingBenefit() {
         <p className="max-w-copy text-lead-sm text-ink-soft sm:text-on-inverse-soft">
           {t('deliverables.listing.text')}
         </p>
-        <ol className="grid grid-cols-1 divide-y divide-border-subtle overflow-hidden rounded-xl bg-card shadow-card-soft sm:grid-cols-3 sm:gap-3 sm:divide-y-0 sm:overflow-visible sm:rounded-none sm:bg-transparent sm:shadow-none">
-          {STEPS.map((step, index) => (
-            <li
-              key={step}
-              className="grid grid-cols-[1.5rem_1fr] items-start gap-x-3.5 gap-y-0.5 px-4 py-3.5 sm:flex sm:flex-col sm:gap-1 sm:rounded-lg sm:bg-on-inverse/7 sm:p-3.5"
-            >
-              <span className="row-span-2 grid size-6 place-items-center rounded-full bg-cta text-meta font-extrabold text-brand">
-                {formatNumber(index + 1)}
-              </span>
-              <strong className="pt-0.5 text-label font-extrabold sm:mt-1.5 sm:pt-0">
-                {t(`deliverables.listing.steps.${step}.title`)}
-              </strong>
-              {step === 'inspect' ? (
+        <NumberedSteps
+          tone="forest"
+          steps={STEPS.map((step) => ({
+            key: step,
+            title: t(`deliverables.listing.steps.${step}.title`),
+            text: step === 'inspect' ? undefined : t(`deliverables.listing.steps.${step}.text`),
+            detail:
+              step === 'inspect' ? (
                 <ProductChip
                   product="physical"
                   value={price}
                   label={t('deliverables.listing.stepProduct', { price, ...brands })}
-                  className="mt-1 justify-self-start sm:self-start"
+                  className="mt-1 justify-self-start sm:col-start-2 sm:mt-0"
                 />
-              ) : (
-                <span className="text-meta text-ink-faint sm:text-on-inverse-faint">
-                  {t(`deliverables.listing.steps.${step}.text`)}
-                </span>
-              )}
-            </li>
-          ))}
-        </ol>
+              ) : undefined,
+          }))}
+        />
         <div>
           <p className="text-center text-small font-extrabold sm:text-left">
             {t('deliverables.listing.includesTitle')}

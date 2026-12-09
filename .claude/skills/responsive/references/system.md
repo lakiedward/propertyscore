@@ -71,7 +71,7 @@ The space people see, not the CSS value, is what must match. Both sides of a bou
 
 ## Shared behaviour already built
 
-- `PanelShell`: sidebar from `md`, below it a sticky forest bar and a scrolling tab row that keeps the active tab in view and fades its right edge.
+- `PanelShell`: sidebar from `md`, below it a sticky forest bar sized like the site header whose menu button opens the sidebar itself (`SidebarBody`) in a full-width left `Sheet`.
 - `SiteHeader`: one row below 821px, section links and the three buttons in the `SiteMenu` drawer.
 - `Stepper`: labels only for the current step from 481 to 760px, none below 481px.
 - `WizardSummaryBar`: sticky from `md`, the next button wraps its label instead of overflowing.

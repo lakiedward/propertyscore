@@ -9,6 +9,7 @@ import { useErrorMessage } from '@/i18n/error-message';
 import { cn } from '@/lib/utils';
 import { smartCheckQueries, useCreateOnlineReport } from '../api/smart-check.queries';
 import type { CheckOrder } from '../smart-check.schemas';
+import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 
 const SLOW_AFTER_MS = 3 * 60 * 1000;
 const STOP_POLLING_AFTER_MS = 15 * 60 * 1000;
@@ -62,7 +63,10 @@ export function CheckGeneratingStep({ reportId, order, onCreated }: CheckGenerat
       <section
         aria-labelledby="check-done-title"
         aria-live="polite"
-        className="flex flex-col items-center gap-4 rounded-lg border border-card bg-card px-6 py-10 text-center shadow-card-soft"
+        className={cn(
+          'flex flex-col items-center gap-4 px-6 py-10 text-center',
+          wizardPanelVariants({ tone: 'smartcheck', padding: 'flush' }),
+        )}
       >
         <span
           aria-hidden

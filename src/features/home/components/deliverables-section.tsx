@@ -1,9 +1,10 @@
 import { getRouteApi } from '@tanstack/react-router';
 import { cva } from 'class-variance-authority';
-import { ArrowUpRightIcon, CameraIcon, FileTextIcon, ShieldCheckIcon } from 'lucide-react';
+import { CameraIcon, FileTextIcon, ShieldCheckIcon } from 'lucide-react';
 import { useRef, type JSX } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { BrandMark } from '@/components/brand/brand-mark';
+import { Logo } from '@/components/brand/logo';
 import type { BrandProduct } from '@/components/brand/brand-marks';
 import { HOME_SECTION } from '@/components/layout/site-navigation';
 import { StickyTabBar } from '@/components/navigation/sticky-tab-bar';
@@ -11,7 +12,7 @@ import { BELOW_SM_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DEFAULT_DELIVERABLE, HOME_DELIVERABLES, type HomeDeliverable } from '@/config/home-search';
 import { revealIfScrolledPast } from '@/lib/scroll';
-import { oneOf } from '@/lib/utils';
+import { cn, oneOf } from '@/lib/utils';
 import { useBrandNames } from '../hooks/use-brand-names';
 import { ListingBenefit } from './listing-benefit';
 import { PackageBundle } from './package-bundle';
@@ -19,6 +20,7 @@ import { ReportPanel } from './report-panel';
 import { SectionTitle } from './section-title';
 import { VisualPanel } from './visual-panel';
 import { ZonePanel } from './zone-panel';
+import { PRODUCT_SWITCH_LIST_CLASS, productSwitchTabVariants } from './product-switch';
 
 const routeApi = getRouteApi('/_site/');
 
@@ -39,20 +41,14 @@ const DELIVERABLE_PANEL = {
   visual: VisualPanel,
 } as const satisfies Record<HomeDeliverable, () => JSX.Element>;
 
-const tabVariants = cva(
-  'group/tab h-auto min-h-touch min-w-0 flex-1 justify-center gap-3 rounded-full border border-transparent px-1.5 py-1.5 text-center whitespace-normal text-ink-soft shadow-none data-[state=active]:shadow-tab sm:flex-none sm:justify-start sm:rounded-thumb sm:p-3.75 sm:text-left sm:text-brand',
-  {
-    variants: {
-      deliverable: {
-        report:
-          'data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground',
-        zone: 'data-[state=active]:border-info data-[state=active]:bg-info data-[state=active]:text-info-foreground',
-        visual:
-          'data-[state=active]:border-category-health-fill data-[state=active]:bg-category-health-surface data-[state=active]:text-category-health-strong',
-      },
-    },
-  },
-);
+const DELIVERABLE_TAB_PRODUCT = {
+  report: 'physical',
+  zone: 'smartcheck',
+  visual: 'visual',
+} as const satisfies Record<HomeDeliverable, 'physical' | 'smartcheck' | 'visual'>;
+
+const DELIVERABLE_TAB_CLASS =
+  'group/tab gap-3 px-1.5 text-center whitespace-normal text-ink-soft sm:flex-none sm:rounded-thumb sm:p-3.75 sm:text-left sm:text-brand';
 
 const tabIconVariants = cva('hidden size-11 shrink-0 place-items-center rounded-md sm:grid', {
   variants: {
@@ -66,12 +62,12 @@ const tabIconVariants = cva('hidden size-11 shrink-0 place-items-center rounded-
   },
 });
 
-const tabNameVariants = cva('font-black', {
+const tabTextVariants = cva('mt-1 text-nav-sm font-[450] text-muted-foreground', {
   variants: {
     deliverable: {
-      report: 'text-card-title leading-[1.15]',
-      zone: 'text-card-title leading-[1.15]',
-      visual: 'text-label',
+      report: 'group-data-[state=active]/tab:text-on-info-soft',
+      zone: 'group-data-[state=active]/tab:text-on-info-soft',
+      visual: 'group-data-[state=active]/tab:text-category-health-strong',
     },
   },
 });
@@ -84,11 +80,6 @@ export function DeliverablesSection() {
   const deliverable = search.deliverable ?? DEFAULT_DELIVERABLE;
   const tabsRef = useRef<HTMLDivElement>(null);
   const isPhone = useMediaQuery(BELOW_SM_QUERY);
-  const tabNames = {
-    report: brands.physical,
-    zone: brands.smartCheck,
-    visual: t('deliverables.tabs.visual.name'),
-  } satisfies Record<HomeDeliverable, string>;
 
   const handleChange = (value: string) => {
     const next = oneOf(HOME_DELIVERABLES, value);
@@ -152,7 +143,10 @@ export function DeliverablesSection() {
           >
             <TabsList
               aria-label={t('deliverables.tabsLabel')}
-              className="flex h-auto w-full gap-1 rounded-full bg-surface-alt p-1 sm:grid sm:grid-cols-3 sm:gap-2 sm:rounded-none sm:bg-card sm:p-2"
+              className={cn(
+                PRODUCT_SWITCH_LIST_CLASS,
+                'sm:grid sm:grid-cols-3 sm:gap-2 sm:rounded-none sm:bg-card sm:p-2',
+              )}
             >
               {HOME_DELIVERABLES.map((option) => {
                 const Icon = DELIVERABLE_ICON[option];
@@ -160,11 +154,16 @@ export function DeliverablesSection() {
                   <TabsTrigger
                     key={option}
                     value={option}
-                    className={tabVariants({ deliverable: option })}
+                    className={cn(
+                      productSwitchTabVariants({ product: DELIVERABLE_TAB_PRODUCT[option] }),
+                      DELIVERABLE_TAB_CLASS,
+                    )}
                   >
-                    <span aria-hidden="true" className={tabIconVariants({ deliverable: option })}>
-                      <Icon className="size-5" />
-                    </span>
+                    {option === 'visual' ? (
+                      <span aria-hidden="true" className={tabIconVariants({ deliverable: option })}>
+                        <Icon className="size-5" />
+                      </span>
+                    ) : null}
                     {isPhone ? (
                       <span className="inline-flex items-center gap-1.5 text-small font-extrabold whitespace-nowrap">
                         {option === 'visual' ? (
@@ -180,25 +179,34 @@ export function DeliverablesSection() {
                         {t(`deliverables.tabs.${option}.short`)}
                       </span>
                     ) : (
-                      <span className="flex min-w-0 flex-col">
-                        <span className={tabNameVariants({ deliverable: option })}>
-                          {tabNames[option]}
-                        </span>
-                        <span className="mt-1 text-nav-sm font-[450] text-muted-foreground group-data-[state=active]/tab:text-on-info-soft">
+                      <span
+                        className={cn(
+                          'flex min-w-0 flex-col',
+                          option !== 'visual' && 'flex-1 items-center gap-1 text-center',
+                        )}
+                      >
+                        {option === 'visual' ? (
+                          <span className="text-label font-black">
+                            {t('deliverables.tabs.visual.name')}
+                          </span>
+                        ) : (
+                          <Logo
+                            product={DELIVERABLE_BRAND[option]}
+                            tone={option === deliverable ? 'inverse' : 'color'}
+                            className="text-logo-sm w820:text-logo-md"
+                          />
+                        )}
+                        <span className={tabTextVariants({ deliverable: option })}>
                           {t(`deliverables.tabs.${option}.text`)}
                         </span>
                       </span>
                     )}
-                    <ArrowUpRightIcon
-                      aria-hidden
-                      className="ms-auto hidden size-5 shrink-0 lg:block"
-                    />
                   </TabsTrigger>
                 );
               })}
             </TabsList>
           </StickyTabBar>
-          <div className="bg-card px-3.75 pt-6 pb-4.5 w520:px-4.5 sm:px-7.5 sm:pt-6.5">
+          <div className="bg-card px-3.75 pt-6 pb-6 w520:px-4.5 sm:px-7.5 sm:pt-6.5 sm:pb-7.5">
             {HOME_DELIVERABLES.map((option) => {
               const Panel = DELIVERABLE_PANEL[option];
               return (
@@ -207,9 +215,6 @@ export function DeliverablesSection() {
                 </TabsContent>
               );
             })}
-            <p className="mt-6 border-t border-border-subtle pt-4 text-caption text-muted-foreground">
-              {t('deliverables.shellNote')}
-            </p>
           </div>
         </Tabs>
 

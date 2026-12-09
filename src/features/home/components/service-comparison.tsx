@@ -1,5 +1,6 @@
 import { Trans, useTranslation } from 'react-i18next';
-import { ProductTag } from '@/components/brand/product-tag';
+import { BrandMark } from '@/components/brand/brand-mark';
+import { Logo } from '@/components/brand/logo';
 import { PricingComparison, type ComparisonValue } from '@/components/property/pricing-comparison';
 import { SERVICE_PRICES } from '@/config/pricing';
 import { formatPrice } from '@/i18n/format';
@@ -33,8 +34,8 @@ export function ServiceComparison() {
   );
 
   return (
-    <div className="mt-3.75 flex flex-col rounded-xl border border-card bg-card p-6 shadow-card-soft w820:p-7">
-      <h3 className="text-h3 font-extrabold tracking-[-0.025em] text-brand">
+    <div className="mt-16 flex flex-col pb-5.5 w820:mt-3.75 w820:rounded-xl w820:border w820:border-card w820:bg-card w820:p-7 w820:shadow-card-soft">
+      <h3 className="text-center text-h3 font-extrabold tracking-[-0.025em] text-brand w820:text-left">
         {t('pricing.comparison.title')}
       </h3>
       <p className="mt-1.5 mb-5.5 max-w-160 text-body text-muted-foreground">
@@ -57,9 +58,15 @@ export function ServiceComparison() {
           {
             key: PHYSICAL_COLUMN,
             tone: 'physical',
+            shortHeader: (
+              <>
+                <BrandMark product="physical" size={32} />
+                <span className="sr-only">{brands.physical}</span>
+              </>
+            ),
             header: (
               <span className="flex flex-wrap items-center justify-between gap-2">
-                <ProductTag product="physical" />
+                <Logo product="physical" size="sm" />
                 <span className="text-label whitespace-nowrap text-brand">{physicalPrice}</span>
               </span>
             ),
@@ -67,9 +74,15 @@ export function ServiceComparison() {
           {
             key: SMART_CHECK_COLUMN,
             tone: 'online',
+            shortHeader: (
+              <>
+                <BrandMark product="smartcheck" size={32} />
+                <span className="sr-only">{brands.smartCheck}</span>
+              </>
+            ),
             header: (
               <span className="flex flex-wrap items-center justify-between gap-2">
-                <ProductTag product="smartcheck" />
+                <Logo product="smartcheck" size="sm" />
                 <span className="text-label whitespace-nowrap text-info">{smartCheckPrice}</span>
               </span>
             ),
@@ -78,6 +91,8 @@ export function ServiceComparison() {
         rows={COMPARISON_ROWS.map((row) => ({
           key: row.id,
           label: t(`pricing.comparison.rows.${row.id}.label`),
+          note:
+            row.id === 'listing' ? t('pricing.comparison.rows.listing.note', brands) : undefined,
           cells: [
             {
               value: row.physical,

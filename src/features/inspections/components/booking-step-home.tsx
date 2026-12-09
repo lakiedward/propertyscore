@@ -27,6 +27,7 @@ import { useBookingAddressLabels } from '../hooks/use-booking-address-labels';
 import type { InspectionCity } from '../inspection.types';
 import { inspectionCityIdAt } from '../inspection.utils';
 import { BookingHomeDetails } from './booking-home-details';
+import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 
 type BookingStepHomeProps = {
   formId: string;
@@ -103,9 +104,9 @@ function HomeForm({ formId, onSaved, cities }: HomeFormProps) {
       id={formId}
       onSubmit={handleSubmit}
       noValidate
-      className="overflow-hidden rounded-photo border border-card bg-card shadow-card-soft"
+      className={wizardPanelVariants({ tone: 'physical', padding: 'flush' })}
     >
-      <div className="flex flex-col gap-4 p-4.5 sm:p-6">
+      <div className="flex flex-col gap-4 pb-6 w820:p-6">
         <SectionHead
           number={1}
           title={t('booking.address.title')}
@@ -156,7 +157,7 @@ function HomeForm({ formId, onSaved, cities }: HomeFormProps) {
       </div>
       {isOutside || (city && !isCovered) ? null : (
         <>
-          <div className="flex flex-col gap-4 border-t border-border-subtle p-4.5 sm:p-6">
+          <div className="flex flex-col gap-4 border-t border-border-subtle py-6 w820:p-6">
             <SectionHead
               number={2}
               title={t('booking.details.title')}

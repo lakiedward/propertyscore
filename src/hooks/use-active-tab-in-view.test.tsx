@@ -5,11 +5,13 @@ const TABS = ['first', 'last'] as const;
 
 type TabRowProps = {
   active: (typeof TABS)[number];
+  shouldAlwaysCenter?: boolean;
 };
 
-function TabRow({ active }: TabRowProps) {
+function TabRow({ active, shouldAlwaysCenter = false }: TabRowProps) {
   const listRef = useActiveTabInView<HTMLDivElement>(active, {
     activeSelector: '[data-state="active"]',
+    shouldAlwaysCenter,
   });
   return (
     <div ref={listRef} role="tablist" aria-label="row">
@@ -56,5 +58,14 @@ describe('useActiveTabInView', () => {
     rerender(<TabRow active="first" />);
 
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('centres a visible active tab too when asked to always centre', () => {
+    const { rerender } = render(<TabRow active="last" shouldAlwaysCenter />);
+    const scrollTo = placeTabs();
+
+    rerender(<TabRow active="first" shouldAlwaysCenter />);
+
+    expect(scrollTo).toHaveBeenCalledWith({ left: -50, behavior: 'auto' });
   });
 });

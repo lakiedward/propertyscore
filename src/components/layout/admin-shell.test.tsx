@@ -43,6 +43,21 @@ describe('AdminShell', { timeout: 20_000 }, () => {
     ).toBeInTheDocument();
   });
 
+  it('shows the pending count in the phone drawer too', async () => {
+    const { user } = await renderAppRoute('/admin', { auth: signedInAs('admin') });
+
+    await user.click(await screen.findByRole('button', { name: roCommon.site.header.openMenu }));
+    const drawer = await screen.findByRole('dialog', { name: NAV.navLabel });
+    const pendingLabel = NAV.pendingListings_few.replace('{{count}}', '2');
+    expect(
+      await within(drawer).findByRole(
+        'link',
+        { name: new RegExp(`^${NAV.nav.listings}\\s*${pendingLabel}$`) },
+        { timeout: 5_000 },
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('opens the settings inside the admin panel', async () => {
     await renderAppRoute('/admin/settings', { auth: signedInAs('admin') });
 

@@ -38,7 +38,7 @@ export function AccountPathSection({ isSignedIn }: AccountPathSectionProps) {
     >
       <div className="page-wrap flex flex-col gap-7 py-16 w767:py-20">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-          <div className="flex flex-col gap-1.5">
+          <div className="flex w-full flex-col gap-1.5 text-center w767:w-auto w767:text-left">
             <p className="text-eyebrow leading-copy text-muted-foreground uppercase">
               {t('path.eyebrow')}
             </p>
@@ -53,7 +53,9 @@ export function AccountPathSection({ isSignedIn }: AccountPathSectionProps) {
               />
             </h2>
           </div>
-          <p className="max-w-105 text-body text-muted-foreground">{t('path.intro')}</p>
+          <p className="mx-auto max-w-105 text-center text-body text-muted-foreground w767:mx-0 w767:text-left">
+            {t('path.intro')}
+          </p>
         </div>
         <ol className="grid grid-cols-1 overflow-hidden rounded-2xl border border-border-hairline bg-card shadow-panel w767:grid-cols-3">
           {PATH_STEPS.map((step, index) => {
@@ -63,14 +65,14 @@ export function AccountPathSection({ isSignedIn }: AccountPathSectionProps) {
               <li
                 key={step.key}
                 className={cn(
-                  'flex flex-col gap-3.5 p-7',
+                  'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 p-7 w767:flex w767:flex-col w767:items-stretch',
                   isAccount ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground',
                 )}
               >
-                <span className="flex items-center justify-between gap-3">
+                <span className="contents w767:flex w767:items-center w767:justify-between w767:gap-3">
                   <span
                     className={cn(
-                      'grid size-13 place-items-center rounded-[15px]',
+                      'col-start-1 row-start-1 grid size-13 place-items-center rounded-[15px]',
                       isAccount ? 'bg-cta text-cta-foreground' : 'bg-secondary text-brand',
                     )}
                   >
@@ -79,7 +81,7 @@ export function AccountPathSection({ isSignedIn }: AccountPathSectionProps) {
                   <span
                     aria-hidden="true"
                     className={cn(
-                      'text-[44px] leading-none font-extrabold tracking-title tabular-nums',
+                      'col-start-3 row-start-1 text-[44px] leading-none font-extrabold tracking-title tabular-nums',
                       isAccount ? 'text-cta/35' : 'text-number-ghost',
                     )}
                   >
@@ -88,24 +90,28 @@ export function AccountPathSection({ isSignedIn }: AccountPathSectionProps) {
                 </span>
                 <span
                   className={cn(
-                    'self-start rounded-full px-2.5 py-1 text-meta leading-copy font-extrabold tracking-label uppercase',
+                    'col-start-2 row-start-1 justify-self-start rounded-full px-2.5 py-1 text-meta leading-copy font-extrabold tracking-label uppercase w767:self-start',
                     isAccount ? 'bg-cta/16 text-cta' : 'bg-background text-muted-foreground',
                   )}
                 >
                   {t(`path.steps.${step.key}.tag`)}
                 </span>
-                <strong className="text-title-xs leading-tight font-bold tracking-snug-title">
+                <strong className="col-span-3 text-title-xs leading-tight font-bold tracking-snug-title">
                   {t(`path.steps.${step.key}.title`)}
                 </strong>
                 <span
                   className={cn(
-                    'text-body-sm leading-copy',
+                    'col-span-3 text-body-sm leading-copy',
                     isAccount ? 'text-on-inverse-soft' : 'text-muted-foreground',
                   )}
                 >
                   {t(`path.steps.${step.key}.text`)}
                 </span>
-                {isAccount ? <AccountActions isSignedIn={isSignedIn} /> : null}
+                {isAccount ? (
+                  <div className="col-span-3">
+                    <AccountActions isSignedIn={isSignedIn} />
+                  </div>
+                ) : null}
               </li>
             );
           })}
@@ -131,7 +137,7 @@ function AccountActions({ isSignedIn }: AccountActionsProps) {
 
   if (isSignedIn) {
     return (
-      <div className="flex flex-wrap gap-2 pt-2">
+      <div className="flex flex-wrap justify-center gap-2 pt-2 w767:justify-start">
         <Button asChild variant="cta" className={ACTION_CLASS}>
           <Link to={NEW_LISTING_PATH}>
             <UserCheckIcon aria-hidden />
@@ -144,7 +150,7 @@ function AccountActions({ isSignedIn }: AccountActionsProps) {
   }
 
   return (
-    <div className="flex flex-wrap gap-2 pt-2">
+    <div className="flex flex-wrap justify-center gap-2 pt-2 w767:justify-start">
       <Button asChild variant="cta" className={ACTION_CLASS}>
         <Link to="/login" search={{ redirect: NEW_LISTING_PATH }}>
           <LogInIcon aria-hidden />

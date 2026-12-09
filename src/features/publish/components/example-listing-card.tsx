@@ -39,10 +39,10 @@ export function ExampleListingCard() {
   ];
 
   return (
-    <figure className="relative isolate m-0 px-2 pt-6 pb-26 w767:px-8 w767:pt-9 w767:pb-25">
+    <figure className="relative isolate m-0 px-3 pt-3 pb-26 w767:px-8 w767:pt-9 w767:pb-25">
       <figcaption className="sr-only">{t('hero.card.summary')}</figcaption>
       <div aria-hidden="true" className="contents">
-        <div className="absolute top-0 right-0 bottom-14 left-7 -z-10 rounded-[36px] bg-category-health-fill w767:bottom-13 w767:left-22" />
+        <div className="absolute top-0 right-0 bottom-23 left-0 -z-10 rounded-[36px] bg-category-health-fill w767:bottom-13 w767:left-22" />
         <div className="overflow-hidden rounded-photo bg-card shadow-listing-hero">
           <div className="relative aspect-4/3 bg-surface-alt w767:aspect-16/10">
             <img

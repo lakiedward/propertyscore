@@ -33,6 +33,7 @@ import {
 } from '../booking.schemas';
 import { useBookingStore } from '../booking.store';
 import { ACCESS_TAGS, type AccessMode, type AccessTag } from '../inspection.types';
+import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 
 const NAME_AUTOCOMPLETE = 'name';
 
@@ -99,7 +100,7 @@ export function BookingStepAccess({ user, formId, onSaved }: BookingStepAccessPr
         id={formId}
         onSubmit={(event) => void handleSubmit(event)}
         noValidate
-        className="flex flex-col gap-4.5 rounded-photo border border-card bg-card p-4.5 shadow-card-soft sm:p-6"
+        className={cn('flex flex-col gap-4.5', wizardPanelVariants({ tone: 'physical' }))}
       >
         <Controller
           name="mode"

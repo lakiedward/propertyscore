@@ -1,9 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import roAuth from '@/i18n/locales/ro/auth.json';
 import roCommon from '@/i18n/locales/ro/common.json';
 import { SIDEBAR_COLLAPSED_STORAGE_KEY } from './panel-paths';
 import { signedInAs } from '@/test/factories/auth';
 import { buildProfile } from '@/test/factories/profile';
+import { controllableMatchMedia } from '@/test/mocks/match-media';
 import { renderAppRoute } from '@/test/render';
 
 const NAV = roCommon.panel.account;
@@ -36,6 +37,39 @@ describe('AccountShell', { timeout: 20_000 }, () => {
     expect(
       await screen.findAllByRole('button', { name: buildProfile().full_name ?? '' }),
     ).toHaveLength(1);
+  });
+
+  it('opens the sections in a drawer from the menu button and closes it after choosing one', async () => {
+    const { user, router } = await renderAppRoute('/account', { auth: signedInAs() });
+
+    await user.click(await screen.findByRole('button', { name: roCommon.site.header.openMenu }));
+    const drawer = await screen.findByRole('dialog', { name: NAV.navLabel });
+    await user.click(within(drawer).getByRole('link', { name: NAV.nav.reports }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/account/reports');
+    });
+    expect(screen.queryByRole('dialog', { name: NAV.navLabel })).not.toBeInTheDocument();
+  });
+
+  it('closes the drawer when the window widens to the sidebar layout', async () => {
+    const media = controllableMatchMedia(false);
+    vi.stubGlobal('matchMedia', media.matchMedia);
+    onTestFinished(() => {
+      vi.stubGlobal('matchMedia', controllableMatchMedia(false).matchMedia);
+    });
+    const { user } = await renderAppRoute('/account', { auth: signedInAs() });
+
+    await user.click(await screen.findByRole('button', { name: roCommon.site.header.openMenu }));
+    expect(await screen.findByRole('dialog', { name: NAV.navLabel })).toBeInTheDocument();
+
+    act(() => {
+      media.change(true);
+    });
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: NAV.navLabel })).not.toBeInTheDocument();
+    });
   });
 
   it('leaves the panel after signing out, so the next sign-in does not reopen this page', async () => {
