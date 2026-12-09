@@ -1,0 +1,164 @@
+import { readFile } from 'node:fs/promises';
+
+import { describe, expect, it } from 'vitest';
+
+import type { CategoryKey } from '../../scoring/categories.ts';
+import {
+  reportInputSchema,
+  toReportData,
+  type ReportData,
+  type ReportLocale,
+} from '../report-data.ts';
+import { summaryChapter } from './summary.ts';
+
+type Park = NonNullable<ReportData['sections']['green']>['parks'][number];
+
+const DIACONUL_CORESSI_SCORES: Partial<Record<CategoryKey, number>> = {
+  green: 13,
+  accessibility: 49,
+  noise: 60,
+};
+
+async function exampleReport(locale: ReportLocale): Promise<ReportData> {
+  const text = await readFile(new URL('../fixtures/example-report.json', import.meta.url), 'utf8');
+  return toReportData(reportInputSchema.parse({ ...(JSON.parse(text) as object), locale }));
+}
+
+function scenario(
+  report: ReportData,
+  scores: Partial<Record<CategoryKey, number>>,
+  parks: Park[] | null,
+): ReportData {
+  const categories = { ...report.categories };
+  for (const [key, score] of Object.entries(scores) as [CategoryKey, number][]) {
+    categories[key] = { ...categories[key], score };
+  }
+  const section = report.sections.green;
+  if (!section) throw new Error('The example report has no green section');
+  return {
+    ...report,
+    categories,
+    sections: {
+      ...report.sections,
+      green: parks === null ? null : { ...section, distance_method: 'pedestrian_routing', parks },
+    },
+  };
+}
+
+function park(name: string | null, walk_m: number): Park {
+  return {
+    id: name ?? 'unnamed',
+    name,
+    area_ha: 0.22,
+    amenities: [],
+    walk_m,
+    center: [24.15, 45.79],
+  };
+}
+
+const TITEICA = park('Parcul Gheorghe Țițeica', 5);
+
+function parts(html: string) {
+  return {
+    lead: /<p class="lead">(.*?)<\/p>/u.exec(html)?.[1] ?? '',
+    headline: /<div class="sx-head">.*?<h2>(.*?)<\/h2>/u.exec(html)?.[1] ?? '',
+    rest: html.replace(/<p class="lead">.*?<\/p>/u, '').replace(/<h2>.*?<\/h2>/u, ''),
+  };
+}
+
+describe('summaryChapter', () => {
+  it.each([
+    [
+      'ro',
+      'Punctul slab e accesibilitate. În zonă e puțin verde în total, dar ai Parcul Gheorghe Țițeica la 1 min pe jos.',
+      ', cu un punct slab: <span class="hl">accesibilitate</span>',
+      'spații verzi</span>',
+    ],
+    [
+      'en',
+      'The weakest score is in accessibility. There is little green space in the area overall, but Parcul Gheorghe Țițeica is 1 min away on foot.',
+      ', with one weak point: <span class="hl">accessibility</span>',
+      'green spaces</span>',
+    ],
+  ] as const)(
+    'does not call green spaces weak next to a park in report #106 (%s)',
+    async (locale, lead, headline, greenWeak) => {
+      const report = scenario(await exampleReport(locale), DIACONUL_CORESSI_SCORES, [TITEICA]);
+      const html = summaryChapter(report).html;
+
+      expect(parts(html).lead).toContain(lead);
+      expect(parts(html).headline).toContain(headline);
+      expect(html).not.toContain(greenWeak);
+    },
+  );
+
+  it('keeps every score and the attention list of report #106 unchanged', async () => {
+    const base = await exampleReport('ro');
+    const nearby = summaryChapter(scenario(base, DIACONUL_CORESSI_SCORES, [TITEICA])).html;
+    const far = summaryChapter(
+      scenario(base, DIACONUL_CORESSI_SCORES, [park('Parcul Gheorghe Țițeica', 1053)]),
+    ).html;
+
+    expect(parts(nearby).rest).toBe(parts(far).rest);
+    expect(parts(far).headline).toContain('<span class="hl">spații verzi</span>');
+  });
+
+  it.each([
+    [
+      'ro',
+      'Niciunul dintre scorurile disponibile nu e slab',
+      'ai Parcul Gheorghe Țițeica la 1 min',
+    ],
+    ['en', 'None of the available scores are low', 'Parcul Gheorghe Țițeica is 1 min away'],
+  ] as const)(
+    'leaves no weak point when green spaces were the only one, in %s',
+    async (locale, noneWeak, green) => {
+      const report = scenario(await exampleReport(locale), { green: 13, noise: 60 }, [TITEICA]);
+      const { lead, headline } = parts(summaryChapter(report).html);
+
+      expect(lead).toContain(green);
+      expect(lead).not.toContain(noneWeak);
+      expect(headline).not.toContain('class="hl"');
+    },
+  );
+
+  it('keeps green spaces as the weak point when the nearest park is 301 m away', async () => {
+    const report = scenario(await exampleReport('ro'), { green: 13 }, [park('Parcul Mic', 301)]);
+    const { lead, headline } = parts(summaryChapter(report).html);
+
+    expect(lead).toContain('Punctul slab e spații verzi.');
+    expect(lead).not.toContain('puțin verde');
+    expect(headline).toContain('<span class="hl">spații verzi</span>');
+  });
+
+  it('names the lower score without the green sentence when green spaces are not the lowest', async () => {
+    const report = scenario(await exampleReport('ro'), { green: 40, noise: 30 }, [TITEICA]);
+    const { lead, headline } = parts(summaryChapter(report).html);
+
+    expect(lead).toContain('Punctul slab e zgomot.');
+    expect(lead).not.toContain('puțin verde');
+    expect(headline).toContain('<span class="hl">zgomot</span>');
+  });
+
+  it('names an unnamed, estimated nearby park', async () => {
+    const base = await exampleReport('ro');
+    const report = scenario(base, { green: 13 }, [park(null, 240)]);
+    const green = report.sections.green;
+    if (!green) throw new Error('no green section');
+    const estimated = {
+      ...report,
+      sections: { ...report.sections, green: { ...green, distance_method: 'straight_line' } },
+    };
+
+    expect(parts(summaryChapter(estimated).html).lead).toContain(
+      'dar ai un spațiu verde fără nume la circa 3 min pe jos.',
+    );
+  });
+
+  it('keeps the old weak point without green data', async () => {
+    const report = scenario(await exampleReport('ro'), { green: 13 }, null);
+    const { lead } = parts(summaryChapter(report).html);
+
+    expect(lead).toContain('Punctul slab e spații verzi.');
+  });
+});

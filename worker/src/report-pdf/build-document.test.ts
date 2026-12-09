@@ -53,7 +53,7 @@ describe('buildReportDocument', () => {
       'All scores compared with the city',
       'Example destination',
       'Your everyday checklist',
-      '9 large parks',
+      'Nearest park: Parcul Castelului, 2 min on foot',
       'Estimate based on roads',
       'Copernicus CAMS',
       'the USGS and EMSC catalogues',

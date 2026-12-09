@@ -8,6 +8,7 @@ import { CATEGORY_GROUPS } from '../labels.ts';
 import { addressMarker, around, mapHtml, ring, type MapSpec } from '../maps.ts';
 import type { CategorySummary, ReportData, ReportLocale } from '../report-data.ts';
 import { CATEGORY_THEME, categoryTheme } from '../theme.ts';
+import { nearbyPark, type NearbyPark } from './green.ts';
 
 type Scored = { key: CategoryKey; score: number; average: number; summary: CategorySummary };
 
@@ -49,7 +50,39 @@ function weakest(scored: readonly Scored[]): Scored | undefined {
   return lowest && lowest.score < WEAK_POINT_BELOW ? lowest : undefined;
 }
 
-function heroLead(locale: ReportLocale, scored: readonly Scored[]): string {
+function weakPoint(
+  scored: readonly Scored[],
+  park: NearbyPark | undefined,
+): { weak: Scored | undefined; isGreenExcused: boolean } {
+  if (!park) return { weak: weakest(scored), isGreenExcused: false };
+  return {
+    weak: weakest(scored.filter((item) => item.key !== 'green')),
+    isGreenExcused: weakest(scored)?.key === 'green',
+  };
+}
+
+function greenNearPark(locale: ReportLocale, park: NearbyPark): string {
+  const { t } = reportFormat(locale);
+  return park.isEstimated
+    ? t(
+        'În zonă e puțin verde în total, dar ai {0} la circa {1} min pe jos.',
+        'There is little green space in the area overall, but {0} is about {1} min away on foot.',
+        park.name,
+        String(park.minutes),
+      )
+    : t(
+        'În zonă e puțin verde în total, dar ai {0} la {1} min pe jos.',
+        'There is little green space in the area overall, but {0} is {1} min away on foot.',
+        park.name,
+        String(park.minutes),
+      );
+}
+
+function heroLead(
+  locale: ReportLocale,
+  scored: readonly Scored[],
+  park: NearbyPark | undefined,
+): string {
   const { t, lowerFirst } = reportFormat(locale);
   if (scored.length === 0) {
     return t(
@@ -61,24 +94,27 @@ function heroLead(locale: ReportLocale, scored: readonly Scored[]): string {
     .sort((left, right) => right.score - right.average - (left.score - left.average))
     .slice(0, 2)
     .map((item) => lowerFirst(categoryTheme(locale, item.key).name));
-  const weak = weakest(scored);
+  const { weak, isGreenExcused } = weakPoint(scored, park);
   const lead = t(
     'Zona stă cel mai bine la {0}.',
     "The area's strongest scores are in {0}.",
     strong.join(t(' și ', ' and ')),
   );
-  return weak
-    ? t(
-        '{0} Punctul slab e {1}.',
-        '{0} The weakest score is in {1}.',
-        lead,
-        lowerFirst(categoryTheme(locale, weak.key).name),
-      )
-    : t(
-        '{0} Niciunul dintre scorurile disponibile nu e slab.',
-        '{0} None of the available scores are low.',
-        lead,
-      );
+  const green = isGreenExcused && park ? ` ${greenNearPark(locale, park)}` : '';
+  if (weak) {
+    return `${t(
+      '{0} Punctul slab e {1}.',
+      '{0} The weakest score is in {1}.',
+      lead,
+      lowerFirst(categoryTheme(locale, weak.key).name),
+    )}${green}`;
+  }
+  if (green) return `${lead}${green}`;
+  return t(
+    '{0} Niciunul dintre scorurile disponibile nu e slab.',
+    '{0} None of the available scores are low.',
+    lead,
+  );
 }
 
 function scoreRing(score: number | null): string {
@@ -107,7 +143,7 @@ function hero(report: ReportData, scored: readonly Scored[], map: MapSpec): stri
       ? `<li>${t('{0}Fără detalii declarate', '{0}No declared details', icon('info'))}</li>`
       : `<li>${t('{0}Suprafață declarată: {1} m²', '{0}Declared floor area: {1} m²', icon('info'), formatNumber(area))}</li>`;
   const mapKey = `<div class="key"><b>${t('Pe hartă', 'On the map')}</b><span><i style="background:#103F32;border-radius:50%;width:10px;height:10px"></i>${t('Adresa', 'Address')}</span><span><i style="background:#8FB05A"></i>${t('Parcuri și grădini', 'Parks and gardens')}</span><span><i style="background:transparent;border:2px solid #3F6E1B;height:10px;width:10px;border-radius:50%"></i>${t('Raza de {0} m', '{0} m radius', String(NEAR_RING_M))}</span></div>`;
-  return `<section class="hD"><div class="wrap hd-in"><span class="brand">${logo('scoreDark', 'lg')}<span class="lk score"><span>Property</span><b>Score</b></span></span><span class="hbtn sc">${logo('smart', 'lg')}<span class="lk sc"><span>Smart</span><b>Check</b></span></span></div><div class="wrap hD-g"><div class="hD-txt"><span class="eb-l">${t('Smart Check · raport nr. {0} · generat pe {1}', 'Smart Check · report no. {0} · generated on {1}', String(report.number), esc(formatDate(report.generatedAt)))}</span><h1>${escKeepingRangesTogether(report.addressText)}</h1><p class="lead">${esc(heroLead(report.locale, scored))}</p><span class="meta-l">${t('{0}Calculat pe datele din {1} · rază de până la 1,2 km', '{0}Based on data from {1} · radius up to 1.2 km', icon('db'), esc(formatDate(report.snapshot.period)))}</span><ul class="facts"><li class="ok2">${t('{0}Raport gata', '{0}Report ready', icon('check'))}</li>${declared}</ul></div><div class="hD-vis"><div class="hD-off"></div><div class="hD-map">${mapHtml(report.locale, map, mapKey)}</div><div class="hD-float">${scoreRing(zone.score)}<div class="zt"><span class="eyebrow">${t('Scor de zonă', 'Area score')}</span><strong>${esc(band)}</strong><small>${esc(average + best)}</small></div></div><span class="hD-lab">${t('{0}Spații verzi în jurul adresei · OpenStreetMap', '{0}Green spaces around the address · OpenStreetMap', icon('layers'))}</span></div></div></section>`;
+  return `<section class="hD"><div class="wrap hd-in"><span class="brand">${logo('scoreDark', 'lg')}<span class="lk score"><span>Property</span><b>Score</b></span></span><span class="hbtn sc">${logo('smart', 'lg')}<span class="lk sc"><span>Smart</span><b>Check</b></span></span></div><div class="wrap hD-g"><div class="hD-txt"><span class="eb-l">${t('Smart Check · raport nr. {0} · generat pe {1}', 'Smart Check · report no. {0} · generated on {1}', String(report.number), esc(formatDate(report.generatedAt)))}</span><h1>${escKeepingRangesTogether(report.addressText)}</h1><p class="lead">${esc(heroLead(report.locale, scored, nearbyPark(report)))}</p><span class="meta-l">${t('{0}Calculat pe datele din {1} · rază de până la 1,2 km', '{0}Based on data from {1} · radius up to 1.2 km', icon('db'), esc(formatDate(report.snapshot.period)))}</span><ul class="facts"><li class="ok2">${t('{0}Raport gata', '{0}Report ready', icon('check'))}</li>${declared}</ul></div><div class="hD-vis"><div class="hD-off"></div><div class="hD-map">${mapHtml(report.locale, map, mapKey)}</div><div class="hD-float">${scoreRing(zone.score)}<div class="zt"><span class="eyebrow">${t('Scor de zonă', 'Area score')}</span><strong>${esc(band)}</strong><small>${esc(average + best)}</small></div></div><span class="hD-lab">${t('{0}Spații verzi în jurul adresei · OpenStreetMap', '{0}Green spaces around the address · OpenStreetMap', icon('layers'))}</span></div></div></section>`;
 }
 
 function headline(report: ReportData, scored: readonly Scored[]): string {
@@ -117,7 +153,7 @@ function headline(report: ReportData, scored: readonly Scored[]): string {
       'Scoruri indisponibile pentru această adresă',
       'Scores are not available for this address',
     );
-  const weak = weakest(scored);
+  const { weak } = weakPoint(scored, nearbyPark(report));
   const position = esc(zonePosition(report));
   if (!weak) return position;
   return `${t('{0}, cu un punct slab: ', '{0}, with one weak point: ', position)}<span class="hl">${esc(lowerFirst(categoryTheme(report.locale, weak.key).name))}</span>`;
