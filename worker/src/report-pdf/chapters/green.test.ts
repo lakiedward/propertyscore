@@ -141,7 +141,7 @@ describe('greenChapter', () => {
     expect(nearbyPark(stricter)).toBeUndefined();
   });
 
-  it('outlines the listed parks and sets the nearby park bubble beside its outline, away from the address', async () => {
+  it('outlines the listed parks and sets the nearby park bubble on the outline side away from the address, at its middle latitude', async () => {
     const base = await exampleReport('ro');
     const lng = base.longitude;
     const lat = base.latitude;
@@ -187,15 +187,55 @@ describe('greenChapter', () => {
     expect(map?.layers[1]).toEqual({
       kind: 'line',
       data: { ...areas, features: [areas.features[0], areas.features[1]] },
-      color: '#3F6E1B',
+      color: '#2B4A10',
       width: 2,
     });
     const marker = map?.markers[0];
     expect(marker).toMatchObject({ anchor: 'left', offset: [4, 0] });
     expect(marker?.position[0]).toBeCloseTo(lng + 0.001, 9);
-    expect(marker?.position[1]).toBeCloseTo(lat + 0.0005, 9);
+    expect(marker?.position[1]).toBeCloseTo(lat + 0.0001, 9);
     expect(map?.markers[1]?.position).toEqual(large.center);
     expect(map?.markers[1]).not.toHaveProperty('anchor');
+  });
+
+  it('sets the bubble of a nearby park west of the address on the west side of its outline', async () => {
+    const base = await exampleReport('ro');
+    const lng = base.longitude;
+    const lat = base.latitude;
+    const near = {
+      ...park('near', 'Parcul Mic', 0.2, 40),
+      center: [lng - 0.0006, lat] as [number, number],
+    };
+    const report = withParks(base, [near]);
+    const areas = {
+      type: 'FeatureCollection' as const,
+      features: [
+        {
+          type: 'Feature' as const,
+          properties: { id: 'near' },
+          geometry: {
+            type: 'Polygon' as const,
+            coordinates: [
+              [
+                [lng - 0.001, lat - 0.0002],
+                [lng + 0.0001, lat - 0.0002],
+                [lng + 0.0001, lat + 0.0004],
+                [lng - 0.001, lat + 0.0004],
+                [lng - 0.001, lat - 0.0002],
+              ],
+            ],
+          },
+        },
+      ],
+    };
+    const marker = greenChapter({
+      ...report,
+      sections: { ...report.sections, green: { ...report.sections.green, areas } },
+    })?.maps[0]?.markers[0];
+
+    expect(marker).toMatchObject({ anchor: 'right', offset: [-4, 0] });
+    expect(marker?.position[0]).toBeCloseTo(lng - 0.001, 9);
+    expect(marker?.position[1]).toBeCloseTo(lat + 0.0001, 9);
   });
 
   it('has no nearby park without green data', async () => {

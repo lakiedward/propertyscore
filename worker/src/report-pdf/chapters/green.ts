@@ -27,6 +27,7 @@ const LARGE_PARK_HA = 1;
 const NEAR_PARK_M = 300;
 const PARK_OUTLINE_PX = 2;
 const NEARBY_MARKER_GAP_PX = 4;
+const PARK_OUTLINE_COLOR = '#2B4A10';
 const WALK_METRES_PER_MINUTE = 80;
 
 const rings = z.array(z.array(z.tuple([z.number(), z.number()])));
@@ -131,26 +132,18 @@ function nearbyParkMarker(
   areas: FeatureCollection,
   html: string,
 ): MapMarker {
-  const latitudeScale = Math.cos((center[1] * Math.PI) / 180);
-  const away = (point: Position) =>
-    Math.hypot((point[0] - center[0]) * latitudeScale, point[1] - center[1]);
   const outline = listedAreas(areas, new Set([park.id])).features.flatMap((feature) =>
     outlinePoints(feature.geometry),
   );
-  const position = outline.reduce(
-    (farthest, point) => (away(point) > away(farthest) ? point : farthest),
-    park.center,
-  );
-  const east = (position[0] - center[0]) * latitudeScale;
-  const north = position[1] - center[1];
-  if (Math.abs(east) >= Math.abs(north)) {
-    return east >= 0
-      ? { position, html, anchor: 'left', offset: [NEARBY_MARKER_GAP_PX, 0] }
-      : { position, html, anchor: 'right', offset: [-NEARBY_MARKER_GAP_PX, 0] };
-  }
-  return north >= 0
-    ? { position, html, anchor: 'bottom', offset: [0, -NEARBY_MARKER_GAP_PX] }
-    : { position, html, anchor: 'top', offset: [0, NEARBY_MARKER_GAP_PX] };
+  const points = outline.length > 0 ? outline : [park.center];
+  const longitudes = points.map((point) => point[0]);
+  const latitudes = points.map((point) => point[1]);
+  const west = Math.min(...longitudes);
+  const east = Math.max(...longitudes);
+  const middle = (Math.min(...latitudes) + Math.max(...latitudes)) / 2;
+  return (west + east) / 2 >= center[0]
+    ? { position: [east, middle], html, anchor: 'left', offset: [NEARBY_MARKER_GAP_PX, 0] }
+    : { position: [west, middle], html, anchor: 'right', offset: [-NEARBY_MARKER_GAP_PX, 0] };
 }
 
 export const greenChapter: ChapterBuilder = (report) => {
@@ -262,7 +255,7 @@ export const greenChapter: ChapterBuilder = (report) => {
       {
         kind: 'line',
         data: listedAreas(section.areas, new Set(listed.map((park) => park.id))),
-        color: theme.color,
+        color: PARK_OUTLINE_COLOR,
         width: PARK_OUTLINE_PX,
       },
     ],
