@@ -1,7 +1,7 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { useImperativeHandle, type ReactNode, type Ref } from 'react';
 import type { LngLat, LngLatBounds } from '@/components/map/map.config';
-import type { MapCanvasController } from '@/components/map/map-canvas';
+import type { MapCanvasController, MapOverlay } from '@/components/map/map-canvas';
 import {
   CORESSI_ADDRESS,
   CORESSI_PARKS,
@@ -19,7 +19,9 @@ type StubMarker = { id: string; position: LngLat; anchor?: string; node: ReactNo
 type StubProps = {
   label: string;
   markers: readonly StubMarker[];
+  overlays?: readonly MapOverlay[];
   boundsRequestId?: number;
+  onViewportChange?: (viewport: { bounds: LngLatBounds; zoom: number }) => void;
   ref?: Ref<MapCanvasController>;
 };
 
@@ -49,6 +51,18 @@ vi.mock('@/components/map/map-canvas', () => ({
 const [titeica, , tineretului] = CORESSI_PARKS;
 if (!titeica || !tineretului) throw new Error('fixture has too few parks');
 
+function mapLoads() {
+  act(() => {
+    stub.last?.onViewportChange?.({
+      bounds: [
+        [0, 0],
+        [1, 1],
+      ],
+      zoom: 15,
+    });
+  });
+}
+
 function marker(id: string): StubMarker {
   const found = stub.last?.markers.find((item) => item.id === id);
   if (!found) throw new Error(`no marker ${id}`);
@@ -65,7 +79,7 @@ function contains([[west, south], [east, north]]: LngLatBounds, [lng, lat]: LngL
   return lng >= west && lng <= east && lat >= south && lat <= north;
 }
 
-async function renderCoressiMap() {
+async function renderCoressiMap({ isLoaded = true } = {}) {
   const result = parseReportResult(buildCoressiResult());
   const section = result?.sections.green;
   if (!result || !section) throw new Error('fixture has no green section');
@@ -74,6 +88,7 @@ async function renderCoressiMap() {
     <GreenParksBlock report={report} parks={listedParks(section)} />,
   );
   await screen.findByRole('region', { name: /Harta spațiilor verzi/ });
+  if (isLoaded) mapLoads();
   return { user, section };
 }
 
@@ -93,6 +108,10 @@ describe('GreenMap', () => {
     expect(marker(tineretului.id).position).toEqual(tineretului.center);
     expect(marker('address').anchor).toBe('bottom');
     expect(screen.getByText('Strada Diaconul Coressi')).toBeInTheDocument();
+    expect(stub.last?.overlays?.find((overlay) => overlay.id === 'green-areas')).toMatchObject({
+      outlineWidth: 2,
+      outlineColorToken: '--ps-leaf-800',
+    });
   });
 
   it('zooms onto the pressed small park, shrinks the pin and returns to the overview', async () => {
@@ -118,6 +137,30 @@ describe('GreenMap', () => {
     expect(stub.fitBounds).toHaveBeenCalledTimes(1);
     expect(marker('address').anchor).toBe('bottom');
     expect(screen.getByText('Strada Diaconul Coressi')).toBeInTheDocument();
+  });
+
+  it('zooms onto a park pressed while the map is still loading once the map is ready', async () => {
+    const { user, section } = await renderCoressiMap({ isLoaded: false });
+    const card = screen.getByRole('button', { name: /Parcul Gheorghe Țițeica/ });
+
+    await user.click(card);
+
+    expect(card).toHaveAttribute('aria-pressed', 'true');
+    expect(stub.fitBounds).not.toHaveBeenCalled();
+
+    mapLoads();
+
+    expect(stub.fitBounds).toHaveBeenCalledTimes(1);
+    const frame = stub.fitBounds.mock.calls[0]?.[0];
+    if (!frame) throw new Error('the map did not move');
+    const [[west, south], [east, north]] = parkExtent(section, parsedPark(section, titeica.id));
+    expect(contains(frame, [west, south]) && contains(frame, [east, north])).toBe(true);
+
+    await user.click(card);
+    mapLoads();
+
+    expect(stub.fitBounds).toHaveBeenCalledTimes(1);
+    expect(stub.last?.boundsRequestId).toBe(1);
   });
 
   it('zooms onto a large park and keeps the full address pin', async () => {

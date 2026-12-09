@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MapCanvasController, MapMarkerItem, MapOverlay } from '@/components/map/map-canvas';
 import { AddressPin } from '@/components/report/address-pin';
@@ -43,11 +43,12 @@ export function GreenMap({ report, parks, selectedId, overviewRequestId }: Green
     if (!section || !park) return;
     mapRef.current?.fitBounds(parkFocusBounds(parkExtent(section, park)));
   });
+  const [isMapReady, setIsMapReady] = useState(false);
   useEffect(() => {
-    if (selectedId !== null) {
+    if (isMapReady && selectedId !== null) {
       focusPark(selectedId);
     }
-  }, [selectedId]);
+  }, [isMapReady, selectedId]);
 
   const areas = section
     ? areasOf(
@@ -65,6 +66,9 @@ export function GreenMap({ report, parks, selectedId, overviewRequestId }: Green
             data: areas,
             colorToken: '--ps-leaf-300',
             opacity: 0.75,
+            outlineWidth: 2,
+            outlineColorToken: '--ps-leaf-800',
+            outlineOpacity: 1,
             isVisible: true,
           },
           {
@@ -137,6 +141,9 @@ export function GreenMap({ report, parks, selectedId, overviewRequestId }: Green
       bounds={bounds}
       boundsPadding={32}
       boundsRequestId={overviewRequestId}
+      onViewportChange={() => {
+        setIsMapReady(true);
+      }}
       hasNavigationControl
       overlays={overlays}
       markers={markers}
