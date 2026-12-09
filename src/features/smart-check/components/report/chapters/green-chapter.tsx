@@ -5,6 +5,7 @@ import { formatNumber } from '@/i18n/format';
 import {
   isParkWalkEstimated,
   listedParks,
+  nearbyPark,
   parkWalkMinutes,
   parksSummary,
 } from '../../../green.utils';
@@ -24,6 +25,7 @@ export function GreenChapter({ report }: ReportChapterProps) {
   const parks = section ? listedParks(section) : [];
   const { farthest, biggest, totalHa } = parksSummary(parks);
   const hasEstimatedWalk = parks.some((park) => isParkWalkEstimated(park, section));
+  const nearby = nearbyPark(section);
   const share = section?.share[String(section.near_radius_m)];
 
   const shareText =
@@ -51,6 +53,26 @@ export function GreenChapter({ report }: ReportChapterProps) {
     })}${shareText ? ` ${shareText}` : ''}`;
   };
 
+  const title = () => {
+    if (!section) return t('report.chapters.green.headlineNoData');
+    if (nearby && parks[0] === nearby) {
+      return t(
+        isParkWalkEstimated(nearby, section)
+          ? 'report.chapters.green.headlineNearestApprox'
+          : 'report.chapters.green.headlineNearest',
+        {
+          name: nearby.name ?? t('report.chapters.green.parks.unnamedLower'),
+          minutes: parkWalkMinutes(nearby),
+        },
+      );
+    }
+    if (!farthest) return t('report.chapters.green.headlineNone');
+    return t(
+      hasEstimatedWalk ? 'report.chapters.green.headlineApprox' : 'report.chapters.green.headline',
+      { count: parks.length, minutes: parkWalkMinutes(farthest) },
+    );
+  };
+
   return (
     <section aria-labelledby={TITLE_ID} className="grid min-w-0 gap-4">
       <ReportChapterHead
@@ -66,18 +88,7 @@ export function GreenChapter({ report }: ReportChapterProps) {
         }
         badge={section ? t('report.chapters.green.precision') : undefined}
         isEyebrowColored
-        title={
-          !section
-            ? t('report.chapters.green.headlineNoData')
-            : farthest
-              ? t(
-                  hasEstimatedWalk
-                    ? 'report.chapters.green.headlineApprox'
-                    : 'report.chapters.green.headline',
-                  { count: parks.length, minutes: parkWalkMinutes(farthest) },
-                )
-              : t('report.chapters.green.headlineNone')
-        }
+        title={title()}
         lead={lead()}
       />
       {!section ? (

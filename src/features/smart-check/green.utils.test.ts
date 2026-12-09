@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { FREIDORF_REPORT_RESULT } from '@/test/factories/smart-check-report';
+import { FREIDORF_REPORT_RESULT, buildCoressiResult } from '@/test/factories/smart-check-report';
 import {
   areasOf,
   framingBounds,
   isParkWalkEstimated,
   listedParks,
+  nearbyPark,
   parkWalkMinutes,
   parksSummary,
 } from './green.utils';
@@ -38,24 +39,70 @@ describe('isParkWalkEstimated', () => {
 });
 
 describe('listedParks', () => {
-  it('lists the parks of at least one hectare, nearest first', () => {
+  it('lists the parks of at least one hectare and any park within 300 m, nearest first', () => {
     const parks = listedParks(section);
-    expect(parks.every((park) => park.area_ha >= 1)).toBe(true);
-    expect(parks.map((park) => park.walk_m)).toEqual([1535, 1917]);
+    expect(parks.every((park) => park.area_ha >= 1 || park.walk_m <= 300)).toBe(true);
+    expect(parks.map((park) => park.walk_m)).toEqual([155, 1535, 1917]);
   });
 
-  it('falls back to every park when none is large', () => {
-    const small = { ...section, parks: section.parks.filter((park) => park.area_ha < 1) };
+  it('lists the small park next to the address and leaves out the far small ones', () => {
+    const coressi = parseReportResult(buildCoressiResult())?.sections.green;
+    if (!coressi) throw new Error('fixture has no green section');
+    expect(listedParks(coressi).map((park) => park.name)).toEqual([
+      'Parcul Gheorghe Țițeica',
+      'Parcul Tineretului',
+      'Parcul Cetății / Promenada',
+    ]);
+  });
+
+  it('falls back to every park when none is large or near', () => {
+    const small = {
+      ...section,
+      parks: section.parks.filter((park) => park.area_ha < 1 && park.walk_m > 300),
+    };
+    expect(small.parks.length).toBeGreaterThan(0);
     expect(listedParks(small)).toHaveLength(small.parks.length);
   });
 
+  it('shows at most nine parks', () => {
+    const [park] = section.parks;
+    if (!park) throw new Error('fixture has no green park');
+    const many = Array.from({ length: 12 }, (_, index) => ({
+      ...park,
+      id: `park-${index}`,
+      area_ha: 2,
+      walk_m: 400 + index,
+    }));
+    expect(listedParks({ ...section, parks: many })).toHaveLength(9);
+  });
+
   it('orders parks and takes the farthest by routed time when available', () => {
-    const [near, far] = listedParks(section);
+    const [, near, far] = listedParks(section);
     if (!near || !far) throw new Error('fixture has too few parks');
     const routedFar = { ...far, walk_seconds: 240 };
     const parks = listedParks({ ...section, parks: [near, routedFar] });
     expect(parks).toEqual([routedFar, near]);
     expect(parksSummary(parks).farthest).toBe(near);
+  });
+});
+
+describe('nearbyPark', () => {
+  it('finds the nearest park within 300 m on foot, whatever its size', () => {
+    expect(nearbyPark(section)?.name).toBe('Piața Petőfi Sándor');
+  });
+
+  it('finds none when the nearest park is 301 m away', () => {
+    const far = section.parks.map((park) => ({ ...park, walk_m: Math.max(park.walk_m, 301) }));
+    expect(nearbyPark({ ...section, parks: far })).toBeUndefined();
+  });
+
+  it('follows the threshold of the report and falls back to 300 m', () => {
+    expect(nearbyPark({ ...section, thresholds: { small_full_m: 100 } })).toBeUndefined();
+    expect(nearbyPark({ ...section, thresholds: undefined })?.walk_m).toBe(155);
+  });
+
+  it('finds none without green data', () => {
+    expect(nearbyPark(null)).toBeUndefined();
   });
 });
 
@@ -65,7 +112,7 @@ describe('parksSummary', () => {
     const summary = parksSummary(parks);
     expect(summary.farthest?.walk_m).toBe(1917);
     expect(summary.biggest?.area_ha).toBe(2.49);
-    expect(summary.totalHa).toBeCloseTo(3.92);
+    expect(summary.totalHa).toBeCloseTo(4.71);
   });
 
   it('has no park to point at when the list is empty', () => {

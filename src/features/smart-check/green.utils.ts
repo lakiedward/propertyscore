@@ -8,6 +8,7 @@ export type GreenPark = Green['parks'][number];
 
 const LISTED_PARKS = 9;
 const LARGE_PARK_HA = 1;
+const NEARBY_PARK_M = 300;
 const WALK_METRES_PER_MINUTE = 80;
 const FRAME_PADDING_DEGREES = 0.0015;
 
@@ -31,12 +32,25 @@ export function isParkWalkEstimated(park: GreenPark, section: Green | null): boo
   );
 }
 
+function byWalkDuration(section: Green): GreenPark[] {
+  return [...section.parks].sort((left, right) => walkDuration(left) - walkDuration(right));
+}
+
+function nearbyLimit(section: Green): number {
+  return section.thresholds?.small_full_m ?? NEARBY_PARK_M;
+}
+
+export function nearbyPark(section: Green | null | undefined): GreenPark | undefined {
+  if (!section) return undefined;
+  const limit = nearbyLimit(section);
+  return byWalkDuration(section).find((park) => park.walk_m <= limit);
+}
+
 export function listedParks(section: Green): GreenPark[] {
-  const byWalkDuration = [...section.parks].sort(
-    (left, right) => walkDuration(left) - walkDuration(right),
-  );
-  const large = byWalkDuration.filter((park) => park.area_ha >= LARGE_PARK_HA);
-  return (large.length > 0 ? large : byWalkDuration).slice(0, LISTED_PARKS);
+  const sorted = byWalkDuration(section);
+  const limit = nearbyLimit(section);
+  const shown = sorted.filter((park) => park.area_ha >= LARGE_PARK_HA || park.walk_m <= limit);
+  return (shown.length > 0 ? shown : sorted).slice(0, LISTED_PARKS);
 }
 
 export function parksSummary(parks: readonly GreenPark[]) {

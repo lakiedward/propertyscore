@@ -5,7 +5,7 @@ import {
   analysisRadiusKm,
   reportContexts,
   scoredCategories,
-  weakestCategory,
+  weakPoint,
   zonePosition,
 } from '../../../report-summary.utils';
 import type { ReportChapterProps } from '../report-chapter-props';
@@ -21,7 +21,7 @@ export function SummaryChapter({ report, onOpenChapter }: ReportChapterProps) {
   const { result } = report;
   const scored = scoredCategories(result);
   const hasScores = scored.length > 0;
-  const weak = weakestCategory(scored);
+  const { weak } = weakPoint(result, scored);
   const zoneScore = result.zone.score === null ? null : Math.round(result.zone.score);
   const position = t(`report.chapters.summary.position.${zonePosition(result.zone.percentile)}`, {
     city: result.city.name,
