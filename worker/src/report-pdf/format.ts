@@ -9,6 +9,7 @@ const HTML_ESCAPES: Record<string, string> = {
 };
 
 const WALK_METRES_PER_MINUTE = 80;
+const WALK_DETOUR = 1.3;
 const FORMAT_LOCALE = { ro: 'ro-RO', en: 'en-GB' } as const;
 
 export type Copy = readonly [romanian: string, english: string];
@@ -36,7 +37,11 @@ export function escKeepingRangesTogether(value: string): string {
 }
 
 export function walkMinutes(metres: number): number {
-  return Math.max(1, Math.round(metres / WALK_METRES_PER_MINUTE));
+  return displayMinutes((metres * WALK_DETOUR) / WALK_METRES_PER_MINUTE);
+}
+
+export function displayMinutes(minutes: number): number {
+  return Math.max(1, Math.round(minutes));
 }
 
 function createReportFormat(locale: ReportLocale) {
@@ -88,7 +93,7 @@ function createReportFormat(locale: ReportLocale) {
   }
 
   function formatMinutes(minutes: number): string {
-    return `${formatNumber(Math.max(1, Math.round(minutes)))} min`;
+    return `${formatNumber(displayMinutes(minutes))} min`;
   }
 
   function formatDate(isoDate: string): string {

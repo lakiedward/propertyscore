@@ -38,12 +38,7 @@ function minutes(count: number) {
 async function helpListFor(health: unknown) {
   const result = parseReportResult({ ...FREIDORF_REPORT_RESULT, health });
   if (!result) throw new Error('report does not parse');
-  await renderWithProviders(
-    <SafetyHelpCard
-      rows={helpRows(result)}
-      addressTimes={result.sections.health?.schema_version === 2}
-    />,
-  );
+  await renderWithProviders(<SafetyHelpCard rows={helpRows(result)} />);
   return screen.getByRole('list', { name: HELP.listLabel });
 }
 
@@ -78,16 +73,16 @@ describe('SafetyHelpCard with the health section', () => {
   });
 
   it.each([
-    ['v1', v1Health, 0],
-    ['v2', v2Health, 1],
-  ] as const)('formats zero pharmacy minutes for health %s', async (_, health, shown) => {
+    ['v1', v1Health],
+    ['v2', v2Health],
+  ])('shows at least 1 min for a pharmacy at 0 min in health %s', async (_, health) => {
     const list = await helpListFor({
       ...health,
       layers: health.layers.map((layer) => (layer.key === 'h5' ? { ...layer, minutes: 0 } : layer)),
     });
 
     const pharmacy = within(rowOf(list, HELP.h5));
-    expect(pharmacy.getByText(minutes(shown))).toBeVisible();
-    expect(pharmacy.getByText(HELP.walk.replace('{{minutes}}', minutes(shown)))).toBeVisible();
+    expect(pharmacy.getByText(minutes(1))).toBeVisible();
+    expect(pharmacy.getByText(HELP.walk.replace('{{minutes}}', minutes(1)))).toBeVisible();
   });
 });

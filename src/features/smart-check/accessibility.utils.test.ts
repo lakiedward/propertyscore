@@ -24,6 +24,22 @@ describe('destinationRows', () => {
     );
   });
 
+  it('shows a landmark at the address as 1 min on foot and by public transport', () => {
+    const atTheDoor = destinationRows({
+      ...section,
+      destinations: section.destinations.map((destination) => ({
+        ...destination,
+        minutes: 0,
+        walk: 0,
+      })),
+    });
+
+    expect(atTheDoor).toHaveLength(section.destinations.length);
+    expect(atTheDoor.every((row) => row.minutes === 1)).toBe(true);
+    const walked = atTheDoor.find((row) => row.isWalkOnly);
+    expect(walked?.legs).toEqual([{ kind: 'walk', minutes: 1 }]);
+  });
+
   it('keeps a walk-only trip as a single leg', () => {
     const walked = rows.find((row) => row.isWalkOnly);
     expect(walked?.legs).toEqual([{ kind: 'walk', minutes: walked?.minutes }]);

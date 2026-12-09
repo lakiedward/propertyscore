@@ -10,7 +10,7 @@ import {
   scoreCard,
   sourceDate,
 } from '../components.ts';
-import { esc, reportFormat, labelFor } from '../format.ts';
+import { displayMinutes, esc, reportFormat, labelFor } from '../format.ts';
 import { DESTINATION_KINDS, TRANSIT_MODES } from '../labels.ts';
 import {
   addressDot,
@@ -32,6 +32,7 @@ type Reach = NonNullable<Extract<Accessibility, { status: 'scored' }>['reach']>;
 const NEAR_STOP_MIN = 5;
 const MAP_REACH_M = 4500;
 const WALK_METRES_PER_MINUTE = 80;
+const NEAR_DESTINATION_M = 100;
 const DEFAULT_LINE = '#55607A';
 const LIGHT_LINE_FROM = 150;
 const REACH_BANDS = [
@@ -62,13 +63,17 @@ function lineChip(destination: Destination): string {
 }
 
 function tripDetail(locale: ReportLocale, destination: Destination): string {
-  const { t, formatDistance, plural } = reportFormat(locale);
+  const { t, formatDistance, formatNumber, plural } = reportFormat(locale);
   if (destination.by_walking) {
     const metres = (destination.walk ?? destination.minutes ?? 0) * WALK_METRES_PER_MINUTE;
+    const distance =
+      metres < NEAR_DESTINATION_M
+        ? t('sub {0} m', 'under {0} m', formatNumber(NEAR_DESTINATION_M))
+        : formatDistance(metres);
     return t(
       '{0} pe jos, mai repede decât cu linia',
       '{0} on foot, faster than taking public transport',
-      esc(formatDistance(metres)),
+      esc(distance),
     );
   }
   const mode = labelFor(
@@ -92,7 +97,7 @@ function tripDetail(locale: ReportLocale, destination: Destination): string {
 function tripLegs(locale: ReportLocale, destination: Destination): string {
   const { t } = reportFormat(locale);
   if (destination.by_walking) {
-    return `<div class="legs acleg"><i class="w" style="flex:1">${t('{0} min pe jos', '{0} min on foot', String(Math.round(destination.minutes ?? 0)))}</i></div>`;
+    return `<div class="legs acleg"><i class="w" style="flex:1">${t('{0} min pe jos', '{0} min on foot', String(displayMinutes(destination.minutes ?? 0)))}</i></div>`;
   }
   const legs = [
     { minutes: destination.walk, kind: 'w' },
@@ -109,7 +114,7 @@ function tripLegs(locale: ReportLocale, destination: Destination): string {
 
 function tripRow(locale: ReportLocale, destination: Destination): string {
   const kind = kindOf(destination);
-  return `<div class="acr" style="--c:${kind.color}">${iconTile(kind.icon, kind.color, `color-mix(in srgb,${kind.color} 13%,#fff)`)}<span class="acr-t"><b>${esc(destination.label[locale])}</b><small>${tripDetail(locale, destination)}</small></span><span class="acr-b">${tripLegs(locale, destination)}</span><span class="acr-m"><b>${String(Math.round(destination.minutes ?? 0))}</b> min</span></div>`;
+  return `<div class="acr" style="--c:${kind.color}">${iconTile(kind.icon, kind.color, `color-mix(in srgb,${kind.color} 13%,#fff)`)}<span class="acr-t"><b>${esc(destination.label[locale])}</b><small>${tripDetail(locale, destination)}</small></span><span class="acr-b">${tripLegs(locale, destination)}</span><span class="acr-m"><b>${String(displayMinutes(destination.minutes ?? 0))}</b> min</span></div>`;
 }
 
 function unreachableRow(
@@ -318,7 +323,7 @@ function reachCard(
           place.minutes !== null && outermost !== undefined && place.minutes <= outermost.minutes;
         return {
           position: place.location,
-          html: `<span class="acn-lb${inside ? ' on' : ''}"><b>${esc(place.name)}</b><i></i><small>${String(Math.round(place.minutes ?? 0))} min</small></span>`,
+          html: `<span class="acn-lb${inside ? ' on' : ''}"><b>${esc(place.name)}</b><i></i><small>${String(displayMinutes(place.minutes ?? 0))} min</small></span>`,
         };
       }),
       { position: center, html: '<span class="acn-me"><i></i></span>' },
@@ -441,7 +446,7 @@ export const accessibilityChapter: ChapterBuilder = (report) => {
     markers: [
       ...reachable.map((destination): MapMarker => ({
         position: destination.location,
-        html: `<span class="rp" style="--c:${kindOf(destination).color}"><b>${String(Math.round(destination.minutes ?? 0))} min</b></span>`,
+        html: `<span class="rp" style="--c:${kindOf(destination).color}"><b>${String(displayMinutes(destination.minutes ?? 0))} min</b></span>`,
         anchor: 'left',
         offset: [6, 0],
       })),
@@ -452,7 +457,7 @@ export const accessibilityChapter: ChapterBuilder = (report) => {
   const legend = reachable
     .map(
       (destination) =>
-        `<span style="--c:${kindOf(destination).color}"><i></i>${esc(destination.label[report.locale])} <b>${String(Math.round(destination.minutes ?? 0))} min</b></span>`,
+        `<span style="--c:${kindOf(destination).color}"><i></i>${esc(destination.label[report.locale])} <b>${String(displayMinutes(destination.minutes ?? 0))} min</b></span>`,
     )
     .join('');
   const unrouted = reachable.filter((destination) => destination.path.length === 0).length;
