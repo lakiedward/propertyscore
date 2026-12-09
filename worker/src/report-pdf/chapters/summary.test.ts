@@ -70,15 +70,15 @@ describe('summaryChapter', () => {
   it.each([
     [
       'ro',
-      'Punctul slab e accesibilitate. În zonă e puțin verde în total, dar ai Parcul Gheorghe Țițeica la 1 min pe jos.',
-      ', cu un punct slab: <span class="hl">accesibilitate</span>',
-      'spații verzi</span>',
+      'Punctul slab e transportul public. În zonă e puțin verde în total, dar ai Parcul Gheorghe Țițeica la 1 min pe jos.',
+      ', cu un punct slab: <span class="hl">transportul public</span>',
+      'spațiile verzi</span>',
     ],
     [
       'en',
-      'The weakest score is in accessibility. There is little green space in the area overall, but Parcul Gheorghe Țițeica is 1 min away on foot.',
-      ', with one weak point: <span class="hl">accessibility</span>',
-      'green spaces</span>',
+      'The weakest score is in public transport. There is little green space in the area overall, but Parcul Gheorghe Țițeica is 1 min away on foot.',
+      ', with one weak point: <span class="hl">public transport</span>',
+      'green space</span>',
     ],
   ] as const)(
     'does not call green spaces weak next to a park in report #106 (%s)',
@@ -100,7 +100,7 @@ describe('summaryChapter', () => {
     ).html;
 
     expect(parts(nearby).rest).toBe(parts(far).rest);
-    expect(parts(far).headline).toContain('<span class="hl">spații verzi</span>');
+    expect(parts(far).headline).toContain('<span class="hl">spațiile verzi</span>');
   });
 
   it.each([
@@ -126,18 +126,18 @@ describe('summaryChapter', () => {
     const report = scenario(await exampleReport('ro'), { green: 13 }, [park('Parcul Mic', 301)]);
     const { lead, headline } = parts(summaryChapter(report).html);
 
-    expect(lead).toContain('Punctul slab e spații verzi.');
+    expect(lead).toContain('Punctul slab e spațiile verzi.');
     expect(lead).not.toContain('puțin verde');
-    expect(headline).toContain('<span class="hl">spații verzi</span>');
+    expect(headline).toContain('<span class="hl">spațiile verzi</span>');
   });
 
   it('names the lower score without the green sentence when green spaces are not the lowest', async () => {
     const report = scenario(await exampleReport('ro'), { green: 40, noise: 30 }, [TITEICA]);
     const { lead, headline } = parts(summaryChapter(report).html);
 
-    expect(lead).toContain('Punctul slab e zgomot.');
+    expect(lead).toContain('Punctul slab e zgomotul.');
     expect(lead).not.toContain('puțin verde');
-    expect(headline).toContain('<span class="hl">zgomot</span>');
+    expect(headline).toContain('<span class="hl">zgomotul</span>');
   });
 
   it('names an unnamed, estimated nearby park', async () => {
@@ -159,6 +159,6 @@ describe('summaryChapter', () => {
     const report = scenario(await exampleReport('ro'), { green: 13 }, null);
     const { lead } = parts(summaryChapter(report).html);
 
-    expect(lead).toContain('Punctul slab e spații verzi.');
+    expect(lead).toContain('Punctul slab e spațiile verzi.');
   });
 });

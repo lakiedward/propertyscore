@@ -2,7 +2,7 @@ import { CATEGORY_KEYS, type CategoryKey } from '../../scoring/categories.ts';
 import { SCORE_BANDS, scoreBand } from '../bands.ts';
 import type { ChapterOutput } from '../chapter.ts';
 import { categoryTile } from '../components.ts';
-import { esc, escKeepingRangesTogether, reportFormat, localize } from '../format.ts';
+import { esc, escKeepingRangesTogether, reportFormat, localize, type Copy } from '../format.ts';
 import { icon, logo } from '../icons.ts';
 import { CATEGORY_GROUPS } from '../labels.ts';
 import { addressMarker, around, mapHtml, ring, type MapSpec } from '../maps.ts';
@@ -18,6 +18,18 @@ const NEAR_RING_M = 500;
 const RING_CIRCUMFERENCE = 345.58;
 const HISTOGRAM = { width: 640, height: 190, top: 34 };
 const STACK_LABEL_FROM = 6;
+
+export const WEAK_POINT_LABELS = {
+  safety: ['siguranța', 'safety'],
+  accessibility: ['transportul public', 'public transport'],
+  fifteen_minute: ['locurile la 15 minute pe jos', 'places within a 15-minute walk'],
+  green: ['spațiile verzi', 'green space'],
+  noise: ['zgomotul', 'noise'],
+  air: ['aerul', 'air'],
+  industry: ['industria din jur', 'nearby industry'],
+  education: ['școlile', 'schools'],
+  health: ['serviciile de sănătate', 'health services'],
+} as const satisfies Record<CategoryKey, Copy>;
 
 function scoredCategories(report: ReportData): Scored[] {
   return CATEGORY_KEYS.flatMap((key) => {
@@ -106,7 +118,7 @@ function heroLead(
       '{0} Punctul slab e {1}.',
       '{0} The weakest score is in {1}.',
       lead,
-      lowerFirst(categoryTheme(locale, weak.key).name),
+      localize(locale, WEAK_POINT_LABELS[weak.key]),
     )}${green}`;
   }
   if (green) return `${lead}${green}`;
@@ -147,7 +159,7 @@ function hero(report: ReportData, scored: readonly Scored[], map: MapSpec): stri
 }
 
 function headline(report: ReportData, scored: readonly Scored[]): string {
-  const { t, lowerFirst } = reportFormat(report.locale);
+  const { t } = reportFormat(report.locale);
   if (scored.length === 0)
     return t(
       'Scoruri indisponibile pentru această adresă',
@@ -156,7 +168,7 @@ function headline(report: ReportData, scored: readonly Scored[]): string {
   const { weak } = weakPoint(scored, nearbyPark(report));
   const position = esc(zonePosition(report));
   if (!weak) return position;
-  return `${t('{0}, cu un punct slab: ', '{0}, with one weak point: ', position)}<span class="hl">${esc(lowerFirst(categoryTheme(report.locale, weak.key).name))}</span>`;
+  return `${t('{0}, cu un punct slab: ', '{0}, with one weak point: ', position)}<span class="hl">${esc(localize(report.locale, WEAK_POINT_LABELS[weak.key]))}</span>`;
 }
 
 function formattedScoreCount(locale: ReportLocale, count: number): string {

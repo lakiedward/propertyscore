@@ -387,7 +387,7 @@ describe('buildReportDocument', () => {
     });
     const { html } = await buildReportDocument(report);
 
-    expect(html).toContain('Punctul slab e siguranță.');
+    expect(html).toContain('Punctul slab e siguranța.');
     expect(html).not.toContain('Scoruri indisponibile pentru această adresă');
   });
 
