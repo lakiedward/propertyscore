@@ -73,31 +73,33 @@ export function GreenParksBlock({ report, parks }: GreenParksBlockProps) {
                     {park.name ?? t('report.chapters.green.parks.unnamed')}
                   </b>
                 </span>
-                <span className="flex items-baseline gap-1.5 pl-9.5 text-[13px] text-muted-foreground">
-                  <b className="text-[18px] font-extrabold text-foreground tabular-nums">
-                    {formatNumber(park.area_ha, { maximumFractionDigits: 1 })}
-                  </b>
-                  {t('report.chapters.green.parks.hectares')}
-                  <span aria-hidden="true">·</span>
-                  {t(
-                    isParkWalkEstimated(park, green)
-                      ? 'report.chapters.green.parks.walkApprox'
-                      : 'report.chapters.green.parks.walk',
-                    { minutes: parkWalkMinutes(park) },
-                  )}
-                </span>
-                {amenities.length > 0 ? (
-                  <span className="flex flex-wrap gap-1.25 pl-9.5">
-                    {amenities.map((amenity) => (
-                      <i
-                        key={amenity}
-                        className="rounded-full bg-report-green-surface px-2.25 py-0.75 text-[12px] font-bold text-(--ps-leaf-800) not-italic"
-                      >
-                        {t(`report.chapters.green.amenities.${amenity}`)}
-                      </i>
-                    ))}
+                <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 pl-9.5">
+                  <span className="flex items-baseline gap-1.5 text-[13px] whitespace-nowrap text-muted-foreground">
+                    <b className="text-[18px] font-extrabold text-foreground tabular-nums">
+                      {formatNumber(park.area_ha, { maximumFractionDigits: 1 })}
+                    </b>
+                    {t('report.chapters.green.parks.hectares')}
+                    <span aria-hidden="true">·</span>
+                    {t(
+                      isParkWalkEstimated(park, green)
+                        ? 'report.chapters.green.parks.walkApprox'
+                        : 'report.chapters.green.parks.walk',
+                      { minutes: parkWalkMinutes(park) },
+                    )}
                   </span>
-                ) : null}
+                  {amenities.length > 0 ? (
+                    <span className="flex gap-1.25">
+                      {amenities.map((amenity) => (
+                        <i
+                          key={amenity}
+                          className="rounded-full bg-report-green-surface px-2.25 py-0.75 text-[12px] font-bold whitespace-nowrap text-(--ps-leaf-800) not-italic"
+                        >
+                          {t(`report.chapters.green.amenities.${amenity}`)}
+                        </i>
+                      ))}
+                    </span>
+                  ) : null}
+                </span>
               </button>
             );
           })}
