@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { env } from '@/config/env';
 import { AppError } from '@/lib/errors';
 import type { LngLat } from './lng-lat';
 import { toAddressMatch, withoutRepeatedPlaces, type AddressMatch } from './address-match';
 
-const PHOTON_URL = 'https://photon.komoot.io';
+const PHOTON_URL = env.photonUrl;
 const ROMANIA_BBOX = '20.2,43.6,29.75,48.3';
 const SEARCH_LIMIT = 12;
 const SUGGESTION_LIMIT = 6;

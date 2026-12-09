@@ -1,10 +1,11 @@
 import { delay, http, HttpResponse } from 'msw';
+import { env } from '@/config/env';
 import { AppError } from '@/lib/errors';
 import { PARIS_STREET } from '@/test/msw/handlers/geocoding';
 import { server } from '@/test/msw/server';
 import { PHOTON_TIMEOUT_MS, reverseGeocode, searchAddresses } from './photon.api';
 
-const PHOTON_URL = 'https://photon.komoot.io';
+const PHOTON_URL = env.photonUrl;
 
 describe('photon api', () => {
   beforeEach(() => {

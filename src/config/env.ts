@@ -10,6 +10,10 @@ const envSchema = z.object({
   VITE_SUPABASE_URL: z.url(),
   VITE_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
   VITE_SENTRY_DSN: optionalString,
+  VITE_PHOTON_URL: z
+    .literal('')
+    .transform(() => undefined)
+    .or(z.url({ protocol: /^https?$/ }).optional()),
   VITE_SITE_URL: z
     .literal('')
     .transform(() => undefined)
@@ -21,6 +25,7 @@ const parsedEnv = envSchema.parse(import.meta.env);
 
 export const env = {
   ...parsedEnv,
+  photonUrl: (parsedEnv.VITE_PHOTON_URL ?? 'https://photon.komoot.io').replace(/\/+$/, ''),
   siteUrl: (parsedEnv.VITE_SITE_URL ?? window.location.origin).replace(/\/+$/, ''),
   isDevBuild: import.meta.env.DEV,
 };

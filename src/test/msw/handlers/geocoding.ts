@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
+import { env } from '@/config/env';
 
-const PHOTON_URL = 'https://photon.komoot.io';
+const PHOTON_URL = env.photonUrl;
 
 type PhotonPlace = {
   osmId: number;

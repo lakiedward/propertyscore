@@ -1,5 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
+import { env } from '@/config/env';
 import { formatList } from '@/i18n/format';
 import { changeLocale } from '@/i18n/i18n';
 import enCommon from '@/i18n/locales/en/common.json';
@@ -259,7 +260,7 @@ describe('CheckPage', () => {
     it('shows the search error after one request instead of searching forever', async () => {
       let requests = 0;
       server.use(
-        http.get('https://photon.komoot.io/api/', async () => {
+        http.get(`${env.photonUrl}/api/`, async () => {
           requests += 1;
           await delay('infinite');
           return HttpResponse.json({ features: [] });
@@ -285,12 +286,12 @@ describe('CheckPage', () => {
     it('continues with a typed address when the pin address cannot be found', async () => {
       let requests = 0;
       server.use(
-        http.get('https://photon.komoot.io/reverse', async () => {
+        http.get(`${env.photonUrl}/reverse`, async () => {
           requests += 1;
           await delay('infinite');
           return HttpResponse.json({ features: [] });
         }),
-        http.get('https://photon.komoot.io/api/', () => HttpResponse.json({ features: [] })),
+        http.get(`${env.photonUrl}/api/`, () => HttpResponse.json({ features: [] })),
       );
       const { user, router } = await renderCheckout('address');
 
