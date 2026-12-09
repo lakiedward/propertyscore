@@ -145,6 +145,7 @@ export function GreenMap({ report, parks, selectedId, overviewRequestId }: Green
         setIsMapReady(true);
       }}
       hasNavigationControl
+      className="[&_.maplibregl-ctrl-group_button]:size-11!"
       overlays={overlays}
       markers={markers}
     />
