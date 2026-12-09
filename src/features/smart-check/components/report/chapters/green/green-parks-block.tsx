@@ -58,7 +58,7 @@ export function GreenParksBlock({ report, parks }: GreenParksBlockProps) {
                   setSelectedId(isOn ? null : park.id);
                 }}
                 className={cn(
-                  'flex w-full flex-col gap-1.5 rounded-xl border bg-card px-3.5 py-3 text-left transition-colors duration-(--duration-fast) hover:bg-report-green-soft focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none',
+                  'flex w-full flex-col gap-1 rounded-xl border bg-card px-3.5 py-3 text-left transition-colors duration-(--duration-fast) hover:bg-report-green-soft focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none',
                   isOn ? 'border-report-green bg-report-green-surface' : 'border-border',
                 )}
               >
@@ -73,9 +73,9 @@ export function GreenParksBlock({ report, parks }: GreenParksBlockProps) {
                     {park.name ?? t('report.chapters.green.parks.unnamed')}
                   </b>
                 </span>
-                <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 pl-9.5">
-                  <span className="flex items-baseline gap-1.5 text-[13px] whitespace-nowrap text-muted-foreground">
-                    <b className="text-[18px] font-extrabold text-foreground tabular-nums">
+                <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pl-9.5">
+                  <span className="flex items-baseline gap-1.5 text-[13px] leading-5 whitespace-nowrap text-muted-foreground">
+                    <b className="text-[18px] leading-5 font-extrabold text-foreground tabular-nums">
                       {formatNumber(park.area_ha, { maximumFractionDigits: 1 })}
                     </b>
                     {t('report.chapters.green.parks.hectares')}
@@ -92,7 +92,7 @@ export function GreenParksBlock({ report, parks }: GreenParksBlockProps) {
                       {amenities.map((amenity) => (
                         <i
                           key={amenity}
-                          className="rounded-full bg-report-green-surface px-2.25 py-0.75 text-[12px] font-bold whitespace-nowrap text-(--ps-leaf-800) not-italic"
+                          className="rounded-full bg-report-green-surface px-2.25 py-0.5 text-[12px] leading-4 font-bold whitespace-nowrap text-(--ps-leaf-800) not-italic"
                         >
                           {t(`report.chapters.green.amenities.${amenity}`)}
                         </i>
