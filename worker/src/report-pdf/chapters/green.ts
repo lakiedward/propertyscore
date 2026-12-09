@@ -25,6 +25,8 @@ import { categoryTheme } from '../theme.ts';
 const LISTED_PARKS = 9;
 const LARGE_PARK_HA = 1;
 const NEAR_PARK_M = 300;
+const PARK_OUTLINE_PX = 2;
+const NEARBY_MARKER_GAP_PX = 4;
 const WALK_METRES_PER_MINUTE = 80;
 
 const rings = z.array(z.array(z.tuple([z.number(), z.number()])));
@@ -100,17 +102,55 @@ function greenMapFit(
     max[1] = Math.max(max[1], lat);
   };
   for (const park of parks) extend(park.center);
-  for (const feature of areas.features) {
-    const id = feature.properties?.id;
-    if (typeof id !== 'string' || !listedIds.has(id)) continue;
-    const parsed = polygon.safeParse(feature.geometry);
-    if (!parsed.success) continue;
-    const geometry = parsed.data;
-    const points =
-      geometry.type === 'Polygon' ? geometry.coordinates.flat() : geometry.coordinates.flat(2);
-    for (const point of points) extend(point);
+  for (const feature of listedAreas(areas, listedIds).features) {
+    for (const point of outlinePoints(feature.geometry)) extend(point);
   }
   return [min, max];
+}
+
+function listedAreas(areas: FeatureCollection, ids: ReadonlySet<string>): FeatureCollection {
+  return {
+    ...areas,
+    features: areas.features.filter((feature) => {
+      const id = feature.properties?.id;
+      return typeof id === 'string' && ids.has(id);
+    }),
+  };
+}
+
+function outlinePoints(geometry: unknown): Position[] {
+  const parsed = polygon.safeParse(geometry);
+  if (!parsed.success) return [];
+  const shape = parsed.data;
+  return shape.type === 'Polygon' ? shape.coordinates.flat() : shape.coordinates.flat(2);
+}
+
+function nearbyParkMarker(
+  center: Position,
+  park: Park,
+  areas: FeatureCollection,
+  html: string,
+): MapMarker {
+  const latitudeScale = Math.cos((center[1] * Math.PI) / 180);
+  const away = (point: Position) =>
+    Math.hypot((point[0] - center[0]) * latitudeScale, point[1] - center[1]);
+  const outline = listedAreas(areas, new Set([park.id])).features.flatMap((feature) =>
+    outlinePoints(feature.geometry),
+  );
+  const position = outline.reduce(
+    (farthest, point) => (away(point) > away(farthest) ? point : farthest),
+    park.center,
+  );
+  const east = (position[0] - center[0]) * latitudeScale;
+  const north = position[1] - center[1];
+  if (Math.abs(east) >= Math.abs(north)) {
+    return east >= 0
+      ? { position, html, anchor: 'left', offset: [NEARBY_MARKER_GAP_PX, 0] }
+      : { position, html, anchor: 'right', offset: [-NEARBY_MARKER_GAP_PX, 0] };
+  }
+  return north >= 0
+    ? { position, html, anchor: 'bottom', offset: [0, -NEARBY_MARKER_GAP_PX] }
+    : { position, html, anchor: 'top', offset: [0, NEARBY_MARKER_GAP_PX] };
 }
 
 export const greenChapter: ChapterBuilder = (report) => {
@@ -217,12 +257,22 @@ export const greenChapter: ChapterBuilder = (report) => {
     center,
     fit: greenMapFit(center, listed, section.areas),
     padding: 48,
-    layers: [{ kind: 'fill', data: section.areas, color: '#7DA94B', opacity: 0.7 }],
+    layers: [
+      { kind: 'fill', data: section.areas, color: '#7DA94B', opacity: 0.7 },
+      {
+        kind: 'line',
+        data: listedAreas(section.areas, new Set(listed.map((park) => park.id))),
+        color: theme.color,
+        width: PARK_OUTLINE_PX,
+      },
+    ],
     markers: [
-      ...listed.map((park, index): MapMarker => ({
-        position: park.center,
-        html: `<span class="fqx-n onmap" style="--c:${theme.color}">${String(index + 1)}</span>`,
-      })),
+      ...listed.map((park, index): MapMarker => {
+        const html = `<span class="fqx-n onmap" style="--c:${theme.color}">${String(index + 1)}</span>`;
+        return park === nearest
+          ? nearbyParkMarker(center, park, section.areas, html)
+          : { position: park.center, html };
+      }),
       addressDot(center),
     ],
   };

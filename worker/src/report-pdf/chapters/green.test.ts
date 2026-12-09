@@ -141,6 +141,63 @@ describe('greenChapter', () => {
     expect(nearbyPark(stricter)).toBeUndefined();
   });
 
+  it('outlines the listed parks and sets the nearby park bubble beside its outline, away from the address', async () => {
+    const base = await exampleReport('ro');
+    const lng = base.longitude;
+    const lat = base.latitude;
+    const square = (id: string, west: number, south: number, size: number) => ({
+      type: 'Feature' as const,
+      properties: { id },
+      geometry: {
+        type: 'Polygon' as const,
+        coordinates: [
+          [
+            [west, south],
+            [west + size, south],
+            [west + size, south + size],
+            [west, south + size],
+            [west, south],
+          ],
+        ],
+      },
+    });
+    const near = {
+      ...park('near', 'Parcul Mic', 0.2, 40),
+      center: [lng + 0.0006, lat] as [number, number],
+    };
+    const large = {
+      ...park('large', 'Parcul Mare', 2, 900),
+      center: [lng, lat + 0.01] as [number, number],
+    };
+    const report = withParks(base, [near, large, park('far', 'Parcul Mic Departe', 0.3, 1200)]);
+    const green = report.sections.green;
+    const areas = {
+      type: 'FeatureCollection' as const,
+      features: [
+        square('near', lng + 0.0002, lat - 0.0003, 0.0008),
+        square('large', lng - 0.002, lat + 0.009, 0.004),
+        square('far', lng - 0.01, lat - 0.01, 0.001),
+      ],
+    };
+    const map = greenChapter({
+      ...report,
+      sections: { ...report.sections, green: { ...green, areas } },
+    })?.maps[0];
+
+    expect(map?.layers[1]).toEqual({
+      kind: 'line',
+      data: { ...areas, features: [areas.features[0], areas.features[1]] },
+      color: '#3F6E1B',
+      width: 2,
+    });
+    const marker = map?.markers[0];
+    expect(marker).toMatchObject({ anchor: 'left', offset: [4, 0] });
+    expect(marker?.position[0]).toBeCloseTo(lng + 0.001, 9);
+    expect(marker?.position[1]).toBeCloseTo(lat + 0.0005, 9);
+    expect(map?.markers[1]?.position).toEqual(large.center);
+    expect(map?.markers[1]).not.toHaveProperty('anchor');
+  });
+
   it('has no nearby park without green data', async () => {
     const report = await exampleReport('ro');
 
