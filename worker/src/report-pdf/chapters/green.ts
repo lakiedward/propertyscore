@@ -145,6 +145,10 @@ export const greenChapter: ChapterBuilder = (report) => {
   const hasEstimatedWalk = listed.some(isEstimated);
   const totalHa = listed.reduce((sum, park) => sum + park.area_ha, 0);
   const biggest = [...listed].sort((left, right) => right.area_ha - left.area_ha)[0];
+  const percent = (value: number) => {
+    const rounded = Math.round(value * 1000) / 10;
+    return formatNumber(rounded, Number.isInteger(rounded) ? 0 : 1);
+  };
   const share = section.share[String(section.near_radius_m)];
   const shareText =
     share === undefined
@@ -152,14 +156,14 @@ export const greenChapter: ChapterBuilder = (report) => {
       : t(
           ' {0}% din suprafața pe {1} m e spațiu verde{2}.',
           ' {0}% of the area within {1} m is green space{2}.',
-          formatNumber(share * 100),
+          percent(share),
           String(section.near_radius_m),
           section.city_avg_share_near === null
             ? ''
             : t(
                 ', față de {0}% media orașului',
                 ', compared with the city average of {0}%',
-                formatNumber(section.city_avg_share_near * 100),
+                percent(section.city_avg_share_near),
               ),
         );
   const head = chapterHead(report.locale, {

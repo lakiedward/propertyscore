@@ -71,13 +71,13 @@ describe('summaryChapter', () => {
     [
       'ro',
       'Punctul slab e transportul public. În zonă e puțin verde în total, dar ai Parcul Gheorghe Țițeica la 1 min pe jos.',
-      ', cu un punct slab: <span class="hl">transportul public</span>',
+      ', cu un singur punct slab: <span class="hl">transportul public</span>',
       'spațiile verzi</span>',
     ],
     [
       'en',
-      'The weakest score is in public transport. There is little green space in the area overall, but Parcul Gheorghe Țițeica is 1 min away on foot.',
-      ', with one weak point: <span class="hl">public transport</span>',
+      'Its weak point is public transport. There is little green space in the area overall, but Parcul Gheorghe Țițeica is 1 min away on foot.',
+      ', with a single weak point: <span class="hl">public transport</span>',
       'green space</span>',
     ],
   ] as const)(

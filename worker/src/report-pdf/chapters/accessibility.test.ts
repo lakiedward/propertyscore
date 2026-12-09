@@ -53,8 +53,26 @@ describe('accessibilityChapter', () => {
     const close = await withStops('ro', (stops) => stops.map((stop) => ({ ...stop, walk_min: 0 })));
 
     expect(headline(all)).toMatch(/^6 stații la 8 minute pe jos și /u);
-    expect(headline(close)).toMatch(/^6 stații la 1 minute pe jos și /u);
+    expect(headline(close)).toMatch(/^6 stații la 1 minut pe jos și /u);
   });
+
+  it.each([
+    ['ro', 1, '2 stații la 1 minut pe jos și '],
+    ['ro', 20, '2 stații la 20 de minute pe jos și '],
+    ['en', 1, '2 stops within a 1-minute walk and '],
+    ['en', 8, '2 stops within an 8-minute walk and '],
+    ['en', 11, '2 stops within an 11-minute walk and '],
+    ['en', 12, '2 stops within a 12-minute walk and '],
+  ] as const)(
+    'writes the walk to the farthest stop in %s for %i min',
+    async (locale, minutes, title) => {
+      const html = await withStops(locale, (stops) =>
+        stops.slice(0, 2).map((stop) => ({ ...stop, walk_min: minutes })),
+      );
+
+      expect(headline(html)).toContain(title);
+    },
+  );
 
   it('says there is no stop near the address', async () => {
     const html = await withStops('ro', () => []);

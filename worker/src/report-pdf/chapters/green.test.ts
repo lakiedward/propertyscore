@@ -70,6 +70,38 @@ describe('greenChapter', () => {
     },
   );
 
+  it.each([
+    ['ro', '0,6% din suprafața pe 500 m e spațiu verde, față de 4,6% media orașului.'],
+    ['en', '0.6% of the area within 500 m is green space, compared with the city average of 4.6%.'],
+  ] as const)(
+    'keeps the decimal of the green shares of report #106 in %s',
+    async (locale, text) => {
+      const report = withParks(await exampleReport(locale), DIACONUL_CORESSI_PARKS);
+      const html =
+        greenChapter({
+          ...report,
+          sections: {
+            ...report.sections,
+            green: {
+              ...report.sections.green,
+              share: { '500': 0.006, '1000': 0.02 },
+              city_avg_share_near: 0.046,
+            },
+          },
+        })?.html ?? '';
+
+      expect(html).toContain(text);
+    },
+  );
+
+  it('prints whole green shares without a decimal', async () => {
+    const report = withParks(await exampleReport('ro'), DIACONUL_CORESSI_PARKS);
+
+    expect(greenChapter(report)?.html).toContain(
+      '21% din suprafața pe 500 m e spațiu verde, față de 7% media orașului.',
+    );
+  });
+
   it('keeps the large parks headline when the nearest park is 301 m away', async () => {
     const report = withParks(await exampleReport('ro'), [
       park('near', 'Parcul Mic', 0.3, 301),

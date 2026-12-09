@@ -116,7 +116,7 @@ function heroLead(
   if (weak) {
     return `${t(
       '{0} Punctul slab e {1}.',
-      '{0} The weakest score is in {1}.',
+      '{0} Its weak point is {1}.',
       lead,
       localize(locale, WEAK_POINT_LABELS[weak.key]),
     )}${green}`;
@@ -168,7 +168,7 @@ function headline(report: ReportData, scored: readonly Scored[]): string {
   const { weak } = weakPoint(scored, nearbyPark(report));
   const position = esc(zonePosition(report));
   if (!weak) return position;
-  return `${t('{0}, cu un punct slab: ', '{0}, with one weak point: ', position)}<span class="hl">${esc(localize(report.locale, WEAK_POINT_LABELS[weak.key]))}</span>`;
+  return `${t('{0}, cu un singur punct slab: ', '{0}, with a single weak point: ', position)}<span class="hl">${esc(localize(report.locale, WEAK_POINT_LABELS[weak.key]))}</span>`;
 }
 
 function formattedScoreCount(locale: ReportLocale, count: number): string {
