@@ -1,5 +1,6 @@
 import type { LngLat } from '@/components/map/map.config';
 import type { Tables } from '@/lib/supabase/database.types';
+import coressiGreen from './fixtures/smart-check-green-coressi.json';
 import freidorfResult from './fixtures/smart-check-report-freidorf.json';
 
 type ReportRow = Pick<
@@ -37,7 +38,7 @@ type GreenParkFixture = {
 
 export const CORESSI_PARKS: GreenParkFixture[] = [
   {
-    id: 'coressi-titeica',
+    id: '1472a2cd-c6ae-43bd-9b55-1d9b02e6cf53',
     name: 'Parcul Gheorghe Țițeica',
     area_ha: 0.22,
     amenities: ['playground'],
@@ -46,7 +47,7 @@ export const CORESSI_PARKS: GreenParkFixture[] = [
     center: [24.165493, 45.791313],
   },
   {
-    id: 'coressi-policlinicii',
+    id: '00598f43-a03a-452f-b5d4-818b61fb1054',
     name: 'Parcul Policlinicii',
     area_ha: 0.23,
     amenities: [],
@@ -55,7 +56,7 @@ export const CORESSI_PARKS: GreenParkFixture[] = [
     center: [24.160108, 45.79535],
   },
   {
-    id: 'coressi-tineretului',
+    id: '502bd572-14db-4c1a-8688-571d1f69c463',
     name: 'Parcul Tineretului',
     area_ha: 1.19,
     amenities: ['playground', 'sports'],
@@ -64,7 +65,7 @@ export const CORESSI_PARKS: GreenParkFixture[] = [
     center: [24.157528, 45.796453],
   },
   {
-    id: 'coressi-vasile-aaron',
+    id: '5b2f893a-865d-42e2-b2ec-1c3a062688b2',
     name: 'Parcul Vasile Aaron',
     area_ha: 0.95,
     amenities: ['playground'],
@@ -73,7 +74,7 @@ export const CORESSI_PARKS: GreenParkFixture[] = [
     center: [24.171915, 45.785746],
   },
   {
-    id: 'coressi-muzeului',
+    id: '9733ea21-8823-4cf2-92d6-6276328df8c7',
     name: 'Parcul Muzeului de Istorie Naturală',
     area_ha: 0.25,
     amenities: [],
@@ -82,7 +83,7 @@ export const CORESSI_PARKS: GreenParkFixture[] = [
     center: [24.154448, 45.79483],
   },
   {
-    id: 'coressi-cetatii',
+    id: 'f0cfd7f1-af9f-4730-a5db-5f59d8d5045d',
     name: 'Parcul Cetății / Promenada',
     area_ha: 1.81,
     amenities: [],
@@ -140,9 +141,16 @@ export function buildCoressiResult({
       distance_method: distanceMethod,
       thresholds: { small_min_ha: 0.5, small_full_m: 300, large_min_ha: 5, large_full_m: 1000 },
       parks,
+      areas: coressiGreen.areas,
     },
   };
 }
+
+export const CORESSI_ADDRESS = {
+  address_text: 'Strada Diaconul Coressi, Sibiu',
+  latitude: 45.7911945,
+  longitude: 24.1648989,
+};
 
 let sequence = 0;
 

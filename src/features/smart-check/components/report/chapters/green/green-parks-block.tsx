@@ -21,6 +21,7 @@ type GreenParksBlockProps = {
 export function GreenParksBlock({ report, parks }: GreenParksBlockProps) {
   const { t } = useTranslation('smartCheck');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [overviewRequestId, setOverviewRequestId] = useState(0);
   const osmDate = report.result.snapshot.source_dates.osm;
   const green = report.result.sections.green;
 
@@ -29,7 +30,12 @@ export function GreenParksBlock({ report, parks }: GreenParksBlockProps) {
       <div className="grid min-w-0 overflow-hidden rounded-icon border border-border bg-card shadow-report-card w960:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="relative aspect-[3000/2300] min-w-0 bg-report-map-land w960:aspect-auto w960:min-h-130">
           <div className="absolute inset-0">
-            <GreenMap report={report} parks={parks} selectedId={selectedId} />
+            <GreenMap
+              report={report}
+              parks={parks}
+              selectedId={selectedId}
+              overviewRequestId={overviewRequestId}
+            />
           </div>
         </div>
         <div
@@ -46,7 +52,10 @@ export function GreenParksBlock({ report, parks }: GreenParksBlockProps) {
                 type="button"
                 aria-pressed={isOn}
                 onClick={() => {
-                  setSelectedId((current) => (current === park.id ? null : park.id));
+                  if (isOn) {
+                    setOverviewRequestId((request) => request + 1);
+                  }
+                  setSelectedId(isOn ? null : park.id);
                 }}
                 className={cn(
                   'flex w-full flex-col gap-1.5 rounded-xl border bg-card px-3.5 py-3 text-left transition-colors duration-(--duration-fast) hover:bg-report-green-soft focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none',

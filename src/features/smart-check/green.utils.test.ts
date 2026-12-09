@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { FREIDORF_REPORT_RESULT, buildCoressiResult } from '@/test/factories/smart-check-report';
+import {
+  CORESSI_ADDRESS,
+  FREIDORF_REPORT_RESULT,
+  buildCoressiResult,
+} from '@/test/factories/smart-check-report';
 import {
   areasOf,
   framingBounds,
+  isNearbyPark,
   isParkWalkEstimated,
   listedParks,
   nearbyPark,
+  parkBadgePlacement,
+  parkExtent,
+  parkFocusBounds,
   parkWalkMinutes,
   parksSummary,
 } from './green.utils';
@@ -13,6 +21,67 @@ import { parseReportResult } from './report.utils';
 
 const section = parseReportResult(FREIDORF_REPORT_RESULT)?.sections.green;
 if (!section) throw new Error('fixture has no green section');
+
+const coressi = parseReportResult(buildCoressiResult())?.sections.green;
+if (!coressi) throw new Error('fixture has no green section');
+const [titeica] = coressi.parks;
+if (!titeica) throw new Error('fixture has no green park');
+const coressiPin: [number, number] = [CORESSI_ADDRESS.longitude, CORESSI_ADDRESS.latitude];
+
+describe('parkExtent', () => {
+  it('spans the real outline of Parcul Gheorghe Țițeica', () => {
+    expect(parkExtent(coressi, titeica)).toEqual([
+      [24.165006, 45.790931],
+      [24.166194, 45.791685],
+    ]);
+  });
+
+  it('falls back to the park point when it has no outline', () => {
+    const muzeului = coressi.parks.find((park) => park.name?.includes('Muzeului'));
+    if (!muzeului) throw new Error('fixture has no park without outline');
+    expect(parkExtent(coressi, muzeului)).toEqual([muzeului.center, muzeului.center]);
+  });
+});
+
+describe('parkFocusBounds', () => {
+  it('frames a small park with room around it, including the address next to it', () => {
+    const [[west, south], [east, north]] = parkFocusBounds(parkExtent(coressi, titeica));
+    expect(west).toBeLessThan(coressiPin[0]);
+    expect(east).toBeGreaterThan(24.166194);
+    expect(south).toBeLessThan(45.790931);
+    expect(north).toBeGreaterThan(45.791685);
+    expect(east - west).toBeLessThan(0.003);
+  });
+
+  it('keeps a minimum frame around a park without outline', () => {
+    const [[west], [east]] = parkFocusBounds([titeica.center, titeica.center]);
+    expect(east - west).toBeCloseTo(0.0008);
+  });
+});
+
+describe('parkBadgePlacement', () => {
+  it('puts the badge on the edge away from the address', () => {
+    const extent = parkExtent(coressi, titeica);
+    expect(parkBadgePlacement(extent, coressiPin)).toEqual({
+      position: [24.166194, (45.790931 + 45.791685) / 2],
+      side: 'east',
+    });
+    expect(parkBadgePlacement(extent, [24.17, 45.7912])).toEqual({
+      position: [24.165006, (45.790931 + 45.791685) / 2],
+      side: 'west',
+    });
+  });
+});
+
+describe('isNearbyPark', () => {
+  it('uses the threshold of the report', () => {
+    expect(isNearbyPark(coressi, { walk_m: 300 })).toBe(true);
+    expect(isNearbyPark(coressi, { walk_m: 301 })).toBe(false);
+    expect(isNearbyPark({ ...coressi, thresholds: { small_full_m: 100 } }, { walk_m: 150 })).toBe(
+      false,
+    );
+  });
+});
 
 describe('parkWalkMinutes', () => {
   it('walks 80 metres a minute and never returns less than one', () => {

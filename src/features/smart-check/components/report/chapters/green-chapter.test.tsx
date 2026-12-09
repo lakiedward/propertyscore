@@ -62,7 +62,7 @@ describe('GreenChapter', { timeout: 20_000 }, () => {
     {
       locale: 'ro',
       headline: 'Cel mai aproape parc: Parcul Gheorghe Țițeica, la 1 min pe jos',
-      share: '1% din suprafața pe 500 m e spațiu verde, față de 5% media orașului.',
+      share: '0,6% din suprafața pe 500 m e spațiu verde, față de 4,6% media orașului.',
       eyebrow: /Spații verzi · 13 \/ 100/,
       titeica: ['0,2', '1 min pe jos', 'Loc de joacă'],
     },
@@ -70,9 +70,9 @@ describe('GreenChapter', { timeout: 20_000 }, () => {
       locale: 'en',
       headline: 'Nearest park: Parcul Gheorghe Țițeica, 1 min on foot',
       share: en.report.chapters.green.share
-        .replace('{{share}}', '1')
+        .replace('{{share}}', '0.6')
         .replace('{{radius}}', '500')
-        .replace('{{average}}', '5'),
+        .replace('{{average}}', '4.6'),
       eyebrow: /13 \/ 100/,
       titeica: ['0.2', '1 min on foot', 'Playground'],
     },
@@ -165,6 +165,33 @@ describe('GreenChapter', { timeout: 20_000 }, () => {
       await screen.findByRole('heading', { level: 2, name: /2 parcuri mari, la cel mult 14 min/ }),
     ).toBeVisible();
     expect(screen.queryByText(/Parcul Gheorghe Țițeica/)).not.toBeInTheDocument();
+  });
+
+  it('writes whole green shares without a decimal', async () => {
+    const raw = buildCoressiResult();
+    const result = parseReportResult({
+      ...raw,
+      green: {
+        ...(raw.green as Record<string, unknown>),
+        share: { '500': 0.12 },
+        city_avg_share_near: 0.05,
+      },
+    });
+    if (!result) throw new Error('fixture is not a report result');
+
+    await renderWithProviders(
+      <GreenChapter
+        report={{ ...buildReportRow(), status: 'ready', result }}
+        onOpenChapter={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText(
+        '12% din suprafața pe 500 m e spațiu verde, față de 5% media orașului.',
+        { exact: false },
+      ),
+    ).toBeInTheDocument();
   });
 
   it('keeps the no-parks conclusion when green data is available but no park was found', async () => {

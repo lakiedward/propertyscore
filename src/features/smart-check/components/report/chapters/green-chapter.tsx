@@ -16,6 +16,10 @@ import { ChapterScoreBlock } from './shared/chapter-score-block';
 
 const TITLE_ID = 'report-chapter-green';
 
+function sharePercent(share: number): string {
+  return formatNumber(Math.round(share * 1000) / 10, { maximumFractionDigits: 1 });
+}
+
 export function GreenChapter({ report }: ReportChapterProps) {
   const { t } = useTranslation('smartCheck');
   const { result } = report;
@@ -36,10 +40,8 @@ export function GreenChapter({ report }: ReportChapterProps) {
             : 'report.chapters.green.share',
           {
             radius: section.near_radius_m,
-            share: formatNumber(share * 100, { maximumFractionDigits: 0 }),
-            average: formatNumber((section.city_avg_share_near ?? 0) * 100, {
-              maximumFractionDigits: 0,
-            }),
+            share: sharePercent(share),
+            average: sharePercent(section.city_avg_share_near ?? 0),
           },
         )
       : '';
