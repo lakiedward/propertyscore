@@ -19,7 +19,12 @@ import { CATEGORY_THEME, categoryTheme, SAFETY_HEAT_OPACITY, SAFETY_HEAT_RAMP } 
 
 type Safety = NonNullable<ReportData['sections']['safety']>;
 type Moment = Safety['address']['day'];
-type Contribution = Moment['contributions'][number];
+type WaterfallRow = {
+  type: string;
+  points: number;
+  count?: number;
+  nearest_m?: number | null;
+};
 type HelpRow = {
   icon: IconName;
   color: string;
@@ -42,18 +47,32 @@ const HELP_LAYERS: Record<string, { icon: IconName; color: string }> = {
   h4: { icon: 'heart', color: '#B4235A' },
 };
 
-function contributionRow(locale: ReportLocale, item: Contribution): string {
+function contributionRow(locale: ReportLocale, item: WaterfallRow): string {
   const { t, formatDistance, formatNumber } = reportFormat(locale);
   const type = safetyType(locale, item.type);
+  const labels: Record<string, string> = {
+    night_offset: t('Ajustare pentru noapte', 'Night-time adjustment'),
+    far_types: t('Elemente îndepărtate', 'Distant features'),
+    limit: t('Limită de scor', 'Score limit'),
+  };
   const nearest =
-    item.nearest_m === null
+    item.nearest_m == null
       ? ''
       : t(' · cel mai aproape la {0}', ' · closest at {0}', formatDistance(item.nearest_m));
+  const detail =
+    item.count === undefined
+      ? ''
+      : `<small>${t('{0} în jur{1}', '{0} nearby{1}', formatNumber(item.count), nearest)}</small>`;
   const points = Math.round(item.points);
-  return `<div class="sfrow${points < 0 ? ' neg' : ''}" style="--c:${type.color}"><span class="sfi" style="--c:${type.color}">${icon(type.icon)}</span><span class="tx"><b>${esc(type.label)}</b><small>${t('{0} în jur{1}', '{0} nearby{1}', formatNumber(item.count), nearest)}</small></span><span class="p">${points < 0 ? '−' : '+'}${String(Math.abs(points))}</span></div>`;
+  return `<div class="sfrow${points < 0 ? ' neg' : ''}" style="--c:${type.color}"><span class="sfi" style="--c:${type.color}">${icon(type.icon)}</span><span class="tx"><b>${esc(Object.hasOwn(labels, item.type) ? (labels[item.type] ?? type.label) : type.label)}</b>${detail}</span><span class="p">${points < 0 ? '−' : '+'}${String(Math.abs(points))}</span></div>`;
 }
 
-function farTypes(locale: ReportLocale, safety: Safety, moment: Moment): string {
+function farTypes(
+  locale: ReportLocale,
+  safety: Safety,
+  moment: Moment,
+  hasCombinedEffect: boolean,
+): string {
   const { t, formatDistance } = reportFormat(locale);
   const far = moment.far_types.map((type) => {
     const nearest = safety.landmarks
@@ -63,25 +82,65 @@ function farTypes(locale: ReportLocale, safety: Safety, moment: Moment): string 
     return nearest ? `${label} (${formatDistance(nearest.distance_m)})` : label;
   });
   if (far.length === 0) return '';
-  return `<p class="sffar">${icon('info')}<span><b>${t('Prea departe ca să conteze:', 'Too far away to count:')}</b>${t(' {0}. Le arătăm pe hartă, dar nu schimbă scorul.', ' {0}. We show them on the map, but they do not affect the score.', esc(far.join(', ')))}</span></p>`;
+  const title = hasCombinedEffect
+    ? t('Elemente îndepărtate:', 'Distant features:')
+    : t('Prea departe ca să conteze:', 'Too far away to count:');
+  const list = esc(far.join(', '));
+  const detail = hasCombinedEffect
+    ? t(
+        ' {0}. Efectul lor apare cumulat în cascadă.',
+        ' {0}. Their combined effect is shown in the breakdown.',
+        list,
+      )
+    : t(
+        ' {0}. Le arătăm pe hartă, dar nu schimbă scorul.',
+        ' {0}. We show them on the map, but they do not affect the score.',
+        list,
+      );
+  return `<p class="sffar">${icon('info')}<span><b>${title}</b>${detail}</span></p>`;
 }
 
-function waterfall(locale: ReportLocale, safety: Safety, moment: Moment, when: string): string {
+function waterfall(locale: ReportLocale, safety: Safety, when: 'day' | 'night'): string {
   const { t } = reportFormat(locale);
+  const moment = safety.address[when];
+  const whenLabel = when === 'day' ? t('ziua', 'by day') : t('noaptea', 'at night');
   const start = Math.round(safety.address.start);
-  const score = Math.round(moment.score);
-  const counted = moment.contributions.filter((item) => Math.round(item.points) !== 0);
+  const rows: WaterfallRow[] =
+    safety.schema_version === 2
+      ? safety.address[when].waterfall
+          .filter((step) => step.key !== 'start')
+          .map(({ key, points }) => ({
+            ...moment.contributions.find(({ type }) => type === key),
+            type: key,
+            points,
+          }))
+      : moment.contributions;
+  const counted = rows.filter((item) => Math.round(item.points) !== 0);
   const raises = counted.filter((item) => item.points > 0);
   const lowers = counted.filter((item) => item.points < 0);
+  if (safety.schema_version === 2) {
+    raises.sort((left, right) => right.points - left.points);
+    lowers.sort((left, right) => left.points - right.points);
+  }
   const up = raises.reduce((sum, item) => sum + Math.round(item.points), 0);
   const down = lowers.reduce((sum, item) => sum - Math.round(item.points), 0);
+  const score = safety.schema_version === 2 ? start + up - down : Math.round(moment.score);
+  const displayed =
+    safety.schema_version === 2 ? safety[when === 'day' ? 'address_day' : 'address_night'] : score;
+  const difference = displayed - score;
+  const adjustment =
+    safety.schema_version === 2
+      ? `<p class="sfeq"><b>${t('Ajustare după vecini', 'Neighbourhood adjustment')}</b> ${String(score)} ${difference < 0 ? '−' : '+'} ${String(Math.abs(difference))} = <b>${String(displayed)}</b></p>`
+      : '';
   const kept = Math.max(0, score - start);
   const color = CATEGORY_THEME.safety.color;
   const bar = `<div class="sfwf"><i style="flex:${String(start)};background:#D9DDC9"></i><i style="flex:${String(kept)};background:${color}"></i><i class="lost" style="flex:${String(down)}"></i><i style="flex:${String(Math.max(0, 100 - start - kept - down))};background:transparent"></i></div>`;
   const equation = `<p class="sfeq"><b>${String(start)}</b>${t(' punct de pornire ', ' starting score ')}<b class="u">+${String(up)}</b>${t(' ce ridică ', ' increases ')}<b class="d">−${String(down)}</b>${t(' ce coboară = ', ' decreases = ')}<b>${String(score)}</b></p>`;
-  const column = (title: string, tone: string, items: readonly Contribution[]) =>
+  const column = (title: string, tone: string, items: readonly WaterfallRow[]) =>
     `<div><div class="sfh ${tone}">${icon('up')}${title}</div>${items.length === 0 ? `<p class="sfsrc">${t('Nimic din jur.', 'Nothing nearby.')}</p>` : items.map((item) => contributionRow(locale, item)).join('')}</div>`;
-  return `<div class="sfwfc"><h3>${t('De ce are adresa {0} {1}', 'Why the address scores {0} {1}', String(score), when)}</h3>${bar}${equation}<div class="sfcols">${column(t('Ce ridică scorul', 'What raises the score'), 'u', raises)}${column(t('Ce coboară scorul', 'What lowers the score'), 'd', lowers)}</div>${farTypes(locale, safety, moment)}</div>`;
+  const hasCombinedEffect =
+    safety.schema_version === 2 && counted.some(({ type }) => type === 'far_types');
+  return `<div class="sfwfc"><h3>${t('De ce are adresa {0} {1}', 'Why the address scores {0} {1}', String(displayed), whenLabel)}</h3>${bar}${equation}<div class="sfcols">${column(t('Ce ridică scorul', 'What raises the score'), 'u', raises)}${column(t('Ce coboară scorul', 'What lowers the score'), 'd', lowers)}</div>${adjustment}${farTypes(locale, safety, moment, hasCombinedEffect)}</div>`;
 }
 
 function heatLayers(safety: Safety, center: [number, number]): MapSpec['layers'] {
@@ -177,6 +236,10 @@ export const safetyChapter: ChapterBuilder = (report) => {
   const { t } = reportFormat(report.locale);
   const summary = report.categories.safety;
   const safety = report.sections.safety;
+  const displayed = safety && {
+    day: Math.round(safety.schema_version === 2 ? safety.address_day : safety.day),
+    night: Math.round(safety.schema_version === 2 ? safety.address_night : safety.night),
+  };
   const theme = categoryTheme(report.locale, 'safety');
   const head = chapterHead(report.locale, {
     eyebrow: categoryEyebrow(report.locale, 'safety', summary),
@@ -186,16 +249,16 @@ export const safetyChapter: ChapterBuilder = (report) => {
       'Lumină, magazine deschise și lume pe stradă în jurul adresei',
       'Lighting, open shops and people on the street around the address',
     ),
-    lead: safety
+    lead: displayed
       ? t(
           'Ziua adresa are {0}, noaptea {1}. Mai jos e fiecare element din jur pe care l-am luat în calcul: felinare, magazine, non-stop, poliție, pompieri, baruri, parcuri, pasaje.',
           'The address scores {0} by day and {1} at night. Below are the features we considered: street lights, shops, 24-hour shops, police, fire stations, bars, parks and underpasses.',
-          String(Math.round(safety.day)),
-          String(Math.round(safety.night)),
+          String(displayed.day),
+          String(displayed.night),
         )
       : undefined,
   });
-  if (!safety) {
+  if (!safety || !displayed) {
     return {
       html: chapter(head + scoreCard('safety', report) + chapterSources(report, ['safety'])),
       maps: [],
@@ -220,7 +283,7 @@ export const safetyChapter: ChapterBuilder = (report) => {
       addressMarker(center, report.addressText.split(',')[0]),
     ],
   };
-  const moments = `<div class="seg sfseg"><span class="on">${t('{0}Ziua ', '{0}Day ', icon('sun'))}<b>${String(Math.round(safety.day))}</b></span><span>${t('{0}Noaptea ', '{0}Night ', icon('moon'))}<b>${String(Math.round(safety.night))}</b></span></div>`;
+  const moments = `<div class="seg sfseg"><span class="on">${t('{0}Ziua ', '{0}Day ', icon('sun'))}<b>${String(displayed.day)}</b></span><span>${t('{0}Noaptea ', '{0}Night ', icon('moon'))}<b>${String(displayed.night)}</b></span></div>`;
   const hasHeat = (safety.heat?.cells.length ?? 0) > 0;
   const heatChip = hasHeat
     ? `<span class="sfc sfc-h"><i class="sframp sm" style="--ramp:${heatGradient()}"></i>${t('Hartă termică', 'Heat map')}</span>`
@@ -236,7 +299,7 @@ export const safetyChapter: ChapterBuilder = (report) => {
     ? `<div class="sfov-leg">${hasHeat ? `<div class="sfleg">${heatLegend(report.locale)}</div>` : ''}<div class="sfchips">${chips}</div></div>`
     : '';
   const osm = sourceDate(report, 'osm');
-  const body = `<section class="sfW"><div class="sfmap sfW-m">${mapHtml(report.locale, map, `<div class="sfov-top">${moments}</div>${legend}`)}</div><div class="sfW-wf">${waterfall(report.locale, safety, safety.address.day, t('ziua', 'by day'))}${waterfall(report.locale, safety, safety.address.night, t('noaptea', 'at night'))}</div>${footnote(t('Elementele de pe hartă sunt din OpenStreetMap{0}.', 'The features on the map are from OpenStreetMap{0}.', osm ? t(' (extras din {0})', ' (extracted on {0})', osm) : ''))}</section>`;
+  const body = `<section class="sfW"><div class="sfmap sfW-m">${mapHtml(report.locale, map, `<div class="sfov-top">${moments}</div>${legend}`)}</div><div class="sfW-wf">${waterfall(report.locale, safety, 'day')}${waterfall(report.locale, safety, 'night')}</div>${footnote(t('Elementele de pe hartă sunt din OpenStreetMap{0}.', 'The features on the map are from OpenStreetMap{0}.', osm ? t(' (extras din {0})', ' (extracted on {0})', osm) : ''))}</section>`;
   return {
     html: chapter(
       `${head}${body}<div class="sfB-rest">${scoreCard('safety', report)}${helpCard(report.locale, helpRows(report, safety))}${chapterSources(report, ['safety'])}</div>`,

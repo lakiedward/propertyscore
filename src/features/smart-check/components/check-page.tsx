@@ -179,14 +179,7 @@ export function CheckPage() {
               }}
             />
           ) : search.report ? (
-            <CheckGeneratingStep
-              key={search.report}
-              reportId={search.report}
-              order={order}
-              onCreated={(reportId) => {
-                goTo('done', { report: reportId });
-              }}
-            />
+            <CheckGeneratingStep key={search.report} reportId={search.report} order={order} />
           ) : null}
         </section>
       </div>

@@ -19,11 +19,12 @@ const LISTING_MARKER_ID = 'listing';
 
 type ListingPageProps = {
   listingId: string;
+  viewerId: string | undefined;
 };
 
-export function ListingPage({ listingId }: ListingPageProps) {
+export function ListingPage({ listingId, viewerId }: ListingPageProps) {
   const { t } = useTranslation('listings');
-  const { data: listing } = useSuspenseQuery(listingQueries.detail(listingId));
+  const { data: listing } = useSuspenseQuery(listingQueries.detail(listingId, viewerId));
   const summary = useListingPhotoSummary({ ...listing, photos: listingPhotos(listing) });
   const position: [number, number] = [listing.longitude, listing.latitude];
   const address = t('explore.address', { street: listing.street_label, city: listing.city });

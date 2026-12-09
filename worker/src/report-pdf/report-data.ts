@@ -41,10 +41,8 @@ const safetyMomentSchema = z.object({
   far_types: z.array(z.string()).default([]),
 });
 
-const safetySchema = z.object({
+const safetyBaseSchema = z.object({
   status: z.literal('scored'),
-  day: score,
-  night: score,
   address: z.object({
     score,
     start: z.number(),
@@ -67,6 +65,27 @@ const safetySchema = z.object({
     })
     .optional(),
 });
+
+const safetyAddressMomentSchema = safetyMomentSchema.extend({
+  waterfall: z.array(z.object({ key: z.string(), points: z.number().int() })),
+});
+
+const safetySchema = z.union([
+  safetyBaseSchema.extend({
+    schema_version: z.literal(1).optional(),
+    day: score,
+    night: score,
+  }),
+  safetyBaseSchema.extend({
+    schema_version: z.literal(2),
+    address_day: score.int(),
+    address_night: score.int(),
+    address: safetyBaseSchema.shape.address.extend({
+      day: safetyAddressMomentSchema,
+      night: safetyAddressMomentSchema,
+    }),
+  }),
+]);
 
 const scoredAccessibilitySchema = z.object({
   status: z.literal('scored'),
@@ -253,8 +272,15 @@ const industrySchema = z.object({
 
 const educationSchema = z.object({
   status: z.literal('scored'),
+  schema_version: z.literal([1, 2]).optional(),
   legacy_observed_at: z.iso.datetime().optional(),
-  levels: z.array(z.object({ key: z.string(), nearest_min: z.number().nullable() })),
+  levels: z.array(
+    z.object({
+      key: z.string(),
+      nearest_min: z.number().nullable(),
+      distance_method: z.enum(['pedestrian_routing', 'straight_line']).nullish(),
+    }),
+  ),
   institutions: z.array(
     z.object({
       id: z.string(),
@@ -267,6 +293,7 @@ const educationSchema = z.object({
 
 const healthSchema = z.object({
   status: z.literal('scored'),
+  schema_version: z.literal([1, 2]).optional(),
   layers: z.array(
     z.object({
       key: z.string(),
@@ -357,6 +384,7 @@ const reportLocaleSchema = z.enum(['ro', 'en']);
 export type ReportLocale = z.infer<typeof reportLocaleSchema>;
 
 export const reportInputSchema = z.object({
+  id: z.uuid().optional(),
   number: z.number().int().positive(),
   address_text: z.string().min(1),
   latitude: z.number().min(-90).max(90),
@@ -369,6 +397,7 @@ export const reportInputSchema = z.object({
 export type CategorySummary = z.infer<typeof categorySummarySchema>;
 
 export type ReportData = {
+  id: string | undefined;
   number: number;
   addressText: string;
   latitude: number;
@@ -404,6 +433,7 @@ export function toReportData(input: z.infer<typeof reportInputSchema>): ReportDa
   const section = <Key extends SectionKey>(key: Key) =>
     readSection(key, result, unreadableSections);
   return {
+    id: input.id,
     number: input.number,
     addressText: input.address_text,
     latitude: input.latitude,

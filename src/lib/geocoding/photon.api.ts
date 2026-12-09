@@ -1,12 +1,14 @@
 import { z } from 'zod';
+import { env } from '@/config/env';
 import { AppError } from '@/lib/errors';
 import type { LngLat } from './lng-lat';
 import { toAddressMatch, withoutRepeatedPlaces, type AddressMatch } from './address-match';
 
-const PHOTON_URL = 'https://photon.komoot.io';
+const PHOTON_URL = env.photonUrl;
 const ROMANIA_BBOX = '20.2,43.6,29.75,48.3';
 const SEARCH_LIMIT = 12;
 const SUGGESTION_LIMIT = 6;
+export const PHOTON_TIMEOUT_MS = 7000;
 
 const photonFeatureSchema = z.object({
   properties: z.object({
@@ -28,17 +30,41 @@ const photonResponseSchema = z.object({ features: z.array(photonFeatureSchema) }
 
 export type PhotonFeature = z.infer<typeof photonFeatureSchema>;
 
-async function readPhoton(url: URL, signal: AbortSignal | undefined) {
-  let response: Response;
+async function fetchPhoton(url: URL, signal: AbortSignal | undefined): Promise<unknown> {
+  const controller = new AbortController();
+  const timeoutReason = new DOMException('Photon request timed out', 'TimeoutError');
+  const timer = setTimeout(() => {
+    controller.abort(timeoutReason);
+  }, PHOTON_TIMEOUT_MS);
+  const abortWithCaller = () => {
+    controller.abort(signal?.reason);
+  };
+  if (signal?.aborted) {
+    abortWithCaller();
+  } else {
+    signal?.addEventListener('abort', abortWithCaller, { once: true });
+  }
   try {
-    response = await fetch(url, { signal: signal ?? null });
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) {
+      throw new AppError('unknown', `Photon answered ${String(response.status)}`);
+    }
+    return await response.json();
   } catch (error) {
-    throw new AppError('network', 'Photon request failed', { cause: error });
+    if (error instanceof AppError) {
+      throw error;
+    }
+    const hasTimedOut = controller.signal.reason === timeoutReason;
+    const message = hasTimedOut ? 'Photon request timed out' : 'Photon request failed';
+    throw new AppError('network', message, { cause: error });
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', abortWithCaller);
   }
-  if (!response.ok) {
-    throw new AppError('unknown', `Photon answered ${String(response.status)}`);
-  }
-  const parsed = photonResponseSchema.safeParse(await response.json());
+}
+
+async function readPhoton(url: URL, signal: AbortSignal | undefined) {
+  const parsed = photonResponseSchema.safeParse(await fetchPhoton(url, signal));
   if (!parsed.success) {
     throw new AppError('unknown', 'Photon response does not match its schema', {
       cause: parsed.error,

@@ -7,6 +7,7 @@ import { supabaseUrl } from '@/test/msw/supabase-url';
 import {
   getListingMapCard,
   getListingMapSummary,
+  getPublicListing,
   listExplorerListings,
   listListings,
 } from './listings.api';
@@ -51,7 +52,9 @@ describe('listings.api', () => {
 
     it('takes the total from Content-Range when there are more listings than one page', async () => {
       const page = [buildListing(), buildListing()];
-      server.use(http.get(supabaseUrl('/rest/v1/listings'), () => listingsResponse(page, 40)));
+      server.use(
+        http.get(supabaseUrl('/rest/v1/public_listings'), () => listingsResponse(page, 40)),
+      );
 
       const result = await listListings({ transaction: 'sale', limit: 2 });
 
@@ -61,7 +64,7 @@ describe('listings.api', () => {
 
     it('maps a permission error to a forbidden AppError', async () => {
       server.use(
-        http.get(supabaseUrl('/rest/v1/listings'), () =>
+        http.get(supabaseUrl('/rest/v1/public_listings'), () =>
           HttpResponse.json(
             {
               code: '42501',
@@ -80,6 +83,30 @@ describe('listings.api', () => {
 
       expect(error).toBeInstanceOf(AppError);
       expect((error as AppError).code).toBe('forbidden');
+    });
+  });
+
+  describe('getPublicListing', () => {
+    it('uses the owner-scoped preview when an approved listing is hidden from the public feed', async () => {
+      const ownerId = 'c0000000-0000-4000-8000-000000000001';
+      const listing = buildListing({ title: 'Anunț de test' });
+      server.use(
+        http.get(supabaseUrl('/rest/v1/listings'), ({ request }) => {
+          const params = new URL(request.url).searchParams;
+          expect(params.get('id')).toBe(`eq.${listing.id}`);
+          expect(params.get('owner_id')).toBe(`eq.${ownerId}`);
+          expect(params.get('status')).toBe('eq.approved');
+          return HttpResponse.json({ ...listing, photos: [] });
+        }),
+      );
+
+      await expect(getPublicListing(listing.id, undefined)).rejects.toMatchObject({
+        code: 'not_found',
+      });
+      await expect(getPublicListing(listing.id, ownerId)).resolves.toMatchObject({
+        id: listing.id,
+        title: listing.title,
+      });
     });
   });
 

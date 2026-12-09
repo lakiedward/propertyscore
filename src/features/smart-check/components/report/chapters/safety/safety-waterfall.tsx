@@ -27,6 +27,38 @@ type WaterfallRowProps = {
   onFocusType: (type: string) => void;
 };
 
+function StepRow({ row }: { row: SafetyRow }) {
+  const { t } = useTranslation('smartCheck');
+  const meta = safetyTypeMeta(row.type);
+  const Icon = meta.icon;
+  return (
+    <li
+      style={{ '--c': `var(${meta.colorVar})` } as CSSProperties}
+      className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2.5 p-2"
+    >
+      <span
+        aria-hidden="true"
+        className="grid size-8 place-items-center rounded-[9px] bg-[color-mix(in_srgb,var(--c)_13%,var(--card))] text-(--c)"
+      >
+        <Icon className="size-4.25" />
+      </span>
+      <b className="min-w-0 text-[14px] leading-[1.25] font-bold">
+        {t(`report.chapters.safety.waterfall.steps.${row.type}`, {
+          defaultValue: t('report.chapters.safety.types.other'),
+        })}
+      </b>
+      <span
+        className={cn(
+          'text-[15px] font-extrabold tabular-nums',
+          row.points < 0 ? 'text-[color:var(--ps-coral-600)]' : 'text-success',
+        )}
+      >
+        {rowSigned(row.points)}
+      </span>
+    </li>
+  );
+}
+
 function WaterfallRow({ row, isFocused, onFocusType }: WaterfallRowProps) {
   const { t } = useTranslation('smartCheck');
   const meta = safetyTypeMeta(row.type);
@@ -94,7 +126,8 @@ export function SafetyWaterfall({
   onFocusType,
 }: SafetyWaterfallProps) {
   const { t } = useTranslation('smartCheck');
-  const { start, score, raises, lowers, up, down, kept, farTypes } = breakdown;
+  const { start, score, adjustment, raises, lowers, up, down, kept, farTypes, hasFarStep } =
+    breakdown;
   const remainder = Math.max(0, 100 - start - kept - down);
   const farList = farTypes
     .map(({ type, distanceM }) => {
@@ -126,14 +159,18 @@ export function SafetyWaterfall({
         </p>
       ) : (
         <ul>
-          {rows.map((row) => (
-            <WaterfallRow
-              key={row.type}
-              row={row}
-              isFocused={focusedType === row.type}
-              onFocusType={onFocusType}
-            />
-          ))}
+          {rows.map((row) =>
+            row.isStep ? (
+              <StepRow key={row.type} row={row} />
+            ) : (
+              <WaterfallRow
+                key={row.type}
+                row={row}
+                isFocused={focusedType === row.type}
+                onFocusType={onFocusType}
+              />
+            ),
+          )}
         </ul>
       )}
     </div>
@@ -161,12 +198,17 @@ export function SafetyWaterfall({
       <p className="mt-2 text-[13.5px] text-muted-foreground">
         <Trans
           t={t}
-          i18nKey="report.chapters.safety.waterfall.equation"
-          values={{ start, up, down, score }}
+          i18nKey={
+            adjustment === null
+              ? 'report.chapters.safety.waterfall.equation'
+              : 'report.chapters.safety.waterfall.equationAdjusted'
+          }
+          values={{ start, up, down, score, adjustment: rowSigned(adjustment ?? 0) }}
           components={{
             strong: <b className="font-bold text-foreground tabular-nums" />,
             up: <b className="font-bold text-success tabular-nums" />,
             down: <b className="font-bold text-[color:var(--ps-coral-600)] tabular-nums" />,
+            adjust: <b className="font-bold text-foreground tabular-nums" />,
           }}
         />
       </p>
@@ -174,13 +216,30 @@ export function SafetyWaterfall({
         {renderColumn('up', raises)}
         {renderColumn('down', lowers)}
       </div>
+      {adjustment === null ? null : (
+        <p className="mt-3 flex items-center justify-between gap-3 rounded-[10px] border border-border px-3 py-2.5 text-[13px] leading-[1.45]">
+          <span className="min-w-0">
+            <b className="block text-[14px] font-bold">
+              {t('report.chapters.safety.waterfall.adjustment.label')}
+            </b>
+            <small className="block text-[12px] text-muted-foreground">
+              {t('report.chapters.safety.waterfall.adjustment.detail')}
+            </small>
+          </span>
+          <span className="text-[15px] font-extrabold tabular-nums">{rowSigned(adjustment)}</span>
+        </p>
+      )}
       {farList ? (
         <p className="mt-3 flex gap-2 rounded-[10px] bg-muted px-3 py-2.5 text-[13px] leading-[1.45] text-muted-foreground">
           <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
           <span className="[&_b]:text-foreground">
             <Trans
               t={t}
-              i18nKey="report.chapters.safety.waterfall.far"
+              i18nKey={
+                hasFarStep
+                  ? 'report.chapters.safety.waterfall.farCombined'
+                  : 'report.chapters.safety.waterfall.far'
+              }
               values={{ list: farList }}
               components={{ strong: <b /> }}
             />

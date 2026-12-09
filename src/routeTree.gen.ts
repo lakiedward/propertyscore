@@ -42,6 +42,7 @@ import { Route as AuthenticatedAdminPaymentsRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminProductsRouteImport } from './routes/_authenticated/admin/products'
 import { Route as AuthenticatedAdminScoringRouteImport } from './routes/_authenticated/admin/scoring'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin/settings'
+import { Route as AuthenticatedAdminSmartCheckRouteImport } from './routes/_authenticated/admin/smart-check'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin/users'
 import { Route as AuthenticatedFieldIndexRouteImport } from './routes/_authenticated/field/index'
 import { Route as AuthenticatedFieldAvailabilityRouteImport } from './routes/_authenticated/field/availability'
@@ -243,6 +244,12 @@ const AuthenticatedAdminSettingsRoute =
     path: '/settings',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminSmartCheckRoute =
+  AuthenticatedAdminSmartCheckRouteImport.update({
+    id: '/smart-check',
+    path: '/smart-check',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -378,6 +385,7 @@ export interface FileRoutesByFullPath {
   '/admin/products': typeof AuthenticatedAdminProductsRoute
   '/admin/scoring': typeof AuthenticatedAdminScoringRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
+  '/admin/smart-check': typeof AuthenticatedAdminSmartCheckRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/field/availability': typeof AuthenticatedFieldAvailabilityRoute
   '/field/current': typeof AuthenticatedFieldCurrentRoute
@@ -425,6 +433,7 @@ export interface FileRoutesByTo {
   '/admin/products': typeof AuthenticatedAdminProductsRoute
   '/admin/scoring': typeof AuthenticatedAdminScoringRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
+  '/admin/smart-check': typeof AuthenticatedAdminSmartCheckRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/field/availability': typeof AuthenticatedFieldAvailabilityRoute
   '/field/current': typeof AuthenticatedFieldCurrentRoute
@@ -480,6 +489,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/products': typeof AuthenticatedAdminProductsRoute
   '/_authenticated/admin/scoring': typeof AuthenticatedAdminScoringRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
+  '/_authenticated/admin/smart-check': typeof AuthenticatedAdminSmartCheckRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
   '/_authenticated/field/availability': typeof AuthenticatedFieldAvailabilityRoute
   '/_authenticated/field/current': typeof AuthenticatedFieldCurrentRoute
@@ -532,6 +542,7 @@ export interface FileRouteTypes {
     | '/admin/products'
     | '/admin/scoring'
     | '/admin/settings'
+    | '/admin/smart-check'
     | '/admin/users'
     | '/field/availability'
     | '/field/current'
@@ -579,6 +590,7 @@ export interface FileRouteTypes {
     | '/admin/products'
     | '/admin/scoring'
     | '/admin/settings'
+    | '/admin/smart-check'
     | '/admin/users'
     | '/field/availability'
     | '/field/current'
@@ -633,6 +645,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/products'
     | '/_authenticated/admin/scoring'
     | '/_authenticated/admin/settings'
+    | '/_authenticated/admin/smart-check'
     | '/_authenticated/admin/users'
     | '/_authenticated/field/availability'
     | '/_authenticated/field/current'
@@ -896,6 +909,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminSettingsRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/smart-check': {
+      id: '/_authenticated/admin/smart-check'
+      path: '/smart-check'
+      fullPath: '/admin/smart-check'
+      preLoaderRoute: typeof AuthenticatedAdminSmartCheckRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/users': {
       id: '/_authenticated/admin/users'
       path: '/users'
@@ -1081,6 +1101,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminProductsRoute: typeof AuthenticatedAdminProductsRoute
   AuthenticatedAdminScoringRoute: typeof AuthenticatedAdminScoringRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
+  AuthenticatedAdminSmartCheckRoute: typeof AuthenticatedAdminSmartCheckRoute
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
 }
@@ -1098,6 +1119,7 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminProductsRoute: AuthenticatedAdminProductsRoute,
     AuthenticatedAdminScoringRoute: AuthenticatedAdminScoringRoute,
     AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
+    AuthenticatedAdminSmartCheckRoute: AuthenticatedAdminSmartCheckRoute,
     AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   }

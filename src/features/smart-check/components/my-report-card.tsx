@@ -74,7 +74,9 @@ export function MyReportCard({ report }: MyReportCardProps) {
             label={t(`status.${report.status}`)}
           />
         </div>
-        <p className="text-small text-muted-foreground">{t(`myReports.note.${report.status}`)}</p>
+        <p className="text-small text-muted-foreground">
+          {report.is_retrying ? t('myReports.note.retrying') : t(`myReports.note.${report.status}`)}
+        </p>
         <div className="mt-auto flex flex-wrap gap-2 pt-1">
           <Button asChild size="sm">
             <Link to="/check/result/$reportId" params={{ reportId: report.id }}>

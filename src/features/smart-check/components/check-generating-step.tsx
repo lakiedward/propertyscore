@@ -1,34 +1,48 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate } from '@tanstack/react-router';
-import { CircleAlertIcon, LoaderCircleIcon, RotateCcwIcon } from 'lucide-react';
+import { CircleAlertIcon, ClockIcon, LoaderCircleIcon, MailIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { useErrorMessage } from '@/i18n/error-message';
 import { cn } from '@/lib/utils';
-import { smartCheckQueries, useCreateOnlineReport } from '../api/smart-check.queries';
+import { smartCheckQueries } from '../api/smart-check.queries';
 import type { CheckOrder } from '../smart-check.schemas';
 import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 
-const SLOW_AFTER_MS = 3 * 60 * 1000;
-const STOP_POLLING_AFTER_MS = 15 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+const SLOW_AFTER_MS = 5 * MINUTE_MS;
+const SPARSE_AFTER_MS = 15 * MINUTE_MS;
+const STOP_POLLING_AFTER_MS = 30 * MINUTE_MS;
+const SPARSE_REFRESH_MS = 30_000;
 
-type WaitPhase = 'normal' | 'slow' | 'stopped';
+type WaitPhase = 'normal' | 'slow' | 'sparse' | 'stopped';
+
+const PHASE_STARTS: readonly [WaitPhase, number][] = [
+  ['slow', SLOW_AFTER_MS],
+  ['sparse', SPARSE_AFTER_MS],
+  ['stopped', STOP_POLLING_AFTER_MS],
+];
+
+const REFRESH_BY_PHASE: Record<WaitPhase, number | false | undefined> = {
+  normal: undefined,
+  slow: undefined,
+  sparse: SPARSE_REFRESH_MS,
+  stopped: false,
+};
 
 function useWaitPhase(): WaitPhase {
   const [phase, setPhase] = useState<WaitPhase>('normal');
 
   useEffect(() => {
-    const slowTimer = window.setTimeout(() => {
-      setPhase('slow');
-    }, SLOW_AFTER_MS);
-    const stopTimer = window.setTimeout(() => {
-      setPhase('stopped');
-    }, STOP_POLLING_AFTER_MS);
+    const timers = PHASE_STARTS.map(([next, afterMs]) =>
+      window.setTimeout(() => {
+        setPhase(next);
+      }, afterMs),
+    );
     return () => {
-      window.clearTimeout(slowTimer);
-      window.clearTimeout(stopTimer);
+      timers.forEach((timer) => {
+        window.clearTimeout(timer);
+      });
     };
   }, []);
 
@@ -38,19 +52,20 @@ function useWaitPhase(): WaitPhase {
 type CheckGeneratingStepProps = {
   reportId: string;
   order: CheckOrder;
-  onCreated: (reportId: string) => void;
 };
 
-export function CheckGeneratingStep({ reportId, order, onCreated }: CheckGeneratingStepProps) {
+export function CheckGeneratingStep({ reportId, order }: CheckGeneratingStepProps) {
   const { t } = useTranslation('smartCheck');
-  const errorMessage = useErrorMessage();
   const waitPhase = useWaitPhase();
-  const report = useQuery({
-    ...smartCheckQueries.report(reportId),
-    ...(waitPhase === 'stopped' ? { refetchInterval: false } : {}),
-  });
-  const retry = useCreateOnlineReport();
+  const report = useQuery(smartCheckQueries.report(reportId, REFRESH_BY_PHASE[waitPhase]));
   const status = report.data?.status;
+  const isRetrying = report.data?.is_retrying === true;
+  const { refetch } = report;
+  const isStopped = waitPhase === 'stopped';
+
+  useEffect(() => {
+    if (isStopped) void refetch();
+  }, [isStopped, refetch]);
 
   if (status === 'ready') {
     return <Navigate to="/check/result/$reportId" params={{ reportId }} replace />;
@@ -77,6 +92,8 @@ export function CheckGeneratingStep({ reportId, order, onCreated }: CheckGenerat
         >
           {isFailed ? (
             <CircleAlertIcon className="size-8" />
+          ) : isStopped ? (
+            <ClockIcon className="size-8" />
           ) : (
             <LoaderCircleIcon className="size-8 animate-spin" />
           )}
@@ -87,44 +104,35 @@ export function CheckGeneratingStep({ reportId, order, onCreated }: CheckGenerat
         <p className="max-w-copy text-body text-muted-foreground">
           {isFailed
             ? t('check.done.failedDescription')
-            : t('check.done.description', { address: order.address })}
+            : isStopped
+              ? t('check.done.stoppedDescription', { address: order.address })
+              : isRetrying
+                ? t('check.done.retrying')
+                : t('check.done.description', { address: order.address })}
         </p>
-        {status === 'queued' && waitPhase === 'normal' ? (
+        {status === 'queued' && !isRetrying && waitPhase === 'normal' ? (
           <p className="text-small text-ink-soft">{t('check.done.queued')}</p>
         ) : null}
         {!isFailed && waitPhase !== 'normal' ? (
           <p className="text-small text-ink-soft">
-            {waitPhase === 'slow' ? t('check.done.slow') : t('check.done.stopped')}
+            {isStopped ? t('check.done.stopped') : t('check.done.slow')}
           </p>
         ) : null}
-        {report.isError && !report.data ? (
+        {report.isError && !report.data && !isStopped ? (
           <p className="text-small text-destructive">{t('check.done.loadError')}</p>
         ) : null}
-        {retry.isError ? (
-          <Alert tone="error" className="text-left">
-            <CircleAlertIcon aria-hidden />
-            <AlertDescription>{errorMessage(retry.error)}</AlertDescription>
-          </Alert>
-        ) : null}
         <div className="flex flex-wrap justify-center gap-2.5 pt-2">
-          {isFailed ? (
-            <Button
-              type="button"
-              size="lg"
-              variant="info"
-              disabled={retry.isPending}
-              aria-busy={retry.isPending}
-              onClick={() => {
-                retry.mutate(order, { onSuccess: onCreated });
-              }}
-            >
-              <RotateCcwIcon aria-hidden />
-              {t('check.done.retry')}
-            </Button>
-          ) : null}
-          <Button asChild variant="outlineInfo" size="lg">
+          <Button asChild variant={isFailed ? 'info' : 'outlineInfo'} size="lg">
             <Link to="/account/reports">{t('check.done.myReports')}</Link>
           </Button>
+          {isFailed ? (
+            <Button asChild variant="outlineInfo" size="lg">
+              <a href={`mailto:${t('site.footer.email', { ns: 'common' })}`}>
+                <MailIcon aria-hidden />
+                {t('check.done.contact')}
+              </a>
+            </Button>
+          ) : null}
         </div>
       </section>
     </div>

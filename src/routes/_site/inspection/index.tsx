@@ -6,6 +6,7 @@ import { pageTitle } from '@/i18n/page-title';
 
 const bookingSearchSchema = z.object({
   step: z.literal(BOOKING_STEPS).catch(1).default(1),
+  report: z.uuid().optional().catch(undefined),
 });
 
 export const Route = createFileRoute('/_site/inspection/')({

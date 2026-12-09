@@ -71,12 +71,14 @@ export function ReportPage({ reportId, shareToken }: ReportPageProps) {
     );
   }
 
+  const reportState = report.is_retrying ? 'retrying' : report.status;
+
   return (
     <div className="page-wrap py-10">
       <EmptyState
         kind={report.status === 'failed' ? 'error' : 'empty'}
-        title={t(`report.state.${report.status}.title`)}
-        description={t(`report.state.${report.status}.description`)}
+        title={t(`report.state.${reportState}.title`)}
+        description={t(`report.state.${reportState}.description`)}
         action={
           shareToken === undefined ? (
             <Button asChild size="md" variant="outline" className="touch-target">

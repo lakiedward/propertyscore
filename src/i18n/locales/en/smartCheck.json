@@ -55,6 +55,11 @@
       "manualHint": "You can correct the address yourself, for example the block number. The pin stays where you put it.",
       "outside": "The online report works in: {{cities}}. We won't ask you to pay for this address."
     },
+    "coverage": {
+      "outside_coverage": "Smart Check doesn't cover this address yet. We currently have reports for {{cities}}. Move the pin into one of these cities.",
+      "no_ready_snapshot": "Report data is being updated right now. Please try again in a few hours.",
+      "location_invalid": "We couldn't read the pin's location. Please place the pin on the map again."
+    },
     "confirm": {
       "question": "Is this the home?",
       "helper": "Check the pin. Distances and scores are measured from here.",
@@ -140,15 +145,17 @@
     },
     "done": {
       "title": "Preparing the report",
-      "description": "We are calculating the scores for {{address}}. It usually takes under a minute and the page updates by itself.",
-      "queued": "The order is queued and starts in a few seconds.",
+      "description": "We are calculating the scores for {{address}}. It usually takes 2–3 minutes, sometimes up to 15. The page updates by itself.",
+      "stoppedDescription": "The report for {{address}} is still being prepared.",
+      "queued": "Your order is in line. We start as soon as a slot frees up.",
+      "retrying": "Something went wrong during the calculation and we are retrying automatically. You do not need to do anything; the page updates by itself.",
       "failedTitle": "The report could not be generated",
-      "failedDescription": "It costs you nothing. Try again, and if it happens again, write to us.",
-      "retry": "Try again",
+      "failedDescription": "The team can see the problem and restart generation. You do not need to order another report.",
       "loadError": "We can't read the report's status right now. We'll retry automatically.",
       "myReports": "See my reports",
+      "contact": "Write to us",
       "slow": "This is taking longer than usual. You can close the page: the report appears in My reports when it is ready.",
-      "stopped": "We stopped checking automatically. The report appears in My reports when it is ready."
+      "stopped": "This is taking unusually long, so we stopped checking automatically. The report appears in My reports when it is ready. If it is not there within an hour, write to us."
     },
     "bar": {
       "label": "Order summary",
@@ -196,10 +203,11 @@
     "open": "Open",
     "note": {
       "pending_payment": "Waiting for payment.",
-      "queued": "In line. We start in a few seconds.",
-      "generating": "Ready in a few minutes.",
+      "queued": "In line.",
+      "retrying": "Retrying automatically.",
+      "generating": "Being prepared.",
       "ready": "PDF and share link included.",
-      "failed": "It could not be generated. We are looking into it."
+      "failed": "It could not be generated. The team can restart it."
     }
   },
   "report": {
@@ -211,11 +219,15 @@
       },
       "queued": {
         "title": "The report is next in line",
-        "description": "We start preparing it in a few seconds. The page updates by itself."
+        "description": "We start it as soon as a slot frees up. The page updates by itself."
+      },
+      "retrying": {
+        "title": "Retrying the report",
+        "description": "Something went wrong during the calculation and we are retrying automatically. You do not need to do anything; the page updates by itself."
       },
       "generating": {
         "title": "Preparing the report",
-        "description": "It usually takes less than a minute. The page updates by itself."
+        "description": "It usually takes 2–3 minutes, sometimes up to 15. The page updates by itself."
       },
       "ready": {
         "title": "The report cannot be shown",
@@ -223,7 +235,7 @@
       },
       "failed": {
         "title": "The report could not be generated",
-        "description": "We are looking into it. Try again later or write to us."
+        "description": "The team can see the problem and restart generation. You do not need to order another report."
       },
       "backToReports": "Back to my reports"
     },
@@ -404,6 +416,7 @@
           "titleDay": "Why the address scores {{score}} by day",
           "titleNight": "Why the address scores {{score}} by night",
           "equation": "<strong>{{start}}</strong> starting point <up>+{{up}}</up> what raises it <down>−{{down}}</down> what lowers it = <strong>{{score}}</strong>",
+          "equationAdjusted": "<strong>{{start}}</strong> starting point <up>+{{up}}</up> what raises it <down>−{{down}}</down> what lowers it <adjust>{{adjustment}}</adjust> neighbourhood adjustment = <strong>{{score}}</strong>",
           "raises": "What raises the score",
           "lowers": "What lowers the score",
           "empty": "Nothing nearby.",
@@ -411,7 +424,17 @@
           "detailCount": "{{count}} around",
           "detailNearest": "nearest at {{distance}}",
           "far": "<strong>Too far to matter:</strong> {{list}}. We show them on the map, but they do not change the score.",
-          "hint": "Tap a row: the map keeps only its elements."
+          "farCombined": "<strong>Distant features:</strong> {{list}}. Their combined effect is shown in the breakdown.",
+          "steps": {
+            "night_offset": "Night-time adjustment",
+            "far_types": "Distant features",
+            "limit": "Score limit"
+          },
+          "hint": "Tap a row: the map keeps only its elements.",
+          "adjustment": {
+            "label": "Neighbourhood adjustment",
+            "detail": "The score also takes the neighbouring areas into account, so it does not jump from one street to the next."
+          }
         },
         "score": {
           "better": "Better than <strong>{{percent}}%</strong> of the areas in {{city}}",
@@ -1125,6 +1148,7 @@
           "includedPrefix": "The online report is included",
           "text": "<strong>An inspector checks the apartment's condition</strong> on site: questions, photos, floor plan and a 360° tour.",
           "book": "Book the inspection",
+          "another": "Check another address",
           "titleGood": "The area looks good. Check the apartment too.",
           "textGood": "<strong>The area looks good. A single inspector checks the apartment's condition.</strong> On site: questions, photos, floor plan and a 360° tour. The online report is included."
         },

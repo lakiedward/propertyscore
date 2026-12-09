@@ -346,11 +346,11 @@ function momentJson(moment: PointSafety['day']): JsonObject {
 
 const neighbourRawSchema = z.object({ day_unsmoothed: z.number(), night_unsmoothed: z.number() });
 
-export function smoothedAddressScore(
+export function smoothedAddressScores(
   point: PointSafety,
   neighbours: readonly unknown[],
   params: SafetyParams,
-): number {
+): { day: number; night: number; total: number } {
   const raw = neighbours.flatMap((value) => {
     const parsed = neighbourRawSchema.safeParse(value);
     return parsed.success ? [parsed.data] : [];
@@ -369,26 +369,28 @@ export function smoothedAddressScore(
       params.smoothing,
     ),
   );
-  return finalScore(day, night, params.moment_weights);
+  return { day, night, total: finalScore(day, night, params.moment_weights) };
 }
 
 function safetySection(input: {
   cell: z.infer<typeof cellInputsSchema>;
   point: PointSafety;
-  addressScore: number;
+  addressScores: ReturnType<typeof smoothedAddressScores>;
   landmarks: readonly Landmark[];
   heat: JsonObject | null;
   elements: JsonObject;
   params: SafetyParams;
   distanceMethod: DistanceMethod;
 }): JsonObject {
-  const { cell, point, landmarks, params, distanceMethod } = input;
+  const { cell, point, addressScores, landmarks, params, distanceMethod } = input;
   return {
-    schema_version: 1,
+    schema_version: 2,
     status: 'scored',
-    address_score: input.addressScore,
-    day: cell.day,
-    night: cell.night,
+    address_score: addressScores.total,
+    address_day: addressScores.day,
+    address_night: addressScores.night,
+    day: addressScores.day,
+    night: addressScores.night,
     moment_weights: params.moment_weights,
     excluded_types: cell.excluded_types,
     distance_method: distanceMethod,
@@ -420,7 +422,7 @@ export const safetyReportSection: ReportSection = {
     const cell = await readCellCategory(sql, snapshotId, cellId, 'safety');
     if (!cell) return null;
     const inputs = cellInputsSchema.safeParse(cell.inputs);
-    if (cell.score === null || !inputs.success) return { schema_version: 1, status: 'no_data' };
+    if (cell.score === null || !inputs.success) return { schema_version: 2, status: 'no_data' };
     const position = { longitude, latitude };
     const reach = reachByType(safetyParams);
     const walkedTypes: readonly string[] = router ? walkingTypes(safetyParams) : [];
@@ -459,7 +461,7 @@ export const safetyReportSection: ReportSection = {
     return safetySection({
       cell: inputs.data,
       point,
-      addressScore: smoothedAddressScore(point, neighbours, safetyParams),
+      addressScores: smoothedAddressScores(point, neighbours, safetyParams),
       landmarks: walkedLandmarks(landmarks, walked, safetyParams),
       heat: heatJson(heat.sizeM, heat.cells),
       elements: elementsJson(elements, safetyParams),

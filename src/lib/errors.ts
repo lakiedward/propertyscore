@@ -20,6 +20,8 @@ export type AppErrorReason =
   | 'location_invalid'
   | 'smartCheckOutsideCoverage'
   | 'no_ready_snapshot'
+  | 'report_not_retryable'
+  | 'account_not_found'
   | 'payment_required'
   | 'listing_not_found'
   | 'listing_already_pending'

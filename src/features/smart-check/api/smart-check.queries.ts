@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import {
+  checkOnlineCoverage,
   createOnlineReport,
   createShareLink,
   getActiveShareLink,
@@ -28,7 +29,7 @@ export const smartCheckQueries = {
   myReports: (ownerId: string) =>
     infiniteQueryOptions({
       queryKey: [...smartCheckQueries.reports(), 'mine', ownerId],
-      queryFn: ({ pageParam }) => listMyReports(pageParam),
+      queryFn: ({ pageParam }) => listMyReports(ownerId, pageParam),
       initialPageParam: 0,
       getNextPageParam: (lastPage, pages) => {
         const loaded = pages.reduce((count, page) => count + page.items.length, 0);
@@ -41,12 +42,12 @@ export const smartCheckQueries = {
           ? GENERATING_REFRESH_MS
           : false,
     }),
-  report: (id: string) =>
+  report: (id: string, refreshMs: number | false = GENERATING_REFRESH_MS) =>
     queryOptions({
       queryKey: [...smartCheckQueries.reports(), 'detail', id],
       queryFn: () => getReport(id),
       refetchInterval: (query) =>
-        IN_PROGRESS_STATUSES.has(query.state.data?.status ?? '') ? GENERATING_REFRESH_MS : false,
+        IN_PROGRESS_STATUSES.has(query.state.data?.status ?? '') ? refreshMs : false,
     }),
   sharedReport: (id: string, token: string) =>
     queryOptions({
@@ -82,6 +83,13 @@ export const smartCheckQueries = {
       queryFn: userId === null ? skipToken : () => hasUnlimitedSmartCheck(userId),
     }),
 };
+
+export function useCheckOnlineCoverage() {
+  return useMutation({
+    mutationFn: checkOnlineCoverage,
+    meta: { silent: true },
+  });
+}
 
 export function useCreateOnlineReport() {
   const queryClient = useQueryClient();

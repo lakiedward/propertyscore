@@ -9,6 +9,7 @@ import { usePinnedAddress } from '@/hooks/use-pinned-address';
 import { useValidationMessage } from '@/i18n/validation';
 import { findCoveredCity } from '@/lib/geocoding/address-match';
 import { useCheckAddressLabels } from '../hooks/use-check-address-labels';
+import { useCoverageCheck } from '../hooks/use-coverage-check';
 import {
   checkAddressFormSchema,
   type CheckAddressFormValues,
@@ -56,18 +57,23 @@ export function CheckAddressStep({
       form.setValue('pin', pin ? { lng: pin[0], lat: pin[1] } : null, { shouldValidate });
     },
   });
+  const coverage = useCoverageCheck({ address: location.address, pin: location.pin });
   const isOutside = location.pin !== null && findCoveredCity(location.pin) === undefined;
+  const refusal = coverage.refusalAt(location.pin);
   const pinError = validationMessage(form.formState.errors.pin?.message);
 
   const submitAddress = form.handleSubmit(({ address, pin }) => {
     if (!pin || isOutside) {
       return;
     }
-    onContinue({ address, pin: [pin.lng, pin.lat] });
+    const position: LngLat = [pin.lng, pin.lat];
+    coverage.verify(position, () => {
+      onContinue({ address, pin: position });
+    });
   });
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
-    if (location.isResolving) {
+    if (location.isResolving || coverage.isChecking) {
       event.preventDefault();
       return;
     }
@@ -80,6 +86,7 @@ export function CheckAddressStep({
         id={formId}
         noValidate
         aria-labelledby={`${inputId}-label`}
+        aria-busy={coverage.isChecking}
         onSubmit={handleSubmit}
         className={cn('flex flex-col gap-4', wizardPanelVariants({ tone: 'smartcheck' }))}
       >
@@ -107,7 +114,11 @@ export function CheckAddressStep({
             );
           }}
         />
-        {isOutside ? <CheckOutsideNotice /> : null}
+        {isOutside ? (
+          <CheckOutsideNotice />
+        ) : refusal ? (
+          <CheckOutsideNotice reason={refusal} />
+        ) : null}
       </form>
       <CheckSummaryBar
         step="address"

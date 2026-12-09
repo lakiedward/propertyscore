@@ -56,6 +56,11 @@
       "manualHint": "Poți corecta adresa de mână, de exemplu numărul blocului. Pinul rămâne unde l-ai pus.",
       "outside": "Raportul online funcționează în: {{cities}}. Nu îți cerem nicio plată pentru această adresă."
     },
+    "coverage": {
+      "outside_coverage": "Smart Check nu acoperă încă această adresă. Momentan avem rapoarte în {{cities}}. Mută pinul într-unul dintre aceste orașe.",
+      "no_ready_snapshot": "Datele pentru rapoarte se actualizează acum. Încearcă din nou în câteva ore.",
+      "location_invalid": "Nu am putut citi locația pinului. Pune pinul din nou pe hartă."
+    },
     "confirm": {
       "question": "Asta e locuința?",
       "helper": "Verifică pinul. Distanțele și scorurile se calculează de aici.",
@@ -142,15 +147,17 @@
     },
     "done": {
       "title": "Pregătim raportul",
-      "description": "Calculăm scorurile pentru {{address}}. Durează de obicei sub un minut, iar pagina se actualizează singură.",
-      "queued": "Comanda e în coadă și începe în câteva secunde.",
+      "description": "Calculăm scorurile pentru {{address}}. De obicei durează 2–3 minute, uneori până la 15. Pagina se actualizează singură.",
+      "stoppedDescription": "Raportul pentru {{address}} se pregătește în continuare.",
+      "queued": "Comanda e la rând. Începem imediat ce se eliberează un loc.",
+      "retrying": "A apărut o problemă la calcul și reîncercăm automat. Nu trebuie să faci nimic; pagina se actualizează singură.",
       "failedTitle": "Raportul nu a putut fi generat",
-      "failedDescription": "Nu te costă nimic. Încearcă din nou, iar dacă se repetă, scrie-ne.",
-      "retry": "Încearcă din nou",
+      "failedDescription": "Echipa vede problema și poate reporni generarea. Nu trebuie să comanzi alt raport.",
       "loadError": "Nu putem citi starea raportului acum. Reîncercăm automat.",
       "myReports": "Vezi rapoartele mele",
+      "contact": "Scrie-ne",
       "slow": "Durează mai mult decât de obicei. Poți închide pagina: raportul apare în Rapoartele mele când e gata.",
-      "stopped": "Nu mai verificăm automat. Raportul apare în Rapoartele mele când e gata."
+      "stopped": "Durează neobișnuit de mult, așa că nu mai verificăm automat. Raportul apare în Rapoartele mele când e gata. Dacă nu apare într-o oră, scrie-ne."
     },
     "bar": {
       "label": "Sumarul comenzii",
@@ -200,10 +207,11 @@
     "open": "Deschide",
     "note": {
       "pending_payment": "Așteaptă plata.",
-      "queued": "La rând. Începem în câteva secunde.",
-      "generating": "Gata în câteva minute.",
+      "queued": "La rând.",
+      "retrying": "Reîncercăm automat.",
+      "generating": "Se pregătește.",
       "ready": "PDF și link de partajare incluse.",
-      "failed": "Nu a putut fi generat. Ne ocupăm de el."
+      "failed": "Nu a putut fi generat. Echipa îl poate reporni."
     }
   },
   "report": {
@@ -215,11 +223,15 @@
       },
       "queued": {
         "title": "Raportul este la rând",
-        "description": "Începem să îl pregătim în câteva secunde. Pagina se actualizează singură."
+        "description": "Îl începem imediat ce se eliberează un loc. Pagina se actualizează singură."
+      },
+      "retrying": {
+        "title": "Reîncercăm raportul",
+        "description": "A apărut o problemă la calcul și reîncercăm automat. Nu trebuie să faci nimic; pagina se actualizează singură."
       },
       "generating": {
         "title": "Pregătim raportul",
-        "description": "Durează de obicei mai puțin de un minut. Pagina se actualizează singură."
+        "description": "De obicei durează 2–3 minute, uneori până la 15. Pagina se actualizează singură."
       },
       "ready": {
         "title": "Raportul nu poate fi afișat",
@@ -227,7 +239,7 @@
       },
       "failed": {
         "title": "Raportul nu a putut fi generat",
-        "description": "Ne ocupăm de el. Încearcă din nou mai târziu sau scrie-ne."
+        "description": "Echipa vede problema și poate reporni generarea. Nu trebuie să comanzi alt raport."
       },
       "backToReports": "Înapoi la rapoartele mele"
     },
@@ -413,6 +425,7 @@
           "titleDay": "De ce are adresa {{score}} ziua",
           "titleNight": "De ce are adresa {{score}} noaptea",
           "equation": "<strong>{{start}}</strong> punct de pornire <up>+{{up}}</up> ce ridică <down>−{{down}}</down> ce coboară = <strong>{{score}}</strong>",
+          "equationAdjusted": "<strong>{{start}}</strong> punct de pornire <up>+{{up}}</up> ce ridică <down>−{{down}}</down> ce coboară <adjust>{{adjustment}}</adjust> ajustare după vecini = <strong>{{score}}</strong>",
           "raises": "Ce ridică scorul",
           "lowers": "Ce coboară scorul",
           "empty": "Nimic din jur.",
@@ -420,7 +433,17 @@
           "detailCount": "{{count}} în jur",
           "detailNearest": "cel mai aproape la {{distance}}",
           "far": "<strong>Prea departe ca să conteze:</strong> {{list}}. Le arătăm pe hartă, dar nu schimbă scorul.",
-          "hint": "Apasă pe un rând: pe hartă rămân doar elementele lui."
+          "farCombined": "<strong>Elemente îndepărtate:</strong> {{list}}. Efectul lor apare cumulat în cascadă.",
+          "steps": {
+            "night_offset": "Ajustare pentru noapte",
+            "far_types": "Elemente îndepărtate",
+            "limit": "Limită de scor"
+          },
+          "hint": "Apasă pe un rând: pe hartă rămân doar elementele lui.",
+          "adjustment": {
+            "label": "Ajustare după vecini",
+            "detail": "Scorul ține cont și de zonele vecine, ca să nu sară brusc de la o stradă la alta."
+          }
         },
         "score": {
           "better": "Mai bine decât <strong>{{percent}}%</strong> din zonele din {{city}}",
@@ -1143,6 +1166,7 @@
           "includedPrefix": "Raportul online e inclus",
           "text": "<strong>Starea apartamentului o verifică un inspector,</strong> la fața locului: întrebări, fotografii, plan și tur 360°.",
           "book": "Programează inspecția",
+          "another": "Verifică altă adresă",
           "titleGood": "Zona arată bine. Verifică și apartamentul.",
           "textGood": "<strong>Zona arată bine. Starea apartamentului o verifică un inspector.</strong> La fața locului: întrebări, fotografii, plan și tur 360°. Raportul online e inclus."
         },

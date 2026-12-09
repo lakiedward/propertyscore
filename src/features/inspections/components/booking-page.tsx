@@ -21,6 +21,8 @@ import {
   type BookingStep,
 } from '../booking.store';
 import { useBookingText } from '../hooks/use-booking-text';
+import { useReportPrefill } from '../hooks/use-report-prefill';
+import { Skeleton } from '@/components/ui/skeleton';
 import { BookingHero } from './booking-hero';
 import { BookingStepAccess } from './booking-step-access';
 import { BookingStepDate } from './booking-step-date';
@@ -57,10 +59,12 @@ export function BookingPage() {
   const titleId = useId();
   const homeFormId = useId();
   const accessFormId = useId();
+  const isPreparing = useReportPrefill(user?.id);
   const reachable = user ? reachableStep(booking) : 1;
   const step: BookingStep = requested > reachable ? reachable : requested;
+  const shownStep = isPreparing ? null : step;
 
-  if (step !== requested) {
+  if (!isPreparing && step !== requested) {
     return <Navigate to="/inspection" search={{ step }} replace />;
   }
 
@@ -87,8 +91,9 @@ export function BookingPage() {
             </h2>
             <p className="text-muted-foreground">{t(`booking.help.${STEP_KEYS[step]}`)}</p>
           </div>
-          {step === 1 ? <BookingStepRequester user={user} titleId={titleId} /> : null}
-          {step === 2 ? (
+          {isPreparing ? <Skeleton aria-busy className="h-150 rounded-photo" /> : null}
+          {shownStep === 1 ? <BookingStepRequester user={user} titleId={titleId} /> : null}
+          {shownStep === 2 ? (
             <BookingStepHome
               formId={homeFormId}
               onSaved={() => {
@@ -96,10 +101,10 @@ export function BookingPage() {
               }}
             />
           ) : null}
-          {step === 3 && booking.home ? (
+          {shownStep === 3 && booking.home ? (
             <BookingStepDate cityId={booking.home.cityId} cityName={city?.name ?? ''} />
           ) : null}
-          {step === 4 && user ? (
+          {shownStep === 4 && user ? (
             <BookingStepAccess
               user={user}
               formId={accessFormId}
@@ -108,7 +113,7 @@ export function BookingPage() {
               }}
             />
           ) : null}
-          {step === 5 && user && booking.home && booking.startsAt && booking.access ? (
+          {shownStep === 5 && user && booking.home && booking.startsAt && booking.access ? (
             <BookingStepReview
               user={user}
               home={booking.home}
@@ -125,16 +130,18 @@ export function BookingPage() {
               }}
             />
           ) : null}
-          <SummaryBar
-            step={step}
-            nextName={nextName}
-            nextLabel={nextLabel}
-            cityName={city?.name}
-            homeFormId={homeFormId}
-            accessFormId={accessFormId}
-            user={user}
-            onGoTo={goTo}
-          />
+          {isPreparing ? null : (
+            <SummaryBar
+              step={step}
+              nextName={nextName}
+              nextLabel={nextLabel}
+              cityName={city?.name}
+              homeFormId={homeFormId}
+              accessFormId={accessFormId}
+              user={user}
+              onGoTo={goTo}
+            />
+          )}
         </section>
       </div>
     </div>

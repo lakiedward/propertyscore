@@ -6,6 +6,7 @@ import { otherPanelGuard } from '@/features/auth';
 import { inspectionQueries } from '@/features/inspections';
 import { moderationQueries } from '@/features/moderation';
 import { UserMenu } from '@/features/profile';
+import { smartCheckAdminQueries } from '@/features/smart-check-admin';
 
 export const Route = createFileRoute('/_authenticated/admin')({
   beforeLoad: ({ context, location }) => {
@@ -24,6 +25,8 @@ function AdminLayout() {
   const pending = counts?.pending_approval ?? 0;
   const { data: unassignedCount } = useQuery(inspectionQueries.unassignedCount());
   const toAssign = unassignedCount ?? 0;
+  const { data: reportCounts } = useQuery(smartCheckAdminQueries.counts());
+  const reportsToCheck = reportCounts?.attention ?? 0;
 
   return (
     <AdminShell
@@ -33,6 +36,10 @@ function AdminLayout() {
         appointments: {
           value: toAssign,
           label: t('panel.admin.unassignedInspections', { count: toAssign }),
+        },
+        smartCheck: {
+          value: reportsToCheck,
+          label: t('panel.admin.smartCheckAttention', { count: reportsToCheck }),
         },
       }}
     >

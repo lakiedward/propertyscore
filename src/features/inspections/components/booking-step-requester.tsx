@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { getRouteApi, Link } from '@tanstack/react-router';
 import {
   CheckIcon,
   CircleCheckIcon,
@@ -29,6 +29,14 @@ import { BookingHomeCard } from './booking-home-card';
 import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 
 const BOOKING_PATH = '/inspection';
+
+const route = getRouteApi('/_site/inspection/');
+
+function bookingPathFor(reportId: string | undefined) {
+  return reportId === undefined
+    ? BOOKING_PATH
+    : `${BOOKING_PATH}?${new URLSearchParams({ report: reportId }).toString()}`;
+}
 
 const NEW_HOME = 'new';
 
@@ -83,6 +91,8 @@ type BookingStepRequesterProps = {
 
 export function BookingStepRequester({ user, titleId }: BookingStepRequesterProps) {
   const { t } = useTranslation('inspections');
+  const { report: reportId } = route.useSearch();
+  const returnPath = bookingPathFor(reportId);
 
   return (
     <>
@@ -139,13 +149,13 @@ export function BookingStepRequester({ user, titleId }: BookingStepRequesterProp
           </div>
           <div className="flex flex-wrap justify-center gap-2.5 w820:justify-start">
             <Button asChild>
-              <Link to="/login" search={{ redirect: BOOKING_PATH }}>
+              <Link to="/login" search={{ redirect: returnPath }}>
                 <LogInIcon aria-hidden />
                 {t('booking.requester.signIn.login')}
               </Link>
             </Button>
             <Button asChild variant="secondary">
-              <Link to="/sign-up" search={{ redirect: BOOKING_PATH }}>
+              <Link to="/sign-up" search={{ redirect: returnPath }}>
                 {t('booking.requester.signIn.signUp')}
               </Link>
             </Button>

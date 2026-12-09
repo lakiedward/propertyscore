@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(47);
+select plan(59);
 
 insert into auth.users (id, email, raw_user_meta_data)
 values
@@ -13,6 +13,9 @@ values
 update public.user_roles
 set role = 'admin'
 where user_id = '11111111-1111-1111-1111-111111111111';
+
+select private.set_test_account('11111111-1111-1111-1111-111111111111', true);
+select private.set_test_account('22222222-2222-2222-2222-222222222222', true);
 
 update public.score_snapshots set status = 'failed', finished_at = now(), error_code = 'test_setup'
 where status = 'building';
@@ -25,8 +28,38 @@ select private.seed_cell_scores(:'snapshot_id', :'sibiu_id');
 
 update private.cell_scores set categories = '{"green": 60}'::jsonb where snapshot_id = :'snapshot_id';
 
+select ok(
+  not has_function_privilege('anon', 'private.online_coverage_at(double precision, double precision)', 'execute')
+  and not has_function_privilege('authenticated', 'private.online_coverage_at(double precision, double precision)', 'execute'),
+  'Clients can only check coverage through the public API'
+);
+
 set local role anon;
 set local request.jwt.claims = '{"role": "anon"}';
+
+select results_eq(
+  $$ select * from public.check_online_coverage(45.7983, 24.1520) $$,
+  $$ values (false, null::text, 'no_ready_snapshot'::text) $$,
+  'A visitor can check a pin while no snapshot is ready'
+);
+
+select results_eq(
+  $$ select * from public.check_online_coverage(46.5, 25.5) $$,
+  $$ values (false, null::text, 'outside_coverage'::text) $$,
+  'A pin outside the cities is refused before looking for a snapshot'
+);
+
+select results_eq(
+  $$ select * from public.check_online_coverage(null, 24.1520) $$,
+  $$ values (false, null::text, 'location_invalid'::text) $$,
+  'A missing coordinate returns one invalid-location row'
+);
+
+select results_eq(
+  $$ select * from public.check_online_coverage(45.7983, 181) $$,
+  $$ values (false, null::text, 'location_invalid'::text) $$,
+  'An out-of-range coordinate returns one invalid-location row'
+);
 
 select throws_ok(
   $$ select id from public.smartcheck_unlimited_accounts $$,
@@ -82,8 +115,30 @@ update public.score_snapshots
 set status = 'ready', finished_at = now(), source_dates = '{"osm": "2026-10-31"}'
 where id = :'snapshot_id';
 
+set local role anon;
+set local request.jwt.claims = '{"role": "anon"}';
+
+select results_eq(
+  $$ select * from public.check_online_coverage(45.7983, 24.1520) $$,
+  $$ values (true, 'sibiu'::text, null::text) $$,
+  'A visitor receives only the decision, city and reason for a covered pin'
+);
+
+select results_eq(
+  $$ select * from public.check_online_coverage(44.43, 26.10) $$,
+  $$ values (false, null::text, 'outside_coverage'::text) $$,
+  'A pin in a city without a scored cell is outside coverage'
+);
+
+reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "22222222-2222-2222-2222-222222222222", "role": "authenticated", "user_roles": ["user"]}';
+
+select results_eq(
+  $$ select * from public.check_online_coverage(45.7983, 24.1520) $$,
+  $$ values (true, 'sibiu'::text, null::text) $$,
+  'Coverage is independent of payment and account status'
+);
 
 select throws_ok(
   $$ select public.create_online_report('Piața Mare 1, Sibiu', 45.7983, 24.1520) $$,
@@ -350,7 +405,40 @@ select ok(
 );
 
 update public.online_reports
-set claim_expires_at = now() - interval '1 minute', updated_at = now() - interval '20 minutes', generation_attempts = 3
+set claim_expires_at = null, updated_at = now() - interval '14 minutes', generation_attempts = 0
+where id = :'first_report';
+
+select is(
+  private.claim_next_online_report('d1000000-0000-4000-8000-000000000001'),
+  null,
+  'A recently updated generating report without a lease is not taken'
+);
+
+update public.online_reports
+set updated_at = now() - interval '16 minutes'
+where id = :'first_report';
+
+select is(
+  private.claim_next_online_report(),
+  null,
+  'A worker without claim ownership does not take a generating report without a lease'
+);
+
+select is(
+  private.claim_next_online_report('d1000000-0000-4000-8000-000000000001'),
+  :'first_report'::uuid,
+  'A generating report without a lease is taken after 15 minutes without progress'
+);
+
+select results_eq(
+  format($$ select status::text, generation_attempts::int, claim_expires_at = now() + interval '15 minutes' from public.online_reports where id = %L $$, :'first_report'),
+  $$ values ('generating'::text, 1, true) $$,
+  'Taking a generating report without a lease records the attempt and a new lease'
+);
+
+update public.online_reports
+set claim_expires_at = now() - interval '1 minute', updated_at = now() - interval '20 minutes',
+    generation_attempts = 3
 where id = :'first_report';
 
 select is(

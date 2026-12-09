@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
+import { env } from '@/config/env';
 import roCommon from '@/i18n/locales/ro/common.json';
 import ro from '@/i18n/locales/ro/inspections.json';
 import { STUB_PICK_LABEL } from '@/test/mocks/map-canvas-control';
@@ -50,6 +51,14 @@ const HOME = {
   buildingFloors: 4,
 } as const;
 
+const REPORT_ID = 'd1000000-0000-4000-8000-000000000099';
+const USER_ID = signedInAs('user').user?.id ?? '';
+const REPORT_HOME = {
+  address_text: 'Str. Arieș 9, Timișoara',
+  latitude: 45.74,
+  longitude: 21.21,
+};
+
 function tomorrowAt(hour: number, minute: number) {
   const date = new Date();
   return new Date(
@@ -69,6 +78,7 @@ describe('BookingPage', { timeout: 20_000 }, () => {
   beforeEach(() => {
     sessionStorage.clear();
     useBookingStore.getState().reset();
+    useBookingStore.getState().claimFor(USER_ID);
   });
 
   it('asks a signed-out visitor to sign in and come back', async () => {
@@ -82,6 +92,19 @@ describe('BookingPage', { timeout: 20_000 }, () => {
     expect(continueTo('home')).toBeDisabled();
   });
 
+  it('brings a signed-out report owner back to the report prefill after signing in', async () => {
+    await renderAppRoute(`/inspection?report=${REPORT_ID}`, { auth: signedOut });
+
+    const main = await screen.findByRole('main');
+    const returnPath = encodeURIComponent(`/inspection?report=${REPORT_ID}`);
+    expect(
+      await within(main).findByRole('link', { name: ro.booking.requester.signIn.login }),
+    ).toHaveAttribute('href', `/login?redirect=${returnPath}`);
+    expect(
+      within(main).getByRole('link', { name: ro.booking.requester.signIn.signUp }),
+    ).toHaveAttribute('href', `/sign-up?redirect=${returnPath}`);
+  });
+
   it('prefills the home step from a chosen property', async () => {
     server.use(bookablePropertiesResponse([PROPERTY]));
     const { user } = await renderAppRoute('/inspection', { auth: signedInAs('user') });
@@ -93,6 +116,113 @@ describe('BookingPage', { timeout: 20_000 }, () => {
     expect(await screen.findByRole('combobox', { name: ro.booking.address.label })).toHaveValue(
       'Str. Paris 3, ap. 9',
     );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('starts a new home from the address and pin of an own Smart Check report', async () => {
+    useBookingStore.getState().chooseHome({ kind: 'new' }, null);
+    useBookingStore.getState().saveHome({ ...HOME, addressText: 'Str. Veche 1' });
+    let ownerFilter: string | null = null;
+    server.use(
+      http.get(supabaseUrl('/rest/v1/online_reports'), ({ request }) => {
+        ownerFilter = new URL(request.url).searchParams.get('owner_id');
+        return HttpResponse.json(REPORT_HOME);
+      }),
+    );
+    const { user, router } = await renderAppRoute(`/inspection?report=${REPORT_ID}`, {
+      auth: signedInAs('user'),
+    });
+
+    const picker = await screen.findByRole('radiogroup', { name: ro.booking.home.groupLabel });
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ step: 1 });
+    });
+    expect(
+      within(picker).getByRole('radio', { name: new RegExp(ro.booking.home.new.title, 'u') }),
+    ).toBeChecked();
+    await user.click(continueTo('home'));
+
+    expect(await screen.findByRole('combobox', { name: ro.booking.address.label })).toHaveValue(
+      'Str. Arieș 9, Timișoara',
+    );
+    expect(useBookingStore.getState().prefill).toEqual(
+      expect.objectContaining({
+        pin: { lng: 21.21, lat: 45.74 },
+        areaM2: '',
+        yearBuilt: '',
+      }),
+    );
+    expect(ownerFilter).toBe(`eq.${USER_ID}`);
+  });
+
+  it('waits for a slow report before letting the visitor continue with an old draft', async () => {
+    useBookingStore.getState().chooseHome({ kind: 'new' }, null);
+    useBookingStore.getState().saveHome({ ...HOME, addressText: 'Str. Veche 1' });
+    let respond: () => void = () => undefined;
+    const answered = new Promise<void>((resolve) => {
+      respond = resolve;
+    });
+    server.use(
+      http.get(supabaseUrl('/rest/v1/online_reports'), async () => {
+        await answered;
+        return HttpResponse.json(REPORT_HOME);
+      }),
+    );
+    const { user, router } = await renderAppRoute(`/inspection?report=${REPORT_ID}`, {
+      auth: signedInAs('user'),
+    });
+
+    await waitFor(() => {
+      expect(screen.queryByRole('radiogroup', { name: ro.booking.home.groupLabel })).toBeNull();
+    });
+    expect(
+      screen.queryByRole('button', { name: ro.booking.summary.continueTo.home }),
+    ).not.toBeInTheDocument();
+
+    respond();
+    await screen.findByRole('radiogroup', { name: ro.booking.home.groupLabel });
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ step: 1 });
+    });
+    await user.click(continueTo('home'));
+
+    expect(await screen.findByRole('combobox', { name: ro.booking.address.label })).toHaveValue(
+      REPORT_HOME.address_text,
+    );
+  });
+
+  it('drops the draft of another account signed in on the same tab', async () => {
+    useBookingStore.getState().claimFor('a0000000-0000-4000-8000-000000000999');
+    useBookingStore.getState().startNewHome({
+      addressText: REPORT_HOME.address_text,
+      cityId: '',
+      pin: { lng: REPORT_HOME.longitude, lat: REPORT_HOME.latitude },
+      propertyType: 'apartment',
+      areaM2: '',
+      yearBuilt: '',
+      floor: '',
+      buildingFloors: '',
+    });
+    const { router } = await renderAppRoute('/inspection?step=2', { auth: signedInAs('user') });
+
+    await screen.findByRole('radiogroup', { name: ro.booking.home.groupLabel });
+    expect(router.state.location.search).toEqual({ step: 1 });
+    expect(useBookingStore.getState()).toEqual(
+      expect.objectContaining({ ownerId: USER_ID, choice: null, prefill: null }),
+    );
+  });
+
+  it('opens the booking without a prefill when the report is not readable', async () => {
+    server.use(http.get(supabaseUrl('/rest/v1/online_reports'), () => HttpResponse.json(null)));
+    const { router } = await renderAppRoute(`/inspection?report=${REPORT_ID}`, {
+      auth: signedInAs('user'),
+    });
+
+    await screen.findByRole('radiogroup', { name: ro.booking.home.groupLabel });
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ step: 1 });
+    });
+    expect(useBookingStore.getState().prefill).toBeNull();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -131,9 +261,7 @@ describe('BookingPage', { timeout: 20_000 }, () => {
   });
 
   it('waits for the address of a moved pin before saving the home', async () => {
-    server.use(
-      http.get('https://photon.komoot.io/reverse', () => new Promise<never>(() => undefined)),
-    );
+    server.use(http.get(`${env.photonUrl}/reverse`, () => new Promise<never>(() => undefined)));
     useBookingStore.getState().chooseHome({ kind: 'new' }, null);
     useBookingStore.getState().saveHome(HOME);
     const { user } = await renderAppRoute('/inspection?step=2', { auth: signedInAs('user') });
