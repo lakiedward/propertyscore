@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { usePinnedAddress } from '@/hooks/use-pinned-address';
 import { findCoveredCity } from '@/lib/geocoding/address-match';
 import { useCheckAddressLabels } from '../hooks/use-check-address-labels';
+import { useCoverageCheck } from '../hooks/use-coverage-check';
 import { ADDRESS_MIN_LENGTH, type CheckDetailsSearch } from '../smart-check.schemas';
 import { CheckOutsideNotice } from './check-outside-notice';
 import { CheckSummaryBar } from './check-summary-bar';
@@ -37,17 +38,21 @@ export function CheckConfirmStep({
   const currentPin = location.pin ?? pin;
   const isOutside = findCoveredCity(currentPin) === undefined;
   const current = { address: location.address, pin: currentPin };
+  const coverage = useCoverageCheck(current);
+  const refusal = coverage.refusalAt(currentPin);
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isOutside || location.isResolving) {
+    if (isOutside || location.isResolving || coverage.isChecking) {
       return;
     }
     if (location.address.trim().length < ADDRESS_MIN_LENGTH) {
       onBack(current);
       return;
     }
-    onContinue(current);
+    coverage.verify(currentPin, () => {
+      onContinue(current);
+    });
   };
 
   return (
@@ -56,6 +61,7 @@ export function CheckConfirmStep({
         id={formId}
         noValidate
         aria-label={t('check.confirm.question')}
+        aria-busy={coverage.isChecking}
         onSubmit={handleSubmit}
         className="flex flex-col gap-4 rounded-lg border border-card bg-card p-5 shadow-card-soft w767:p-7"
       >
@@ -103,7 +109,11 @@ export function CheckConfirmStep({
             {isMoving ? t('check.confirm.stopMoving') : t('check.confirm.move')}
           </Button>
         </div>
-        {isOutside ? <CheckOutsideNotice /> : null}
+        {isOutside ? (
+          <CheckOutsideNotice />
+        ) : refusal ? (
+          <CheckOutsideNotice reason={refusal} />
+        ) : null}
       </form>
       <CheckSummaryBar
         step="confirm"

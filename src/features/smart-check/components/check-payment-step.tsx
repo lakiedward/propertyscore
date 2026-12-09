@@ -15,6 +15,8 @@ import { isAppError } from '@/lib/errors';
 import { useCreateOnlineReport } from '../api/smart-check.queries';
 import type { CheckAccess } from '../check.utils';
 import type { CheckDetailsSearch, CheckOrder } from '../smart-check.schemas';
+import type { CoverageRefusal } from '../api/smart-check.api';
+import { useCoverageMessage } from '../hooks/use-coverage-message';
 import { CheckOrderSummary } from './check-order-summary';
 import { CheckSummaryBar } from './check-summary-bar';
 
@@ -22,6 +24,12 @@ const ADDRESS_REASONS = new Set([
   'address_invalid',
   'location_invalid',
   'smartCheckOutsideCoverage',
+]);
+
+const COVERAGE_REASONS = new Map<string, CoverageRefusal>([
+  ['smartCheckOutsideCoverage', 'outside_coverage'],
+  ['no_ready_snapshot', 'no_ready_snapshot'],
+  ['location_invalid', 'location_invalid'],
 ]);
 
 type CheckPaymentStepProps = {
@@ -118,8 +126,10 @@ type SignedInPaymentProps = {
 function SignedInPayment({ access, order, onChangeAddress, onCreated }: SignedInPaymentProps) {
   const { t } = useTranslation('smartCheck');
   const errorMessage = useErrorMessage();
+  const coverageMessage = useCoverageMessage();
   const createReport = useCreateOnlineReport();
   const reason = isAppError(createReport.error) ? createReport.error.reason : undefined;
+  const coverageReason = reason === undefined ? undefined : COVERAGE_REASONS.get(reason);
 
   if (access === 'pending') {
     return <Skeleton className="h-24 rounded-lg" />;
@@ -155,7 +165,7 @@ function SignedInPayment({ access, order, onChangeAddress, onCreated }: SignedIn
         <Alert tone="error">
           <CircleAlertIcon aria-hidden />
           <AlertDescription className="flex flex-col items-start gap-3">
-            {errorMessage(createReport.error)}
+            {coverageReason ? coverageMessage(coverageReason) : errorMessage(createReport.error)}
             {reason && ADDRESS_REASONS.has(reason) ? (
               <Button type="button" variant="outlineInfo" size="sm" onClick={onChangeAddress}>
                 {t('check.payment.changeAddress')}

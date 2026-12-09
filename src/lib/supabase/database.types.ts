@@ -750,6 +750,11 @@ isOneToOne: false
 "cancel_inspection":
 { Args: { "p_inspection_id": string,"p_reason"?: string }; Returns: undefined
                            },
+"check_online_coverage":
+{ Args: { "p_lat": number,"p_lng": number }; Returns: {
+              "city_slug": string,"covered": boolean,"reason": string
+            }[]
+                           },
 "consent_version_usage":
 { Args: Record<PropertyKey, never>; Returns: {
               "consent_version_id": string,"inspection_count": number

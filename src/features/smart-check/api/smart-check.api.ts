@@ -7,6 +7,7 @@ import { env } from '@/config/env';
 import { AppError, type AppErrorReason } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { supabase } from '@/lib/supabase/client';
+import type { LngLat } from '@/lib/geocoding/lng-lat';
 import type { Tables } from '@/lib/supabase/database.types';
 import { toAppError } from '@/lib/supabase/errors';
 import { shareTokenSchema } from '../report.schemas';
@@ -160,6 +161,30 @@ export async function hasUnlimitedSmartCheck(userId: string) {
     .maybeSingle();
   if (error) throw toAppError(error);
   return data !== null;
+}
+
+const onlineCoverageSchema = z.union([
+  z.object({ covered: z.literal(true), reason: z.null() }),
+  z.object({
+    covered: z.literal(false),
+    reason: z.enum(['location_invalid', 'outside_coverage', 'no_ready_snapshot']),
+  }),
+]);
+
+export type OnlineCoverage = z.infer<typeof onlineCoverageSchema>;
+
+export type CoverageRefusal = Extract<OnlineCoverage, { covered: false }>['reason'];
+
+export async function checkOnlineCoverage([lng, lat]: LngLat): Promise<OnlineCoverage> {
+  const { data, error } = await supabase
+    .rpc('check_online_coverage', { p_lat: lat, p_lng: lng })
+    .single();
+  if (error) throw toAppError(error);
+  const parsed = onlineCoverageSchema.safeParse(data);
+  if (!parsed.success) {
+    throw new AppError('unknown', 'Online coverage does not match its schema');
+  }
+  return parsed.data;
 }
 
 export async function createOnlineReport(order: CheckOrder) {

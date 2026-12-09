@@ -57,6 +57,11 @@
       "manualHint": "Poți corecta adresa de mână, de exemplu numărul blocului. Pinul rămâne unde l-ai pus.",
       "outside": "Raportul online funcționează în: {{cities}}. Nu îți cerem nicio plată pentru această adresă."
     },
+    "coverage": {
+      "outside_coverage": "Smart Check nu acoperă încă această adresă. Momentan avem rapoarte în {{cities}}. Mută pinul într-unul dintre aceste orașe.",
+      "no_ready_snapshot": "Datele pentru rapoarte se actualizează acum. Încearcă din nou în câteva ore.",
+      "location_invalid": "Nu am putut citi locația pinului. Pune pinul din nou pe hartă."
+    },
     "confirm": {
       "question": "Asta e locuința?",
       "helper": "Verifică pinul. Distanțele și scorurile se calculează de aici.",

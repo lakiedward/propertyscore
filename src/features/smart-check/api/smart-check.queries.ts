@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import {
+  checkOnlineCoverage,
   createOnlineReport,
   createShareLink,
   getActiveShareLink,
@@ -82,6 +83,13 @@ export const smartCheckQueries = {
       queryFn: userId === null ? skipToken : () => hasUnlimitedSmartCheck(userId),
     }),
 };
+
+export function useCheckOnlineCoverage() {
+  return useMutation({
+    mutationFn: checkOnlineCoverage,
+    meta: { silent: true },
+  });
+}
 
 export function useCreateOnlineReport() {
   const queryClient = useQueryClient();
