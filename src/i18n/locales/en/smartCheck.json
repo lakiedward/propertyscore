@@ -550,21 +550,24 @@
           "timeLabel": "Within how long",
           "option": "{{minutes}} min",
           "ofCity": "of the city",
-          "sentence": "In <b>{{minutes}} minutes</b>, by public transport and on foot, you reach {{scale}}.",
+          "under": "under",
+          "sentence": "In <b>{{minutes}} min</b> you reach {{scale}}, on foot or by public transport, whichever is faster.",
           "scales": {
             "all": "almost the whole city",
             "twoThirds": "more than two thirds of the city",
             "half": "almost half of the city",
             "third": "more than a third of the city",
-            "centre": "the centre and nearby neighbourhoods"
+            "tenth": "more than a tenth of the city",
+            "around": "the area around your home"
           },
           "neighbourhoods": "<b>{{reached}} of {{total}}</b> neighbourhoods, leaving at 8 in the morning.",
+          "neighbourhoodsNone": "No neighbourhood, leaving at 8 in the morning.",
           "key": {
             "under15": "under 15 min",
             "from15": "15–30 min",
             "from30": "30–45 min"
           },
-          "mapLabel": "Map of the city: how far you get by public transport"
+          "mapLabel": "Map of the city: how far you get on foot or by public transport"
         },
         "search": {
           "label": "Search",
@@ -574,8 +577,8 @@
           "hint": "Tap a row to see the trip on the map. On foot where that is faster than the line."
         },
         "unreachable": {
-          "overLimit": "Over {{minutes}} min by public transport and on foot",
-          "noLimit": "No time calculated by public transport or on foot",
+          "overLimit": "Over {{minutes}} min, on foot or by public transport",
+          "noLimit": "No time calculated on foot or by public transport",
           "byCar": "{{minutes}} min by car"
         }
       },

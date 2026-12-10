@@ -114,6 +114,7 @@ export default defineConfig([
   {
     files: ['src/**/*.{ts,tsx}'],
     ignores: [
+      'src/features/smart-check/accessibility.utils.ts',
       'src/features/smart-check/investment.utils.ts',
       'src/features/smart-check/sections/investment.schemas.ts',
     ],

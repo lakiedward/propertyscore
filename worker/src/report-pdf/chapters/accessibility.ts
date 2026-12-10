@@ -24,6 +24,7 @@ import {
 } from '../maps.ts';
 import type { ReportData, ReportLocale } from '../report-data.ts';
 import { categoryTheme } from '../theme.ts';
+import { reachScaleKey, reachShareDisplay, type ReachScaleKey } from '../../report/reach-share.ts';
 
 type Accessibility = NonNullable<ReportData['sections']['accessibility']>;
 type Destination = Accessibility['destinations'][number];
@@ -133,12 +134,12 @@ function unreachableRow(
   const note =
     maxMinutes === null
       ? t(
-          'Fără timp calculat cu transportul public sau pe jos',
-          'No time calculated by public transport or on foot',
+          'Fără timp calculat pe jos sau cu transportul public',
+          'No time calculated on foot or by public transport',
         )
       : t(
-          'Peste {0} min cu transportul public și pe jos',
-          'Over {0} min by public transport and on foot',
+          'Peste {0} min, pe jos sau cu transportul public',
+          'Over {0} min, on foot or by public transport',
           String(maxMinutes),
         );
   const value = maxMinutes === null ? '–' : `${String(maxMinutes)}+`;
@@ -210,13 +211,29 @@ function reachColour(minutes: number): string {
   return REACH_BANDS.find((band) => minutes <= band.minutes)?.color ?? REACH_FALLBACK;
 }
 
-function reachPhrase(locale: ReportLocale, sharePct: number): string {
+const REACH_PHRASES: Readonly<Record<ReachScaleKey, readonly [string, string]>> = {
+  all: ['aproape tot orașul', 'almost the whole city'],
+  twoThirds: ['peste două treimi din oraș', 'more than two thirds of the city'],
+  half: ['aproape jumătate din oraș', 'almost half of the city'],
+  third: ['peste o treime din oraș', 'more than a third of the city'],
+  tenth: ['peste o zecime din oraș', 'more than a tenth of the city'],
+  around: ['zona din jurul casei', 'the area around your home'],
+};
+
+function reachPhrase(locale: ReportLocale, reach: Reach): string {
   const { t } = reportFormat(locale);
-  if (sharePct >= 75) return t('aproape tot orașul', 'almost the whole city');
-  if (sharePct >= 66) return t('peste două treimi din oraș', 'over two thirds of the city');
-  if (sharePct >= 45) return t('aproape jumătate din oraș', 'almost half the city');
-  if (sharePct >= 30) return t('peste o treime din oraș', 'over a third of the city');
-  return t('centru și cartierele vecine', 'the centre and nearby neighbourhoods');
+  const [romanian, english] =
+    REACH_PHRASES[
+      reachScaleKey(reach.share_pct, reach.neighbourhoods_reached, reach.neighbourhoods_total)
+    ];
+  return t(romanian, english);
+}
+
+function reachShareHtml(locale: ReportLocale, sharePct: number): string {
+  const { t, formatNumber } = reportFormat(locale);
+  const share = reachShareDisplay(sharePct);
+  const under = share.under ? `<span>${t('sub', 'under')}</span>` : '';
+  return `${under}<b>${formatNumber(share.value, share.fractionDigits)}%</b>`;
 }
 
 function ringPositions(geometry: unknown): [number, number][] {
@@ -296,7 +313,7 @@ function reachCard(
   reach: Reach,
   center: [number, number],
 ): { html: string; map: MapSpec } {
-  const { t, formatNumber } = reportFormat(locale);
+  const { t } = reportFormat(locale);
   const shown = [...reach.isochrones].sort((left, right) => right.minutes - left.minutes);
   const outermost = shown[0];
   const frame = outermost ? ringPositions(outermost.geometry) : [];
@@ -339,8 +356,10 @@ function reachCard(
   const neighbourhoodsLine =
     reach.neighbourhoods_total === 0
       ? ''
-      : `<p class="acn-n"><b>${t('{0} din {1}', '{0} of {1}', String(reach.neighbourhoods_reached), String(reach.neighbourhoods_total))}</b>${t(' cartiere, plecând la 8 dimineața.', ' neighbourhoods, leaving at 8 am.')}</p>`;
-  const html = `<section class="card ac acn acnA"><div class="ac-h"><div><div class="eyebrow">${t('Cât de departe ajungi', 'How far you can get')}</div><h3>${t('Orașul, în minute de la ușa ta', 'The city, in minutes from your door')}</h3></div><div class="seg acnseg">${segment}</div></div><div class="acnA-g"><div class="acnA-t"><div class="acn-big"><b>${formatNumber(reach.share_pct)}%</b><span>${t('din oraș', 'of the city')}</span></div><p class="acn-s">${t('În ', 'In ')}<b>${t('{0} de minute', '{0} minutes', String(reach.minutes))}</b>${t(', cu transportul public și pe jos, ajungi în {0}.', ' you can reach {0} by public transport and on foot.', reachPhrase(locale, reach.share_pct))}</p>${neighbourhoodsLine}<div class="acn-key">${key}</div></div><div class="acnA-m">${mapHtml(locale, map)}</div></div></section>`;
+      : reach.neighbourhoods_reached === 0
+        ? `<p class="acn-n">${t('Niciun cartier, plecând la 8 dimineața.', 'No neighbourhood, leaving at 8 in the morning.')}</p>`
+        : `<p class="acn-n"><b>${t('{0} din {1}', '{0} of {1}', String(reach.neighbourhoods_reached), String(reach.neighbourhoods_total))}</b>${t(' cartiere, plecând la 8 dimineața.', ' neighbourhoods, leaving at 8 am.')}</p>`;
+  const html = `<section class="card ac acn acnA"><div class="ac-h"><div><div class="eyebrow">${t('Cât de departe ajungi', 'How far you can get')}</div><h3>${t('Orașul, în minute de la ușa ta', 'The city, in minutes from your door')}</h3></div><div class="seg acnseg">${segment}</div></div><div class="acnA-g"><div class="acnA-t"><div class="acn-big">${reachShareHtml(locale, reach.share_pct)}<span>${t('din oraș', 'of the city')}</span></div><p class="acn-s">${t('În ', 'In ')}<b>${t('{0} min', '{0} min', String(reach.minutes))}</b>${t(' ajungi în {0}, pe jos sau cu transportul public, cum e mai repede.', ' you reach {0}, on foot or by public transport, whichever is faster.', reachPhrase(locale, reach))}</p>${neighbourhoodsLine}<div class="acn-key">${key}</div></div><div class="acnA-m">${mapHtml(locale, map)}</div></div></section>`;
   return { html, map };
 }
 

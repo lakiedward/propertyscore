@@ -1,5 +1,6 @@
 import type { LngLat } from '@/components/map/map.config';
 import { decodePolyline6 } from '@/components/report/report-map.utils';
+import { reachScaleKey, type ReachScaleKey } from '../../../worker/src/report/reach-share.ts';
 import type {
   AccessibilitySection,
   ScoredAccessibilitySection,
@@ -271,14 +272,10 @@ export function reachShares(section: ScoredAccessibilitySection): ReachShare[] {
   });
 }
 
-export type ReachScale = 'all' | 'twoThirds' | 'half' | 'third' | 'centre';
+export { reachShareDisplay } from '../../../worker/src/report/reach-share.ts';
 
-export function reachScale(sharePct: number): ReachScale {
-  if (sharePct >= 75) return 'all';
-  if (sharePct >= 66) return 'twoThirds';
-  if (sharePct >= 45) return 'half';
-  if (sharePct >= 30) return 'third';
-  return 'centre';
+export function reachScale(share: ReachShare, neighbourhoodsTotal: number): ReachScaleKey {
+  return reachScaleKey(share.sharePct, share.reached, neighbourhoodsTotal);
 }
 
 const HEX_COLOUR = /^#([0-9a-f]{6})$/i;
