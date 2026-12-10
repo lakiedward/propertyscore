@@ -83,11 +83,11 @@ function HorizontalListingCard({
         onHoverChange(false);
       }}
       className={cn(
-        'grid w-full grid-cols-[6rem_1fr] gap-3.5 rounded-tile border-(length:--border-width-control) border-border-subtle bg-card p-2 text-left transition-[border-color,box-shadow] duration-(--duration-fast) hover:border-border-strong focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none sm:grid-cols-[7.25rem_1fr]',
+        'grid w-full grid-cols-[5rem_1fr] gap-3 rounded-tile border-(length:--border-width-control) border-border-subtle bg-card p-1.5 text-left transition-[border-color,box-shadow] duration-(--duration-fast) hover:border-border-strong focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none sm:grid-cols-[7.25rem_1fr] sm:gap-3.5 sm:p-2',
         isSelected && 'border-primary shadow-listing-selected hover:border-primary',
       )}
     >
-      <span className="block min-h-24 overflow-hidden rounded-thumb bg-surface-alt">
+      <span className="block min-h-20 overflow-hidden rounded-thumb bg-surface-alt sm:min-h-24">
         {photoUrl ? (
           <img
             src={photoUrl}
@@ -98,7 +98,10 @@ function HorizontalListingCard({
           />
         ) : null}
       </span>
-      <span className="flex min-w-0 flex-col justify-between gap-1 py-0.5" aria-hidden="true">
+      <span
+        className="flex min-w-0 flex-col justify-between gap-0.5 sm:gap-1 sm:py-0.5"
+        aria-hidden="true"
+      >
         {price}
         <span className="truncate text-small font-bold text-brand">{title}</span>
         <span className="truncate text-meta text-muted-foreground">{meta}</span>

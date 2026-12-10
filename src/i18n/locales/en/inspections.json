@@ -53,7 +53,6 @@
     "pageTitle": "Book a Property Fizic inspection",
     "stepOf": "Step {{step}} of {{total}}",
     "hero": {
-      "eyebrow": "On-site visit · for owners",
       "title": "Book the inspection",
       "text": "A PropertyScore inspector visits the home, looks carefully at every room and leaves you a clear book with photos. You only choose the day.",
       "includesLabel": "What the inspection includes",

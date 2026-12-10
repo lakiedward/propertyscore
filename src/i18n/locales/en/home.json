@@ -1,10 +1,5 @@
 {
   "pageTitle": "On-site inspection and online analysis of a home",
-  "examples": {
-    "values": "Sample values, for preview.",
-    "fictional": "Fictional example",
-    "illustrative": "Illustrative image"
-  },
   "categories": {
     "safety": {
       "name": "Safety and quiet",
@@ -56,11 +51,10 @@
       "action": "Check an address"
     },
     "physical": {
-      "included": "included in the price · the {{price}} online report",
+      "included": "included in the price",
       "text": "<strong>Checks across five chapters, an explained score, findings and recommendations.</strong> Buyer and seller also get the market context. Photos, the floor plan and the 360° tour complete the report; for sellers we prepare the listing for free.",
       "action": "Discover the inspection"
     },
-    "note": "The {{smartCheckPrice}} is already included in the {{physicalPrice}} inspection.",
     "imageAlt": "Bright living room, illustrative image for the service",
     "floatTitle": "From the visit to a clear report.",
     "floatText": "What was observed in the apartment, photos and the area around it."
@@ -72,10 +66,8 @@
     "lead": "<strong>Enter the address or the listing link. You get an online report about the neighbourhood:</strong> safety, the 15-minute city, transport, green spaces, schools, health, shops and the asking prices nearby. Every figure shows its source and date.",
     "price": {
       "label": "{{smartCheck}}, {{price}}, online report",
-      "kind": "Online area report",
       "features": "8 scores · safety map · local prices",
-      "cta": "Check an address",
-      "example": "See a sample report"
+      "cta": "Check an address"
     },
     "report": {
       "title": "What the report gives you",
@@ -97,7 +89,6 @@
       "perM2": "/m²"
     },
     "map": {
-      "eyebrow": "In detail · Area map",
       "titleLead": "See the area on the map.",
       "titleAccent": "Route by route.",
       "text": "Walking routes to school, the stop, the park, the pharmacy and the shop, the transport lines that pass near the home, and the safety map. For safety, every OpenStreetMap feature raises or lowers the score, and the farther ones count less.",
@@ -167,7 +158,6 @@
     "lead": "<strong>During the visit, an architect or inspector goes through five chapters: building, apartment, systems, comfort and risks.</strong> The report explains the PropertyScore score, the findings, the limits of the inspection and the recommended next steps. The included online analysis adds the area context and market benchmarks.",
     "price": {
       "label": "{{physical}}, {{price}}, {{smartCheck}} included",
-      "kind": "On-site inspection",
       "cta": "Book the inspection",
       "include": "Includes"
     },
@@ -177,11 +167,7 @@
       "navLabel": "Inspection chapters",
       "pinsLabel": "Choose the chapter on the illustration",
       "pinLabel": "Explore the {{chapter}} chapter",
-      "sceneTag": "Interactive illustration",
       "imageAlt": "Architectural illustration of a building with an apartment shown in section, for exploring the inspection chapters",
-      "imageNote": "Illustrative image, not a real property.",
-      "questionCount_one": "{{count}} question covered",
-      "questionCount_other": "{{count}} questions covered",
       "limit": "The questions guide the observation. The score and conclusions are explained in the report; anything inaccessible or not checked is marked as such.",
       "chapters": {
         "building": {
@@ -261,8 +247,6 @@
         "buyer": "I'm buying",
         "seller": "I'm selling"
       },
-      "serviceName": "Physical inspection · {{price}}",
-      "serviceText": "For buyer and seller: the visit, the physical and online report, photos, the floor plan and the 360° tour. For sellers, a free professional listing too.",
       "steps": {
         "buyer": {
           "start": {
@@ -293,62 +277,6 @@
           }
         }
       }
-    },
-    "finding": {
-      "kicker": "Example from a {{physical}} report",
-      "title": "See what a real finding looks like",
-      "text": "Window, damp or systems: the observation, the impact, the recommendation and the photos.",
-      "open": "Open the example",
-      "close": "Close the example",
-      "intro": "A fictional example shows how we turn a check into an observation, a possible impact, a recommendation and the related photo.",
-      "photoAlt": "Illustrative image of an inspector photographing a window frame in an apartment",
-      "photoCaption": "Illustrative image of the visit",
-      "eyebrow": "From the visit to the report",
-      "heading": "Example of a finding in the report.",
-      "reportIntro": "Every finding shows the inspection method, the observation, the possible impact and the recommended action.",
-      "tabsLabel": "Sample findings",
-      "fields": {
-        "method": "Inspection method",
-        "observation": "Finding",
-        "impact": "Possible impact",
-        "recommendation": "Recommendation",
-        "photos": "Photo documentation"
-      },
-      "examples": {
-        "windows": {
-          "tab": "Windows",
-          "status": "Repair recommended",
-          "ref": "F-01 · Living room · window",
-          "title": "The window does not close evenly.",
-          "method": "Visual examination and a manual open–close test.",
-          "observation": "The sash touches the frame in the lower corner and the handle resists when closing. Part of the seal has come loose.",
-          "impact": "Possibly reduced airtightness and thermal comfort. Air leakage was not measured.",
-          "recommendation": "Have a joinery specialist check and adjust the closing mechanism, fix the seal and repeat the closing test.",
-          "photos": "Overview and detail photos of the contact area and the seal, linked to finding F-01."
-        },
-        "damp": {
-          "tab": "Damp",
-          "status": "Investigation recommended",
-          "ref": "U-01 · Bedroom · outside wall",
-          "title": "Signs of damp on the wall finish.",
-          "method": "Visual inspection of the accessible surface; no moisture measurements.",
-          "observation": "A stain and local paint peeling are visible in the lower corner of the wall. The source of the damp and whether it is active are not confirmed.",
-          "impact": "The finish is damaged locally. Redoing it may only last a while if the source of the damp remains.",
-          "recommendation": "Find the source through specialist checks and moisture measurements before redoing the finish.",
-          "photos": "An overview photo for location and details of the stain and the finish, linked to finding U-01."
-        },
-        "systems": {
-          "tab": "Systems",
-          "status": "No visible defects",
-          "ref": "I-01 · Living room · radiator",
-          "title": "Connections without visible leaks.",
-          "method": "Visual examination of the radiator and the accessible connections. The system was not switched on.",
-          "observation": "No traces of water, deposits or corrosion at the accessible joints at the time of the visit.",
-          "impact": "The observation describes the visible condition. Pressure tightness and how the heating works remain unconfirmed.",
-          "recommendation": "An operating test and a check of the connections under working conditions by qualified staff before confirming the condition of the system.",
-          "photos": "An overview photo and details of the accessible connections, linked to finding I-01."
-        }
-      }
     }
   },
   "deliverables": {
@@ -372,18 +300,22 @@
         "Local asking prices"
       ],
       "separate": "{{price}} on its own",
+      "showSlide": "Show {{name}}",
       "totalLabel": "The whole package",
       "cta": "Book the inspection"
     },
     "tabsLabel": "See the report and the materials",
     "tabs": {
       "report": {
+        "short": "Inspection",
         "text": "Findings, photos and recommendations"
       },
       "zone": {
+        "short": "Area",
         "text": "Safety, market and surroundings"
       },
       "visual": {
+        "short": "Photos 360°",
         "name": "Photos, plan and 360°",
         "text": "Every room, at hand after the visit"
       }
@@ -394,7 +326,6 @@
       "titleAccent": "What is worth clarifying.",
       "text": "Documented findings, photos and recommendations. You understand what was checked during the visit and where further investigation is needed.",
       "photoAlt": "Illustrative image of a window being inspected",
-      "photoCaption": "Illustrative visit · sample apartment",
       "listTitle": "From the visit report",
       "listDate": "28.09.2026 · fictional example",
       "lines": {
@@ -532,9 +463,8 @@
       },
       "note": "Presentation plan made with Polycam; pick a room on the plan to open its 360° panorama."
     },
-    "shellNote": "Illustrative preview. The report content depends on the visit and the available data.",
     "listing": {
-      "cardBadge": "Physically checked · {{date}}",
+      "cardBadge": "Checked by {{physical}} · {{date}}",
       "cardTitle": "2-room apartment, Centre",
       "cardArea": "Centre area, Timișoara",
       "cardFacts": {
@@ -545,31 +475,31 @@
       },
       "title": "Selling? Get your listing <accent>ready-made. For free.</accent>",
       "text": "After the inspection, we use the photos, the plan and the reports to prepare a complete listing on PropertyScore. You pay nothing extra, and the listing appears only after you confirm it.",
-      "steps": [
-        {
-          "title": "We do the inspection",
-          "text": "{{physical}} · {{price}}"
+      "steps": {
+        "inspect": {
+          "title": "We do the inspection"
         },
-        {
+        "prepare": {
           "title": "We prepare the listing",
           "text": "From the visit materials"
         },
-        {
+        "publish": {
           "title": "You confirm and we publish",
           "text": "In the list and on the map"
         }
-      ],
+      },
       "includesTitle": "What the listing contains",
-      "includes": [
-        "Professional photos",
-        "Polycam plan",
-        "360° tour by room",
-        "The physical report in the listing",
-        "The {{smartCheck}} scores",
-        "Local rents and prices"
-      ],
+      "includes": {
+        "photos": "Professional photos",
+        "plan": "Polycam plan",
+        "tour": "360° tour by room",
+        "report": "The physical report in the listing",
+        "scores": "The {{smartCheck}} scores",
+        "prices": "Local rents and prices"
+      },
       "cta": "Book the inspection · {{price}}",
-      "link": "See where the listing appears"
+      "link": "See where the listing appears",
+      "stepProduct": "{{physical}} · {{price}}"
     }
   },
   "listings": {
@@ -620,12 +550,13 @@
     "existing": "Sign in"
   },
   "pricing": {
+    "switchLabel": "Choose a service",
     "titleLead": "Choose how much you want to know.",
     "titleAccent": "About the <zone>area</zone> or about the <home>home</home>.",
     "lead": "<strong>Start with {{smartCheck}} to compare addresses.</strong> Once you have found the right home, {{physical}} shows its condition and what to clarify before you decide. {{smartCheck}} is included.",
     "physical": {
       "summary": "The condition of the home, checked on site. Plus everything {{smartCheck}} tells you.",
-      "included": "Includes {{smartCheck}}",
+      "includedLogo": "Includes <logo />",
       "features": [
         {
           "title": "Someone comes to see the home",
@@ -644,8 +575,7 @@
           "text": "We prepare it and publish it once you confirm."
         }
       ],
-      "cta": "Pick the visit date",
-      "secondary": "See what you get"
+      "cta": "Pick the visit date"
     },
     "smartCheck": {
       "summary": "The area and the market, from public data. You only need the address.",
@@ -668,8 +598,7 @@
           "text": "The period, the area analysed and what we do not know."
         }
       ],
-      "cta": "Check an address",
-      "secondary": "See a sample report"
+      "cta": "Check an address"
     },
     "comparison": {
       "label": "What the {{physical}} package adds",
@@ -698,6 +627,7 @@
           "smartCheck": "No"
         },
         "listing": {
+          "note": "{{physical}}: we make it · {{smartCheck}}: you publish it",
           "label": "A sale listing made by us",
           "physical": "Yes, we make it, for free",
           "smartCheck": "You publish it yourself, also for free"
@@ -713,9 +643,7 @@
       "eyebrow": "Talk to an expert",
       "titleLead": "Have a report and want to understand it?",
       "titleAccent": "Talk to an expert.",
-      "text": "Video or phone, whenever suits you.",
-      "short": "<strong>30 min</strong> for one clear question",
-      "long": "<strong>60 min</strong> for a complete decision",
+      "text": "Video or phone, 30 or 60 minutes, whenever suits you.",
       "topicsTitle": "What we can talk about",
       "topics": {
         "report": {

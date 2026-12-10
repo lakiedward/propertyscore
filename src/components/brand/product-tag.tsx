@@ -24,7 +24,11 @@ export function ProductTag({ product, className }: ProductTagProps) {
   return (
     <Badge className={cn(productTagVariants({ product }), className)}>
       <span>
-        <BrandMark product={product} size={20} />
+        <BrandMark
+          product={product}
+          tone={product === 'physical' ? 'inverse' : 'color'}
+          size={20}
+        />
       </span>
       {t(`brand.${product}`)}
     </Badge>

@@ -48,7 +48,7 @@ export function ListingPage({ listingId, viewerId }: ListingPageProps) {
   };
 
   return (
-    <div className="page-wrap flex flex-col gap-6 pt-6 pb-section">
+    <div className="page-wrap flex flex-col gap-6 pt-10 pb-16 md:pt-6 md:pb-section">
       <Link
         to="/listings"
         search={listing.transaction === 'sale' ? {} : { transaction: listing.transaction }}

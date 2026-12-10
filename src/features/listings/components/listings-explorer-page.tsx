@@ -29,6 +29,7 @@ import {
   type ExplorerCityId,
   type ExplorerSort,
 } from '@/config/listings-explorer';
+import { BELOW_W760_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { formatNumber, formatPrice, formatPriceInThousands, toCurrency } from '@/i18n/format';
 import { cn } from '@/lib/utils';
 import { listingQueries } from '../api/listings.queries';
@@ -36,7 +37,6 @@ import { getListingMediumUrl } from '../api/listings.storage';
 import { LISTING_TILE_HEADERS, listingTileUrl } from '../api/listings.tiles';
 import { useDebouncedBounds } from '../hooks/use-debounced-bounds';
 import { useFullScreen } from '../hooks/use-full-screen';
-import { useIsNarrowScreen } from '../hooks/use-is-narrow-screen';
 import type { ListingTransaction } from '../listing.types';
 import { toMapRegions, toTilePin } from '../listing.utils';
 import { ListingMapPopup } from './listing-map-popup';
@@ -106,7 +106,7 @@ export function ListingsExplorerPage({ search, onSearchChange }: ListingsExplore
   const { isFullScreen, setIsFullScreen } = useFullScreen();
   const mapRef = useRef<MapCanvasController>(null);
   const mapAreaRef = useRef<HTMLDivElement>(null);
-  const isNarrow = useIsNarrowScreen();
+  const isNarrow = useMediaQuery(BELOW_W760_QUERY);
 
   const tracksMapArea = isInView && !hasMapError;
   const cards = useInfiniteQuery({

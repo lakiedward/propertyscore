@@ -8,8 +8,11 @@ export type GreenPark = Green['parks'][number];
 
 const LISTED_PARKS = 9;
 const LARGE_PARK_HA = 1;
+const NEARBY_PARK_M = 300;
 const WALK_METRES_PER_MINUTE = 80;
 const FRAME_PADDING_DEGREES = 0.0015;
+const PARK_FOCUS_MARGIN = 0.4;
+const PARK_FOCUS_MIN_DEGREES = 0.0004;
 
 export const GREEN_AMENITIES = ['playground', 'dog_park', 'sports'] as const;
 
@@ -31,12 +34,25 @@ export function isParkWalkEstimated(park: GreenPark, section: Green | null): boo
   );
 }
 
+function byWalkDuration(section: Green): GreenPark[] {
+  return [...section.parks].sort((left, right) => walkDuration(left) - walkDuration(right));
+}
+
+function nearbyLimit(section: Green): number {
+  return section.thresholds?.small_full_m ?? NEARBY_PARK_M;
+}
+
+export function nearbyPark(section: Green | null | undefined): GreenPark | undefined {
+  if (!section) return undefined;
+  return byWalkDuration(section).find((park) => isNearbyPark(section, park));
+}
+
 export function listedParks(section: Green): GreenPark[] {
-  const byWalkDuration = [...section.parks].sort(
-    (left, right) => walkDuration(left) - walkDuration(right),
+  const sorted = byWalkDuration(section);
+  const shown = sorted.filter(
+    (park) => park.area_ha >= LARGE_PARK_HA || isNearbyPark(section, park),
   );
-  const large = byWalkDuration.filter((park) => park.area_ha >= LARGE_PARK_HA);
-  return (large.length > 0 ? large : byWalkDuration).slice(0, LISTED_PARKS);
+  return (shown.length > 0 ? shown : sorted).slice(0, LISTED_PARKS);
 }
 
 export function parksSummary(parks: readonly GreenPark[]) {
@@ -67,28 +83,78 @@ export function areasOf(section: Green, parkIds: readonly string[]): MapFeatureC
   );
 }
 
-export function framingBounds(
-  points: readonly LngLat[],
-  areas?: MapFeatureCollection,
-): LngLatBounds {
-  const polygonPoints =
+function polygonPoints(areas: MapFeatureCollection | undefined) {
+  return (
     areas?.features.flatMap(({ geometry }) => {
       if (geometry.type === 'Polygon') return geometry.coordinates.flat();
       if (geometry.type === 'MultiPolygon') return geometry.coordinates.flat(2);
       return [];
-    }) ?? [];
+    }) ?? []
+  );
+}
+
+function extentOf(points: readonly (readonly number[])[]): LngLatBounds {
   let west = Infinity;
   let east = -Infinity;
   let south = Infinity;
   let north = -Infinity;
-  for (const [longitude, latitude] of [...points, ...polygonPoints]) {
+  for (const [longitude = NaN, latitude = NaN] of points) {
     west = Math.min(west, longitude);
     east = Math.max(east, longitude);
     south = Math.min(south, latitude);
     north = Math.max(north, latitude);
   }
   return [
-    [west - FRAME_PADDING_DEGREES, south - FRAME_PADDING_DEGREES],
-    [east + FRAME_PADDING_DEGREES, north + FRAME_PADDING_DEGREES],
+    [west, south],
+    [east, north],
   ];
+}
+
+function expand([[west, south], [east, north]]: LngLatBounds, x: number, y: number): LngLatBounds {
+  return [
+    [west - x, south - y],
+    [east + x, north + y],
+  ];
+}
+
+export function framingBounds(
+  points: readonly LngLat[],
+  areas?: MapFeatureCollection,
+): LngLatBounds {
+  return expand(
+    extentOf([...points, ...polygonPoints(areas)]),
+    FRAME_PADDING_DEGREES,
+    FRAME_PADDING_DEGREES,
+  );
+}
+
+export function isNearbyPark(section: Green, park: Pick<GreenPark, 'walk_m'>): boolean {
+  return park.walk_m <= nearbyLimit(section);
+}
+
+export function parkExtent(section: Green, park: GreenPark): LngLatBounds {
+  const outline = polygonPoints(areasOf(section, [park.id]));
+  return extentOf(outline.length > 0 ? outline : [park.center]);
+}
+
+export function parkFocusBounds(extent: LngLatBounds): LngLatBounds {
+  const [[west, south], [east, north]] = extent;
+  return expand(
+    extent,
+    Math.max((east - west) * PARK_FOCUS_MARGIN, PARK_FOCUS_MIN_DEGREES),
+    Math.max((north - south) * PARK_FOCUS_MARGIN, PARK_FOCUS_MIN_DEGREES),
+  );
+}
+
+export type BadgeSide = 'east' | 'west';
+
+export function parkBadgePlacement(
+  extent: LngLatBounds,
+  address: LngLat,
+): { position: LngLat; side: BadgeSide } {
+  const [[west, south], [east, north]] = extent;
+  const latitude = (south + north) / 2;
+  return (west + east) / 2 >= address[0]
+    ? { position: [east, latitude], side: 'east' }
+    : { position: [west, latitude], side: 'west' };
 }

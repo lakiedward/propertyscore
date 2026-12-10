@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useErrorMessage } from '@/i18n/error-message';
 import { isAppError } from '@/lib/errors';
+import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { useCreateOnlineReport } from '../api/smart-check.queries';
 import type { CheckAccess } from '../check.utils';
 import type { CheckDetailsSearch, CheckOrder } from '../smart-check.schemas';
@@ -19,6 +20,7 @@ import type { CoverageRefusal } from '../api/smart-check.api';
 import { useCoverageMessage } from '../hooks/use-coverage-message';
 import { CheckOrderSummary } from './check-order-summary';
 import { CheckSummaryBar } from './check-summary-bar';
+import { cn } from '@/lib/utils';
 
 const ADDRESS_REASONS = new Set([
   'address_invalid',
@@ -58,7 +60,7 @@ export function CheckPaymentStep({
       <div className="grid grid-cols-1 items-start gap-4.5 w1059:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         <section
           aria-label={t('check.payment.title')}
-          className="flex flex-col gap-5 rounded-lg border border-card bg-card p-5 shadow-card-soft w767:p-7"
+          className={cn('flex flex-col gap-5', wizardPanelVariants({ tone: 'smartcheck' }))}
         >
           {access !== 'guest' ? (
             <SignedInPayment

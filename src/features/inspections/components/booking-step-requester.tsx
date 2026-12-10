@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAccountIdentity } from '@/features/profile';
 import { cn } from '@/lib/utils';
+import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { inspectionQueries } from '../api/inspections.queries';
 import { useBookingStore } from '../booking.store';
 import type { BookableProperty } from '../inspection.types';
@@ -134,7 +135,7 @@ export function BookingStepRequester({ user, titleId }: BookingStepRequesterProp
       {user ? (
         <HomePicker user={user} />
       ) : (
-        <div className="flex flex-col gap-3.5 rounded-photo border border-card bg-card p-4.5 shadow-card-soft sm:p-6">
+        <div className={cn('flex flex-col gap-3.5', wizardPanelVariants({ tone: 'physical' }))}>
           <div className="flex items-start gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-full bg-step-leaf-surface text-step-leaf-ink">
               <LogInIcon aria-hidden className="size-5" />
@@ -146,7 +147,7 @@ export function BookingStepRequester({ user, titleId }: BookingStepRequesterProp
               </span>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap justify-center gap-2.5 w820:justify-start">
             <Button asChild>
               <Link to="/login" search={{ redirect: returnPath }}>
                 <LogInIcon aria-hidden />

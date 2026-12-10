@@ -24,6 +24,7 @@ import {
   type CheckDetailsFormValues,
   type CheckDetailsSearch,
 } from '../smart-check.schemas';
+import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { CheckSummaryBar } from './check-summary-bar';
 
 type NumberFieldName = 'rooms' | 'area' | 'floor' | 'floors' | 'year';
@@ -93,7 +94,7 @@ export function CheckDetailsStep({
           id={formId}
           noValidate
           onSubmit={(event) => void handleSubmit(event)}
-          className="flex flex-col gap-6 rounded-lg border border-card bg-card p-5 shadow-card-soft w767:p-7"
+          className={cn('flex flex-col gap-6', wizardPanelVariants({ tone: 'smartcheck' }))}
         >
           <div className="flex flex-col gap-2 border-b border-border-subtle pb-5">
             <p className="text-body">{t('check.details.intro')}</p>
@@ -182,7 +183,7 @@ export function CheckDetailsStep({
                         <ToggleGroupItem
                           key={option}
                           value={option}
-                          className="h-10 rounded-md px-3 text-small font-bold text-foreground hover:bg-info-surface data-[state=on]:bg-info data-[state=on]:text-info-foreground data-[state=on]:hover:bg-info-hover"
+                          className="touch-target h-10 rounded-md px-3 text-small font-bold text-foreground hover:bg-info-surface data-[state=on]:bg-info data-[state=on]:text-info-foreground data-[state=on]:hover:bg-info-hover"
                         >
                           {t(`check.details.elevator.${option}`)}
                         </ToggleGroupItem>

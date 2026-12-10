@@ -198,6 +198,7 @@
       "physical": "Book a Property Fizic inspection"
     },
     "menu": {
+      "description": "The site pages, services, account and language",
       "label": "Menu",
       "nav": "Main menu",
       "close": "Close the menu",
@@ -265,9 +266,7 @@
     "physical": "Physically checked by PropertyScore",
     "smartcheck": "Smart Check score {{score}} out of 100",
     "smartcheckNoScore": "Smart Check, score unavailable",
-    "smartcheckShort": "Smart Check",
     "none": "No PropertyScore report",
-    "physicalShort": "Physically checked",
     "noneShort": "No report"
   },
   "map": {
@@ -284,7 +283,6 @@
   },
   "panel": {
     "account": {
-      "label": "My account",
       "navLabel": "Account sections",
       "groups": {
         "activity": "Activity",
@@ -304,7 +302,6 @@
       }
     },
     "admin": {
-      "label": "Admin",
       "navLabel": "Admin navigation",
       "groups": {
         "today": "Today",
@@ -338,6 +335,7 @@
     },
     "expandMenu": "Expand the menu",
     "collapseMenu": "Collapse the menu",
+    "menuDescription": "The panel sections and the way back to the site",
     "brandHome": "{{brand}}, public site",
     "link": {
       "account": "My account",
@@ -353,7 +351,6 @@
     },
     "backToSite": "Back to site",
     "field": {
-      "label": "Inspector",
       "navLabel": "Inspector navigation",
       "groups": {
         "workday": "Working day",

@@ -56,7 +56,7 @@ export function ChecklistSection() {
       aria-label={t('checklist.needTitle')}
       className="bg-card"
     >
-      <div className="page-wrap grid grid-cols-1 gap-5 pb-11 w767:pb-20 w1059:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div className="page-wrap grid grid-cols-1 gap-5 pb-16 w767:pb-20 w1059:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className={CARD_CLASS}>
           <h2 className="text-h3 text-foreground">{t('checklist.needTitle')}</h2>
           <ul className="grid grid-cols-1 gap-2.5 w767:grid-cols-2">

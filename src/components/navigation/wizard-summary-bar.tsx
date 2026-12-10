@@ -21,6 +21,9 @@ const BUTTON_VARIANTS = {
   smartcheck: { back: 'ghostInfo', next: 'info' },
 } as const satisfies Record<WizardTone, { back: 'ghost' | 'ghostInfo'; next: 'default' | 'info' }>;
 
+const NEXT_BUTTON_CLASS =
+  'h-auto min-h-13 w-full max-w-full py-2 text-center whitespace-normal w820:w-auto';
+
 const itemIconVariants = cva('grid size-8.5 shrink-0 place-items-center rounded-full', {
   variants: {
     tone: { physical: '', smartcheck: '' },
@@ -59,12 +62,12 @@ export function WizardSummaryBar({
   return (
     <section
       aria-label={label}
-      className="bottom-3 z-5 flex flex-wrap items-center gap-x-6 gap-y-3.5 rounded-photo border border-card bg-card px-3.5 py-3.5 shadow-booking-bar sm:px-5 md:sticky"
+      className="bottom-3 z-5 flex flex-wrap items-center gap-x-6 gap-y-5 rounded-photo border border-card bg-card px-3.5 py-5 shadow-booking-bar sm:gap-y-3.5 sm:px-5 sm:py-3.5 md:sticky"
     >
       {items ? (
         <ol
           aria-label={listLabel}
-          className="grid min-w-0 flex-[1_1_520px] gap-x-5 gap-y-2.5 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]"
+          className="grid min-w-0 flex-[1_1_520px] gap-x-5 gap-y-4 py-1 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] sm:gap-y-2.5 sm:py-0"
         >
           {items.map(({ key, icon: Icon, label: itemLabel, value, isDone }) => (
             <li key={key} className="flex min-w-0 items-center gap-2.5">
@@ -91,9 +94,11 @@ export function WizardSummaryBar({
         </ol>
       ) : null}
       {nextHint ? (
-        <span className="flex-[1_1_200px] text-small text-muted-foreground">{nextHint}</span>
+        <span className="sr-only flex-[1_1_200px] text-small text-muted-foreground w820:not-sr-only w820:block">
+          {nextHint}
+        </span>
       ) : null}
-      <div className="ml-auto flex flex-[1_1_100%] items-center justify-end gap-2.5 sm:flex-none">
+      <div className="ml-auto flex flex-[1_1_100%] items-center justify-end gap-2.5 w820:flex-none">
         {onBack ? (
           <Button type="button" variant={buttons.back} onClick={onBack}>
             <ArrowLeftIcon aria-hidden />
@@ -101,7 +106,7 @@ export function WizardSummaryBar({
           </Button>
         ) : null}
         {next ? (
-          <div className="flex flex-col items-end gap-1">
+          <div className="flex min-w-0 flex-1 flex-col items-stretch gap-1 text-center w820:flex-none w820:items-end">
             {next.kind === 'submit' ? (
               <Button
                 key="submit"
@@ -109,6 +114,7 @@ export function WizardSummaryBar({
                 form={next.formId}
                 size="lg"
                 variant={buttons.next}
+                className={NEXT_BUTTON_CLASS}
               >
                 {next.label}
                 <ArrowRightIcon aria-hidden />
@@ -119,6 +125,7 @@ export function WizardSummaryBar({
                 type="button"
                 size="lg"
                 variant={buttons.next}
+                className={NEXT_BUTTON_CLASS}
                 disabled={next.isDisabled}
                 onClick={next.onClick}
               >

@@ -39,10 +39,10 @@ export function ExampleListingCard() {
   ];
 
   return (
-    <figure className="relative isolate m-0 px-2 pt-6 pb-26 w767:px-8 w767:pt-9 w767:pb-25">
+    <figure className="relative isolate m-0 px-3 pt-3 pb-26 w767:px-8 w767:pt-9 w767:pb-25">
       <figcaption className="sr-only">{t('hero.card.summary')}</figcaption>
       <div aria-hidden="true" className="contents">
-        <div className="absolute top-0 right-0 bottom-14 left-7 -z-10 rounded-[36px] bg-category-health-fill w767:bottom-13 w767:left-22" />
+        <div className="absolute top-0 right-0 bottom-23 left-0 -z-10 rounded-[36px] bg-category-health-fill w767:bottom-13 w767:left-22" />
         <div className="overflow-hidden rounded-photo bg-card shadow-listing-hero">
           <div className="relative aspect-4/3 bg-surface-alt w767:aspect-16/10">
             <img
@@ -133,7 +133,7 @@ export function ExampleListingCard() {
             </div>
           </div>
         </div>
-        <div className="absolute bottom-4 left-0 flex w-57.5 flex-col gap-2.5 rounded-[16px] bg-card p-4 shadow-progress w767:bottom-3 w767:-left-7 w767:w-67.5">
+        <div className="absolute bottom-0 left-0 flex w-57.5 flex-col gap-2.5 rounded-[16px] bg-card p-4 shadow-progress w767:bottom-3 w767:-left-7 w767:w-67.5">
           <span className="flex justify-between text-meta leading-copy font-extrabold">
             <span className="text-muted-foreground">{t('hero.card.progress')}</span>
             <span className="text-brand tabular-nums">

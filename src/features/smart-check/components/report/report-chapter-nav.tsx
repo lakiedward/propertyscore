@@ -1,6 +1,7 @@
-import { useEffect, useRef, type KeyboardEvent, type Ref } from 'react';
+import type { KeyboardEvent, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { REPORT_HUES } from '@/components/report/report-hues';
+import { useActiveTabInView } from '@/hooks/use-active-tab-in-view';
 import { formatNumber } from '@/i18n/format';
 import { cn } from '@/lib/utils';
 import { REPORT_TABS, REPORT_TAB_META, type ReportTab } from '../../report-chapter-meta';
@@ -22,14 +23,10 @@ export function ReportChapterNav({
   ref,
 }: ReportChapterNavProps) {
   const { t } = useTranslation('smartCheck');
-  const listRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const list = listRef.current;
-    const tab = list?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (!list || !tab) return;
-    list.scrollLeft = tab.offsetLeft - list.clientWidth / 2 + tab.offsetWidth / 2;
-  }, [selected]);
+  const listRef = useActiveTabInView<HTMLDivElement>(selected, {
+    activeSelector: '[aria-selected="true"]',
+    shouldAlwaysCenter: true,
+  });
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;

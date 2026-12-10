@@ -26,7 +26,7 @@ function ArrowLinkAnchor({ direction, className, children, ...props }: ArrowLink
     <a
       className={cn(
         textLinkVariants(),
-        'touch-target inline-flex items-center gap-1.5 self-start py-1',
+        'inline-flex items-center gap-1.5 self-start py-1',
         className,
       )}
       {...props}

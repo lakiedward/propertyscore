@@ -200,6 +200,7 @@
       "physical": "Programează inspecția Property Fizic"
     },
     "menu": {
+      "description": "Paginile site-ului, serviciile, contul și limba",
       "label": "Meniu",
       "nav": "Meniu principal",
       "close": "Închide meniul",
@@ -267,9 +268,7 @@
     "physical": "Verificat fizic de PropertyScore",
     "smartcheck": "Scor Smart Check {{score}} din 100",
     "smartcheckNoScore": "Smart Check, scor indisponibil",
-    "smartcheckShort": "Smart Check",
     "none": "Fără raport PropertyScore",
-    "physicalShort": "Verificat fizic",
     "noneShort": "Fără raport"
   },
   "map": {
@@ -286,7 +285,6 @@
   },
   "panel": {
     "account": {
-      "label": "Contul meu",
       "navLabel": "Secțiuni cont",
       "groups": {
         "activity": "Activitate",
@@ -306,7 +304,6 @@
       }
     },
     "admin": {
-      "label": "Admin",
       "navLabel": "Navigare admin",
       "groups": {
         "today": "Azi",
@@ -343,6 +340,7 @@
     },
     "expandMenu": "Extinde meniul",
     "collapseMenu": "Restrânge meniul",
+    "menuDescription": "Secțiunile panoului și drumul înapoi la site",
     "brandHome": "{{brand}}, site-ul public",
     "link": {
       "account": "Contul meu",
@@ -358,7 +356,6 @@
     },
     "backToSite": "Înapoi la site",
     "field": {
-      "label": "Inspector",
       "navLabel": "Navigare inspector",
       "groups": {
         "workday": "Ziua de lucru",

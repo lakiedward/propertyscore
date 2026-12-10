@@ -1,3 +1,4 @@
+import { type GreenPark, nearbyPark } from './green.utils';
 import { REPORT_CATEGORY_KEYS } from './report.schemas';
 import type { ReportCategoryKey, ReportResult } from './report.types';
 
@@ -75,9 +76,30 @@ export function zonePosition(percentile: number | null): ZonePosition {
   return 'below';
 }
 
-export function weakestCategory(scored: readonly ScoredCategory[]): ScoredCategory | undefined {
-  const lowest = [...scored].sort((left, right) => left.score - right.score)[0];
+export function weakestCategory(
+  scored: readonly ScoredCategory[],
+  hasNearbyPark = false,
+): ScoredCategory | undefined {
+  const lowest = scored
+    .filter((item) => !(hasNearbyPark && item.key === 'green'))
+    .sort((left, right) => left.score - right.score)[0];
   return lowest && lowest.score < WEAK_POINT_BELOW ? lowest : undefined;
+}
+
+export type WeakPoint = {
+  weak: ScoredCategory | undefined;
+  greenPark: GreenPark | undefined;
+  hasNearbyPark: boolean;
+};
+
+export function weakPoint(result: ReportResult, scored: readonly ScoredCategory[]): WeakPoint {
+  const park = nearbyPark(result.sections.green);
+  const hasNearbyPark = park !== undefined;
+  return {
+    weak: weakestCategory(scored, hasNearbyPark),
+    greenPark: hasNearbyPark && weakestCategory(scored)?.key === 'green' ? park : undefined,
+    hasNearbyPark,
+  };
 }
 
 function byLead(scored: readonly ScoredCategory[]): ScoredCategory[] {
@@ -86,10 +108,15 @@ function byLead(scored: readonly ScoredCategory[]): ScoredCategory[] {
   );
 }
 
-export function strongestCategories(scored: readonly ScoredCategory[]): ScoredCategory[] {
-  const weak = weakestCategory(scored);
+export function strongestCategories(
+  scored: readonly ScoredCategory[],
+  hasNearbyPark = false,
+): ScoredCategory[] {
+  const excluded = new Set(
+    [weakestCategory(scored), weakestCategory(scored, hasNearbyPark)].map((item) => item?.key),
+  );
   return byLead(scored)
-    .filter((item) => item.key !== weak?.key && item.score > item.average)
+    .filter((item) => !excluded.has(item.key) && item.score > item.average)
     .slice(0, 2);
 }
 

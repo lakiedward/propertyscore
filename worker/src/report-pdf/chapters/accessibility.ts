@@ -29,7 +29,6 @@ type Accessibility = NonNullable<ReportData['sections']['accessibility']>;
 type Destination = Accessibility['destinations'][number];
 type Reach = NonNullable<Extract<Accessibility, { status: 'scored' }>['reach']>;
 
-const NEAR_STOP_MIN = 5;
 const MAP_REACH_M = 4500;
 const WALK_METRES_PER_MINUTE = 80;
 const NEAR_DESTINATION_M = 100;
@@ -375,7 +374,18 @@ export const accessibilityChapter: ChapterBuilder = (report) => {
       maps: [],
     };
   }
-  const nearStops = section.stops.filter((stop) => stop.walk_min <= NEAR_STOP_MIN).length;
+  const stopCount = section.stops.length;
+  const farthestStopMin = Math.max(
+    1,
+    Math.round(Math.max(0, ...section.stops.map((stop) => stop.walk_min))),
+  );
+  const stopWalk = t(
+    '{0} pe jos',
+    '{1} {2}-minute walk',
+    plural(farthestStopMin, ['minut', 'minute'], 'minute', ['de minute', 'minutes']),
+    /^(8|11$|18$)/u.test(String(farthestStopMin)) ? 'an' : 'a',
+    String(farthestStopMin),
+  );
   const lineCount = new Set(section.stops.flatMap((stop) => stop.routes)).size;
   const better =
     summary.percentile === null
@@ -390,13 +400,19 @@ export const accessibilityChapter: ChapterBuilder = (report) => {
     eyebrow: categoryEyebrow(report.locale, 'accessibility', summary),
     color: theme.color,
     precision: theme.precision,
-    title: t(
-      '{0} la {1} minute și {2} care te duc în tot orașul',
-      '{0} within {1} minutes and {2} taking you across the city',
-      plural(nearStops, ['stație', 'stop'], 'stații', ['de stații', 'stops']),
-      String(NEAR_STOP_MIN),
-      plural(lineCount, ['linie', 'route'], 'linii', ['de linii', 'routes']),
-    ),
+    title:
+      stopCount === 0
+        ? t(
+            'Nicio stație de transport public lângă adresă',
+            'No public transport stop near the address',
+          )
+        : t(
+            '{0} la {1} și {2} care te duc în tot orașul',
+            '{0} within {1} and {2} taking you across the city',
+            plural(stopCount, ['stație', 'stop'], 'stații', ['de stații', 'stops']),
+            stopWalk,
+            plural(lineCount, ['linie', 'route'], 'linii', ['de linii', 'routes']),
+          ),
     lead:
       summary.city_avg === null
         ? undefined

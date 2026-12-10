@@ -107,7 +107,7 @@ export function LoginForm({ redirect }: LoginFormProps) {
               />
             )}
           />
-          <TextLink to="/password-reset" className="touch-target self-end py-1">
+          <TextLink to="/password-reset" className="self-end py-1">
             {t('login.forgotPassword')}
           </TextLink>
           <CaptchaField captcha={captcha} />

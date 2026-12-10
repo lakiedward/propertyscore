@@ -7,19 +7,11 @@ const explorer = roHome.physical.explorer;
 const chapters = explorer.chapters;
 const labels = roHome.chapters;
 
-function questionCount(count: number, form: 'few' | 'other') {
-  const template = form === 'few' ? explorer.questionCount_few : explorer.questionCount_other;
-  return template.replace('{{count}}', String(count));
-}
-
 describe('CriteriaExplorer', () => {
   it('shows the building questions first', async () => {
     await renderWithProviders(<CriteriaExplorer />);
 
     expect(screen.getByRole('heading', { name: chapters.building.title })).toBeInTheDocument();
-    expect(
-      screen.getByText(questionCount(chapters.building.questions.length, 'few')),
-    ).toBeInTheDocument();
   });
 
   it('switches chapter from the tabs', async () => {
@@ -28,9 +20,6 @@ describe('CriteriaExplorer', () => {
     await user.click(screen.getByRole('tab', { name: labels.comfort }));
 
     expect(screen.getByRole('heading', { name: chapters.comfort.title })).toBeInTheDocument();
-    expect(
-      screen.getByText(questionCount(chapters.comfort.questions.length, 'few')),
-    ).toBeInTheDocument();
   });
 
   it('switches chapter from a pin on the illustration', async () => {

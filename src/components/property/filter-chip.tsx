@@ -5,7 +5,7 @@ import { formatNumber } from '@/i18n/format';
 import { cn } from '@/lib/utils';
 
 const filterChipVariants = cva(
-  'h-9 rounded-full bg-card text-caption font-bold text-foreground hover:bg-surface-sunken data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground',
+  'touch-target h-9 rounded-full bg-card text-caption font-bold text-foreground hover:bg-surface-sunken data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground',
   {
     variants: {
       variant: {

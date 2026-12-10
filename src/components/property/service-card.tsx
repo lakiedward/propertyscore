@@ -23,7 +23,7 @@ const serviceCardVariants = cva(
 const priceVariants = cva('text-price-card', {
   variants: {
     tone: {
-      forest: 'text-cta',
+      forest: 'text-primary-foreground',
       online: 'text-info-foreground',
     },
   },

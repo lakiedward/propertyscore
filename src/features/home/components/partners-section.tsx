@@ -8,7 +8,7 @@ export function PartnersSection() {
     <section
       id={HOME_SECTION.partners}
       aria-labelledby={TITLE_ID}
-      className="border-y border-border-subtle bg-card py-18 w960:py-24"
+      className="border-y border-border-subtle bg-card py-16 w820:py-18 w960:py-24"
     >
       <PartnersProgram titleAs="h2" titleId={TITLE_ID} hasProgramLink />
     </section>

@@ -1,4 +1,4 @@
-import { cva } from 'class-variance-authority';
+import { cva, type VariantProps } from 'class-variance-authority';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarCheckIcon, SunIcon, SunriseIcon, SunsetIcon, ZapIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { MonthCalendar, type CalendarCell } from '@/components/forms/month-calendar';
 import { TilePicker } from '@/components/forms/tile-picker';
 import { EmptyState } from '@/components/layout/empty-state';
+import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDate } from '@/i18n/format';
@@ -47,7 +48,44 @@ const slotVariants = cva(
 
 const TIME = { hour: '2-digit', minute: '2-digit' } as const;
 
+const sectionVariants = cva('flex flex-col gap-3.5', {
+  variants: {
+    layout: { wizard: 'py-6 w820:p-6', drawer: 'p-4.5 sm:p-6' },
+    isPicked: { true: '', false: '' },
+  },
+  compoundVariants: [
+    { layout: 'wizard', isPicked: true, className: 'w820:bg-card' },
+    { layout: 'wizard', isPicked: false, className: 'w820:bg-background' },
+    { layout: 'drawer', isPicked: true, className: 'bg-card' },
+    { layout: 'drawer', isPicked: false, className: 'bg-background' },
+  ],
+});
+
+const chosenVariants = cva(
+  'flex flex-wrap items-center gap-x-4 gap-y-2.5 bg-primary text-primary-foreground sm:px-5',
+  {
+    variants: {
+      layout: {
+        wizard: 'rounded-photo px-4 py-4 w820:rounded-none w820:py-3.5',
+        drawer: 'px-3.5 py-3.5',
+      },
+    },
+  },
+);
+
+const panelVariants = cva('', {
+  variants: {
+    layout: {
+      wizard: wizardPanelVariants({ tone: 'physical', padding: 'flush' }),
+      drawer: 'overflow-hidden rounded-photo border border-card bg-card shadow-card-soft',
+    },
+  },
+});
+
+type DatePickerLayout = NonNullable<VariantProps<typeof panelVariants>['layout']>;
+
 type InspectionDatePickerProps = {
+  layout?: DatePickerLayout;
   cityId: string;
   cityName: string;
   startsAt: string | null;
@@ -56,6 +94,7 @@ type InspectionDatePickerProps = {
 };
 
 export function InspectionDatePicker({
+  layout = 'drawer',
   cityId,
   cityName,
   startsAt,
@@ -143,8 +182,8 @@ export function InspectionDatePicker({
           <AlertDescription>{t('booking.date.taken.text')}</AlertDescription>
         </Alert>
       ) : null}
-      <div className="overflow-hidden rounded-photo border border-card bg-card shadow-card-soft">
-        <div className="flex flex-col gap-3.5 p-4.5 sm:p-6">
+      <div className={panelVariants({ layout })}>
+        <div className={sectionVariants({ layout })}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <StepNumber number={1} isActive />
@@ -199,8 +238,8 @@ export function InspectionDatePicker({
         </div>
         <div
           className={cn(
-            'flex flex-col gap-3.5 border-t border-border-subtle p-4.5 sm:p-6',
-            pickedDay ? 'bg-card' : 'bg-background',
+            sectionVariants({ layout, isPicked: pickedDay !== null }),
+            'border-t border-border-subtle',
           )}
         >
           <div className="flex items-center gap-3">
@@ -286,7 +325,7 @@ export function InspectionDatePicker({
           ) : null}
         </div>
         {startsAt ? (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 bg-primary px-3.5 py-3.5 text-primary-foreground sm:px-5">
+          <div className={chosenVariants({ layout })}>
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-cta text-cta-foreground">
               <CalendarCheckIcon aria-hidden className="size-5" />
             </span>

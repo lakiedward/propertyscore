@@ -8,14 +8,14 @@ import {
 } from '@/components/ui/accordion';
 
 const sectionVariants = cva('bg-card', {
-  variants: { density: { compact: 'pt-15 w520:pt-24.5', comfortable: '' } },
+  variants: { density: { compact: 'pt-12.25 w820:pt-24.5', comfortable: '' } },
 });
 
 const gridVariants = cva('page-wrap grid grid-cols-1', {
   variants: {
     density: {
-      compact: 'gap-13.75 pb-18.5 w820:grid-cols-[0.65fr_1fr]',
-      comfortable: 'gap-7 py-11 w767:py-20 w1059:grid-cols-[360px_minmax(0,1fr)]',
+      compact: 'gap-13.75 pb-16 w820:grid-cols-[0.65fr_1fr] w820:pb-18.5',
+      comfortable: 'gap-7 py-16 w767:py-20 w1059:grid-cols-[360px_minmax(0,1fr)]',
     },
   },
 });
@@ -23,7 +23,8 @@ const gridVariants = cva('page-wrap grid grid-cols-1', {
 const titleVariants = cva('text-foreground', {
   variants: {
     density: {
-      compact: 'mt-3.75 text-section leading-[1.08] font-title tracking-title',
+      compact:
+        'mt-3.75 text-center text-section leading-[1.08] font-title tracking-title w820:text-left',
       comfortable: 'text-h2 leading-heading',
     },
   },
@@ -40,7 +41,7 @@ const itemVariants = cva('', {
 const triggerVariants = cva('font-bold text-foreground hover:no-underline', {
   variants: {
     density: {
-      compact: 'min-h-16.75 items-center py-0 text-label data-[state=open]:text-brand',
+      compact: 'min-h-16.75 items-center py-5 text-label data-[state=open]:text-brand',
       comfortable:
         'min-h-0 rounded-none border-0 py-5 text-lg leading-snug-title hover:text-brand aria-expanded:text-foreground **:data-[slot=accordion-trigger-icon]:size-5.5',
     },

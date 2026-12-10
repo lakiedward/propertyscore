@@ -7,6 +7,7 @@ export const greenSectionSchema = z.object({
   share: z.record(z.string(), z.number()),
   city_avg_share_near: z.number().nullable(),
   distance_method: z.string(),
+  thresholds: z.object({ small_full_m: z.number() }).optional(),
   parks: z.array(
     z.object({
       id: z.string(),

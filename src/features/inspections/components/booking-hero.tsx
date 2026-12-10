@@ -48,7 +48,6 @@ export function BookingHero({ step }: BookingHeroProps) {
   return (
     <WizardHero
       tone="physical"
-      eyebrow={t('booking.hero.eyebrow')}
       title={t('booking.hero.title')}
       text={t('booking.hero.text')}
       includesLabel={t('booking.hero.includesLabel')}

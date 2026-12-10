@@ -1,5 +1,4 @@
 import { Trans, useTranslation } from 'react-i18next';
-import { ExampleLabel } from '@/components/feedback/example-label';
 import { Price } from '@/components/property/price';
 import { StatCard } from '@/components/report/stat-card';
 import { ScoreValue } from '@/components/trust/score-value';
@@ -51,9 +50,6 @@ export function ZonePanel() {
           aria-label={t('deliverables.zone.indicatorsLabel')}
           className="flex flex-col gap-4"
         >
-          <div className="flex flex-wrap gap-2">
-            <ExampleLabel label={t('examples.values')} />
-          </div>
           <p className="text-caption text-muted-foreground">{t('deliverables.zone.comparison')}</p>
           <div className="flex items-center gap-4 rounded-xl bg-info-surface p-4">
             <ScoreValue
