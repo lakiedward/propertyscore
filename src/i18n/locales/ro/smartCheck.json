@@ -1309,8 +1309,8 @@
     },
     "bands": {
       "low": "Scăzut",
-      "below": "Sub medie",
-      "mid": "Mediu",
+      "below": "Modest",
+      "mid": "Moderat",
       "good": "Bun",
       "top": "Foarte bun"
     },

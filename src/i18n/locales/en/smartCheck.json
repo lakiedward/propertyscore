@@ -1291,8 +1291,8 @@
     },
     "bands": {
       "low": "Low",
-      "below": "Below average",
-      "mid": "Average",
+      "below": "Modest",
+      "mid": "Moderate",
       "good": "Good",
       "top": "Very good"
     },
