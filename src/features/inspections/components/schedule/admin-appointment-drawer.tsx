@@ -58,7 +58,7 @@ export function AdminAppointmentDrawer({
       })}
       description={t('schedule.drawer.description')}
       onClose={onClose}
-      className="data-[side=right]:w-full data-[side=right]:sm:max-w-160"
+      className="data-[side=right]:sm:w-full data-[side=right]:sm:max-w-160"
     >
       {mode === 'reschedule' && isOpenForChanges ? (
         <RescheduleSection

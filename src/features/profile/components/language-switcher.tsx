@@ -27,7 +27,7 @@ const segmentedItemVariants = cva('', {
   variants: {
     tone: {
       light:
-        'touch-target h-7.5 min-w-0 rounded-[6px] px-2.5 text-caption font-semibold text-muted-foreground hover:bg-secondary hover:text-brand data-[state=on]:bg-primary data-[state=on]:text-primary-foreground',
+        'touch-target h-7.5 min-w-0 rounded-segment px-2.5 text-caption font-semibold text-muted-foreground hover:bg-secondary hover:text-brand data-[state=on]:bg-primary data-[state=on]:text-primary-foreground',
       dark: 'h-11 flex-1 rounded-full border border-on-inverse/30 bg-transparent text-label text-on-inverse hover:bg-on-inverse/10 hover:text-on-inverse focus-visible:ring-focus-inverse data-[state=on]:border-cta data-[state=on]:bg-cta data-[state=on]:text-cta-foreground',
     },
   },

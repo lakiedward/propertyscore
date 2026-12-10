@@ -41,7 +41,7 @@ export function AppointmentDrawer({
       })}
       description={t('appointments.drawer.description')}
       onClose={onClose}
-      className="w-full sm:max-w-110"
+      className="data-[side=right]:sm:max-w-110"
     >
       {isRescheduling ? (
         <RescheduleSection

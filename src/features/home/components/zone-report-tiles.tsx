@@ -11,9 +11,12 @@ import {
   PRICES_ICON,
 } from '../home.categories';
 import { useBrandNames } from '../hooks/use-brand-names';
+import { ReportOverallScene } from './report-overall-scene';
+import { ReportTileArt } from './report-tile-art';
 
 const tileClassName =
-  'flex min-w-0 flex-col gap-2 rounded-xl bg-card p-4 text-info-ink shadow-tile w480:p-5';
+  'relative isolate flex min-w-0 flex-col gap-2 overflow-hidden rounded-xl bg-card p-4 pb-19 text-info-ink shadow-tile w480:p-5 w480:pb-5';
+const descriptionClassName = 'max-w-copy text-small text-info-ink-muted w480:pr-20';
 const iconClassName = 'grid size-11 place-items-center rounded-icon';
 const nameClassName = 'text-h4 leading-[1.15] font-extrabold tracking-snug-title';
 
@@ -33,7 +36,8 @@ export function ZoneReportTiles() {
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3 w480:gap-3.5 w1080:grid-cols-4">
-          <div className="col-span-2 flex flex-col items-center gap-5 rounded-2xl bg-info p-6 text-center text-on-inverse shadow-info w820:flex-row w820:flex-wrap w820:p-7.5 w820:text-left w1080:row-span-2 w1080:flex-col w1080:flex-nowrap w1080:items-start">
+          <div className="relative isolate col-span-2 flex flex-col items-center gap-5 overflow-hidden rounded-2xl bg-info p-6 pb-30 text-center text-on-inverse shadow-info w820:flex-row w820:flex-wrap w820:p-7.5 w820:pb-16 w820:text-left w1080:row-span-2 w1080:flex-col w1080:flex-nowrap w1080:items-start w1080:pb-7.5">
+            <ReportOverallScene />
             <p className="text-caption font-extrabold tracking-eyebrow text-on-info-muted uppercase">
               {t('smartCheck.report.overallLabel', brands)}
             </p>
@@ -46,7 +50,7 @@ export function ZoneReportTiles() {
               label={t('smartCheck.report.scoreLabel', { score: SAMPLE_REPORT.overallScore })}
               className="w-37.5 w1080:my-auto w1080:w-55 w1080:self-center"
             />
-            <p className="max-w-90 flex-none text-body text-info-surface w820:flex-[1_1_220px] w1080:flex-none">
+            <p className="max-w-90 flex-none text-body text-info-surface w820:max-w-72 w820:flex-[1_1_220px] w1080:max-w-64 w1080:flex-none">
               {t('smartCheck.report.overallText')}
             </p>
           </div>
@@ -69,9 +73,8 @@ export function ZoneReportTiles() {
                   />
                 </div>
                 <h4 className={nameClassName}>{t(`categories.${category}.name`)}</h4>
-                <p className="max-w-copy text-small text-info-ink-muted">
-                  {t(`smartCheck.report.tiles.${category}`)}
-                </p>
+                <p className={descriptionClassName}>{t(`smartCheck.report.tiles.${category}`)}</p>
+                <ReportTileArt kind={category} />
               </div>
             );
           })}
@@ -92,9 +95,8 @@ export function ZoneReportTiles() {
               </small>
             </p>
             <h4 className={nameClassName}>{t('categories.prices.name')}</h4>
-            <p className="max-w-copy text-small text-info-ink-muted">
-              {t('smartCheck.report.tiles.prices')}
-            </p>
+            <p className={descriptionClassName}>{t('smartCheck.report.tiles.prices')}</p>
+            <ReportTileArt kind="prices" />
           </div>
         </div>
       </div>

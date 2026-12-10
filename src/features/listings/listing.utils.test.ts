@@ -1,4 +1,6 @@
 import {
+  activeFilterCount,
+  cityListArea,
   moveId,
   parseEwkbPoint,
   sameListingBounds,
@@ -75,5 +77,22 @@ describe('listing utils', () => {
       ['iasi', 0, 'Iași: 0'],
     ]);
     expect(regions.selectedId).toBe('cluj');
+  });
+
+  it('counts the filters that differ from the default search', () => {
+    expect(activeFilterCount({ transaction: 'sale', cityId: undefined, maxPrice: undefined })).toBe(
+      0,
+    );
+    expect(activeFilterCount({ transaction: 'rent', cityId: 'cluj-napoca', maxPrice: 500 })).toBe(
+      3,
+    );
+  });
+
+  it('finds the area a phone list covers around the chosen city', () => {
+    const area = cityListArea('timisoara', { width: 390, height: 760 });
+
+    expect(area?.west).toBeLessThan(21.23);
+    expect(area?.east).toBeGreaterThan(21.23);
+    expect(cityListArea(undefined, { width: 390, height: 760 })).toBeUndefined();
   });
 });

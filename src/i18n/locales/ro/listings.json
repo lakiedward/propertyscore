@@ -92,6 +92,10 @@
         "sale": "De vânzare în toată România",
         "rent": "De închiriat în toată România"
       },
+      "scopeCity": {
+        "sale": "De vânzare în {{city}}",
+        "rent": "De închiriat în {{city}}"
+      },
       "searching": "Căutăm locuințe…",
       "label": "Locuințe",
       "onlyInView": "Doar ce se vede pe hartă",
@@ -132,7 +136,16 @@
       "viewListing": "Vezi anunțul"
     },
     "perMonthSuffix": "/ lună",
-    "mapNote": "Pozițiile locuințelor sunt orientative, fără rol cadastral. Hartă © OpenFreeMap, © OpenMapTiles, © colaboratorii OpenStreetMap; contururi Natural Earth."
+    "mapNote": "Pozițiile locuințelor sunt orientative, fără rol cadastral. Hartă © OpenFreeMap, © OpenMapTiles, © colaboratorii OpenStreetMap; contururi Natural Earth.",
+    "filterDialog": {
+      "open": "Filtre",
+      "title": "Filtre",
+      "description": "Alege ce locuințe vezi pe hartă.",
+      "apply": "Aplică filtrele",
+      "activeCount_one": "{{count}} filtru activ",
+      "activeCount_few": "{{count}} filtre active",
+      "activeCount_other": "{{count}} de filtre active"
+    }
   },
   "detail": {
     "back": {

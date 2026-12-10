@@ -121,7 +121,7 @@ export function SiteMenu({
       <SheetContent
         side="left"
         showCloseButton={false}
-        className="flex w-full flex-col gap-0 overflow-hidden border-none bg-surface-inverse p-0 text-on-inverse data-[side=left]:w-full data-[side=left]:sm:max-w-105"
+        className="flex w-full flex-col gap-0 overflow-hidden border-none bg-surface-inverse p-0 text-on-inverse data-[side=left]:sm:w-full data-[side=left]:sm:max-w-105"
       >
         <SheetTitle className="sr-only">{t('site.menu.label')}</SheetTitle>
         <SheetDescription className="sr-only">{t('site.menu.description')}</SheetDescription>

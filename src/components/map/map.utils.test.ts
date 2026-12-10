@@ -1,5 +1,12 @@
 import type { LngLatBounds } from './map.config';
-import { boundsOf, boundsOfPolygons, containsBounds, tilesInView } from './map.utils';
+import {
+  boundsAround,
+  boundsOf,
+  boundsOfPolygons,
+  centerOf,
+  containsBounds,
+  tilesInView,
+} from './map.utils';
 
 const ROMANIA: LngLatBounds = [
   [20.26, 43.62],
@@ -7,6 +14,31 @@ const ROMANIA: LngLatBounds = [
 ];
 
 describe('map.utils', () => {
+  describe('boundsAround', () => {
+    it('spans the viewport around a point in Web Mercator', () => {
+      const [[west, south], [east, north]] = boundsAround([21.23, 45.75], 12, {
+        width: 390,
+        height: 760,
+      });
+
+      expect(west).toBeCloseTo(21.19653, 4);
+      expect(east).toBeCloseTo(21.26347, 4);
+      expect(south).toBeCloseTo(45.70446, 4);
+      expect(north).toBeCloseTo(45.7955, 4);
+    });
+  });
+
+  describe('centerOf', () => {
+    it('returns the middle of the bounds', () => {
+      expect(
+        centerOf([
+          [20, 44],
+          [22, 46],
+        ]),
+      ).toEqual([21, 45]);
+    });
+  });
+
   describe('boundsOf', () => {
     it('returns nothing for no points', () => {
       expect(boundsOf([])).toBeUndefined();

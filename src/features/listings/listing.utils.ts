@@ -1,8 +1,11 @@
 import type { TrustKind } from '@/components/trust/trust.utils';
 import type { MapRegionArea, MapRegions } from '@/components/map/map-canvas';
 import type { LngLatBounds } from '@/components/map/map.config';
+import { boundsAround } from '@/components/map/map.utils';
+import { EXPLORER_CITIES, type ExplorerCityId } from '@/config/listings-explorer';
 import type { MapTilePin } from '@/components/map/use-map-listing-tiles';
-import type { ListingBounds, ListingVerification } from './listing.types';
+import { DEFAULT_TRANSACTION } from '@/config/home-search';
+import type { ListingBounds, ListingFilterValues, ListingVerification } from './listing.types';
 
 export function toTrustKind(verification: ListingVerification): TrustKind {
   if (verification === 'smartcheck') {
@@ -130,4 +133,24 @@ export function listingPhotos({ id, photo_path, photos }: GalleryListing) {
     return photos;
   }
   return [{ id, path: photo_path }];
+}
+
+export function cityListArea(
+  cityId: ExplorerCityId | undefined,
+  viewport: { width: number; height: number },
+): ListingBounds | undefined {
+  const city = EXPLORER_CITIES.find((candidate) => candidate.id === cityId);
+  return city ? toListingBounds(boundsAround(city.position, city.zoom, viewport)) : undefined;
+}
+
+export const DEFAULT_LISTING_FILTERS: ListingFilterValues = {
+  transaction: DEFAULT_TRANSACTION,
+  cityId: undefined,
+  maxPrice: undefined,
+};
+
+export function activeFilterCount({ transaction, cityId, maxPrice }: ListingFilterValues): number {
+  return [transaction !== DEFAULT_TRANSACTION, cityId !== undefined, maxPrice !== undefined].filter(
+    Boolean,
+  ).length;
 }

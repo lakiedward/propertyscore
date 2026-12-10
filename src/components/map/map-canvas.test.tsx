@@ -719,6 +719,23 @@ describe('MapCanvas', () => {
     expect(onPinHover).toHaveBeenCalledWith(pin);
     expect(onPinSelect).toHaveBeenCalledWith(pin);
     expect(map.easeTo).toHaveBeenCalledWith({ center: [21.3, 45.76], zoom: 16 });
+
+    const otherPinFeature = {
+      geometry: { type: 'Point', coordinates: [21.4, 45.7] },
+      properties: { id: 'b', price: 98000, currency: 'EUR' },
+    };
+    const otherPin = { id: 'b', position: [21.4, 45.7], price: 98000, currency: 'EUR' };
+    act(() => {
+      map.canvas.dispatchEvent(Object.assign(new Event('pointerdown'), { pointerType: 'touch' }));
+      map.emit('mousemove:ps-listings-pins', { features: [otherPinFeature] });
+    });
+    expect(onPinHover).not.toHaveBeenCalledWith(otherPin);
+
+    act(() => {
+      map.canvas.dispatchEvent(Object.assign(new Event('pointermove'), { pointerType: 'mouse' }));
+      map.emit('mousemove:ps-listings-pins', { features: [otherPinFeature] });
+    });
+    expect(onPinHover).toHaveBeenCalledWith(otherPin);
   });
 
   it('masks everything outside the outline, shades the regions and reports a picked region', async () => {

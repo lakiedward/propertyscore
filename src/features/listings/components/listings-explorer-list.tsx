@@ -37,6 +37,8 @@ type ListingsExplorerListProps = {
   data: InfiniteData<ExplorerPage> | undefined;
   allCount: number | undefined;
   isInView: boolean;
+  canFilterByMap: boolean;
+  cityName: string | undefined;
   isLoading: boolean;
   hasError: boolean;
   emptyKind: ExplorerEmptyKind;
@@ -58,6 +60,8 @@ export function ListingsExplorerList({
   data,
   allCount,
   isInView,
+  canFilterByMap,
+  cityName,
   isLoading,
   hasError,
   emptyKind,
@@ -89,7 +93,9 @@ export function ListingsExplorerList({
   const scope =
     isInView && allCount !== undefined
       ? t(`explore.list.scopeInView.${transaction}`, { count: allCount })
-      : t(`explore.list.scopeAll.${transaction}`);
+      : cityName
+        ? t(`explore.list.scopeCity.${transaction}`, { city: cityName })
+        : t(`explore.list.scopeAll.${transaction}`);
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
@@ -105,18 +111,23 @@ export function ListingsExplorerList({
           <small className="text-caption text-muted-foreground">{scope}</small>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex min-h-11 items-center gap-2.5">
-            <Checkbox
-              id={inViewId}
-              checked={isInView}
-              onCheckedChange={(checked) => {
-                onInViewChange(checked === true);
-              }}
-            />
-            <label htmlFor={inViewId} className="cursor-pointer text-caption font-bold text-brand">
-              {t('explore.list.onlyInView')}
-            </label>
-          </div>
+          {canFilterByMap ? (
+            <div className="flex min-h-11 items-center gap-2.5">
+              <Checkbox
+                id={inViewId}
+                checked={isInView}
+                onCheckedChange={(checked) => {
+                  onInViewChange(checked === true);
+                }}
+              />
+              <label
+                htmlFor={inViewId}
+                className="cursor-pointer text-caption font-bold text-brand"
+              >
+                {t('explore.list.onlyInView')}
+              </label>
+            </div>
+          ) : null}
           <div className="flex items-center gap-2 text-caption font-bold text-muted-foreground">
             <span aria-hidden="true">{t('explore.list.sortLabel')}</span>
             <Select
