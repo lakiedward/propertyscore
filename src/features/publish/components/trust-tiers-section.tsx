@@ -347,7 +347,10 @@ type ListingChipProps = {
 function ListingChip({ className, children }: ListingChipProps) {
   return (
     <span
-      className={cn('inline-flex h-7 items-center gap-1 rounded-[6px] px-2.5 text-meta', className)}
+      className={cn(
+        'inline-flex h-7 items-center gap-1 rounded-segment px-2.5 text-meta',
+        className,
+      )}
     >
       {children}
     </span>

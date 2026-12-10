@@ -153,7 +153,7 @@ export function PanelShell({
               <SheetContent
                 side="left"
                 showCloseButton={false}
-                className="flex flex-col gap-3.5 border-none bg-sidebar px-3 py-4 text-sidebar-foreground data-[side=left]:w-full data-[side=left]:max-w-none data-[side=left]:sm:max-w-none"
+                className="flex flex-col gap-3.5 border-none bg-sidebar px-3 py-4 text-sidebar-foreground data-[side=left]:max-w-none data-[side=left]:sm:w-full data-[side=left]:sm:max-w-none"
               >
                 <SheetTitle className="sr-only">{navLabel}</SheetTitle>
                 <SheetDescription className="sr-only">

@@ -69,6 +69,7 @@ export const cn = createCn({
         {
           rounded: [
             'wordmark',
+            'segment',
             'note',
             'icon',
             'float',

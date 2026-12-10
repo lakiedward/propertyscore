@@ -293,10 +293,14 @@ export function useMapListingTiles(
     }
     const canvas = map.getCanvas();
     let hoveredId: string | undefined;
+    let isTouchPointer = false;
+    const handlePointer = (event: PointerEvent) => {
+      isTouchPointer = event.pointerType === 'touch';
+    };
     const handlePinMove = (event: MapLayerMouseEvent) => {
       const pin = toPin(event.features?.[0]);
       canvas.style.cursor = 'pointer';
-      if (pin && pin.id !== hoveredId) {
+      if (pin && pin.id !== hoveredId && !isTouchPointer) {
         hoveredId = pin.id;
         hoverPin(pin);
       }
@@ -325,6 +329,8 @@ export function useMapListingTiles(
         map.easeTo({ center: position, zoom: map.getZoom() + BUBBLE_ZOOM_STEP });
       }
     };
+    canvas.addEventListener('pointerdown', handlePointer);
+    canvas.addEventListener('pointermove', handlePointer);
     map.on('mousemove', LISTING_PIN_LAYER_ID, handlePinMove);
     map.on('mouseleave', LISTING_PIN_LAYER_ID, handlePinLeave);
     map.on('click', LISTING_PIN_LAYER_ID, handlePinClick);
@@ -332,6 +338,8 @@ export function useMapListingTiles(
     map.on('mouseleave', LISTING_BUBBLE_LAYER_ID, handleBubbleLeave);
     map.on('click', LISTING_BUBBLE_LAYER_ID, handleBubbleClick);
     return () => {
+      canvas.removeEventListener('pointerdown', handlePointer);
+      canvas.removeEventListener('pointermove', handlePointer);
       map.off('mousemove', LISTING_PIN_LAYER_ID, handlePinMove);
       map.off('mouseleave', LISTING_PIN_LAYER_ID, handlePinLeave);
       map.off('click', LISTING_PIN_LAYER_ID, handlePinClick);

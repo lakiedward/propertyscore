@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw';
 import roCommon from '@/i18n/locales/ro/common.json';
 import roListings from '@/i18n/locales/ro/listings.json';
 import { mapCanvasStubControl } from '@/test/mocks/map-canvas-control';
+import { stubMatchMedia } from '@/test/mocks/match-media';
 import { listingsResponse, seededListing } from '@/test/msw/handlers/listings';
 import { server } from '@/test/msw/server';
 import { supabaseUrl } from '@/test/msw/supabase-url';
@@ -145,5 +146,136 @@ describe('ListingsExplorerPage', { timeout: 20_000 }, () => {
     expect(await screen.findByText(explore.mapError)).toBeInTheDocument();
     const cards = await findCards();
     expect(within(cards).getAllByRole('button', { name: explore.list.showOnMap })).toHaveLength(2);
+  });
+
+  it('lists the homes under the filter box on a phone, without drawing the map', async () => {
+    stubMatchMedia(true);
+    await renderAppRoute('/listings');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: explore.title.sale }),
+    ).toBeInTheDocument();
+    const cards = await findCards();
+    expect(within(cards).getAllByRole('button', { name: explore.list.showOnMap })).toHaveLength(2);
+    expect(screen.queryByRole('region', { name: explore.mapLabel })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('checkbox', { name: explore.list.onlyInView }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('applies the filters of the phone map only when they are confirmed', async () => {
+    stubMatchMedia(true);
+    const { user, router } = await renderAppRoute('/listings');
+
+    await user.click(await screen.findByRole('button', { name: explore.showMap }));
+    expect(await screen.findByRole('region', { name: explore.mapLabel })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: explore.filterDialog.open }));
+    const dialog = await screen.findByRole('alertdialog', { name: explore.filterDialog.title });
+    await user.click(within(dialog).getByRole('radio', { name: roListings.transaction.rent }));
+    expect(within(dialog).getByRole('radio', { name: roListings.transaction.rent })).toBeChecked();
+    expect(router.state.location.search).toEqual({ view: 'map' });
+
+    await user.click(within(dialog).getByRole('button', { name: explore.filterDialog.apply }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: explore.title.rent }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('closes the map with Escape only when no layer on it caught the key', async () => {
+    stubMatchMedia(true);
+    const { user, router } = await renderAppRoute('/listings');
+
+    await user.click(await screen.findByRole('button', { name: explore.showMap }));
+    await user.click(
+      await screen.findByRole('button', { name: new RegExp(explore.filterDialog.open) }),
+    );
+    await screen.findByRole('alertdialog', { name: explore.filterDialog.title });
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    });
+    expect(router.state.location.search).toEqual({ view: 'map' });
+    expect(screen.getByRole('region', { name: explore.mapLabel })).toBeInTheDocument();
+  });
+
+  it('goes back in history to the list when the map was opened from it', async () => {
+    stubMatchMedia(true);
+    const { user, router } = await renderAppRoute('/listings');
+
+    await user.click(await screen.findByRole('button', { name: explore.showMap }));
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ view: 'map' });
+    });
+
+    await user.click(screen.getByRole('button', { name: explore.showList }));
+
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({});
+    });
+    expect(router.history.canGoBack()).toBe(false);
+  });
+
+  it('replaces the map with the list when the page was opened on the map', async () => {
+    stubMatchMedia(true);
+    const { user, router } = await renderAppRoute('/listings?view=map');
+
+    await user.click(await screen.findByRole('button', { name: explore.showList }));
+
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({});
+    });
+    expect(router.state.location.pathname).toBe('/listings');
+    expect(router.history.canGoBack()).toBe(false);
+  });
+
+  it('closes the chosen home when the phone map closes', async () => {
+    stubMatchMedia(true);
+    mapCanvasStubControl.tilePins = [tilePinOf('Apartament cu 3 camere')];
+    const { user } = await renderAppRoute('/listings');
+
+    await user.click(await screen.findByRole('button', { name: explore.showMap }));
+    const map = await screen.findByRole('region', { name: explore.mapLabel });
+    await user.click(await within(map).findByRole('button', { name: /125/ }));
+    expect(await screen.findByRole('dialog', { name: explore.popup.label })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: explore.showList }));
+    await waitFor(() => {
+      expect(screen.queryByRole('region', { name: explore.mapLabel })).not.toBeInTheDocument();
+    });
+    expect(screen.queryByRole('dialog', { name: explore.popup.label })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: explore.showMap }));
+    await screen.findByRole('region', { name: explore.mapLabel });
+    expect(screen.queryByRole('dialog', { name: explore.popup.label })).not.toBeInTheDocument();
+  });
+
+  it('opens the phone map on a home from its card', async () => {
+    stubMatchMedia(true);
+    const { user, router } = await renderAppRoute('/listings');
+
+    const cards = await findCards();
+    const [showOnMap] = within(cards).getAllByRole('button', { name: explore.list.showOnMap });
+    if (!showOnMap) {
+      throw new Error('No card to show on the map');
+    }
+    await user.click(showOnMap);
+
+    expect(await screen.findByRole('region', { name: explore.mapLabel })).toBeInTheDocument();
+    expect(router.state.location.search).toEqual({ view: 'map' });
+  });
+
+  it('lists only the homes around the chosen city on a phone', async () => {
+    stubMatchMedia(true);
+    await renderAppRoute('/listings?city=cluj-napoca');
+
+    expect(
+      await screen.findByText(explore.list.scopeCity.sale.replace('{{city}}', 'Cluj-Napoca')),
+    ).toBeInTheDocument();
+    expect(await screen.findByText(explore.empty.filters.title)).toBeInTheDocument();
   });
 });

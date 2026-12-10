@@ -82,6 +82,10 @@
         "sale": "For sale across Romania",
         "rent": "For rent across Romania"
       },
+      "scopeCity": {
+        "sale": "For sale in {{city}}",
+        "rent": "For rent in {{city}}"
+      },
       "searching": "Looking for homes…",
       "label": "Homes",
       "onlyInView": "Only what the map shows",
@@ -122,7 +126,15 @@
       "viewListing": "View listing"
     },
     "perMonthSuffix": "/ month",
-    "mapNote": "Home positions are approximate and have no cadastral value. Map © OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors; outlines from Natural Earth."
+    "mapNote": "Home positions are approximate and have no cadastral value. Map © OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors; outlines from Natural Earth.",
+    "filterDialog": {
+      "open": "Filters",
+      "title": "Filters",
+      "description": "Choose which homes you see on the map.",
+      "apply": "Apply filters",
+      "activeCount_one": "{{count}} active filter",
+      "activeCount_other": "{{count}} active filters"
+    }
   },
   "detail": {
     "back": {

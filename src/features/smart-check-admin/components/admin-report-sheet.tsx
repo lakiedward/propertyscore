@@ -78,7 +78,10 @@ export function AdminReportSheet({ report, onClose, onRetried }: AdminReportShee
         }
       }}
     >
-      <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-110">
+      <SheetContent
+        side="right"
+        className="gap-0 overflow-y-auto p-0 data-[side=right]:sm:max-w-110"
+      >
         <SheetHeader className="border-b border-border-subtle px-5 py-4">
           <SheetTitle className="text-h4">
             {t('smartCheck.reports.sheet.title', { number: report.number })}

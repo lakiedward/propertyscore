@@ -5,18 +5,23 @@ import {
   DEFAULT_EXPLORER_SORT,
   EXPLORER_CITY_IDS,
   EXPLORER_SORTS,
+  EXPLORER_VIEWS,
   isExplorerPriceCap,
 } from '@/config/listings-explorer';
 import { preloadMapCanvas } from '@/components/map/load-map-canvas';
 import {
+  cityListArea,
   ListingsExplorerPage,
   listingQueries,
   listingTileUrl,
+  useExplorerNavigation,
   warmFavoriteIds,
   warmFirstListingTiles,
 } from '@/features/listings';
+import { BELOW_W760_QUERY } from '@/hooks/use-media-query';
 import { i18n, loadFeatureNamespaces } from '@/i18n/i18n';
 import { pageTitle } from '@/i18n/page-title';
+import { layoutViewport } from '@/lib/viewport';
 import { Constants } from '@/lib/supabase/database.types';
 
 const listingsSearchSchema = z
@@ -25,6 +30,7 @@ const listingsSearchSchema = z
     city: z.enum(EXPLORER_CITY_IDS).optional().catch(undefined),
     price: z.coerce.number().int().positive().optional().catch(undefined),
     sort: z.enum(EXPLORER_SORTS).optional().catch(undefined),
+    view: z.enum(EXPLORER_VIEWS).optional().catch(undefined),
   })
   .transform((search) => ({
     ...search,
@@ -39,14 +45,25 @@ export const Route = createFileRoute('/_site/listings/')({
     transaction: search.transaction ?? DEFAULT_TRANSACTION,
     maxPrice: search.price,
     sort: search.sort ?? DEFAULT_EXPLORER_SORT,
+    cityId: search.city,
+    isMapView: search.view === 'map',
   }),
   beforeLoad: () => loadFeatureNamespaces(['listings']),
-  loader: ({ context, deps, cause }) => {
-    preloadMapCanvas();
+  loader: ({ context, deps: { isMapView, cityId, ...deps }, cause }) => {
+    const isPhone = window.matchMedia(BELOW_W760_QUERY).matches;
+    const showsMap = isMapView || !isPhone;
+    if (showsMap) {
+      preloadMapCanvas();
+    }
     void context.queryClient
-      .infiniteQuery(listingQueries.explorer({ ...deps, bounds: undefined }))
+      .infiniteQuery(
+        listingQueries.explorer({
+          ...deps,
+          bounds: isPhone ? cityListArea(cityId, layoutViewport()) : undefined,
+        }),
+      )
       .catch(() => undefined);
-    if (cause !== 'stay') {
+    if (showsMap && cause !== 'stay') {
       warmFirstListingTiles(listingTileUrl(deps), window);
     }
     void context.queryClient
@@ -60,39 +77,7 @@ export const Route = createFileRoute('/_site/listings/')({
 });
 
 function ListingsRoute() {
-  const search = Route.useSearch();
-  const navigate = Route.useNavigate();
+  const explorer = useExplorerNavigation();
 
-  return (
-    <ListingsExplorerPage
-      search={{
-        transaction: search.transaction ?? DEFAULT_TRANSACTION,
-        city: search.city,
-        maxPrice: search.price,
-        sort: search.sort ?? DEFAULT_EXPLORER_SORT,
-      }}
-      onSearchChange={(patch) => {
-        void navigate({
-          search: (previous) => {
-            const next = { ...previous };
-            if ('transaction' in patch) {
-              next.transaction =
-                patch.transaction === DEFAULT_TRANSACTION ? undefined : patch.transaction;
-            }
-            if ('city' in patch) {
-              next.city = patch.city;
-            }
-            if ('maxPrice' in patch) {
-              next.price = patch.maxPrice;
-            }
-            if ('sort' in patch) {
-              next.sort = patch.sort === DEFAULT_EXPLORER_SORT ? undefined : patch.sort;
-            }
-            return next;
-          },
-          replace: true,
-        });
-      }}
-    />
-  );
+  return <ListingsExplorerPage {...explorer} />;
 }

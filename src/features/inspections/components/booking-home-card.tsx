@@ -65,8 +65,8 @@ export function BookingHomeCard({ property, isSelected }: BookingHomeCardProps) 
         <span
           className={
             property.last_inspection_at
-              ? 'absolute bottom-3 left-3 rounded-[6px] bg-primary px-2.25 py-1.25 text-nav-sm leading-[1.3] font-[760] text-primary-foreground'
-              : 'absolute bottom-3 left-3 rounded-[6px] bg-card px-2.25 py-1.25 text-nav-sm leading-[1.3] font-[760] text-trust-none-foreground ring-[1.5px] ring-border-control ring-inset'
+              ? 'absolute bottom-3 left-3 rounded-segment bg-primary px-2.25 py-1.25 text-nav-sm leading-[1.3] font-[760] text-primary-foreground'
+              : 'absolute bottom-3 left-3 rounded-segment bg-card px-2.25 py-1.25 text-nav-sm leading-[1.3] font-[760] text-trust-none-foreground ring-[1.5px] ring-border-control ring-inset'
           }
         >
           {property.last_inspection_at

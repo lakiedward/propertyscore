@@ -8,6 +8,7 @@ const ZOOM_BUTTON_CLASS =
 
 type ListingsMapControlsProps = {
   isFullScreen: boolean;
+  canToggleFullScreen: boolean;
   onFullScreenToggle: () => void;
   onShowRomania: () => void;
   onZoomIn: () => void;
@@ -16,6 +17,7 @@ type ListingsMapControlsProps = {
 
 export function ListingsMapControls({
   isFullScreen,
+  canToggleFullScreen,
   onFullScreenToggle,
   onShowRomania,
   onZoomIn,
@@ -26,15 +28,17 @@ export function ListingsMapControls({
   return (
     <>
       <div className="absolute top-3.5 right-3.5 z-10 flex flex-col items-end gap-2.5 max-w760:top-auto max-w760:bottom-35">
-        <MapControlButton
-          label={
-            isFullScreen ? t('explore.controls.exitFullScreen') : t('explore.controls.fullScreen')
-          }
-          isPressed={isFullScreen}
-          onClick={onFullScreenToggle}
-        >
-          {isFullScreen ? <Minimize2Icon aria-hidden /> : <Maximize2Icon aria-hidden />}
-        </MapControlButton>
+        {canToggleFullScreen ? (
+          <MapControlButton
+            label={
+              isFullScreen ? t('explore.controls.exitFullScreen') : t('explore.controls.fullScreen')
+            }
+            isPressed={isFullScreen}
+            onClick={onFullScreenToggle}
+          >
+            {isFullScreen ? <Minimize2Icon aria-hidden /> : <Maximize2Icon aria-hidden />}
+          </MapControlButton>
+        ) : null}
         <MapControlButton label={t('explore.controls.showRomania')} onClick={onShowRomania}>
           <LocateFixedIcon aria-hidden />
         </MapControlButton>

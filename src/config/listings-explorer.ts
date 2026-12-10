@@ -91,4 +91,10 @@ export const EXPLORER_SORTS = ['relevance', 'newest', 'priceAsc', 'priceDesc', '
 
 export type ExplorerSort = (typeof EXPLORER_SORTS)[number];
 
+export const EXPLORER_VIEWS = ['list', 'map'] as const;
+
+export type ExplorerView = (typeof EXPLORER_VIEWS)[number];
+
+export const EXPLORER_ALL_ROMANIA = 'ro';
+
 export const DEFAULT_EXPLORER_SORT: ExplorerSort = 'relevance';

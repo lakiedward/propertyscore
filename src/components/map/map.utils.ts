@@ -49,6 +49,29 @@ function mercatorY(latitude: number): number {
   return (1 - Math.log(Math.tan(radians) + 1 / Math.cos(radians)) / Math.PI) / 2;
 }
 
+function latitudeOf(mercator: number): number {
+  return (Math.atan(Math.sinh(Math.PI * (1 - 2 * mercator))) * 180) / Math.PI;
+}
+
+export function boundsAround(
+  [longitude, latitude]: LngLat,
+  zoom: number,
+  viewport: { width: number; height: number },
+): LngLatBounds {
+  const worldSize = TILE_SIZE * 2 ** zoom;
+  const halfWidth = viewport.width / 2 / worldSize;
+  const halfHeight = viewport.height / 2 / worldSize;
+  const centerY = mercatorY(latitude);
+  return [
+    [longitude - halfWidth * 360, latitudeOf(centerY + halfHeight)],
+    [longitude + halfWidth * 360, latitudeOf(centerY - halfHeight)],
+  ];
+}
+
+export function centerOf([[west, south], [east, north]]: LngLatBounds): LngLat {
+  return [(west + east) / 2, (south + north) / 2];
+}
+
 function fittedZoom(
   bounds: LngLatBounds,
   viewport: { width: number; height: number },

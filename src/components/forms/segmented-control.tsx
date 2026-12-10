@@ -2,7 +2,7 @@ import { cva } from 'class-variance-authority';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 const itemVariants = cva(
-  'touch-target rounded-[6px] px-3 text-caption font-bold text-brand data-[state=on]:bg-primary data-[state=on]:text-primary-foreground',
+  'touch-target rounded-segment px-3 text-caption font-bold text-brand data-[state=on]:bg-primary data-[state=on]:text-primary-foreground',
   {
     variants: {
       size: {

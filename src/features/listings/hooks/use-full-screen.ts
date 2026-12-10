@@ -1,17 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
-export function useFullScreen() {
-  const [isFullScreen, setIsFullScreen] = useState(false);
+export function useFullScreen(isActive: boolean, onExit: () => void) {
+  const handleExit = useEffectEvent(onExit);
 
   useEffect(() => {
-    if (!isFullScreen) {
+    if (!isActive) {
       return;
     }
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsFullScreen(false);
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        handleExit();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -19,7 +19,5 @@ export function useFullScreen() {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isFullScreen]);
-
-  return { isFullScreen, setIsFullScreen };
+  }, [isActive]);
 }
