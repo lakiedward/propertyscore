@@ -5,7 +5,18 @@ import { describe, expect, it } from 'vitest';
 import { fifteenMinuteChapter } from './chapters/fifteen-minute.ts';
 import { investmentChapter } from './chapters/investment.ts';
 import { safetyChapter } from './chapters/safety.ts';
+import { WEAK_POINT_LABELS } from './chapters/summary.ts';
 import { reportInputSchema, toReportData } from './report-data.ts';
+
+async function siteWeakPointLabels(locale: 'ro' | 'en') {
+  const file = new URL(`../../../src/i18n/locales/${locale}/smartCheck.json`, import.meta.url);
+  const messages = JSON.parse(await readFile(file, 'utf8')) as {
+    report: { categories: Record<string, { weakness: string }> };
+  };
+  return Object.fromEntries(
+    Object.entries(messages.report.categories).map(([key, value]) => [key, value.weakness]),
+  );
+}
 
 const SITE_FIXTURE = new URL(
   '../../../src/test/factories/fixtures/smart-check-report-freidorf.json',
@@ -250,5 +261,16 @@ describe('report contract with the site', () => {
     history.months = history.months.slice(0, 2);
 
     expect(investmentChapter(report)?.html).toContain('în 1 lună');
+  });
+
+  it.each([
+    ['ro', 0],
+    ['en', 1],
+  ] as const)('names the weak point with the site labels in %s', async (locale, index) => {
+    const pdf = Object.fromEntries(
+      Object.entries(WEAK_POINT_LABELS).map(([key, copy]) => [key, copy[index]]),
+    );
+
+    expect(pdf).toEqual(await siteWeakPointLabels(locale));
   });
 });
