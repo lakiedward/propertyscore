@@ -33,6 +33,7 @@ const NEAR_STOP_MIN = 5;
 const MAP_REACH_M = 4500;
 const WALK_METRES_PER_MINUTE = 80;
 const NEAR_DESTINATION_M = 100;
+const PATH_METRES_PER_DEGREE = 111_320;
 const DEFAULT_LINE = '#55607A';
 const LIGHT_LINE_FROM = 150;
 const REACH_BANDS = [
@@ -62,14 +63,37 @@ function lineChip(destination: Destination): string {
   return `<span class="acl" style="--lc:${colour};color:${brightness > LIGHT_LINE_FROM ? '#2A2100' : '#fff'}">${esc(destination.route?.ref ?? '')}</span>`;
 }
 
+function walkPathMetres(destination: Destination): number | null {
+  const metres = destination.path
+    .filter((leg) => leg.mode === 'walk')
+    .flatMap((leg) =>
+      leg.coordinates.slice(1).map((point, index) => {
+        const previous = leg.coordinates[index] ?? point;
+        const dx =
+          (point[0] - previous[0]) *
+          PATH_METRES_PER_DEGREE *
+          Math.cos((previous[1] * Math.PI) / 180);
+        return Math.hypot(dx, (point[1] - previous[1]) * PATH_METRES_PER_DEGREE);
+      }),
+    )
+    .reduce((total, step) => total + step, 0);
+  return metres > 0 ? Math.round(metres) : null;
+}
+
 function tripDetail(locale: ReportLocale, destination: Destination): string {
   const { t, formatDistance, formatNumber, plural } = reportFormat(locale);
   if (destination.by_walking) {
-    const metres = (destination.walk ?? destination.minutes ?? 0) * WALK_METRES_PER_MINUTE;
+    const routed = walkPathMetres(destination);
     const distance =
-      metres < NEAR_DESTINATION_M
-        ? t('sub {0} m', 'under {0} m', formatNumber(NEAR_DESTINATION_M))
-        : formatDistance(metres);
+      routed === null
+        ? t(
+            'circa {0}',
+            'about {0}',
+            formatDistance((destination.walk ?? destination.minutes ?? 0) * WALK_METRES_PER_MINUTE),
+          )
+        : routed < NEAR_DESTINATION_M
+          ? t('sub {0} m', 'under {0} m', formatNumber(NEAR_DESTINATION_M))
+          : formatDistance(routed);
     return t(
       '{0} pe jos, mai repede decât cu linia',
       '{0} on foot, faster than taking public transport',
