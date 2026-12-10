@@ -159,7 +159,7 @@ async function runCommand(
       };
       const result = command.checkpoint
         ? await runCheckpointedSnapshot(options, command.checkpoint.resumeId, env)
-        : await buildSnapshot({ ...options, router: reportRouter(env) });
+        : await runSnapshot({ ...options, router: reportRouter(env) });
       logger.info('build-snapshot done', {
         snapshot_id: result.snapshotId,
         cities: result.cities,
@@ -285,6 +285,22 @@ async function runCommand(
       });
       return;
     }
+  }
+}
+
+async function runSnapshot(options: Parameters<typeof buildSnapshot>[0]) {
+  const controller = new AbortController();
+  const stop = (signal: NodeJS.Signals) => {
+    options.logger.warn('build-snapshot stopping', { signal });
+    controller.abort();
+  };
+  process.once('SIGTERM', stop);
+  process.once('SIGINT', stop);
+  try {
+    return await buildSnapshot({ ...options, signal: controller.signal });
+  } finally {
+    process.off('SIGTERM', stop);
+    process.off('SIGINT', stop);
   }
 }
 

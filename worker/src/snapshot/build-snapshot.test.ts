@@ -16,7 +16,7 @@ import { hasOsmium, prepareSourcesDir } from '../test/osm-fixture.ts';
 import { launchSnapshotDockerFixture } from '../test/snapshot-docker-fixture.ts';
 import { writeCategoryScores } from '../scoring/write-category-scores.ts';
 import { buildCheckpointedSnapshot } from './build-checkpointed-snapshot.ts';
-import { buildSnapshot, selectModules } from './build-snapshot.ts';
+import { buildSnapshot, selectModules, untilStopped } from './build-snapshot.ts';
 import { readSnapshotProgress, readSnapshotRequests } from './resume-journal.ts';
 
 const silentLogger = createLogger('error', () => undefined);
@@ -654,5 +654,62 @@ describe.skipIf(!databaseUrl || !hasOsmium())('buildSnapshot against the local d
     `;
     if (failed) created.push(failed.id);
     expect(failed?.error_code).toBe('source_missing');
+  });
+
+  it('marks the snapshot failed when the build is stopped by a signal', async () => {
+    const controller = new AbortController();
+    let release: () => void = () => undefined;
+    const stalled: ScoreModule = {
+      key: 'air',
+      run: () => {
+        controller.abort();
+        return new Promise((resolve) => {
+          release = () => {
+            resolve({ sourceDates: {} });
+          };
+        });
+      },
+    };
+
+    await expect(
+      buildSnapshot({
+        sql,
+        modules: [stalled],
+        period: '2026-11-01',
+        citySlugs: ['sibiu'],
+        scoreKeys: [],
+        sourcesDir,
+        osmExtract: { url: 'https://example.test/romania.osm.pbf', apiKey: null },
+        router: null,
+        logger: silentLogger,
+        signal: controller.signal,
+      }),
+    ).rejects.toMatchObject({ code: 'snapshot_interrupted' });
+    release();
+
+    const [failed] = await sql<{ id: string; status: string; error_code: string }[]>`
+      select id, status, error_code from public.score_snapshots
+      order by created_at desc
+      limit 1
+    `;
+    if (failed) created.push(failed.id);
+    expect(failed).toMatchObject({ status: 'failed', error_code: 'snapshot_interrupted' });
+  });
+});
+
+describe('untilStopped', () => {
+  it('settles with the work when no stop arrives', async () => {
+    await expect(untilStopped(Promise.resolve(3), new AbortController().signal)).resolves.toBe(3);
+    await expect(untilStopped(Promise.resolve(4), undefined)).resolves.toBe(4);
+  });
+
+  it('rejects as interrupted on a stop, also one that came before', async () => {
+    const controller = new AbortController();
+    const pending = untilStopped(new Promise(() => undefined), controller.signal);
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ code: 'snapshot_interrupted' });
+    await expect(untilStopped(Promise.resolve(1), controller.signal)).rejects.toMatchObject({
+      code: 'snapshot_interrupted',
+    });
   });
 });
