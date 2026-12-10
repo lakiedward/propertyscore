@@ -4,7 +4,7 @@ import { Logo } from '@/components/brand/logo';
 import { useTrustLabel } from '@/hooks/use-trust-label';
 import { formatNumber } from '@/i18n/format';
 import { cn } from '@/lib/utils';
-import { TRUST_KEYS, type TrustKind } from './trust.utils';
+import type { TrustKind } from './trust.utils';
 
 const trustBadgeVariants = cva(
   'inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full border font-bold whitespace-nowrap',
@@ -50,7 +50,7 @@ export function TrustBadge({ kind, score, size = 'sm', className }: TrustBadgePr
       {kind === 'online' ? (
         <Logo product="smartcheck" tone="inverse" size={logoSize} isDecorative />
       ) : null}
-      {kind === 'none' ? <span aria-hidden="true">{t(TRUST_KEYS[kind].short)}</span> : null}
+      {kind === 'none' ? <span aria-hidden="true">{t('trust.noneShort')}</span> : null}
       {kind === 'online' && score != null ? (
         <span aria-hidden="true" className="rounded-full bg-on-inverse/20 px-1.5 tabular-nums">
           {formatNumber(score)}

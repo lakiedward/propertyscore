@@ -181,12 +181,7 @@ export function ListingBenefit() {
           <PillLink to="/" hash={HOME_SECTION.pricing} tone="cta">
             {t('deliverables.listing.cta', { price })}
           </PillLink>
-          <TextLink
-            to="/"
-            hash={HOME_SECTION.listings}
-            tone="inverse"
-            className="text-brand focus-visible:ring-ring focus-visible:ring-offset-surface-alt sm:text-on-inverse sm:focus-visible:ring-focus-inverse sm:focus-visible:ring-offset-surface-inverse"
-          >
+          <TextLink to="/" hash={HOME_SECTION.listings} tone="inverseFromSm">
             {t('deliverables.listing.link')}
           </TextLink>
         </div>

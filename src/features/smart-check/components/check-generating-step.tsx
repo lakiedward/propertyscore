@@ -5,9 +5,9 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { smartCheckQueries } from '../api/smart-check.queries';
 import type { CheckOrder } from '../smart-check.schemas';
-import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 
 const MINUTE_MS = 60 * 1000;
 const SLOW_AFTER_MS = 5 * MINUTE_MS;
@@ -79,7 +79,7 @@ export function CheckGeneratingStep({ reportId, order }: CheckGeneratingStepProp
         aria-labelledby="check-done-title"
         aria-live="polite"
         className={cn(
-          'flex flex-col items-center gap-4 px-6 py-10 text-center',
+          'flex flex-col items-center gap-4 py-10 text-center w820:px-6',
           wizardPanelVariants({ tone: 'smartcheck', padding: 'flush' }),
         )}
       >

@@ -18,7 +18,7 @@ describe('StickyTabBar', () => {
     render(<StickyTabBar aria-label="tabs" role="region" isBleeding={false} until="w820" />);
 
     const bar = screen.getByRole('region', { name: 'tabs' });
-    expect(bar).toHaveClass('px-3.75', 'w820:static');
+    expect(bar).toHaveClass('page-gutter-x', 'w820:static');
     expect(bar).not.toHaveClass('page-bleed');
   });
 });

@@ -12,6 +12,7 @@ import { PUBLISH_SECTION } from '@/components/layout/site-navigation';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useActiveTabInView } from '@/hooks/use-active-tab-in-view';
+import { preferredScrollBehavior } from '@/lib/scroll';
 import { cn, oneOf } from '@/lib/utils';
 import { PUBLISH_STEP_KEYS, PUBLISH_STEPS, type PublishStepKey } from '../publish.steps';
 import { StepPreview } from './step-preview';
@@ -29,7 +30,7 @@ export function StepsExplorer({ activeKey, onStepChange }: StepsExplorerProps) {
   const activeIndex = PUBLISH_STEPS.findIndex((step) => step.key === activeKey);
   const stepListRef = useActiveTabInView<HTMLDivElement>(activeKey, {
     activeSelector: '[data-state="active"]',
-    behavior: 'smooth',
+    behavior: preferredScrollBehavior(),
     shouldAlwaysCenter: true,
   });
   const lastIndex = PUBLISH_STEPS.length - 1;

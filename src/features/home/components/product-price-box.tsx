@@ -1,6 +1,5 @@
 import { cva } from 'class-variance-authority';
 import type { ReactNode } from 'react';
-import { BrandMark } from '@/components/brand/brand-mark';
 import { Logo } from '@/components/brand/logo';
 import { PillLink } from '@/components/navigation/pill-link';
 import { ctaLinkOptions, type CtaTarget } from '../home.constants';
@@ -60,17 +59,9 @@ export function ProductPriceBox({
 }: ProductPriceBoxProps) {
   return (
     <div role="group" aria-label={label} className={boxVariants({ product })}>
-      <div className="flex items-center gap-1 px-5 py-4.5 w820:gap-3">
-        <BrandMark product={product} tone="inverse" size={40} className="size-7 w820:size-10" />
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <Logo
-            product={product}
-            tone="inverse"
-            size="md"
-            hasMark={false}
-            isDecorative
-            className="text-logo-sm w820:text-logo-md"
-          />
+      <div className="flex items-center gap-3 px-5 py-4.5">
+        <span className="flex min-w-0 flex-1">
+          <Logo product={product} tone="inverse" size="md" isDecorative />
         </span>
         <SplitPrice
           amount={amount}

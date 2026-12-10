@@ -21,12 +21,12 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAccountIdentity } from '@/features/profile';
 import { cn } from '@/lib/utils';
+import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { inspectionQueries } from '../api/inspections.queries';
 import { useBookingStore } from '../booking.store';
 import type { BookableProperty } from '../inspection.types';
 import { homeChoiceOf, homePrefillOf, isSameChoice } from '../inspection.utils';
 import { BookingHomeCard } from './booking-home-card';
-import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 
 const BOOKING_PATH = '/inspection';
 

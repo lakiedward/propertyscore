@@ -135,7 +135,7 @@ export function DeliverablesSection() {
           ref={tabsRef}
           value={deliverable}
           onValueChange={handleChange}
-          className="-mx-3.75 gap-0 overflow-clip bg-card w520:-mx-4.5 sm:mx-0 sm:rounded-panel sm:border sm:border-border sm:shadow-shell"
+          className="page-gutter-bleed gap-0 overflow-clip bg-card sm:mx-0 sm:rounded-panel sm:border sm:border-border sm:shadow-shell"
         >
           <StickyTabBar
             isBleeding={false}
@@ -193,7 +193,7 @@ export function DeliverablesSection() {
                           <Logo
                             product={DELIVERABLE_BRAND[option]}
                             tone={option === deliverable ? 'inverse' : 'color'}
-                            className="text-logo-sm w820:text-logo-md"
+                            isCompactOnPhones
                           />
                         )}
                         <span className={tabTextVariants({ deliverable: option })}>

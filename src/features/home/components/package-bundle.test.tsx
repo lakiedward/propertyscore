@@ -29,13 +29,20 @@ describe('PackageBundle', () => {
   });
 
   it('scrolls the track to a product when its dot is pressed', async () => {
-    const scrollTo = vi.spyOn(Element.prototype, 'scrollTo');
-    scrollTo.mockClear();
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+    onTestFinished(() => {
+      scrollIntoView.mockRestore();
+    });
     const { user } = await renderWithProviders(<PackageBundle />);
 
     await user.click(slideButton(roCommon.brand.smartcheck));
 
-    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }));
+    expect(scrollIntoView).toHaveBeenCalledWith(
+      expect.objectContaining({ inline: 'start', block: 'nearest' }),
+    );
+    expect(scrollIntoView.mock.contexts.at(-1)).toBe(
+      screen.getByRole('group', { name: roCommon.brand.smartcheck }),
+    );
   });
 
   it('moves the current dot when the track is swiped past the middle', async () => {

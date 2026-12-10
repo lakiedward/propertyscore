@@ -6,13 +6,14 @@ import { PillLink } from '@/components/navigation/pill-link';
 import { SplitPrice } from '@/components/property/split-price';
 import { SERVICE_PRICES } from '@/config/pricing';
 import { formatPrice } from '@/i18n/format';
+import { preferredScrollBehavior } from '@/lib/scroll';
 import { cn } from '@/lib/utils';
 import { useBrandNames } from '../hooks/use-brand-names';
 
 const SLIDES = ['physical', 'smartCheck'] as const;
 
 const SLIDE_CLASS =
-  'flex w-[86%] shrink-0 snap-start flex-col gap-2.5 rounded-xl p-5 text-on-inverse sm:w-auto sm:p-6.5';
+  'flex w-5/6 shrink-0 snap-start flex-col gap-2.5 rounded-xl p-5 text-on-inverse sm:w-auto sm:p-6.5';
 
 export function PackageBundle() {
   const { t } = useTranslation('home');
@@ -37,10 +38,13 @@ export function PackageBundle() {
   };
 
   const handleShowSlide = (index: number) => {
-    const track = trackRef.current;
-    const slide = track?.children[index];
-    if (!track || !(slide instanceof HTMLElement)) return;
-    track.scrollTo({ left: slide.offsetLeft - track.offsetLeft - 16, behavior: 'smooth' });
+    const slide = trackRef.current?.children[index];
+    if (!(slide instanceof HTMLElement)) return;
+    slide.scrollIntoView({
+      block: 'nearest',
+      inline: 'start',
+      behavior: preferredScrollBehavior(),
+    });
   };
 
   return (
@@ -56,13 +60,7 @@ export function PackageBundle() {
       >
         <div aria-label={brands.physical} role="group" className={cn(SLIDE_CLASS, 'bg-primary')}>
           <span className="flex">
-            <Logo
-              product="physical"
-              tone="inverse"
-              size="bundle"
-              className="text-logo-sm w820:text-logo-bundle"
-              isDecorative
-            />
+            <Logo product="physical" tone="inverse" size="bundle" isCompactOnPhones isDecorative />
           </span>
           <span className="text-label font-normal text-on-inverse-muted">
             {t('deliverables.bundle.physicalKind')}
@@ -86,7 +84,7 @@ export function PackageBundle() {
               tone="inverse"
               size="bundle"
               isDecorative
-              className="text-logo-sm w820:text-logo-bundle"
+              isCompactOnPhones
             />
           </span>
           <span className="text-label font-normal text-on-info-muted">

@@ -9,6 +9,8 @@ export const textLinkVariants = cva(
           'text-brand hover:text-link-hover focus-visible:ring-ring focus-visible:ring-offset-background',
         inverse:
           'text-on-inverse focus-visible:ring-focus-inverse focus-visible:ring-offset-surface-inverse',
+        inverseFromSm:
+          'text-brand focus-visible:ring-ring focus-visible:ring-offset-surface-alt sm:text-on-inverse sm:focus-visible:ring-focus-inverse sm:focus-visible:ring-offset-surface-inverse',
       },
       size: {
         sm: 'text-small',

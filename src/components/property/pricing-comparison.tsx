@@ -5,15 +5,18 @@ import { cn } from '@/lib/utils';
 
 export type ComparisonValue = 'yes' | 'no' | 'partial';
 
+type ComparisonColumn = {
+  key: string;
+  label: string;
+  header: ReactNode;
+  shortHeader?: ReactNode;
+  tone: 'physical' | 'online';
+};
+
 type PricingComparisonProps = {
   caption: string;
   featureHeader: string;
-  columns: readonly {
-    key: string;
-    header: ReactNode;
-    shortHeader?: ReactNode;
-    tone: 'physical' | 'online';
-  }[];
+  columns: readonly [ComparisonColumn, ComparisonColumn];
   rows: readonly {
     key: string;
     label: string;
@@ -123,6 +126,9 @@ export function PricingComparison({
                         <Icon aria-hidden className="size-4" strokeWidth={3} />
                       </span>
                       <span className="sr-only w820:not-sr-only">
+                        {column ? (
+                          <span className="sr-only w820:hidden">{column.label}, </span>
+                        ) : null}
                         <span className="sr-only">{valueLabels[cell.value]}: </span>
                         {cell.text}
                       </span>

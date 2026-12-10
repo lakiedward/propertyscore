@@ -24,8 +24,8 @@ import {
   type CheckDetailsFormValues,
   type CheckDetailsSearch,
 } from '../smart-check.schemas';
-import { CheckSummaryBar } from './check-summary-bar';
 import { wizardPanelVariants } from '@/components/layout/wizard-panel';
+import { CheckSummaryBar } from './check-summary-bar';
 
 type NumberFieldName = 'rooms' | 'area' | 'floor' | 'floors' | 'year';
 type UnknownGroup = 'size' | 'floor' | 'year';

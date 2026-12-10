@@ -106,7 +106,7 @@ describe('InspectionWorkspacePage', { timeout: 20_000 }, () => {
 
   afterEach(() => {
     vi.useRealTimers();
-    vi.unstubAllGlobals();
+    Reflect.deleteProperty(globalThis, 'createImageBitmap');
     for (const name of prototypeOverrides) {
       Reflect.deleteProperty(HTMLCanvasElement.prototype, name);
     }

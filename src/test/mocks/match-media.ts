@@ -1,4 +1,4 @@
-export function controllableMatchMedia(initial: boolean) {
+function controllableMatchMedia(initial: boolean) {
   let matches = initial;
   const listeners = new Set<EventListener>();
   const matchMedia = (query: string): MediaQueryList => ({
@@ -28,4 +28,13 @@ export function controllableMatchMedia(initial: boolean) {
     });
   };
   return { matchMedia, change };
+}
+
+export function stubMatchMedia(initial: boolean) {
+  const media = controllableMatchMedia(initial);
+  vi.stubGlobal('matchMedia', media.matchMedia);
+  onTestFinished(() => {
+    vi.stubGlobal('matchMedia', controllableMatchMedia(false).matchMedia);
+  });
+  return media;
 }

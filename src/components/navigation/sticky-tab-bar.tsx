@@ -6,7 +6,7 @@ const stickyTabBarVariants = cva('sticky top-header z-20 bg-card/95 py-2.5 backd
   variants: {
     isBleeding: {
       true: 'page-bleed',
-      false: 'px-3.75 w520:px-4.5',
+      false: 'page-gutter-x',
     },
     until: {
       sm: 'sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none',

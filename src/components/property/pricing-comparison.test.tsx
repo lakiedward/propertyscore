@@ -11,8 +11,8 @@ describe('PricingComparison', () => {
         caption="Comparație servicii"
         featureHeader="Ce primești"
         columns={[
-          { key: 'physical', header: 'Property Fizic', tone: 'physical' },
-          { key: 'online', header: 'Smart Check', tone: 'online' },
+          { key: 'physical', label: 'Property Fizic', header: 'Property Fizic', tone: 'physical' },
+          { key: 'online', label: 'Smart Check', header: 'Smart Check', tone: 'online' },
         ]}
         rows={[
           {
@@ -42,7 +42,11 @@ describe('PricingComparison', () => {
       within(visit)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Inclus: Inspector la locuință', 'Nu este inclus: Doar date online']);
+    ).toEqual([
+      'Property Fizic, Inclus: Inspector la locuință',
+      'Smart Check, Nu este inclus: Doar date online',
+    ]);
+    expect(within(visit).getByText('Property Fizic,')).toHaveClass('sr-only', 'w820:hidden');
     expect(
       within(table)
         .getAllByRole('columnheader')
@@ -60,11 +64,18 @@ describe('PricingComparison', () => {
         columns={[
           {
             key: 'physical',
+            label: 'Property Fizic',
             header: 'Property Fizic · 500 lei',
             shortHeader: 'PF',
             tone: 'physical',
           },
-          { key: 'online', header: 'Smart Check · 30 lei', shortHeader: 'SC', tone: 'online' },
+          {
+            key: 'online',
+            label: 'Smart Check',
+            header: 'Smart Check · 30 lei',
+            shortHeader: 'SC',
+            tone: 'online',
+          },
         ]}
         rows={[
           {

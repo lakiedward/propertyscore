@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import roCommon from '@/i18n/locales/ro/common.json';
 import roHome from '@/i18n/locales/ro/home.json';
-import { controllableMatchMedia } from '@/test/mocks/match-media';
+import { stubMatchMedia } from '@/test/mocks/match-media';
 import { renderWithProviders } from '@/test/render';
 import { PricingSection } from './pricing-section';
 
@@ -20,10 +20,7 @@ describe('PricingSection', () => {
   });
 
   it('shows one price card at a time behind a switch on phones', async () => {
-    vi.stubGlobal('matchMedia', controllableMatchMedia(true).matchMedia);
-    onTestFinished(() => {
-      vi.stubGlobal('matchMedia', controllableMatchMedia(false).matchMedia);
-    });
+    stubMatchMedia(true);
     const { user } = await renderWithProviders(<PricingSection />);
 
     expect(screen.getByRole('tablist', { name: roHome.pricing.switchLabel })).toBeInTheDocument();

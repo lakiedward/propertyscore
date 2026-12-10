@@ -15,6 +15,7 @@ import { usePinnedAddress } from '@/hooks/use-pinned-address';
 import { formatList } from '@/i18n/format';
 import { useValidationMessage } from '@/i18n/validation';
 import { COVERED_CITIES } from '@/lib/geocoding/address-match';
+import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { inspectionQueries } from '../api/inspections.queries';
 import {
   homeFormSchema,
@@ -27,7 +28,6 @@ import { useBookingAddressLabels } from '../hooks/use-booking-address-labels';
 import type { InspectionCity } from '../inspection.types';
 import { inspectionCityIdAt } from '../inspection.utils';
 import { BookingHomeDetails } from './booking-home-details';
-import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 
 type BookingStepHomeProps = {
   formId: string;

@@ -18,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { BELOW_SM_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { useTrustLabel } from '@/hooks/use-trust-label';
 import { formatNumber, formatPrice, toCurrency } from '@/i18n/format';
+import { preferredScrollBehavior } from '@/lib/scroll';
 import { LISTINGS_PREVIEW_LIMIT, listingQueries } from '../api/listings.queries';
 import { getListingThumbUrl } from '../api/listings.storage';
 import type { Listing, ListingTransaction } from '../listing.types';
@@ -54,7 +55,7 @@ export function ListingsBoard({ transaction, onTransactionChange }: ListingsBoar
     onTransactionChange(next);
     listRef.current?.scrollTo({ top: 0 });
     if (isNarrow) {
-      mapRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      mapRef.current?.scrollIntoView({ block: 'start' });
     }
   };
 
@@ -65,7 +66,7 @@ export function ListingsBoard({ transaction, onTransactionChange }: ListingsBoar
       requestId: (previous?.requestId ?? 0) + 1,
     }));
     if (isNarrow) {
-      mapRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      mapRef.current?.scrollIntoView({ block: 'nearest' });
     }
   };
 
@@ -78,10 +79,10 @@ export function ListingsBoard({ transaction, onTransactionChange }: ListingsBoar
     }
     if (isNarrow) {
       const offset = card.getBoundingClientRect().top - list.getBoundingClientRect().top;
-      list.scrollTo({ top: list.scrollTop + offset, behavior: 'smooth' });
+      list.scrollTo({ top: list.scrollTop + offset, behavior: preferredScrollBehavior() });
       return;
     }
-    card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    card.scrollIntoView({ block: 'nearest', behavior: preferredScrollBehavior() });
   };
 
   const describe = (listing: Listing) => {
@@ -100,149 +101,147 @@ export function ListingsBoard({ transaction, onTransactionChange }: ListingsBoar
   };
 
   return (
-    <div className="mt-2 flex flex-col sm:rounded-2xl sm:bg-card sm:p-3.5 sm:shadow-bundle">
-      <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-3 sm:px-1 sm:pt-1 sm:pb-3.5">
-        <StickyTabBar className="mb-3.5 border-b border-border-subtle sm:mb-0 sm:border-0">
-          <TransactionSwitch
-            value={transaction}
-            onChange={handleTransactionChange}
-            className="w-full bg-surface-alt sm:w-auto sm:bg-surface-leaf"
-            itemClassName="flex-1 font-extrabold text-ink-soft data-[state=on]:shadow-tab sm:flex-none sm:font-bold sm:text-brand sm:data-[state=on]:shadow-none"
-          />
-        </StickyTabBar>
-        <p className="sr-only text-small text-muted-foreground sm:not-sr-only" aria-live="polite">
-          {query.data && firstItem
-            ? t(`board.count.${transaction}`, { count: query.data.total, city: firstItem.city })
-            : null}
-        </p>
-        <PillLink
-          to="/listings"
-          search={{ transaction }}
-          className="order-last mx-auto mt-5 shrink-0 whitespace-nowrap sm:order-none sm:mt-0 sm:mr-0 sm:ml-auto sm:min-h-0 sm:gap-2 sm:bg-transparent sm:px-0 sm:text-small sm:text-brand sm:hover:bg-transparent sm:hover:text-link-hover"
-          bubbleClassName="sm:size-7.5"
-        >
-          {t('board.viewAll')}
-        </PillLink>
-      </div>
+    <div className="mt-2 flex flex-col sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:gap-x-5 sm:rounded-2xl sm:bg-card sm:p-3.5 sm:shadow-bundle">
+      <StickyTabBar className="mb-3.5 border-b border-border-subtle sm:mt-1 sm:ml-1 sm:border-0">
+        <TransactionSwitch variant="tabs" value={transaction} onChange={handleTransactionChange} />
+      </StickyTabBar>
+      <p
+        className="sr-only text-small text-muted-foreground sm:not-sr-only sm:mt-1 sm:mb-3.5"
+        aria-live="polite"
+      >
+        {query.data && firstItem
+          ? t(`board.count.${transaction}`, { count: query.data.total, city: firstItem.city })
+          : null}
+      </p>
 
-      {hasError ? (
-        <EmptyState
-          kind="error"
-          title={t('board.error.title')}
-          description={t('board.error.description')}
-          action={
-            <Button variant="outline" onClick={() => void query.refetch()}>
-              {t('common:actions.retry')}
-            </Button>
-          }
-        />
-      ) : query.data && items.length === 0 ? (
-        <EmptyState title={t('board.empty.title')} description={t('board.empty.description')} />
-      ) : (
-        <div className="grid grid-cols-1 gap-3.5 lg:h-140 lg:grid-cols-[1.45fr_1fr]">
-          <div
-            ref={mapRef}
-            className="relative -mx-3.75 h-95 scroll-mt-21 overflow-hidden w520:-mx-4.5 sm:mx-0 sm:scroll-mt-0 sm:rounded-xl lg:h-full"
-          >
-            <LazyMapCanvas
-              label={t('board.mapLabel')}
-              center={TIMISOARA_CENTER}
-              zoom={14}
-              bounds={boundsOf(items.map((item) => [item.longitude, item.latitude]))}
-              focus={focus}
-              fallbackClassName="size-full sm:rounded-xl"
-              errorFallback={
-                <Alert className="h-full">
-                  <AlertDescription>{t('board.mapError')}</AlertDescription>
-                </Alert>
-              }
-              className="size-full"
-              hasCooperativeGestures={isNarrow}
-              markers={items.map((listing) => {
-                const { currency, label } = describe(listing);
-                return {
-                  id: listing.id,
-                  position: [listing.longitude, listing.latitude],
-                  node: (
-                    <MapPin
-                      kind={toTrustKind(listing.verification)}
-                      label={formatPrice(listing.price, currency)}
-                      accessibleName={label}
-                      isSelected={listing.id === activeId}
-                      isActive={listing.id === activeId || listing.id === hoveredId}
-                      onSelect={() => {
-                        handlePinSelect(listing);
-                      }}
-                    />
-                  ),
-                };
-              })}
-            />
-          </div>
-          <ul
-            ref={listRef}
-            aria-label={t('board.listLabel')}
-            aria-busy={query.isPending}
-            className="flex max-h-93 flex-col gap-2 overflow-y-auto overscroll-y-contain sm:max-h-105 sm:gap-2.5 sm:overscroll-y-auto lg:max-h-none"
-          >
-            {query.isPending
-              ? Array.from({ length: LISTINGS_PREVIEW_LIMIT }, (_, index) => (
-                  <li key={index}>
-                    <Skeleton className="h-28 w-full rounded-xl" />
-                  </li>
-                ))
-              : items.map((listing) => {
+      <div className="sm:col-span-3">
+        {hasError ? (
+          <EmptyState
+            kind="error"
+            title={t('board.error.title')}
+            description={t('board.error.description')}
+            action={
+              <Button variant="outline" onClick={() => void query.refetch()}>
+                {t('common:actions.retry')}
+              </Button>
+            }
+          />
+        ) : query.data && items.length === 0 ? (
+          <EmptyState title={t('board.empty.title')} description={t('board.empty.description')} />
+        ) : (
+          <div className="grid grid-cols-1 gap-3.5 lg:h-140 lg:grid-cols-[1.45fr_1fr]">
+            <div
+              ref={mapRef}
+              className="relative page-gutter-bleed h-95 scroll-mt-21 overflow-hidden sm:mx-0 sm:scroll-mt-0 sm:rounded-xl lg:h-full"
+            >
+              <LazyMapCanvas
+                label={t('board.mapLabel')}
+                center={TIMISOARA_CENTER}
+                zoom={14}
+                bounds={boundsOf(items.map((item) => [item.longitude, item.latitude]))}
+                focus={focus}
+                fallbackClassName="size-full sm:rounded-xl"
+                errorFallback={
+                  <Alert className="h-full">
+                    <AlertDescription>{t('board.mapError')}</AlertDescription>
+                  </Alert>
+                }
+                className="size-full"
+                hasCooperativeGestures={isNarrow}
+                markers={items.map((listing) => {
                   const { currency, label } = describe(listing);
-                  return (
-                    <li key={listing.id}>
-                      <ListingCard
-                        ref={(element) => {
-                          if (element) {
-                            cardRefs.current.set(listing.id, element);
-                          } else {
-                            cardRefs.current.delete(listing.id);
-                          }
-                        }}
-                        photoUrl={
-                          listing.photo_path ? getListingThumbUrl(listing.photo_path) : undefined
-                        }
-                        title={listing.title}
+                  return {
+                    id: listing.id,
+                    position: [listing.longitude, listing.latitude],
+                    node: (
+                      <MapPin
+                        kind={toTrustKind(listing.verification)}
+                        label={formatPrice(listing.price, currency)}
                         accessibleName={label}
-                        price={
-                          <Price
-                            amount={listing.price}
-                            currency={currency}
-                            period={listing.transaction === 'rent' ? 'month' : undefined}
-                            size="sm"
-                            className="text-body tracking-snug-title text-brand sm:text-lg"
-                          />
-                        }
-                        meta={t('card.meta', {
-                          type: t(`common:listingDetails.propertyType.${listing.property_type}`),
-                          street: listing.street_label,
-                          count: listing.rooms,
-                          area: formatNumber(listing.area_m2),
-                        })}
-                        badge={
-                          <TrustBadge
-                            kind={toTrustKind(listing.verification)}
-                            score={listing.smartcheck_score}
-                          />
-                        }
                         isSelected={listing.id === activeId}
+                        isActive={listing.id === activeId || listing.id === hoveredId}
                         onSelect={() => {
-                          handleCardSelect(listing);
-                        }}
-                        onHoverChange={(isHovered) => {
-                          setHoveredId(isHovered ? listing.id : undefined);
+                          handlePinSelect(listing);
                         }}
                       />
-                    </li>
-                  );
+                    ),
+                  };
                 })}
-          </ul>
-        </div>
-      )}
+              />
+            </div>
+            <ul
+              ref={listRef}
+              aria-label={t('board.listLabel')}
+              aria-busy={query.isPending}
+              className="flex max-h-93 flex-col gap-2 overflow-y-auto overscroll-y-contain sm:max-h-105 sm:gap-2.5 sm:overscroll-y-auto lg:max-h-none"
+            >
+              {query.isPending
+                ? Array.from({ length: LISTINGS_PREVIEW_LIMIT }, (_, index) => (
+                    <li key={index}>
+                      <Skeleton className="h-28 w-full rounded-xl" />
+                    </li>
+                  ))
+                : items.map((listing) => {
+                    const { currency, label } = describe(listing);
+                    return (
+                      <li key={listing.id}>
+                        <ListingCard
+                          ref={(element) => {
+                            if (element) {
+                              cardRefs.current.set(listing.id, element);
+                            } else {
+                              cardRefs.current.delete(listing.id);
+                            }
+                          }}
+                          photoUrl={
+                            listing.photo_path ? getListingThumbUrl(listing.photo_path) : undefined
+                          }
+                          title={listing.title}
+                          accessibleName={label}
+                          price={
+                            <Price
+                              amount={listing.price}
+                              currency={currency}
+                              period={listing.transaction === 'rent' ? 'month' : undefined}
+                              size="sm"
+                              className="text-body tracking-snug-title text-brand sm:text-lg"
+                            />
+                          }
+                          meta={t('card.meta', {
+                            type: t(`common:listingDetails.propertyType.${listing.property_type}`),
+                            street: listing.street_label,
+                            count: listing.rooms,
+                            area: formatNumber(listing.area_m2),
+                          })}
+                          badge={
+                            <TrustBadge
+                              kind={toTrustKind(listing.verification)}
+                              score={listing.smartcheck_score}
+                            />
+                          }
+                          isSelected={listing.id === activeId}
+                          onSelect={() => {
+                            handleCardSelect(listing);
+                          }}
+                          onHoverChange={(isHovered) => {
+                            setHoveredId(isHovered ? listing.id : undefined);
+                          }}
+                        />
+                      </li>
+                    );
+                  })}
+            </ul>
+          </div>
+        )}
+      </div>
+      <PillLink
+        to="/listings"
+        search={{ transaction }}
+        className="mx-auto mt-5 shrink-0 whitespace-nowrap sm:col-start-3 sm:row-start-1 sm:mt-1 sm:mr-1 sm:mb-3.5 sm:ml-auto sm:min-h-0 sm:gap-2 sm:bg-transparent sm:px-0 sm:text-small sm:text-brand sm:hover:bg-transparent sm:hover:text-link-hover"
+        bubbleClassName="sm:size-7.5"
+      >
+        {t('board.viewAll')}
+      </PillLink>
     </div>
   );
 }

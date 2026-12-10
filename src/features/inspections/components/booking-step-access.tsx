@@ -31,9 +31,9 @@ import {
   toBookingAccess,
   type AccessFormValues,
 } from '../booking.schemas';
+import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { useBookingStore } from '../booking.store';
 import { ACCESS_TAGS, type AccessMode, type AccessTag } from '../inspection.types';
-import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 
 const NAME_AUTOCOMPLETE = 'name';
 

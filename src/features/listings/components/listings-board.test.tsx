@@ -1,12 +1,11 @@
 import { screen, within } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
-import { onTestFinished } from 'vitest';
 import { formatPrice } from '@/i18n/format';
 import roCommon from '@/i18n/locales/ro/common.json';
 import roListings from '@/i18n/locales/ro/listings.json';
 import { buildListing } from '@/test/factories/listing';
 import { mapCanvasStubControl } from '@/test/mocks/map-canvas-control';
-import { controllableMatchMedia } from '@/test/mocks/match-media';
+import { stubMatchMedia } from '@/test/mocks/match-media';
 import { listingsResponse } from '@/test/msw/handlers/listings';
 import { server } from '@/test/msw/server';
 import { supabaseUrl } from '@/test/msw/supabase-url';
@@ -155,31 +154,32 @@ describe('ListingsBoard', () => {
   });
 
   it('scrolls a phone back up to the map when the transaction changes', async () => {
-    vi.stubGlobal('matchMedia', controllableMatchMedia(true).matchMedia);
-    onTestFinished(() => {
-      vi.stubGlobal('matchMedia', controllableMatchMedia(false).matchMedia);
-    });
+    stubMatchMedia(true);
     const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
-    scrollIntoView.mockClear();
+    onTestFinished(() => {
+      scrollIntoView.mockRestore();
+    });
     const { user } = await renderWithProviders(
       <ListingsBoard transaction="sale" onTransactionChange={vi.fn()} />,
     );
 
     await user.click(screen.getByRole('radio', { name: roListings.transaction.rent }));
 
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' });
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
   });
 
   it('keeps the page in place on wider screens when the transaction changes', async () => {
     const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
-    scrollIntoView.mockClear();
+    onTestFinished(() => {
+      scrollIntoView.mockRestore();
+    });
     const { user } = await renderWithProviders(
       <ListingsBoard transaction="sale" onTransactionChange={vi.fn()} />,
     );
 
     await user.click(screen.getByRole('radio', { name: roListings.transaction.rent }));
 
-    expect(scrollIntoView).not.toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' });
+    expect(scrollIntoView).not.toHaveBeenCalledWith({ block: 'start' });
   });
 
   it('selects a listing when its card is chosen', async () => {
@@ -194,6 +194,25 @@ describe('ListingsBoard', () => {
     await user.click(second);
 
     expect(second).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('brings the map into view on a phone when a card is chosen', async () => {
+    stubMatchMedia(true);
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+    onTestFinished(() => {
+      scrollIntoView.mockRestore();
+    });
+    const { user } = await renderWithProviders(
+      <ListingsBoard transaction="sale" onTransactionChange={vi.fn()} />,
+    );
+    const [, second] = await findListingButtons();
+
+    if (!second) {
+      throw new Error('expected two listings');
+    }
+    await user.click(second);
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
   });
 
   it('keeps the list when the map fails to load', async () => {

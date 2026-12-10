@@ -38,14 +38,7 @@ export function HomeHero() {
               amount={SERVICE_PRICES.smartCheck.amount}
               currency={SERVICE_PRICES.smartCheck.currency}
               action={t('hero.smartCheck.action')}
-              brand={
-                <Logo
-                  product="smartcheck"
-                  tone="inverse"
-                  size="card"
-                  className="text-logo-sm w820:text-logo-card"
-                />
-              }
+              brand={<Logo product="smartcheck" tone="inverse" size="card" isCompactOnPhones />}
             >
               <Trans t={t} i18nKey="hero.smartCheck.text" components={{ strong: <strong /> }} />
             </ServiceCard>
@@ -55,14 +48,7 @@ export function HomeHero() {
               amount={SERVICE_PRICES.physical.amount}
               currency={SERVICE_PRICES.physical.currency}
               action={t('hero.physical.action')}
-              brand={
-                <Logo
-                  product="physical"
-                  tone="inverse"
-                  size="card"
-                  className="text-logo-sm w820:text-logo-card"
-                />
-              }
+              brand={<Logo product="physical" tone="inverse" size="card" isCompactOnPhones />}
               extra={
                 <span className="mt-3 flex items-center gap-2 border-t border-on-inverse/16 pt-2.5">
                   <span

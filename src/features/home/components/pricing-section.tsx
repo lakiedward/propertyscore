@@ -40,14 +40,7 @@ export function PricingSection() {
     physical: (
       <PriceCard
         tone="physical"
-        brand={
-          <Logo
-            product="physical"
-            tone="inverse"
-            size="xl"
-            className="text-logo-sm w820:text-logo-xl"
-          />
-        }
+        brand={<Logo product="physical" tone="inverse" size="xl" isCompactOnPhones />}
         amount={SERVICE_PRICES.physical.amount}
         currency={SERVICE_PRICES.physical.currency}
         summary={t('pricing.physical.summary', brands)}
@@ -80,14 +73,7 @@ export function PricingSection() {
     smartCheck: (
       <PriceCard
         tone="smartcheck"
-        brand={
-          <Logo
-            product="smartcheck"
-            tone="inverse"
-            size="xl"
-            className="text-logo-sm w820:text-logo-xl"
-          />
-        }
+        brand={<Logo product="smartcheck" tone="inverse" size="xl" isCompactOnPhones />}
         amount={SERVICE_PRICES.smartCheck.amount}
         currency={SERVICE_PRICES.smartCheck.currency}
         summary={t('pricing.smartCheck.summary')}

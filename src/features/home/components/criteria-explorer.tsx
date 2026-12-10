@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { StickyTabBar } from '@/components/navigation/sticky-tab-bar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useActiveTabInView } from '@/hooks/use-active-tab-in-view';
-import { revealIfScrolledPast } from '@/lib/scroll';
+import { preferredScrollBehavior, revealIfScrolledPast } from '@/lib/scroll';
 import { oneOf } from '@/lib/utils';
 import buildingImage from '@/assets/home/inspection-building.webp';
 
@@ -54,7 +54,7 @@ export function CriteriaExplorer() {
   const [chapter, setChapter] = useState<Chapter>('building');
   const tabListRef = useActiveTabInView<HTMLDivElement>(chapter, {
     activeSelector: '[data-state="active"]',
-    behavior: 'smooth',
+    behavior: preferredScrollBehavior(),
   });
   const tabsRef = useRef<HTMLDivElement>(null);
 

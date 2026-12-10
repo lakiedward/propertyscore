@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useErrorMessage } from '@/i18n/error-message';
 import { isAppError } from '@/lib/errors';
+import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { useCreateOnlineReport } from '../api/smart-check.queries';
 import type { CheckAccess } from '../check.utils';
 import type { CheckDetailsSearch, CheckOrder } from '../smart-check.schemas';
@@ -19,7 +20,6 @@ import type { CoverageRefusal } from '../api/smart-check.api';
 import { useCoverageMessage } from '../hooks/use-coverage-message';
 import { CheckOrderSummary } from './check-order-summary';
 import { CheckSummaryBar } from './check-summary-bar';
-import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { cn } from '@/lib/utils';
 
 const ADDRESS_REASONS = new Set([

@@ -19,9 +19,21 @@ const logoVariants = cva(
         lg: 'text-logo-lg',
         xl: 'text-logo-xl',
       },
+      isCompactOnPhones: {
+        true: '',
+        false: '',
+      },
     },
+    compoundVariants: [
+      { isCompactOnPhones: true, size: 'md', className: 'text-logo-sm w820:text-logo-md' },
+      { isCompactOnPhones: true, size: 'card', className: 'text-logo-sm w820:text-logo-card' },
+      { isCompactOnPhones: true, size: 'bundle', className: 'text-logo-sm w820:text-logo-bundle' },
+      { isCompactOnPhones: true, size: 'lg', className: 'text-logo-sm w820:text-logo-lg' },
+      { isCompactOnPhones: true, size: 'xl', className: 'text-logo-sm w820:text-logo-xl' },
+    ],
     defaultVariants: {
       size: 'md',
+      isCompactOnPhones: false,
     },
   },
 );
@@ -88,6 +100,7 @@ export function Logo({
   tone = 'color',
   surface = 'default',
   size,
+  isCompactOnPhones,
   hasMark = true,
   isDecorative = false,
   className,
@@ -96,18 +109,13 @@ export function Logo({
 
   return (
     <span
-      className={cn(logoVariants({ size }), className)}
+      className={cn(logoVariants({ size, isCompactOnPhones }), className)}
       role={isDecorative ? undefined : 'img'}
       aria-label={isDecorative ? undefined : t(`brand.${product}`)}
       aria-hidden={isDecorative ? true : undefined}
     >
       {hasMark ? (
-        <BrandMark
-          product={product}
-          tone={tone}
-          size={null}
-          className="size-auto h-logo-mark w-auto"
-        />
+        <BrandMark product={product} tone={tone} size={null} className="h-logo-mark w-auto" />
       ) : null}
       <span className="inline-flex items-baseline gap-wordmark-gap" aria-hidden="true">
         <span className={leadVariants({ product, tone })}>

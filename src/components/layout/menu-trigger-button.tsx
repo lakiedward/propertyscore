@@ -1,4 +1,4 @@
-import { cva } from 'class-variance-authority';
+import { cva, type VariantProps } from 'class-variance-authority';
 import { MenuIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,9 +16,8 @@ const menuTriggerVariants = cva('size-11 shrink-0 rounded-md border', {
   defaultVariants: { tone: 'default' },
 });
 
-type MenuTriggerButtonProps = Omit<ComponentProps<typeof Button>, 'children'> & {
-  tone?: 'default' | 'inverse';
-};
+type MenuTriggerButtonProps = Omit<ComponentProps<typeof Button>, 'children'> &
+  VariantProps<typeof menuTriggerVariants>;
 
 export function MenuTriggerButton({ tone, className, ...props }: MenuTriggerButtonProps) {
   const { t } = useTranslation();

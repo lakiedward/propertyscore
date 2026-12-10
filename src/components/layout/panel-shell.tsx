@@ -96,6 +96,9 @@ export function PanelShell({
   const pathname = useLocation({ select: (location) => location.pathname });
   const isDesktop = useMediaQuery(MD_UP_QUERY);
   const [menuPath, setMenuPath] = useState<string | null>(null);
+  if (isDesktop && menuPath !== null) {
+    setMenuPath(null);
+  }
   const isMenuOpen = menuPath === pathname && !isDesktop;
   const groups = usePanelGroups(area);
   const navLabel = t(`panel.${area}.navLabel`);
@@ -164,7 +167,7 @@ export function PanelShell({
                       aria-label={t('site.menu.close')}
                       className={SIDEBAR_CONTROL_CLASS}
                     >
-                      <XIcon aria-hidden className="size-4.5" />
+                      <XIcon aria-hidden className="size-5" />
                     </button>
                   </SheetClose>
                 </div>
@@ -213,10 +216,9 @@ function SidebarBrand({ label, onNavigate }: SidebarBrandProps) {
       to="/"
       aria-label={label}
       onClick={onNavigate}
-      className="inline-flex items-center gap-2.5 rounded-md focus-visible:ring-3 focus-visible:ring-sidebar-ring focus-visible:outline-none"
+      className="inline-flex items-center rounded-md focus-visible:ring-3 focus-visible:ring-sidebar-ring focus-visible:outline-none"
     >
-      <BrandMark tone="inverse" size={34} />
-      <Logo tone="inverse" size="sm" hasMark={false} isDecorative />
+      <Logo tone="inverse" size="sm" isDecorative />
     </Link>
   );
 }

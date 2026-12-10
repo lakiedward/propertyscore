@@ -7,12 +7,12 @@ import type { LngLat } from '@/components/map/map.config';
 import { Button } from '@/components/ui/button';
 import { usePinnedAddress } from '@/hooks/use-pinned-address';
 import { findCoveredCity } from '@/lib/geocoding/address-match';
+import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { useCheckAddressLabels } from '../hooks/use-check-address-labels';
 import { useCoverageCheck } from '../hooks/use-coverage-check';
 import { ADDRESS_MIN_LENGTH, type CheckDetailsSearch } from '../smart-check.schemas';
 import { CheckOutsideNotice } from './check-outside-notice';
 import { CheckSummaryBar } from './check-summary-bar';
-import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { cn } from '@/lib/utils';
 
 type CheckConfirmStepProps = {

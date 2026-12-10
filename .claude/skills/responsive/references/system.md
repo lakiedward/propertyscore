@@ -66,6 +66,7 @@ The space people see, not the CSS value, is what must match. Both sides of a bou
 | `min-h-touch` | a row or list item that must itself be 44px tall (footer and menu links on phones) |
 | `scrollbar-none` | a horizontally scrolling row of tabs, chips or filters |
 | `scroll-fade-x` | fades the right edge of that row so people see it continues; give the row `pr-6` so the last item can scroll clear of the fade |
+| `page-gutter-bleed`, `page-gutter-x` | a panel that reaches the screen edges on phones from inside a page-width block, or a bar padded to the page gutter |
 | `page-wrap` | public page width; its left and right edges are the gutter nothing painted may cross unless full-bleed |
 | `h-svh`, `min-h-svh`, `max-h-svh` | full-screen panels and dialogs; never `100vh` or `h-screen` (mobile browser bars) |
 
@@ -78,3 +79,10 @@ The space people see, not the CSS value, is what must match. Both sides of a bou
 - `ConfirmDialog`: scrolls inside the screen when taller than it.
 - `MapCanvas` `hasCooperativeGestures`: one finger scrolls the page past a map, two fingers move the map.
 - `TextLink`, `PillLink`, `LoadMoreButton`, `Button` `size="nav"`: carry `touch-target`.
+- `Logo` `isCompactOnPhones`: the 19px phone wordmark below 821px, the chosen size from `w820`.
+- `StickyTabBar`: holds a tab row or switch on phones and sticks under the site header; `until` `sm` or `w820`.
+- `useMediaQuery` with the named queries in `hooks/use-media-query.ts`: for a structure that changes per width (tabs on phones, columns on desktop), one tree at a time.
+- `useActiveTabInView`: keeps the active tab of a scrolling row in view (`shouldAlwaysCenter` to centre it).
+- `revealIfScrolledPast` and `preferredScrollBehavior` (`lib/scroll.ts`): bring back a block whose top went under the sticky header; smooth scrolling that respects reduced motion.
+- `wizardPanelVariants`: a wizard step sits on the page below 821px and in a white card from `w820`.
+- `TextLink` `hitArea="inline"`: a link inside a sentence, without the 44px area.

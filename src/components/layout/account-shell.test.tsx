@@ -4,7 +4,7 @@ import roCommon from '@/i18n/locales/ro/common.json';
 import { SIDEBAR_COLLAPSED_STORAGE_KEY } from './panel-paths';
 import { signedInAs } from '@/test/factories/auth';
 import { buildProfile } from '@/test/factories/profile';
-import { controllableMatchMedia } from '@/test/mocks/match-media';
+import { stubMatchMedia } from '@/test/mocks/match-media';
 import { renderAppRoute } from '@/test/render';
 
 const NAV = roCommon.panel.account;
@@ -53,11 +53,7 @@ describe('AccountShell', { timeout: 20_000 }, () => {
   });
 
   it('closes the drawer when the window widens to the sidebar layout', async () => {
-    const media = controllableMatchMedia(false);
-    vi.stubGlobal('matchMedia', media.matchMedia);
-    onTestFinished(() => {
-      vi.stubGlobal('matchMedia', controllableMatchMedia(false).matchMedia);
-    });
+    const media = stubMatchMedia(false);
     const { user } = await renderAppRoute('/account', { auth: signedInAs() });
 
     await user.click(await screen.findByRole('button', { name: roCommon.site.header.openMenu }));

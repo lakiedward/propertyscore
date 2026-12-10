@@ -268,9 +268,7 @@
     "physical": "Verificat fizic de PropertyScore",
     "smartcheck": "Scor Smart Check {{score}} din 100",
     "smartcheckNoScore": "Smart Check, scor indisponibil",
-    "smartcheckShort": "Smart Check",
     "none": "Fără raport PropertyScore",
-    "physicalShort": "Verificat fizic",
     "noneShort": "Fără raport"
   },
   "map": {

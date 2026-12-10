@@ -1,4 +1,4 @@
-import { cva } from 'class-variance-authority';
+import { cva, type VariantProps } from 'class-variance-authority';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarCheckIcon, SunIcon, SunriseIcon, SunsetIcon, ZapIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -73,8 +73,19 @@ const chosenVariants = cva(
   },
 );
 
+const panelVariants = cva('', {
+  variants: {
+    layout: {
+      wizard: wizardPanelVariants({ tone: 'physical', padding: 'flush' }),
+      drawer: 'overflow-hidden rounded-photo border border-card bg-card shadow-card-soft',
+    },
+  },
+});
+
+type DatePickerLayout = NonNullable<VariantProps<typeof panelVariants>['layout']>;
+
 type InspectionDatePickerProps = {
-  isFlatOnPhones?: boolean;
+  layout?: DatePickerLayout;
   cityId: string;
   cityName: string;
   startsAt: string | null;
@@ -83,7 +94,7 @@ type InspectionDatePickerProps = {
 };
 
 export function InspectionDatePicker({
-  isFlatOnPhones = false,
+  layout = 'drawer',
   cityId,
   cityName,
   startsAt,
@@ -91,7 +102,6 @@ export function InspectionDatePicker({
   onPick: pickStart,
 }: InspectionDatePickerProps) {
   const { t } = useTranslation('inspections');
-  const layout = isFlatOnPhones ? 'wizard' : 'drawer';
   const [now] = useState(() => new Date());
   const { first, last } = bookingWindow(now);
   const slots = useQuery(inspectionQueries.slots(cityId, first, last));
@@ -172,13 +182,7 @@ export function InspectionDatePicker({
           <AlertDescription>{t('booking.date.taken.text')}</AlertDescription>
         </Alert>
       ) : null}
-      <div
-        className={
-          isFlatOnPhones
-            ? wizardPanelVariants({ tone: 'physical', padding: 'flush' })
-            : 'overflow-hidden rounded-photo border border-card bg-card shadow-card-soft'
-        }
-      >
+      <div className={panelVariants({ layout })}>
         <div className={sectionVariants({ layout })}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">

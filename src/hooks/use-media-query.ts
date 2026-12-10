@@ -2,6 +2,8 @@ import { useSyncExternalStore } from 'react';
 
 export const BELOW_SM_QUERY = '(max-width: 639px)';
 
+export const BELOW_W760_QUERY = '(max-width: 760px)';
+
 export const BELOW_W820_QUERY = '(max-width: 820px)';
 
 export const MD_UP_QUERY = '(min-width: 768px)';

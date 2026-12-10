@@ -57,6 +57,7 @@ export function ServiceComparison() {
         columns={[
           {
             key: PHYSICAL_COLUMN,
+            label: brands.physical,
             tone: 'physical',
             shortHeader: (
               <>
@@ -73,6 +74,7 @@ export function ServiceComparison() {
           },
           {
             key: SMART_CHECK_COLUMN,
+            label: brands.smartCheck,
             tone: 'online',
             shortHeader: (
               <>

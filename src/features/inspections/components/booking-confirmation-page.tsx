@@ -163,7 +163,7 @@ export function BookingConfirmationPage() {
           </div>
         </div>
       </section>
-      <div className="page-wrap grid items-start gap-6 pt-16 pb-16 w960:grid-cols-[minmax(0,1fr)_380px] sm:pt-9 sm:pb-24">
+      <div className="page-wrap grid items-start gap-6 py-16 w960:grid-cols-[minmax(0,1fr)_380px] sm:pt-9 sm:pb-24">
         <section
           aria-labelledby={nextId}
           className="flex flex-col gap-4.5 rounded-photo border border-card bg-card p-4.5 shadow-card-soft sm:p-6"

@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import roCommon from '@/i18n/locales/ro/common.json';
 import roPublish from '@/i18n/locales/ro/publish.json';
-import { controllableMatchMedia } from '@/test/mocks/match-media';
+import { stubMatchMedia } from '@/test/mocks/match-media';
 import { renderWithProviders } from '@/test/render';
 import { TrustTiersSection } from './trust-tiers-section';
 
@@ -18,10 +18,7 @@ describe('TrustTiersSection', () => {
   });
 
   it('shows one tier card at a time behind pill tabs on narrower screens', async () => {
-    vi.stubGlobal('matchMedia', controllableMatchMedia(true).matchMedia);
-    onTestFinished(() => {
-      vi.stubGlobal('matchMedia', controllableMatchMedia(false).matchMedia);
-    });
+    stubMatchMedia(true);
     const { user } = await renderWithProviders(<TrustTiersSection />);
 
     expect(screen.getByRole('tablist', { name: TIERS.tabsLabel })).toBeInTheDocument();

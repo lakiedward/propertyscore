@@ -10,14 +10,14 @@ function elementAt(top: number) {
 
 describe('revealIfScrolledPast', () => {
   beforeEach(() => {
-    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
       callback(0);
       return 0;
     });
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('brings back an element whose top has scrolled above the screen', () => {
@@ -34,6 +34,18 @@ describe('revealIfScrolledPast', () => {
     revealIfScrolledPast(element);
 
     expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('brings back an element hidden under the sticky header', () => {
+    document.documentElement.style.scrollPaddingTop = '76px';
+    onTestFinished(() => {
+      document.documentElement.style.scrollPaddingTop = '';
+    });
+    const { element, scrollIntoView } = elementAt(40);
+
+    revealIfScrolledPast(element);
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
   });
 
   it('does nothing without an element', () => {

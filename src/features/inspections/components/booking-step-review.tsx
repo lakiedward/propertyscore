@@ -28,13 +28,13 @@ import { useErrorMessage } from '@/i18n/error-message';
 import { formatPrice } from '@/i18n/format';
 import { useValidationMessage } from '@/i18n/validation';
 import { AppError } from '@/lib/errors';
+import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { useBookInspection } from '../api/inspections.queries';
 import type { BookingAccess, BookingHome } from '../booking.schemas';
 import { paymentFormSchema, type PaymentFormValues } from '../booking.schemas';
 import { useBookingStore, type BookingStep, type HomeChoice } from '../booking.store';
 import { useBookingText } from '../hooks/use-booking-text';
 import type { PaymentMethod } from '../inspection.types';
-import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { cn } from '@/lib/utils';
 
 const PAYMENT_METHODS = [

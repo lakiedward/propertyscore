@@ -266,9 +266,7 @@
     "physical": "Physically checked by PropertyScore",
     "smartcheck": "Smart Check score {{score}} out of 100",
     "smartcheckNoScore": "Smart Check, score unavailable",
-    "smartcheckShort": "Smart Check",
     "none": "No PropertyScore report",
-    "physicalShort": "Physically checked",
     "noneShort": "No report"
   },
   "map": {

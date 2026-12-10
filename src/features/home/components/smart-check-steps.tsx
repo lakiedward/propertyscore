@@ -30,30 +30,21 @@ export function SmartCheckSteps() {
 
   return (
     <div className="page-wrap flex flex-col gap-5 pt-16 pb-16 w820:pt-14">
-      <div className="flex flex-col gap-6 rounded-2xl bg-info p-6 text-on-inverse w820:gap-8 w820:px-10 w820:pt-8 w820:pb-9">
-        <div className="contents w820:flex w820:flex-row w820:flex-wrap w820:items-center w820:justify-between w820:gap-x-7 w820:gap-y-4">
-          <div className="contents w820:flex w820:flex-col w820:gap-3">
-            <Logo
-              product="smartcheck"
-              tone="inverse"
-              size="lg"
-              className="self-center text-logo-sm w820:self-auto w820:text-logo-lg"
-            />
-            <h3 className="-mt-2 text-center text-[clamp(18px,1.6vw,22px)] leading-tight font-extrabold tracking-snug-title w820:mt-0 w820:text-left">
-              {t('smartCheck.steps.titleLead')}{' '}
-              <span className="text-cta">{t('smartCheck.steps.titleAccent')}</span>
-            </h3>
-          </div>
-          <PillLink
-            to="/check"
-            tone="inverseAccent"
-            size="responsive"
-            className="order-1 self-center w820:order-none w820:self-auto"
-          >
-            {t('smartCheck.steps.cta', { price })}
-          </PillLink>
+      <div className="flex flex-col gap-6 rounded-2xl bg-info p-6 text-on-inverse w820:grid w820:grid-cols-[minmax(0,1fr)_auto] w820:items-center w820:gap-x-7 w820:gap-y-8 w820:px-10 w820:pt-8 w820:pb-9">
+        <div className="contents w820:flex w820:flex-col w820:gap-3">
+          <Logo
+            product="smartcheck"
+            tone="inverse"
+            size="lg"
+            isCompactOnPhones
+            className="self-center w820:self-auto"
+          />
+          <h3 className="-mt-2 text-center text-[clamp(18px,1.6vw,22px)] leading-tight font-extrabold tracking-snug-title w820:mt-0 w820:text-left">
+            {t('smartCheck.steps.titleLead')}{' '}
+            <span className="text-cta">{t('smartCheck.steps.titleAccent')}</span>
+          </h3>
         </div>
-        <ol className="relative grid grid-cols-1 gap-4.5 border-t border-on-inverse/16 pt-6 w760:grid-cols-3 w760:gap-6 w760:before:absolute w760:before:top-10.75 w760:before:right-5 w760:before:left-5 w760:before:h-0.5 w760:before:bg-on-inverse/30 w820:border-0 w820:pt-0 w820:before:top-4.75">
+        <ol className="relative grid grid-cols-1 gap-4.5 border-t border-on-inverse/16 pt-6 w760:grid-cols-3 w760:gap-6 w760:before:absolute w760:before:top-10.75 w760:before:right-5 w760:before:left-5 w760:before:h-0.5 w760:before:bg-on-inverse/30 w820:col-span-2 w820:border-0 w820:pt-0 w820:before:top-4.75">
           {STEPS.map((key, index) => (
             <li
               key={key}
@@ -77,6 +68,14 @@ export function SmartCheckSteps() {
             </li>
           ))}
         </ol>
+        <PillLink
+          to="/check"
+          tone="inverseAccent"
+          size="responsive"
+          className="self-center w820:col-start-2 w820:row-start-1 w820:self-auto"
+        >
+          {t('smartCheck.steps.cta', { price })}
+        </PillLink>
       </div>
       <Link
         to="/"

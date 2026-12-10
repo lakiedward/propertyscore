@@ -66,18 +66,7 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
           aria-label={t('site.header.brandHome')}
           className="absolute top-1/2 left-1/2 -translate-1/2 rounded-md focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none w820:static w820:translate-none"
         >
-          <Logo
-            size="sm"
-            tone={isOnHero ? 'inverse' : 'color'}
-            isDecorative
-            className="w820:hidden"
-          />
-          <Logo
-            size="md"
-            tone={isOnHero ? 'inverse' : 'color'}
-            isDecorative
-            className="hidden w820:inline-flex"
-          />
+          <Logo size="md" isCompactOnPhones tone={isOnHero ? 'inverse' : 'color'} isDecorative />
         </Link>
         {sectionNav ? (
           <nav
@@ -144,7 +133,6 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
                   product="smartcheck"
                   tone={isOnHero ? 'color' : 'inverse'}
                   size="2xs"
-
                   isDecorative
                 />
               </Link>
@@ -160,7 +148,6 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
                   product="physical"
                   tone={isOnHero ? 'color' : 'inverse'}
                   size="2xs"
-
                   isDecorative
                 />
               </Link>

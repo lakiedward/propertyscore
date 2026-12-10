@@ -10,7 +10,6 @@ describe('TrustBadge', () => {
     await renderWithProviders(<TrustBadge kind="physical" />);
 
     expect(screen.getByText(trust.physical)).toBeInTheDocument();
-    expect(screen.queryByText(trust.physicalShort)).not.toBeInTheDocument();
     expect(screen.getByText(roCommon.brand.wordmark.physical.mark)).toBeInTheDocument();
   });
 

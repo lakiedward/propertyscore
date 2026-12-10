@@ -553,6 +553,7 @@
 }
 
 :root {
+  --page-gutter: 18px;
   --border-width-control: 1.5px;
   --ps-cream-50: #fbfaf5;
   --ps-cream-75: #fbf9f4;
@@ -1013,6 +1014,12 @@
   --stack-gap: 14px;
 }
 
+@media (max-width: 520px) {
+  :root {
+    --page-gutter: 15px;
+  }
+}
+
 @utility page-wrap {
   width: min(1360px, calc(100% - 64px));
   margin-inline: auto;
@@ -1022,6 +1029,14 @@
   @media (max-width: 520px) {
     width: calc(100% - 30px);
   }
+}
+
+@utility page-gutter-bleed {
+  margin-inline: calc(var(--page-gutter) * -1);
+}
+
+@utility page-gutter-x {
+  padding-inline: var(--page-gutter);
 }
 
 @utility page-bleed {
