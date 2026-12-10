@@ -357,7 +357,7 @@ function reachCard(
     reach.neighbourhoods_total === 0
       ? ''
       : reach.neighbourhoods_reached === 0
-        ? `<p class="acn-n">${t('Niciun cartier, plecând la 8 dimineața.', 'No neighbourhood, leaving at 8 in the morning.')}</p>`
+        ? `<p class="acn-n">${t('Niciun cartier, plecând la 8 dimineața.', 'No neighbourhood, leaving at 8 am.')}</p>`
         : `<p class="acn-n"><b>${t('{0} din {1}', '{0} of {1}', String(reach.neighbourhoods_reached), String(reach.neighbourhoods_total))}</b>${t(' cartiere, plecând la 8 dimineața.', ' neighbourhoods, leaving at 8 am.')}</p>`;
   const html = `<section class="card ac acn acnA"><div class="ac-h"><div><div class="eyebrow">${t('Cât de departe ajungi', 'How far you can get')}</div><h3>${t('Orașul, în minute de la ușa ta', 'The city, in minutes from your door')}</h3></div><div class="seg acnseg">${segment}</div></div><div class="acnA-g"><div class="acnA-t"><div class="acn-big">${reachShareHtml(locale, reach.share_pct)}<span>${t('din oraș', 'of the city')}</span></div><p class="acn-s">${t('În ', 'In ')}<b>${t('{0} min', '{0} min', String(reach.minutes))}</b>${t(' ajungi în {0}, pe jos sau cu transportul public, cum e mai repede.', ' you reach {0}, on foot or by public transport, whichever is faster.', reachPhrase(locale, reach))}</p>${neighbourhoodsLine}<div class="acn-key">${key}</div></div><div class="acnA-m">${mapHtml(locale, map)}</div></div></section>`;
   return { html, map };
