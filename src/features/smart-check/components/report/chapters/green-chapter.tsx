@@ -5,6 +5,7 @@ import { formatNumber } from '@/i18n/format';
 import {
   isParkWalkEstimated,
   listedParks,
+  nearbyPark,
   parkWalkMinutes,
   parksSummary,
 } from '../../../green.utils';
@@ -15,6 +16,10 @@ import { ChapterScoreBlock } from './shared/chapter-score-block';
 
 const TITLE_ID = 'report-chapter-green';
 
+function sharePercent(share: number): string {
+  return formatNumber(Math.round(share * 1000) / 10, { maximumFractionDigits: 1 });
+}
+
 export function GreenChapter({ report }: ReportChapterProps) {
   const { t } = useTranslation('smartCheck');
   const { result } = report;
@@ -24,6 +29,7 @@ export function GreenChapter({ report }: ReportChapterProps) {
   const parks = section ? listedParks(section) : [];
   const { farthest, biggest, totalHa } = parksSummary(parks);
   const hasEstimatedWalk = parks.some((park) => isParkWalkEstimated(park, section));
+  const nearby = nearbyPark(section);
   const share = section?.share[String(section.near_radius_m)];
 
   const shareText =
@@ -34,10 +40,8 @@ export function GreenChapter({ report }: ReportChapterProps) {
             : 'report.chapters.green.share',
           {
             radius: section.near_radius_m,
-            share: formatNumber(share * 100, { maximumFractionDigits: 0 }),
-            average: formatNumber((section.city_avg_share_near ?? 0) * 100, {
-              maximumFractionDigits: 0,
-            }),
+            share: sharePercent(share),
+            average: sharePercent(section.city_avg_share_near ?? 0),
           },
         )
       : '';
@@ -49,6 +53,26 @@ export function GreenChapter({ report }: ReportChapterProps) {
       name: biggest.name ?? t('report.chapters.green.parks.unnamedLower'),
       area: formatNumber(biggest.area_ha, { maximumFractionDigits: 1 }),
     })}${shareText ? ` ${shareText}` : ''}`;
+  };
+
+  const title = () => {
+    if (!section) return t('report.chapters.green.headlineNoData');
+    if (nearby && parks[0] === nearby) {
+      return t(
+        isParkWalkEstimated(nearby, section)
+          ? 'report.chapters.green.headlineNearestApprox'
+          : 'report.chapters.green.headlineNearest',
+        {
+          name: nearby.name ?? t('report.chapters.green.parks.unnamedLower'),
+          minutes: parkWalkMinutes(nearby),
+        },
+      );
+    }
+    if (!farthest) return t('report.chapters.green.headlineNone');
+    return t(
+      hasEstimatedWalk ? 'report.chapters.green.headlineApprox' : 'report.chapters.green.headline',
+      { count: parks.length, minutes: parkWalkMinutes(farthest) },
+    );
   };
 
   return (
@@ -66,18 +90,7 @@ export function GreenChapter({ report }: ReportChapterProps) {
         }
         badge={section ? t('report.chapters.green.precision') : undefined}
         isEyebrowColored
-        title={
-          !section
-            ? t('report.chapters.green.headlineNoData')
-            : farthest
-              ? t(
-                  hasEstimatedWalk
-                    ? 'report.chapters.green.headlineApprox'
-                    : 'report.chapters.green.headline',
-                  { count: parks.length, minutes: parkWalkMinutes(farthest) },
-                )
-              : t('report.chapters.green.headlineNone')
-        }
+        title={title()}
         lead={lead()}
       />
       {!section ? (

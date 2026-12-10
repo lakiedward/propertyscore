@@ -8,12 +8,13 @@ import { boundsAround, ringAround } from '@/components/report/report-map.utils';
 import { scoreBand } from '@/components/report/score-bands';
 import { ScoreValue } from '@/components/trust/score-value';
 import { formatDate, formatNumber } from '@/i18n/format';
+import { isParkWalkEstimated, parkWalkMinutes } from '../../green.utils';
 import { addressLabel, areaCollection, reportCenter } from '../../report-map.utils';
 import {
   analysisRadiusKm,
   scoredCategories,
   strongestCategories,
-  weakestCategory,
+  weakPoint,
 } from '../../report-summary.utils';
 import type { ReadyReport } from '../../report.types';
 import { ReportHeroActions } from './report-hero-actions';
@@ -33,8 +34,8 @@ export function ReportHero({ report, shareToken }: ReportHeroProps) {
   useRegisterReportHero();
   const { result } = report;
   const scored = scoredCategories(result);
-  const [first, second] = strongestCategories(scored);
-  const weak = weakestCategory(scored);
+  const { weak, greenPark, hasNearbyPark } = weakPoint(result, scored);
+  const [first, second] = strongestCategories(scored, hasNearbyPark);
   const zoneScore = result.zone.score === null ? null : Math.round(result.zone.score);
   const center = reportCenter(report);
   const green = result.sections.green;
@@ -52,9 +53,24 @@ export function ReportHero({ report, shareToken }: ReportHeroProps) {
         : t('report.frame.hero.leadNoStrengths');
   const weakLead = weak
     ? t('report.frame.hero.leadWeak', { weak: t(`report.categories.${weak.key}.weakness`) })
-    : t('report.frame.hero.leadNoWeak');
+    : greenPark
+      ? null
+      : t('report.frame.hero.leadNoWeak');
+  const greenLead = greenPark
+    ? t(
+        isParkWalkEstimated(greenPark, green)
+          ? 'report.frame.hero.greenNearParkApprox'
+          : 'report.frame.hero.greenNearPark',
+        {
+          park: greenPark.name ?? t('report.chapters.green.parks.unnamedLower'),
+          minutes: parkWalkMinutes(greenPark),
+        },
+      )
+    : null;
   const lead =
-    scored.length === 0 ? t('report.frame.hero.leadNoScores') : `${strengthsLead} ${weakLead}`;
+    scored.length === 0
+      ? t('report.frame.hero.leadNoScores')
+      : [strengthsLead, weakLead, greenLead].filter(Boolean).join(' ');
 
   const overlays: MapOverlay[] = [
     {

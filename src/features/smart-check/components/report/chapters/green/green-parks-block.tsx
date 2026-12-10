@@ -21,6 +21,7 @@ type GreenParksBlockProps = {
 export function GreenParksBlock({ report, parks }: GreenParksBlockProps) {
   const { t } = useTranslation('smartCheck');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [overviewRequestId, setOverviewRequestId] = useState(0);
   const osmDate = report.result.snapshot.source_dates.osm;
   const green = report.result.sections.green;
 
@@ -29,7 +30,12 @@ export function GreenParksBlock({ report, parks }: GreenParksBlockProps) {
       <div className="grid min-w-0 overflow-hidden rounded-icon border border-border bg-card shadow-report-card w960:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="relative aspect-[3000/2300] min-w-0 bg-report-map-land w960:aspect-auto w960:min-h-130">
           <div className="absolute inset-0">
-            <GreenMap report={report} parks={parks} selectedId={selectedId} />
+            <GreenMap
+              report={report}
+              parks={parks}
+              selectedId={selectedId}
+              overviewRequestId={overviewRequestId}
+            />
           </div>
         </div>
         <div
@@ -46,10 +52,13 @@ export function GreenParksBlock({ report, parks }: GreenParksBlockProps) {
                 type="button"
                 aria-pressed={isOn}
                 onClick={() => {
-                  setSelectedId((current) => (current === park.id ? null : park.id));
+                  if (isOn) {
+                    setOverviewRequestId((request) => request + 1);
+                  }
+                  setSelectedId(isOn ? null : park.id);
                 }}
                 className={cn(
-                  'flex w-full flex-col gap-1.5 rounded-xl border bg-card px-3.5 py-3 text-left transition-colors duration-(--duration-fast) hover:bg-report-green-soft focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none',
+                  'flex w-full flex-col gap-1 rounded-xl border bg-card px-3.5 py-3 text-left transition-colors duration-(--duration-fast) hover:bg-report-green-soft focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none',
                   isOn ? 'border-report-green bg-report-green-surface' : 'border-border',
                 )}
               >
@@ -64,31 +73,33 @@ export function GreenParksBlock({ report, parks }: GreenParksBlockProps) {
                     {park.name ?? t('report.chapters.green.parks.unnamed')}
                   </b>
                 </span>
-                <span className="flex items-baseline gap-1.5 pl-9.5 text-[13px] text-muted-foreground">
-                  <b className="text-[18px] font-extrabold text-foreground tabular-nums">
-                    {formatNumber(park.area_ha, { maximumFractionDigits: 1 })}
-                  </b>
-                  {t('report.chapters.green.parks.hectares')}
-                  <span aria-hidden="true">·</span>
-                  {t(
-                    isParkWalkEstimated(park, green)
-                      ? 'report.chapters.green.parks.walkApprox'
-                      : 'report.chapters.green.parks.walk',
-                    { minutes: parkWalkMinutes(park) },
-                  )}
-                </span>
-                {amenities.length > 0 ? (
-                  <span className="flex flex-wrap gap-1.25 pl-9.5">
-                    {amenities.map((amenity) => (
-                      <i
-                        key={amenity}
-                        className="rounded-full bg-report-green-surface px-2.25 py-0.75 text-[12px] font-bold text-(--ps-leaf-800) not-italic"
-                      >
-                        {t(`report.chapters.green.amenities.${amenity}`)}
-                      </i>
-                    ))}
+                <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pl-9.5">
+                  <span className="flex items-baseline gap-1.5 text-[13px] leading-5 whitespace-nowrap text-muted-foreground">
+                    <b className="text-[18px] leading-5 font-extrabold text-foreground tabular-nums">
+                      {formatNumber(park.area_ha, { maximumFractionDigits: 1 })}
+                    </b>
+                    {t('report.chapters.green.parks.hectares')}
+                    <span aria-hidden="true">·</span>
+                    {t(
+                      isParkWalkEstimated(park, green)
+                        ? 'report.chapters.green.parks.walkApprox'
+                        : 'report.chapters.green.parks.walk',
+                      { minutes: parkWalkMinutes(park) },
+                    )}
                   </span>
-                ) : null}
+                  {amenities.length > 0 ? (
+                    <span className="flex gap-1.25">
+                      {amenities.map((amenity) => (
+                        <i
+                          key={amenity}
+                          className="rounded-full bg-report-green-surface px-2.25 py-0.5 text-[12px] leading-4 font-bold whitespace-nowrap text-(--ps-leaf-800) not-italic"
+                        >
+                          {t(`report.chapters.green.amenities.${amenity}`)}
+                        </i>
+                      ))}
+                    </span>
+                  ) : null}
+                </span>
               </button>
             );
           })}

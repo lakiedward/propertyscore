@@ -1,5 +1,6 @@
 import type { LngLat } from '@/components/map/map.config';
 import type { Tables } from '@/lib/supabase/database.types';
+import coressiGreen from './fixtures/smart-check-green-coressi.json';
 import freidorfResult from './fixtures/smart-check-report-freidorf.json';
 
 type ReportRow = Pick<
@@ -24,6 +25,132 @@ type ReportRow = Pick<
 > & { result: unknown };
 
 export const FREIDORF_REPORT_RESULT: Record<string, unknown> = freidorfResult;
+
+type GreenParkFixture = {
+  id: string;
+  name: string | null;
+  area_ha: number;
+  amenities: string[];
+  walk_m: number;
+  walk_seconds?: number;
+  center: [number, number];
+};
+
+export const CORESSI_PARKS: GreenParkFixture[] = [
+  {
+    id: '1472a2cd-c6ae-43bd-9b55-1d9b02e6cf53',
+    name: 'Parcul Gheorghe Țițeica',
+    area_ha: 0.22,
+    amenities: ['playground'],
+    walk_m: 5,
+    walk_seconds: 3,
+    center: [24.165493, 45.791313],
+  },
+  {
+    id: '00598f43-a03a-452f-b5d4-818b61fb1054',
+    name: 'Parcul Policlinicii',
+    area_ha: 0.23,
+    amenities: [],
+    walk_m: 685,
+    walk_seconds: 483,
+    center: [24.160108, 45.79535],
+  },
+  {
+    id: '502bd572-14db-4c1a-8688-571d1f69c463',
+    name: 'Parcul Tineretului',
+    area_ha: 1.19,
+    amenities: ['playground', 'sports'],
+    walk_m: 875,
+    walk_seconds: 627,
+    center: [24.157528, 45.796453],
+  },
+  {
+    id: '5b2f893a-865d-42e2-b2ec-1c3a062688b2',
+    name: 'Parcul Vasile Aaron',
+    area_ha: 0.95,
+    amenities: ['playground'],
+    walk_m: 1053,
+    walk_seconds: 743,
+    center: [24.171915, 45.785746],
+  },
+  {
+    id: '9733ea21-8823-4cf2-92d6-6276328df8c7',
+    name: 'Parcul Muzeului de Istorie Naturală',
+    area_ha: 0.25,
+    amenities: [],
+    walk_m: 1156,
+    walk_seconds: 822,
+    center: [24.154448, 45.79483],
+  },
+  {
+    id: 'f0cfd7f1-af9f-4730-a5db-5f59d8d5045d',
+    name: 'Parcul Cetății / Promenada',
+    area_ha: 1.81,
+    amenities: [],
+    walk_m: 1163,
+    walk_seconds: 829,
+    center: [24.151322, 45.793024],
+  },
+];
+
+const CORESSI_CATEGORIES: Record<string, { score: number; city_avg: number; percentile: number }> =
+  {
+    safety: { score: 54, city_avg: 54, percentile: 66 },
+    accessibility: { score: 49, city_avg: 35, percentile: 71 },
+    fifteen_minute: { score: 79, city_avg: 51, percentile: 75 },
+    green: { score: 13, city_avg: 32, percentile: 26 },
+    noise: { score: 64, city_avg: 56, percentile: 63 },
+    air: { score: 77, city_avg: 78, percentile: 21 },
+    industry: { score: 75, city_avg: 88, percentile: 14 },
+    education: { score: 92, city_avg: 68, percentile: 67 },
+    health: { score: 76, city_avg: 52, percentile: 72 },
+  };
+
+type CoressiOptions = {
+  scores?: Partial<Record<string, number>>;
+  parks?: GreenParkFixture[];
+  distanceMethod?: string;
+};
+
+export function buildCoressiResult({
+  scores = {},
+  parks = CORESSI_PARKS,
+  distanceMethod = 'pedestrian_routing',
+}: CoressiOptions = {}): Record<string, unknown> {
+  const base = freidorfResult as unknown as {
+    categories: Record<string, Record<string, unknown>>;
+    zone: Record<string, unknown>;
+    green: Record<string, unknown>;
+  };
+  const categories = Object.fromEntries(
+    Object.entries(base.categories).map(([key, summary]) => {
+      const coressi = CORESSI_CATEGORIES[key];
+      const score = scores[key] ?? coressi?.score ?? summary.score;
+      return [key, { ...summary, ...coressi, score, cell_score: score }];
+    }),
+  );
+  return {
+    ...freidorfResult,
+    categories,
+    zone: { ...base.zone, score: 61, cell_score: 61 },
+    green: {
+      ...base.green,
+      share: { '300': 0.0175, '500': 0.0063, '1000': 0.0174 },
+      near_radius_m: 500,
+      city_avg_share_near: 0.046,
+      distance_method: distanceMethod,
+      thresholds: { small_min_ha: 0.5, small_full_m: 300, large_min_ha: 5, large_full_m: 1000 },
+      parks,
+      areas: coressiGreen.areas,
+    },
+  };
+}
+
+export const CORESSI_ADDRESS = {
+  address_text: 'Strada Diaconul Coressi, Sibiu',
+  latitude: 45.7911945,
+  longitude: 24.1648989,
+};
 
 let sequence = 0;
 
