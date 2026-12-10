@@ -3,7 +3,6 @@
     "pageTitle": "Smart Check",
     "stepOf": "Step {{step}} of {{total}}",
     "hero": {
-      "eyebrow": "Online report · area analysis",
       "title": "Check the area around a home",
       "text": "Drop the pin on the building and get a clear report on the area within minutes: safety, transport, what is within walking distance, green spaces, noise, air and prices.",
       "duration": "Report ready in minutes",

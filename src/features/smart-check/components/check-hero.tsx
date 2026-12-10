@@ -69,7 +69,6 @@ export function CheckHero({ step, priceRon }: CheckHeroProps) {
   return (
     <WizardHero
       tone="smartcheck"
-      eyebrow={t('check.hero.eyebrow')}
       title={t('check.hero.title')}
       text={t('check.hero.text')}
       includesLabel={t('check.hero.includesLabel')}

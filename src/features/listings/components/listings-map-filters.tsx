@@ -22,7 +22,7 @@ const ALL_ROMANIA = 'ro';
 const ANY_PRICE = 'any';
 
 const SELECT_TRIGGER_CLASS =
-  'h-11 rounded-md border-border px-3 text-caption font-bold text-brand max-w760:min-w-0 max-w760:flex-1';
+  'h-11 min-w-0 grow basis-32 rounded-md border-border px-3 text-caption font-bold text-brand w760:min-w-auto w760:grow-0 w760:basis-auto';
 
 type ListingsMapFiltersProps = {
   transaction: ListingTransaction;
@@ -52,8 +52,8 @@ export function ListingsMapFilters({
   const cityIds = EXPLORER_CITIES.map((city) => city.id);
 
   return (
-    <div className="absolute top-3.5 left-3.5 z-10 flex max-w-[calc(100%-250px)] flex-col items-start gap-2 max-w760:right-3.5 max-w760:max-w-none">
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-1.5 shadow-map-bar max-w760:w-full">
+    <div className="absolute top-3.5 right-3.5 left-3.5 z-10 flex flex-col items-start gap-2 w760:right-auto w760:max-w-[calc(100%-250px)]">
+      <div className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-1.5 shadow-map-bar w760:w-auto">
         <TransactionSwitch
           variant="segment"
           value={transaction}

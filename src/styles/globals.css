@@ -87,7 +87,6 @@
   --color-cta-pressed: var(--cta-pressed);
   --color-cta-foreground: var(--cta-foreground);
   --color-brand: var(--brand);
-  --color-brand-highlight: var(--brand-highlight);
   --color-link-hover: var(--link-hover);
   --color-surface-alt: var(--surface-alt);
   --color-surface-sunken: var(--surface-sunken);
@@ -332,12 +331,14 @@
   --tracking-snug-title: -0.02em;
   --tracking-figure: -0.03em;
 
-  --tracking-brand: -0.04em;
+  --tracking-brand: -0.02em;
   --radius-wordmark: 0.24em 0.24em 0.24em 0.06em;
   --spacing-wordmark-x: 0.3em;
   --spacing-wordmark-top: 0.15em;
   --spacing-wordmark-bottom: 0.1em;
   --spacing-wordmark-gap: 0.14em;
+  --spacing-logo-mark: 1.5em;
+  --spacing-logo-gap: 0.25em;
   --text-logo-2xs: 12.5px;
   --text-nav-sm: 11px;
   --text-status: 12.5px;
@@ -392,6 +393,10 @@
   --text-section-sm--line-height: 1.12;
   --text-section-sm--letter-spacing: -0.04em;
   --text-section-sm--font-weight: 740;
+  --text-hero-phone: clamp(34px, 10.6vw, 40px);
+  --text-hero-phone--line-height: 1.2;
+  --text-hero-phone--letter-spacing: -0.04em;
+  --text-hero-phone--font-weight: 740;
   --text-hero-title: clamp(34px, 4vw, 52px);
   --text-hero-title--line-height: 1.06;
   --text-hero-title--letter-spacing: -0.034em;
@@ -548,6 +553,7 @@
 }
 
 :root {
+  --page-gutter: 18px;
   --border-width-control: 1.5px;
   --ps-cream-50: #fbfaf5;
   --ps-cream-75: #fbf9f4;
@@ -577,7 +583,6 @@
   --ps-cream-scene: #f3f4ed;
   --ps-cream-chip: #f3f2ea;
   --ps-green-on-inverse-bright: #eaf2ec;
-  --ps-green-highlight: #e4f0d2;
   --ps-green-subtle: #e1e8de;
   --ps-ink-900: #172b22;
   --ps-lime-100: #f4f9cf;
@@ -759,7 +764,6 @@
   --cta-pressed: var(--ps-lime-pressed);
   --cta-foreground: var(--ps-green-800);
   --brand: var(--ps-green-800);
-  --brand-highlight: var(--ps-green-highlight);
   --link-hover: var(--ps-green-600);
   --surface-alt: var(--ps-green-100);
   --surface-sunken: var(--ps-cream-200);
@@ -993,6 +997,10 @@
   --header-height: 60px;
   --table-row-height: 44px;
   --stack-gap: 12px;
+  @media (max-width: 767px) {
+    --control-height: 44px;
+    --control-font-size: 16px;
+  }
 }
 
 [data-density='field'] {
@@ -1006,6 +1014,12 @@
   --stack-gap: 14px;
 }
 
+@media (max-width: 520px) {
+  :root {
+    --page-gutter: 15px;
+  }
+}
+
 @utility page-wrap {
   width: min(1360px, calc(100% - 64px));
   margin-inline: auto;
@@ -1015,6 +1029,19 @@
   @media (max-width: 520px) {
     width: calc(100% - 30px);
   }
+}
+
+@utility page-gutter-bleed {
+  margin-inline: calc(var(--page-gutter) * -1);
+}
+
+@utility page-gutter-x {
+  padding-inline: var(--page-gutter);
+}
+
+@utility page-bleed {
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
 }
 
 @utility touch-target {
@@ -1043,6 +1070,10 @@
     border-radius: 999px;
     background: color-mix(in srgb, var(--on-inverse) 28%, transparent);
   }
+}
+
+@utility scroll-fade-x {
+  mask-image: linear-gradient(to left, transparent, black 24px);
 }
 
 @utility scrollbar-none {

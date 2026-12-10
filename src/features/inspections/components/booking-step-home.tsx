@@ -15,6 +15,7 @@ import { usePinnedAddress } from '@/hooks/use-pinned-address';
 import { formatList } from '@/i18n/format';
 import { useValidationMessage } from '@/i18n/validation';
 import { COVERED_CITIES } from '@/lib/geocoding/address-match';
+import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { inspectionQueries } from '../api/inspections.queries';
 import {
   homeFormSchema,
@@ -103,9 +104,9 @@ function HomeForm({ formId, onSaved, cities }: HomeFormProps) {
       id={formId}
       onSubmit={handleSubmit}
       noValidate
-      className="overflow-hidden rounded-photo border border-card bg-card shadow-card-soft"
+      className={wizardPanelVariants({ tone: 'physical', padding: 'flush' })}
     >
-      <div className="flex flex-col gap-4 p-4.5 sm:p-6">
+      <div className="flex flex-col gap-4 pb-6 w820:p-6">
         <SectionHead
           number={1}
           title={t('booking.address.title')}
@@ -156,7 +157,7 @@ function HomeForm({ formId, onSaved, cities }: HomeFormProps) {
       </div>
       {isOutside || (city && !isCovered) ? null : (
         <>
-          <div className="flex flex-col gap-4 border-t border-border-subtle p-4.5 sm:p-6">
+          <div className="flex flex-col gap-4 border-t border-border-subtle py-6 w820:p-6">
             <SectionHead
               number={2}
               title={t('booking.details.title')}

@@ -408,13 +408,13 @@ svg.i {
   line-height: 1;
 }
 .lock .tile {
-  width: 1.5em;
+  width: auto;
   height: 1.5em;
   display: block;
   flex: none;
 }
 .lock .tile svg {
-  width: 100%;
+  width: auto;
   height: 100%;
   display: block;
 }
@@ -608,7 +608,7 @@ svg.i {
   flex: none;
 }
 .brand svg {
-  width: 34px;
+  width: auto;
   height: 34px;
   flex: none;
   display: block;
@@ -630,7 +630,7 @@ svg.i {
   color: var(--forest);
 }
 .hbtn svg.lg {
-  width: 18px;
+  width: auto;
   height: 18px;
   flex: none;
   display: block;

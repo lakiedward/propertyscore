@@ -37,7 +37,13 @@ export function SignUpPage() {
       <AuthFooterPrompt
         i18nKey="signUp.hasAccount"
         action={
-          <TextLink to="/login" search={{ redirect }} size="inherit" className="px-0.5 py-1" />
+          <TextLink
+            to="/login"
+            search={{ redirect }}
+            size="inherit"
+            hitArea="inline"
+            className="px-0.5 py-1"
+          />
         }
       />
     </>

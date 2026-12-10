@@ -1,10 +1,5 @@
 {
   "pageTitle": "Inspecție fizică și analiză online a locuinței",
-  "examples": {
-    "values": "Valori de exemplu, pentru previzualizare.",
-    "fictional": "Exemplu fictiv",
-    "illustrative": "Imagine ilustrativă"
-  },
   "categories": {
     "safety": {
       "name": "Siguranță și liniște",
@@ -56,11 +51,10 @@
       "action": "Verifică o adresă"
     },
     "physical": {
-      "included": "inclus în preț · raportul online de {{price}}",
+      "included": "inclus în preț",
       "text": "<strong>Verificări pe cinci capitole, scor explicat, constatări și recomandări.</strong> Cumpărătorul și vânzătorul primesc și contextul pieței. Fotografiile, planul și turul 360° completează raportul; pentru vânzător pregătim anunțul gratuit.",
       "action": "Descoperă inspecția"
     },
-    "note": "Cei {{smartCheckPrice}} sunt deja incluși în inspecția de {{physicalPrice}}.",
     "imageAlt": "Living luminos, imagine ilustrativă pentru prezentarea serviciului",
     "floatTitle": "Din vizită, într-un raport clar.",
     "floatText": "Ce s-a observat în apartament, fotografii și contextul zonei."
@@ -72,10 +66,8 @@
     "lead": "<strong>Introduci adresa sau linkul anunțului. Primești un raport online despre cartier:</strong> siguranță, orașul de 15 minute, transport, spații verzi, școli, sănătate, magazine și prețurile cerute în jur. Fiecare cifră are sursa și data lângă ea.",
     "price": {
       "label": "{{smartCheck}}, {{price}}, raport online",
-      "kind": "Raport online despre zonă",
       "features": "8 scoruri · hartă de siguranță · prețuri în zonă",
-      "cta": "Verifică o adresă",
-      "example": "Vezi un raport exemplu"
+      "cta": "Verifică o adresă"
     },
     "report": {
       "title": "Ce primești în raport",
@@ -97,7 +89,6 @@
       "perM2": "/m²"
     },
     "map": {
-      "eyebrow": "În detaliu · Harta zonei",
       "titleLead": "Vezi zona pe hartă.",
       "titleAccent": "Drum cu drum.",
       "text": "Traseele pe jos până la școală, stație, parc, farmacie și magazin, liniile de transport care trec pe lângă casă și harta de siguranță. La siguranță, fiecare element din OpenStreetMap crește sau scade scorul, iar cele mai îndepărtate contează mai puțin.",
@@ -167,7 +158,6 @@
     "lead": "<strong>La vizită, un arhitect sau inspector parcurge cinci capitole de verificare: clădire, apartament, instalații, confort și riscuri.</strong> Raportul explică scorul PropertyScore, observațiile, limitele verificării și pașii recomandați. Analiza online inclusă adaugă contextul zonei și reperele pieței.",
     "price": {
       "label": "{{physical}}, {{price}}, {{smartCheck}} inclus",
-      "kind": "Inspecție la fața locului",
       "cta": "Programează inspecția",
       "include": "Include"
     },
@@ -177,12 +167,7 @@
       "navLabel": "Capitolele inspecției",
       "pinsLabel": "Alege capitolul direct pe ilustrație",
       "pinLabel": "Explorează capitolul {{chapter}}",
-      "sceneTag": "Ilustrație de explorat",
       "imageAlt": "Ilustrație arhitecturală a unei clădiri cu un apartament deschis în secțiune, pentru explorarea capitolelor inspecției",
-      "imageNote": "Imagine ilustrativă, fără legătură cu o proprietate reală.",
-      "questionCount_one": "{{count}} întrebare urmărită",
-      "questionCount_few": "{{count}} întrebări urmărite",
-      "questionCount_other": "{{count}} de întrebări urmărite",
       "limit": "Întrebările ghidează observația. Scorul și concluziile se explică în raport; elementele inaccesibile sau neverificate sunt marcate ca atare.",
       "chapters": {
         "building": {
@@ -262,8 +247,6 @@
         "buyer": "Sunt cumpărător",
         "seller": "Sunt vânzător"
       },
-      "serviceName": "Inspecție fizică · {{price}}",
-      "serviceText": "Pentru cumpărător și vânzător: vizită, raport fizic și online, fotografii, plan și tur 360°. Pentru vânzător, și anunț profesional gratuit.",
       "steps": {
         "buyer": {
           "start": {
@@ -294,62 +277,6 @@
           }
         }
       }
-    },
-    "finding": {
-      "kicker": "Exemplu din raportul {{physical}}",
-      "title": "Vezi cum arată o constatare reală",
-      "text": "Fereastră, umezeală sau instalații: observația, impactul, recomandarea și fotografiile.",
-      "open": "Deschide exemplul",
-      "close": "Închide exemplul",
-      "intro": "Un exemplu fictiv arată cum transformăm o verificare în observație, impact posibil, recomandare și fotografie asociată.",
-      "photoAlt": "Imagine ilustrativă cu o inspectoare care fotografiază rama unei ferestre în apartament",
-      "photoCaption": "Imagine ilustrativă a vizitei",
-      "eyebrow": "Din vizită, în raport",
-      "heading": "Exemplu de constatare din raport.",
-      "reportIntro": "Fiecare constatare arată metoda de verificare, observația, impactul posibil și intervenția recomandată.",
-      "tabsLabel": "Exemple de constatări",
-      "fields": {
-        "method": "Metodă de verificare",
-        "observation": "Constatare",
-        "impact": "Impact posibil",
-        "recommendation": "Recomandare",
-        "photos": "Documentare foto"
-      },
-      "examples": {
-        "windows": {
-          "tab": "Ferestre",
-          "status": "Remediere recomandată",
-          "ref": "F-01 · Living · fereastră",
-          "title": "Închidere neuniformă a ferestrei.",
-          "method": "Examinare vizuală și probă manuală de deschidere–închidere.",
-          "observation": "Partea mobilă atinge rama în colțul inferior, iar mânerul opune rezistență la închidere. Garnitura prezintă o porțiune desprinsă.",
-          "impact": "Posibilă reducere a etanșării și a confortului termic. Pierderile de aer nu au fost măsurate.",
-          "recommendation": "Verificarea și reglarea mecanismului de închidere de către un specialist în tâmplărie, remedierea garniturii și repetarea probei de închidere.",
-          "photos": "Fotografii de ansamblu și detaliu ale zonei de contact și ale garniturii, asociate constatării F-01."
-        },
-        "damp": {
-          "tab": "Umezeală",
-          "status": "Investigație recomandată",
-          "ref": "U-01 · Dormitor · perete exterior",
-          "title": "Urme de umezeală pe finisajul peretelui.",
-          "method": "Inspecție vizuală a suprafeței accesibile; fără măsurători de umiditate.",
-          "observation": "În colțul inferior al peretelui sunt vizibile o pată și desprinderi locale ale vopselei. Sursa și caracterul activ al umezelii nu sunt confirmate.",
-          "impact": "Finisajul este afectat local. Refacerea lui poate avea un rezultat temporar dacă sursa umezelii persistă.",
-          "recommendation": "Identificarea sursei prin verificări de specialitate și măsurători de umiditate, înainte de refacerea finisajului.",
-          "photos": "Fotografie de ansamblu pentru localizare și detalii ale petei și ale finisajului, asociate constatării U-01."
-        },
-        "systems": {
-          "tab": "Instalații",
-          "status": "Fără deficiențe vizibile",
-          "ref": "I-01 · Living · radiator",
-          "title": "Racorduri fără urme vizibile de scurgere.",
-          "method": "Examinare vizuală a radiatorului și a racordurilor accesibile. Instalația nu a fost pusă în funcțiune.",
-          "observation": "Nu se observă urme de apă, depuneri sau coroziune la îmbinările accesibile, în momentul vizitei.",
-          "impact": "Observația descrie starea vizibilă. Etanșeitatea sub presiune și funcționarea încălzirii rămân neconfirmate.",
-          "recommendation": "Probă de funcționare și verificarea racordurilor în regim de lucru de către personal de specialitate, înainte de confirmarea stării instalației.",
-          "photos": "Fotografie de ansamblu și detalii ale racordurilor accesibile, asociate constatării I-01."
-        }
-      }
     }
   },
   "deliverables": {
@@ -373,18 +300,22 @@
         "Prețuri cerute în zonă"
       ],
       "separate": "{{price}} separat",
+      "showSlide": "Arată {{name}}",
       "totalLabel": "Tot pachetul",
       "cta": "Programează inspecția"
     },
     "tabsLabel": "Vezi raportul și materialele",
     "tabs": {
       "report": {
+        "short": "Inspecție",
         "text": "Constatări, fotografii și recomandări"
       },
       "zone": {
+        "short": "Zonă",
         "text": "Siguranță, piață și împrejurimi"
       },
       "visual": {
+        "short": "Foto 360°",
         "name": "Fotografii, plan și 360°",
         "text": "Camerele, la îndemână după vizită"
       }
@@ -395,7 +326,6 @@
       "titleAccent": "Ce merită clarificat.",
       "text": "Constatări documentate, fotografii și recomandări. Înțelegi ce a fost verificat la vizită și unde sunt necesare investigații suplimentare.",
       "photoAlt": "Imagine ilustrativă a inspecției unei ferestre",
-      "photoCaption": "Vizită ilustrativă · apartament demonstrativ",
       "listTitle": "Din raportul vizitei",
       "listDate": "28.09.2026 · exemplu fictiv",
       "lines": {
@@ -533,9 +463,8 @@
       },
       "note": "Plan de prezentare realizat cu Polycam; alegi camera din plan pentru a deschide panorama ei 360°."
     },
-    "shellNote": "Previzualizare ilustrativă. Conținutul raportului depinde de vizită și de datele disponibile.",
     "listing": {
-      "cardBadge": "Verificat fizic · {{date}}",
+      "cardBadge": "Verificat de {{physical}} · {{date}}",
       "cardTitle": "Apartament 2 camere, Centru",
       "cardArea": "Zona Centru, Timișoara",
       "cardFacts": {
@@ -546,31 +475,31 @@
       },
       "title": "Vinzi? Primești anunțul <accent>gata făcut. Gratuit.</accent>",
       "text": "După inspecție, folosim fotografiile, planul și rapoartele ca să-ți pregătim un anunț complet pe PropertyScore. Nu plătești nimic în plus, iar anunțul apare doar după ce îl confirmi tu.",
-      "steps": [
-        {
-          "title": "Facem inspecția",
-          "text": "{{physical}} · {{price}}"
+      "steps": {
+        "inspect": {
+          "title": "Facem inspecția"
         },
-        {
+        "prepare": {
           "title": "Pregătim anunțul",
           "text": "Din materialele vizitei"
         },
-        {
+        "publish": {
           "title": "Confirmi și publicăm",
           "text": "În listă și pe hartă"
         }
-      ],
+      },
       "includesTitle": "Ce conține anunțul",
-      "includes": [
-        "Fotografii profesionale",
-        "Plan Polycam",
-        "Tur 360° pe camere",
-        "Raportul fizic în anunț",
-        "Scorurile {{smartCheck}}",
-        "Chirii și prețuri din zonă"
-      ],
+      "includes": {
+        "photos": "Fotografii profesionale",
+        "plan": "Plan Polycam",
+        "tour": "Tur 360° pe camere",
+        "report": "Raportul fizic în anunț",
+        "scores": "Scorurile {{smartCheck}}",
+        "prices": "Chirii și prețuri din zonă"
+      },
       "cta": "Programează inspecția · {{price}}",
-      "link": "Vezi unde apare anunțul"
+      "link": "Vezi unde apare anunțul",
+      "stepProduct": "{{physical}} · {{price}}"
     }
   },
   "listings": {
@@ -621,12 +550,13 @@
     "existing": "Intră în cont"
   },
   "pricing": {
+    "switchLabel": "Alege serviciul",
     "titleLead": "Alege cât vrei să afli.",
     "titleAccent": "Despre <zone>zonă</zone> sau despre <home>locuință</home>.",
     "lead": "<strong>Începi cu {{smartCheck}}, ca să compari adresele.</strong> Când ai găsit locuința potrivită, {{physical}} îți arată în ce stare e și ce merită clarificat înainte să decizi. {{smartCheck}} e inclus.",
     "physical": {
       "summary": "Starea locuinței, verificată la fața locului. Plus tot ce afli din {{smartCheck}}.",
-      "included": "Include {{smartCheck}}",
+      "includedLogo": "Include <logo />",
       "features": [
         {
           "title": "Cineva vine să vadă locuința",
@@ -645,8 +575,7 @@
           "text": "Îl pregătim noi și îl publicăm după confirmarea ta."
         }
       ],
-      "cta": "Alege data vizitei",
-      "secondary": "Vezi ce primești"
+      "cta": "Alege data vizitei"
     },
     "smartCheck": {
       "summary": "Zona și piața, din date publice. Pornești doar de la adresă.",
@@ -669,8 +598,7 @@
           "text": "Perioada, aria analizată și ce nu știm."
         }
       ],
-      "cta": "Verifică o adresă",
-      "secondary": "Vezi un raport exemplu"
+      "cta": "Verifică o adresă"
     },
     "comparison": {
       "label": "Ce aduce în plus pachetul {{physical}}",
@@ -699,6 +627,7 @@
           "smartCheck": "Nu"
         },
         "listing": {
+          "note": "{{physical}}: îl facem noi · {{smartCheck}}: îl publici tu",
           "label": "Anunț de vânzare făcut de noi",
           "physical": "Da, îl facem noi, gratuit",
           "smartCheck": "Îl publici tu, tot gratuit"
@@ -714,9 +643,7 @@
       "eyebrow": "Consultanță cu un expert",
       "titleLead": "Ai un raport și vrei să-l înțelegi?",
       "titleAccent": "Vorbește cu un expert.",
-      "text": "Video sau telefon, când îți convine.",
-      "short": "<strong>30 min</strong> pentru o întrebare clară",
-      "long": "<strong>60 min</strong> pentru o decizie completă",
+      "text": "Video sau telefon, 30 sau 60 de minute, când îți convine.",
       "topicsTitle": "Despre ce putem vorbi",
       "topics": {
         "report": {

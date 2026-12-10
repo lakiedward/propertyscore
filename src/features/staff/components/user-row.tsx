@@ -86,7 +86,7 @@ export function UserRow({ user }: UserRowProps) {
             onClick={() => {
               setIsExpanded((previous) => !previous);
             }}
-            className="flex min-w-0 items-center gap-2.5 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring"
+            className="touch-target flex min-w-0 items-center gap-2.5 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring"
           >
             <ChevronRightIcon
               aria-hidden

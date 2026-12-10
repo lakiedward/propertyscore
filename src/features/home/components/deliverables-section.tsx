@@ -1,12 +1,17 @@
 import { getRouteApi } from '@tanstack/react-router';
 import { cva } from 'class-variance-authority';
-import { ArrowUpRightIcon, CameraIcon, FileTextIcon, ShieldCheckIcon } from 'lucide-react';
-import type { JSX } from 'react';
+import { CameraIcon, FileTextIcon, ShieldCheckIcon } from 'lucide-react';
+import { useRef, type JSX } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
+import { BrandMark } from '@/components/brand/brand-mark';
+import { Logo } from '@/components/brand/logo';
 import { HOME_SECTION } from '@/components/layout/site-navigation';
+import { StickyTabBar } from '@/components/navigation/sticky-tab-bar';
+import { BELOW_SM_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DEFAULT_DELIVERABLE, HOME_DELIVERABLES, type HomeDeliverable } from '@/config/home-search';
-import { oneOf } from '@/lib/utils';
+import { revealIfScrolledPast } from '@/lib/scroll';
+import { cn, oneOf } from '@/lib/utils';
 import { useBrandNames } from '../hooks/use-brand-names';
 import { ListingBenefit } from './listing-benefit';
 import { PackageBundle } from './package-bundle';
@@ -14,6 +19,7 @@ import { ReportPanel } from './report-panel';
 import { SectionTitle } from './section-title';
 import { VisualPanel } from './visual-panel';
 import { ZonePanel } from './zone-panel';
+import { productSwitchTabVariants } from './product-switch';
 
 const routeApi = getRouteApi('/_site/');
 
@@ -29,39 +35,24 @@ const DELIVERABLE_PANEL = {
   visual: VisualPanel,
 } as const satisfies Record<HomeDeliverable, () => JSX.Element>;
 
-const tabVariants = cva(
-  'group/tab h-auto min-w-0 justify-start gap-3 rounded-thumb border border-transparent p-3.75 text-left whitespace-normal text-brand shadow-none data-[state=active]:shadow-tab',
-  {
-    variants: {
-      deliverable: {
-        report:
-          'data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground',
-        zone: 'data-[state=active]:border-info data-[state=active]:bg-info data-[state=active]:text-info-foreground',
-        visual:
-          'data-[state=active]:border-category-health-fill data-[state=active]:bg-category-health-surface data-[state=active]:text-category-health-strong',
-      },
-    },
-  },
-);
+const DELIVERABLE_TAB_PRODUCT = {
+  report: 'physical',
+  zone: 'smartcheck',
+  visual: 'visual',
+} as const satisfies Record<HomeDeliverable, 'physical' | 'smartcheck' | 'visual'>;
 
-const tabIconVariants = cva('grid size-11 shrink-0 place-items-center rounded-md', {
+const DELIVERABLE_TAB_CLASS =
+  'group/tab gap-3 px-1.5 text-center whitespace-normal text-ink-soft sm:flex-none sm:rounded-thumb sm:p-3.75 sm:text-left sm:text-brand';
+
+const VISUAL_TAB_ICON_CLASS =
+  'hidden size-11 shrink-0 place-items-center rounded-md bg-category-health-surface text-category-health-strong group-data-[state=active]/tab:bg-category-health group-data-[state=active]/tab:text-on-inverse sm:grid';
+
+const tabTextVariants = cva('mt-1 text-nav-sm font-[450] text-muted-foreground', {
   variants: {
     deliverable: {
-      report:
-        'bg-surface-alt text-brand group-data-[state=active]/tab:bg-on-inverse/10 group-data-[state=active]/tab:text-cta',
-      zone: 'bg-info-border text-info-ink-muted group-data-[state=active]/tab:bg-card group-data-[state=active]/tab:text-info',
-      visual:
-        'bg-category-health-surface text-category-health-strong group-data-[state=active]/tab:bg-category-health group-data-[state=active]/tab:text-on-inverse',
-    },
-  },
-});
-
-const tabNameVariants = cva('font-black', {
-  variants: {
-    deliverable: {
-      report: 'text-card-title leading-[1.15]',
-      zone: 'text-card-title leading-[1.15]',
-      visual: 'text-label',
+      report: 'group-data-[state=active]/tab:text-on-info-soft',
+      zone: 'group-data-[state=active]/tab:text-on-info-soft',
+      visual: 'group-data-[state=active]/tab:text-category-health-strong',
     },
   },
 });
@@ -72,11 +63,8 @@ export function DeliverablesSection() {
   const search = routeApi.useSearch();
   const navigate = routeApi.useNavigate();
   const deliverable = search.deliverable ?? DEFAULT_DELIVERABLE;
-  const tabNames = {
-    report: brands.physical,
-    zone: brands.smartCheck,
-    visual: t('deliverables.tabs.visual.name'),
-  } satisfies Record<HomeDeliverable, string>;
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const isPhone = useMediaQuery(BELOW_SM_QUERY);
 
   const handleChange = (value: string) => {
     const next = oneOf(HOME_DELIVERABLES, value);
@@ -86,6 +74,7 @@ export function DeliverablesSection() {
         replace: true,
         resetScroll: false,
       });
+      revealIfScrolledPast(tabsRef.current);
     }
   };
 
@@ -93,7 +82,7 @@ export function DeliverablesSection() {
     <section
       id={HOME_SECTION.deliverables}
       aria-labelledby="deliverables-title"
-      className="bg-surface-alt py-13.75 w520:py-17.5 w820:py-26.25"
+      className="bg-surface-alt py-16 w820:py-26.25"
     >
       <div className="page-wrap flex flex-col">
         <div className="mb-7.5 grid grid-cols-1 items-center gap-x-18 gap-y-7 w1080:grid-cols-[1fr_1.12fr]">
@@ -101,7 +90,7 @@ export function DeliverablesSection() {
             <SectionTitle
               id="deliverables-title"
               size="deliverables"
-              className="text-foreground"
+              className="text-center text-foreground w820:text-left"
               accentClassName="text-muted-foreground"
               lead={t('deliverables.titleLead')}
               accent={
@@ -128,42 +117,41 @@ export function DeliverablesSection() {
         </div>
 
         <Tabs
+          ref={tabsRef}
           value={deliverable}
           onValueChange={handleChange}
-          className="gap-0 overflow-hidden rounded-panel border border-border bg-card shadow-shell"
+          className="page-gutter-bleed gap-0 overflow-clip bg-card sm:mx-0 sm:rounded-panel sm:border sm:border-border sm:shadow-shell"
         >
-          <TabsList
-            aria-label={t('deliverables.tabsLabel')}
-            className="grid h-auto w-full grid-cols-1 gap-2 rounded-none border-b border-border bg-card p-2 sm:grid-cols-3"
+          <StickyTabBar
+            isBleeding={false}
+            className="border-b border-border-subtle sm:border-border sm:bg-card"
           >
-            {HOME_DELIVERABLES.map((option) => {
-              const Icon = DELIVERABLE_ICON[option];
-              return (
-                <TabsTrigger
-                  key={option}
-                  value={option}
-                  className={tabVariants({ deliverable: option })}
-                >
-                  <span aria-hidden="true" className={tabIconVariants({ deliverable: option })}>
-                    <Icon className="size-5" />
-                  </span>
-                  <span className="flex min-w-0 flex-col">
-                    <span className={tabNameVariants({ deliverable: option })}>
-                      {tabNames[option]}
-                    </span>
-                    <span className="mt-1 text-nav-sm font-[450] text-muted-foreground group-data-[state=active]/tab:text-on-info-soft">
-                      {t(`deliverables.tabs.${option}.text`)}
-                    </span>
-                  </span>
-                  <ArrowUpRightIcon
-                    aria-hidden
-                    className="ms-auto hidden size-5 shrink-0 lg:block"
-                  />
-                </TabsTrigger>
-              );
-            })}
-          </TabsList>
-          <div className="bg-card px-7.5 pt-6.5 pb-4.5">
+            <TabsList
+              variant="product"
+              aria-label={t('deliverables.tabsLabel')}
+              className="sm:grid sm:grid-cols-3 sm:gap-2 sm:rounded-none sm:bg-card sm:p-2"
+            >
+              {HOME_DELIVERABLES.map((option) => {
+                return (
+                  <TabsTrigger
+                    key={option}
+                    value={option}
+                    className={cn(
+                      productSwitchTabVariants({ product: DELIVERABLE_TAB_PRODUCT[option] }),
+                      DELIVERABLE_TAB_CLASS,
+                    )}
+                  >
+                    <DeliverableTabLabel
+                      deliverable={option}
+                      isActive={option === deliverable}
+                      isCompact={isPhone}
+                    />
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
+          </StickyTabBar>
+          <div className="bg-card page-gutter-x pt-6 pb-6 sm:px-7.5 sm:pt-6.5 sm:pb-7.5">
             {HOME_DELIVERABLES.map((option) => {
               const Panel = DELIVERABLE_PANEL[option];
               return (
@@ -172,14 +160,62 @@ export function DeliverablesSection() {
                 </TabsContent>
               );
             })}
-            <p className="mt-6 border-t border-border-subtle pt-4 text-caption text-muted-foreground">
-              {t('deliverables.shellNote')}
-            </p>
           </div>
         </Tabs>
 
         <ListingBenefit />
       </div>
     </section>
+  );
+}
+
+type DeliverableTabLabelProps = {
+  deliverable: HomeDeliverable;
+  isActive: boolean;
+  isCompact: boolean;
+};
+
+function DeliverableTabLabel({ deliverable, isActive, isCompact }: DeliverableTabLabelProps) {
+  const { t } = useTranslation('home');
+  const product = DELIVERABLE_TAB_PRODUCT[deliverable];
+  const Icon = DELIVERABLE_ICON[deliverable];
+  const tone = isActive ? 'inverse' : 'color';
+
+  if (isCompact) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-small font-extrabold whitespace-nowrap">
+        {product === 'visual' ? (
+          <Icon aria-hidden className="size-4 shrink-0" />
+        ) : (
+          <BrandMark product={product} tone={tone} size={null} className="h-6 w-auto" />
+        )}
+        {t(`deliverables.tabs.${deliverable}.short`)}
+      </span>
+    );
+  }
+
+  return (
+    <>
+      {product === 'visual' ? (
+        <span aria-hidden="true" className={VISUAL_TAB_ICON_CLASS}>
+          <Icon className="size-5" />
+        </span>
+      ) : null}
+      <span
+        className={cn(
+          'flex min-w-0 flex-col',
+          product !== 'visual' && 'flex-1 items-center gap-1 text-center',
+        )}
+      >
+        {product === 'visual' ? (
+          <span className="text-label font-black">{t('deliverables.tabs.visual.name')}</span>
+        ) : (
+          <Logo product={product} tone={tone} isCompactOnPhones />
+        )}
+        <span className={tabTextVariants({ deliverable })}>
+          {t(`deliverables.tabs.${deliverable}.text`)}
+        </span>
+      </span>
+    </>
   );
 }

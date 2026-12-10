@@ -7,9 +7,13 @@ import { HOME_SECTION } from '@/components/layout/site-navigation';
 import { PillLink } from '@/components/navigation/pill-link';
 import { SERVICE_PRICES } from '@/config/pricing';
 import { formatNumber, formatPrice } from '@/i18n/format';
+import { cn } from '@/lib/utils';
 import { useBrandNames } from '../hooks/use-brand-names';
+import { stepAlignVariants } from '../step-align';
 
 const STEPS = ['address', 'pin', 'report'] as const;
+
+const STEP_ALIGN = { address: 'start', pin: 'center', report: 'end' } as const;
 
 export function SmartCheckSteps() {
   const { t } = useTranslation('home');
@@ -17,25 +21,29 @@ export function SmartCheckSteps() {
   const price = formatPrice(SERVICE_PRICES.smartCheck.amount, SERVICE_PRICES.smartCheck.currency);
 
   return (
-    <div className="page-wrap flex flex-col gap-5 pt-14 pb-16">
-      <div className="flex flex-col gap-8 rounded-2xl bg-info px-10 pt-8 pb-9 text-on-inverse">
-        <div className="flex flex-wrap items-center justify-between gap-x-7 gap-y-4">
-          <div className="flex flex-col gap-3">
-            <Logo product="smartcheck" tone="inverse" size="lg" className="gap-2" />
-            <h3 className="text-[clamp(18px,1.6vw,22px)] leading-tight font-extrabold tracking-snug-title">
-              {t('smartCheck.steps.titleLead')}{' '}
-              <span className="text-cta">{t('smartCheck.steps.titleAccent')}</span>
-            </h3>
-          </div>
-          <PillLink to="/check" tone="inverseAccent">
-            {t('smartCheck.steps.cta', { price })}
-          </PillLink>
+    <div className="page-wrap flex flex-col gap-5 pt-16 pb-16 w820:pt-14">
+      <div className="flex flex-col gap-6 rounded-2xl bg-info p-6 text-on-inverse w820:grid w820:grid-cols-[minmax(0,1fr)_auto] w820:items-center w820:gap-x-7 w820:gap-y-8 w820:px-10 w820:pt-8 w820:pb-9">
+        <div className="contents w820:flex w820:flex-col w820:gap-3">
+          <Logo
+            product="smartcheck"
+            tone="inverse"
+            size="lg"
+            isCompactOnPhones
+            className="self-center w820:self-auto"
+          />
+          <h3 className="-mt-2 text-center text-[clamp(18px,1.6vw,22px)] leading-tight font-extrabold tracking-snug-title w820:mt-0 w820:text-left">
+            {t('smartCheck.steps.titleLead')}{' '}
+            <span className="text-cta">{t('smartCheck.steps.titleAccent')}</span>
+          </h3>
         </div>
-        <ol className="grid grid-cols-1 gap-4.5 w760:grid-cols-3 w760:gap-6">
+        <ol className="relative grid grid-cols-1 gap-4.5 border-t border-on-inverse/16 pt-6 w760:grid-cols-3 w760:gap-6 w760:before:absolute w760:before:top-10.75 w760:before:right-5 w760:before:left-5 w760:before:h-0.5 w760:before:bg-on-inverse/30 w820:col-span-2 w820:border-0 w820:pt-0 w820:before:top-4.75">
           {STEPS.map((key, index) => (
             <li
               key={key}
-              className="relative flex flex-col gap-1.5 pl-14 w760:pl-0 [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:top-11 [&:not(:last-child)]:before:-bottom-4.5 [&:not(:last-child)]:before:left-4.75 [&:not(:last-child)]:before:w-0.5 [&:not(:last-child)]:before:bg-on-inverse/30 w760:[&:not(:last-child)]:before:top-4.75 w760:[&:not(:last-child)]:before:right-[-24px] w760:[&:not(:last-child)]:before:bottom-auto w760:[&:not(:last-child)]:before:left-10 w760:[&:not(:last-child)]:before:h-0.5 w760:[&:not(:last-child)]:before:w-auto"
+              className={cn(
+                'relative flex flex-col gap-1.5 pl-14 w760:pl-0 [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:top-11 [&:not(:last-child)]:before:-bottom-4.5 [&:not(:last-child)]:before:left-4.75 [&:not(:last-child)]:before:w-0.5 [&:not(:last-child)]:before:bg-on-inverse/30 w760:[&:not(:last-child)]:before:hidden',
+                stepAlignVariants({ align: STEP_ALIGN[key], from: 'w760' }),
+              )}
             >
               <span
                 aria-hidden="true"
@@ -52,6 +60,14 @@ export function SmartCheckSteps() {
             </li>
           ))}
         </ol>
+        <PillLink
+          to="/check"
+          tone="inverseAccent"
+          size="responsive"
+          className="self-center w820:col-start-2 w820:row-start-1 w820:self-auto"
+        >
+          {t('smartCheck.steps.cta', { price })}
+        </PillLink>
       </div>
       <Link
         to="/"

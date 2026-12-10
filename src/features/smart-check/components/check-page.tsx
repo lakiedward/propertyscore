@@ -104,7 +104,7 @@ export function CheckPage() {
   return (
     <div className="bg-surface-warm">
       <CheckHero step={step} priceRon={priceRon} />
-      <div className="page-wrap pt-6 pb-14 sm:pt-9 sm:pb-24">
+      <div className="page-wrap pt-6 pb-16 sm:pt-9 sm:pb-24">
         <section
           aria-labelledby={step === 'done' ? undefined : titleId}
           className="flex min-w-0 flex-col gap-4.5"

@@ -3,7 +3,6 @@
     "pageTitle": "Smart Check",
     "stepOf": "Pasul {{step}} din {{total}}",
     "hero": {
-      "eyebrow": "Raport online · analiza zonei",
       "title": "Verifică zona unei locuințe",
       "text": "Pui pinul pe clădire și primești în câteva minute un raport clar despre zonă: siguranță, transport, ce ai aproape pe jos, spații verzi, zgomot, aer și prețuri.",
       "duration": "Raport gata în câteva minute",

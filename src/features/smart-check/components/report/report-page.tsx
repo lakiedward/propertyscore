@@ -45,7 +45,7 @@ export function ReportPage({ reportId, shareToken }: ReportPageProps) {
     const top =
       chapters.getBoundingClientRect().top + window.scrollY - nav.offsetHeight - stickyTop;
     if (window.scrollY > top) {
-      window.scrollTo({ top, behavior: 'smooth' });
+      window.scrollTo({ top });
     }
   };
 

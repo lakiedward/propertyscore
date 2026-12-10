@@ -5,13 +5,22 @@ import { cn } from '@/lib/utils';
 
 export type ComparisonValue = 'yes' | 'no' | 'partial';
 
+type ComparisonColumn = {
+  key: string;
+  label: string;
+  header: ReactNode;
+  shortHeader?: ReactNode;
+  tone: 'physical' | 'online';
+};
+
 type PricingComparisonProps = {
   caption: string;
   featureHeader: string;
-  columns: readonly { key: string; header: ReactNode; tone: 'physical' | 'online' }[];
+  columns: readonly [ComparisonColumn, ComparisonColumn];
   rows: readonly {
     key: string;
     label: string;
+    note?: string;
     cells: readonly { value: ComparisonValue; text: string }[];
   }[];
   valueLabels: Readonly<Record<ComparisonValue, string>>;
@@ -22,8 +31,8 @@ const VALUE_ICON = { yes: CheckIcon, no: XIcon, partial: MinusIcon } as const;
 const columnToneVariants = cva('', {
   variants: {
     tone: {
-      physical: 'bg-surface-physical-col',
-      online: 'bg-info-surface',
+      physical: 'w820:bg-surface-physical-col',
+      online: 'w820:bg-info-surface',
     },
   },
   defaultVariants: { tone: 'online' },
@@ -39,6 +48,8 @@ const valueVariants = cva('grid size-7.5 shrink-0 place-items-center rounded-ful
   },
 });
 
+const ROW_GRID = 'grid grid-cols-[minmax(0,1fr)_3rem_3rem] items-center gap-x-1 w820:table-row';
+
 export function PricingComparison({
   caption,
   featureHeader,
@@ -48,38 +59,56 @@ export function PricingComparison({
 }: PricingComparisonProps) {
   return (
     <div>
-      <table className="w-full border-separate border-spacing-x-3 border-spacing-y-0 text-left md:-mx-3 md:w-[calc(100%+1.5rem)]">
+      <table className="w-full border-separate border-spacing-0 text-left w820:-mx-3 w820:w-[calc(100%+1.5rem)] w820:border-spacing-x-3">
         <caption className="sr-only">{caption}</caption>
-        <thead className="hidden md:table-header-group">
-          <tr>
+        <thead className="block w820:table-header-group">
+          <tr className={cn(ROW_GRID, 'pb-2')}>
             <th
               scope="col"
-              className="w-[27%] py-3.5 align-bottom text-body font-extrabold tracking-eyebrow text-muted-foreground uppercase"
+              className="align-bottom text-body font-extrabold tracking-eyebrow text-muted-foreground uppercase w820:table-cell w820:w-[27%] w820:py-3.5"
             >
-              {featureHeader}
+              <span className="sr-only w820:not-sr-only">{featureHeader}</span>
             </th>
             {columns.map((column) => (
               <th
                 key={column.key}
                 scope="col"
-                className={cn('rounded-t-lg p-4', columnToneVariants({ tone: column.tone }))}
+                className={cn(
+                  'grid place-items-center w820:table-cell w820:place-items-stretch w820:rounded-t-lg w820:p-4',
+                  columnToneVariants({ tone: column.tone }),
+                )}
               >
-                {column.header}
+                {column.shortHeader ? (
+                  <>
+                    <span className="w820:hidden">{column.shortHeader}</span>
+                    <span className="hidden w820:block">{column.header}</span>
+                  </>
+                ) : (
+                  column.header
+                )}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="block w820:table-row-group">
           {rows.map((row) => (
             <tr
               key={row.key}
-              className="grid grid-cols-2 border-t border-border-subtle md:table-row [&:last-child>td]:rounded-b-lg"
+              className={cn(
+                ROW_GRID,
+                'border-t border-border-subtle py-3.5 w820:py-0 [&:last-child>td]:w820:rounded-b-lg',
+              )}
             >
               <th
                 scope="row"
-                className="col-span-2 border-border-subtle px-4 pt-4 text-label font-extrabold text-brand md:border-t md:px-0 md:py-4 md:align-top"
+                className="flex flex-col gap-0.5 border-border-subtle text-label font-extrabold text-brand w820:table-cell w820:border-t w820:py-4 w820:align-top"
               >
                 {row.label}
+                {row.note ? (
+                  <span className="text-meta font-normal text-muted-foreground w820:hidden">
+                    {row.note}
+                  </span>
+                ) : null}
               </th>
               {row.cells.map((cell, index) => {
                 const Icon = VALUE_ICON[cell.value];
@@ -88,18 +117,18 @@ export function PricingComparison({
                   <td
                     key={column?.key ?? index}
                     className={cn(
-                      'p-4 align-top text-label leading-[1.4] font-normal text-muted-foreground',
+                      'grid place-items-center text-label leading-[1.4] font-normal text-muted-foreground w820:table-cell w820:place-items-stretch w820:p-4 w820:align-top',
                       columnToneVariants({ tone: column?.tone }),
                     )}
                   >
-                    <span className="mb-1 block text-meta font-bold text-muted-foreground md:hidden">
-                      {column?.header}
-                    </span>
                     <span className="flex flex-wrap items-center gap-2">
                       <span className={valueVariants({ value: cell.value })}>
                         <Icon aria-hidden className="size-4" strokeWidth={3} />
                       </span>
-                      <span>
+                      <span className="sr-only w820:not-sr-only">
+                        {column ? (
+                          <span className="sr-only w820:hidden">{column.label}, </span>
+                        ) : null}
                         <span className="sr-only">{valueLabels[cell.value]}: </span>
                         {cell.text}
                       </span>

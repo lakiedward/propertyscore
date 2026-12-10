@@ -1,7 +1,13 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import { BRAND_MARKS, type BrandProduct, type BrandTone } from './brand-marks';
+import {
+  BRAND_MARK_FRAMES,
+  BRAND_MARK_VIEWBOXES,
+  BRAND_MARKS,
+  type BrandProduct,
+  type BrandTone,
+} from './brand-marks';
 
 const brandMarkVariants = cva('block shrink-0', {
   variants: {
@@ -44,23 +50,26 @@ export function BrandMark({
 
   return (
     <svg
-      viewBox="0 0 48 48"
+      viewBox={BRAND_MARK_VIEWBOXES[product]}
       className={cn(brandMarkVariants({ size }), className)}
       role={isDecorative ? undefined : 'img'}
       aria-hidden={isDecorative ? true : undefined}
       aria-label={isDecorative ? undefined : t(`brand.${product}`)}
       focusable="false"
     >
-      {BRAND_MARKS[product][tone].map((part) => (
-        <path
-          key={part.d + part.className}
-          d={part.d}
-          className={part.className}
-          strokeWidth={part.strokeWidth}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      ))}
+      <g transform={BRAND_MARK_FRAMES[product]}>
+        {BRAND_MARKS[product][tone].map((part) => (
+          <path
+            key={part.d + part.className}
+            d={part.d}
+            className={part.className}
+            strokeWidth={part.strokeWidth}
+            fillRule={part.fillRule}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ))}
+      </g>
     </svg>
   );
 }

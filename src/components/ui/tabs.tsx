@@ -26,6 +26,7 @@ const tabsListVariants = cva(
         default: 'bg-muted',
         line: 'gap-1 bg-transparent',
         pill: 'scrollbar-none h-auto max-w-full justify-start gap-1 overflow-x-auto rounded-full bg-surface-alt p-1',
+        product: 'flex h-auto w-full gap-1 rounded-full bg-surface-alt p-1',
       },
     },
     defaultVariants: {

@@ -9,17 +9,13 @@ export function ZoneMapBand() {
   const { t } = useTranslation('home');
 
   return (
-    <div className="bg-surface-online-inverse py-18 text-on-inverse w960:py-24">
+    <div className="bg-surface-online-inverse py-16 text-on-inverse w820:py-18 w960:py-24">
       <div className="page-wrap grid grid-cols-1 items-center gap-[clamp(40px,6vw,96px)] w960:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
         <div>
-          <p className="flex items-center gap-2.25 text-meta font-display tracking-[0.025em] text-cta">
-            <span aria-hidden="true" className="size-2 rounded-full bg-cta" />
-            {t('smartCheck.map.eyebrow')}
-          </p>
           <SectionTitle
             as="h3"
             size="band"
-            className="mt-4 mb-4.5 text-on-inverse"
+            className="mb-4.5 text-center text-on-inverse w820:text-left"
             accentClassName="text-cta"
             lead={t('smartCheck.map.titleLead')}
             accent={t('smartCheck.map.titleAccent')}

@@ -17,7 +17,7 @@ const LOCATE_VARIANT = {
   smartcheck: 'ghostInfo',
 } as const satisfies Record<AddressPinTone, 'ghost' | 'ghostInfo'>;
 
-const locateVariants = cva('', {
+const locateVariants = cva('touch-target', {
   variants: {
     tone: { physical: 'bg-step-leaf-surface', smartcheck: 'bg-info-surface' },
   },

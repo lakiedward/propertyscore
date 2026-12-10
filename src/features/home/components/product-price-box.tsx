@@ -1,6 +1,5 @@
 import { cva } from 'class-variance-authority';
 import type { ReactNode } from 'react';
-import { BrandMark } from '@/components/brand/brand-mark';
 import { Logo } from '@/components/brand/logo';
 import { PillLink } from '@/components/navigation/pill-link';
 import { ctaLinkOptions, type CtaTarget } from '../home.constants';
@@ -18,12 +17,8 @@ const boxVariants = cva('w-full overflow-hidden rounded-xl text-on-inverse', {
   variants: { product: { physical: 'bg-primary', smartcheck: 'bg-info' } },
 });
 
-const kindVariants = cva('text-caption', {
-  variants: { product: { physical: 'text-on-inverse-faint', smartcheck: 'text-on-info-muted' } },
-});
-
 const amountVariants = cva('text-price-box', {
-  variants: { product: { physical: 'text-cta', smartcheck: '' } },
+  variants: { product: { physical: 'text-on-inverse', smartcheck: '' } },
 });
 
 const footerVariants = cva(
@@ -35,10 +30,6 @@ const footerTextVariants = cva('text-caption font-semibold', {
   variants: { product: { physical: 'text-on-inverse-soft', smartcheck: 'text-on-info-muted' } },
 });
 
-const MARK_TONE = { physical: 'color', smartcheck: 'inverse' } as const satisfies Record<
-  Product,
-  'color' | 'inverse'
->;
 const CTA_TONE = { physical: 'cta', smartcheck: 'inverse' } as const satisfies Record<
   Product,
   'cta' | 'inverse'
@@ -47,7 +38,6 @@ const CTA_TONE = { physical: 'cta', smartcheck: 'inverse' } as const satisfies R
 type SectionProductPriceBoxProps = {
   product: Product;
   label: string;
-  kind: string;
   amount: number;
   currency: Currency;
   footer: ReactNode;
@@ -60,7 +50,6 @@ type ProductPriceBoxProps = PriceLinkProps<SectionProductPriceBoxProps>;
 export function ProductPriceBox({
   product,
   label,
-  kind,
   amount,
   currency,
   footer,
@@ -71,10 +60,8 @@ export function ProductPriceBox({
   return (
     <div role="group" aria-label={label} className={boxVariants({ product })}>
       <div className="flex items-center gap-3 px-5 py-4.5">
-        <BrandMark product={product} tone={MARK_TONE[product]} size={40} />
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <Logo product={product} tone="inverse" size="md" hasMark={false} isDecorative />
-          <small className={kindVariants({ product })}>{kind}</small>
+        <span className="flex min-w-0 flex-1">
+          <Logo product={product} tone="inverse" size="md" isDecorative />
         </span>
         <SplitPrice
           amount={amount}

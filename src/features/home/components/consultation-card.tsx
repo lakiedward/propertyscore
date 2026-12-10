@@ -7,11 +7,10 @@ import {
   SquareCheckIcon,
 } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
-import { Trans, useTranslation } from 'react-i18next';
+import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
 import { HOME_SECTION } from '@/components/layout/site-navigation';
 import { SectionTitle } from './section-title';
-
-const CONSULTATION_LENGTHS = ['short', 'long'] as const;
 
 const TOPICS = [
   { id: 'report', icon: BookOpenIcon },
@@ -22,10 +21,11 @@ const TOPICS = [
 
 export function ConsultationCard() {
   const { t } = useTranslation('home');
+  const topicsTitleId = useId();
 
   return (
-    <div className="mt-7 grid grid-cols-1 items-center gap-10 rounded-xl bg-surface-aqua p-6 w860:p-10 w1080:grid-cols-[0.91fr_1fr]">
-      <div className="flex flex-col items-start gap-2.5">
+    <div className="mt-7 grid grid-cols-1 items-center gap-6 rounded-xl bg-surface-aqua p-6 w820:gap-10 w860:p-10 w1080:grid-cols-[0.9fr_1.1fr]">
+      <div className="flex flex-col items-center gap-2.5 text-center w820:items-start w820:text-left">
         <p className="flex items-center gap-1.5 text-meta font-extrabold tracking-label text-aqua-ink uppercase">
           <MessageSquareIcon aria-hidden className="size-4" />
           {t('pricing.consultation.eyebrow')}
@@ -38,47 +38,36 @@ export function ConsultationCard() {
           lead={t('pricing.consultation.titleLead')}
           accent={t('pricing.consultation.titleAccent')}
         />
-        <p className="text-body text-muted-foreground">{t('pricing.consultation.text')}</p>
-        <ul className="mt-1.5 mb-2 flex flex-wrap gap-2">
-          {CONSULTATION_LENGTHS.map((key) => (
-            <li key={key} className="rounded-full bg-card px-3.5 py-1.5 text-small text-aqua-ink">
-              <Trans
-                t={t}
-                i18nKey={`pricing.consultation.${key}`}
-                components={{ strong: <strong className="font-bold" /> }}
-              />
-            </li>
-          ))}
-        </ul>
+        <p className="mb-2 text-body text-muted-foreground">{t('pricing.consultation.text')}</p>
         <Link
           to="/"
           hash={HOME_SECTION.questions}
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-md bg-primary px-5 text-label font-extrabold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-aqua focus-visible:outline-none sm:w-auto"
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-md bg-primary px-5 text-label font-extrabold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-aqua focus-visible:outline-none w820:w-auto"
         >
           {t('pricing.consultation.cta')}
           <ArrowRightIcon aria-hidden className="size-4" />
         </Link>
       </div>
-      <div className="rounded-xl bg-card px-6 py-2 shadow-aqua">
-        <p className="pt-4 pb-1.5 text-meta font-extrabold tracking-label text-muted-foreground uppercase">
+      <div>
+        <p id={topicsTitleId} className="sr-only">
           {t('pricing.consultation.topicsTitle')}
         </p>
-        <ul>
+        <ul aria-labelledby={topicsTitleId} className="grid grid-cols-2 gap-2.5 w820:gap-3">
           {TOPICS.map((topic) => {
             const Icon = topic.icon;
             return (
               <li
                 key={topic.id}
-                className="flex items-center gap-3.5 border-t border-border-subtle py-4.5 first:border-t-0"
+                className="flex flex-col items-center gap-2 rounded-lg border border-card bg-card p-3.5 text-center shadow-card-soft w820:flex-row w820:items-start w820:gap-3.5 w820:p-4 w820:text-left"
               >
-                <span className="grid size-11 shrink-0 place-items-center rounded-icon bg-surface-aqua text-aqua-ink">
+                <span className="grid size-10 shrink-0 place-items-center rounded-icon bg-surface-aqua text-aqua-ink w820:size-11">
                   <Icon aria-hidden className="size-5" />
                 </span>
-                <span className="flex flex-col">
-                  <span className="text-label font-extrabold text-brand">
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-small font-extrabold text-brand w820:text-label">
                     {t(`pricing.consultation.topics.${topic.id}.title`)}
                   </span>
-                  <span className="text-small text-muted-foreground">
+                  <span className="hidden text-small text-muted-foreground w820:block">
                     {t(`pricing.consultation.topics.${topic.id}.text`)}
                   </span>
                 </span>

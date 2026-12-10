@@ -8,6 +8,7 @@ import { Field, FieldError } from '@/components/ui/field';
 import { usePinnedAddress } from '@/hooks/use-pinned-address';
 import { useValidationMessage } from '@/i18n/validation';
 import { findCoveredCity } from '@/lib/geocoding/address-match';
+import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { useCheckAddressLabels } from '../hooks/use-check-address-labels';
 import { useCoverageCheck } from '../hooks/use-coverage-check';
 import {
@@ -17,6 +18,7 @@ import {
 } from '../smart-check.schemas';
 import { CheckOutsideNotice } from './check-outside-notice';
 import { CheckSummaryBar } from './check-summary-bar';
+import { cn } from '@/lib/utils';
 
 type CheckAddressStepProps = {
   priceRon: number | null;
@@ -86,7 +88,7 @@ export function CheckAddressStep({
         aria-labelledby={`${inputId}-label`}
         aria-busy={coverage.isChecking}
         onSubmit={handleSubmit}
-        className="flex flex-col gap-4 rounded-lg border border-card bg-card p-5 shadow-card-soft w767:p-7"
+        className={cn('flex flex-col gap-4', wizardPanelVariants({ tone: 'smartcheck' }))}
       >
         <Controller
           name="address"

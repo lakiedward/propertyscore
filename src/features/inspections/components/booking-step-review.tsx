@@ -28,12 +28,14 @@ import { useErrorMessage } from '@/i18n/error-message';
 import { formatPrice } from '@/i18n/format';
 import { useValidationMessage } from '@/i18n/validation';
 import { AppError } from '@/lib/errors';
+import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { useBookInspection } from '../api/inspections.queries';
 import type { BookingAccess, BookingHome } from '../booking.schemas';
 import { paymentFormSchema, type PaymentFormValues } from '../booking.schemas';
 import { useBookingStore, type BookingStep, type HomeChoice } from '../booking.store';
 import { useBookingText } from '../hooks/use-booking-text';
 import type { PaymentMethod } from '../inspection.types';
+import { cn } from '@/lib/utils';
 
 const PAYMENT_METHODS = [
   { value: 'card', icon: CreditCardIcon },
@@ -141,7 +143,7 @@ export function BookingStepReview({
 
   return (
     <>
-      <div className="flex flex-col gap-3.5 rounded-photo border border-card bg-card p-4.5 shadow-card-soft sm:p-6">
+      <div className={cn('flex flex-col gap-3.5', wizardPanelVariants({ tone: 'physical' }))}>
         <div className="flex items-baseline justify-between gap-3">
           <strong className="text-h4">{t('booking.review.title')}</strong>
           <span className="text-small text-muted-foreground">{t('booking.review.hint')}</span>
@@ -177,7 +179,7 @@ export function BookingStepReview({
       <form
         onSubmit={(event) => void handleSubmit(event)}
         noValidate
-        className="flex flex-col gap-4 rounded-photo border border-card bg-card p-4.5 shadow-card-soft sm:p-6"
+        className={cn('flex flex-col gap-4', wizardPanelVariants({ tone: 'physical' }))}
       >
         <Controller
           name="paymentMethod"

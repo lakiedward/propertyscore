@@ -5,6 +5,18 @@ import { renderAppRoute } from '@/test/render';
 
 const NAV = roCommon.panel.admin;
 
+type User = Awaited<ReturnType<typeof renderAppRoute>>['user'];
+
+async function* openMenus(user: User) {
+  const [sidebar] = await screen.findAllByRole('navigation', { name: NAV.navLabel });
+  if (!sidebar) {
+    throw new Error('The admin sidebar is missing');
+  }
+  yield sidebar;
+  await user.click(screen.getByRole('button', { name: roCommon.site.header.openMenu }));
+  yield await screen.findByRole('dialog', { name: NAV.navLabel });
+}
+
 describe('AdminShell', { timeout: 20_000 }, () => {
   it('shows the admin sections to an admin', async () => {
     await renderAppRoute('/admin/users', { auth: signedInAs('admin') });
@@ -43,27 +55,36 @@ describe('AdminShell', { timeout: 20_000 }, () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the Smart Check attention count in both menus', async () => {
-    await renderAppRoute('/admin', { auth: signedInAs('admin') });
+  it('shows the pending count in the phone drawer too', async () => {
+    const { user } = await renderAppRoute('/admin', { auth: signedInAs('admin') });
+
+    await user.click(await screen.findByRole('button', { name: roCommon.site.header.openMenu }));
+    const drawer = await screen.findByRole('dialog', { name: NAV.navLabel });
+    const pendingLabel = NAV.pendingListings_few.replace('{{count}}', '2');
+    expect(
+      await within(drawer).findByRole(
+        'link',
+        { name: new RegExp(`^${NAV.nav.listings}\\s*${pendingLabel}$`) },
+        { timeout: 5_000 },
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the Smart Check attention count in the sidebar and the phone drawer', async () => {
+    const { user } = await renderAppRoute('/admin', { auth: signedInAs('admin') });
 
     const attentionLabel = NAV.smartCheckAttention_few.replace('{{count}}', '2');
     const linkName = new RegExp(`^${NAV.nav.smartCheck}\\s*${attentionLabel}$`, 'u');
-    const menus = await screen.findAllByRole('navigation', { name: NAV.navLabel });
-    expect(menus).toHaveLength(2);
-
-    for (const menu of menus) {
+    for await (const menu of openMenus(user)) {
       const link = await within(menu).findByRole('link', { name: linkName });
       expect(within(link).getByText('2')).toHaveAttribute('aria-hidden', 'true');
     }
   });
 
   it('lists Smart Check right after Property Fizic and marks only it as the open page', async () => {
-    await renderAppRoute('/admin/smart-check', { auth: signedInAs('admin') });
+    const { user } = await renderAppRoute('/admin/smart-check', { auth: signedInAs('admin') });
 
-    const menus = await screen.findAllByRole('navigation', { name: NAV.navLabel });
-    expect(menus).toHaveLength(2);
-
-    for (const menu of menus) {
+    for await (const menu of openMenus(user)) {
       const hrefs = within(menu)
         .getAllByRole('link')
         .map((link) => link.getAttribute('href'));
