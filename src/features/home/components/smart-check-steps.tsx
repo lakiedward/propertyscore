@@ -1,4 +1,3 @@
-import { cva } from 'class-variance-authority';
 import { Trans, useTranslation } from 'react-i18next';
 import { ArrowDownIcon } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
@@ -10,18 +9,11 @@ import { SERVICE_PRICES } from '@/config/pricing';
 import { formatNumber, formatPrice } from '@/i18n/format';
 import { cn } from '@/lib/utils';
 import { useBrandNames } from '../hooks/use-brand-names';
+import { stepAlignVariants } from '../step-align';
 
 const STEPS = ['address', 'pin', 'report'] as const;
 
-const stepAlignVariants = cva('', {
-  variants: {
-    step: {
-      address: '',
-      pin: 'w760:items-center w760:text-center',
-      report: 'w760:items-end w760:text-right',
-    },
-  },
-});
+const STEP_ALIGN = { address: 'start', pin: 'center', report: 'end' } as const;
 
 export function SmartCheckSteps() {
   const { t } = useTranslation('home');
@@ -50,7 +42,7 @@ export function SmartCheckSteps() {
               key={key}
               className={cn(
                 'relative flex flex-col gap-1.5 pl-14 w760:pl-0 [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:top-11 [&:not(:last-child)]:before:-bottom-4.5 [&:not(:last-child)]:before:left-4.75 [&:not(:last-child)]:before:w-0.5 [&:not(:last-child)]:before:bg-on-inverse/30 w760:[&:not(:last-child)]:before:hidden',
-                stepAlignVariants({ step: key }),
+                stepAlignVariants({ align: STEP_ALIGN[key], from: 'w760' }),
               )}
             >
               <span

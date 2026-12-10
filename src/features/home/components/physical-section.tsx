@@ -19,7 +19,9 @@ import { SERVICE_PRICES } from '@/config/pricing';
 import { formatNumber, formatPrice } from '@/i18n/format';
 import { cn, oneOf } from '@/lib/utils';
 import { useBrandNames } from '../hooks/use-brand-names';
+import { stepAlignVariants } from '../step-align';
 import { CriteriaExplorer } from './criteria-explorer';
+import { ProductIntro, productIntroChipClassName } from './product-intro';
 import { ProductPriceBox } from './product-price-box';
 import { SectionTitle } from './section-title';
 
@@ -37,18 +39,8 @@ const JOURNEY_STAGES = [
   { id: 'result', icon: FileTextIcon, align: 'end' },
 ] as const;
 
-const journeyStepVariants = cva(
-  'relative grid grid-cols-[78px_minmax(0,1fr)] gap-x-2.5 pr-4.5 w820:flex w820:flex-col w820:pr-0 w820:before:hidden [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:top-18.5 [&:not(:last-child)]:before:-bottom-12 [&:not(:last-child)]:before:left-9 [&:not(:last-child)]:before:w-0.5 [&:not(:last-child)]:before:bg-category-transport-fill',
-  {
-    variants: {
-      align: {
-        start: 'w820:items-start w820:text-left',
-        center: 'w820:items-center w820:text-center',
-        end: 'w820:items-end w820:text-right',
-      },
-    },
-  },
-);
+const JOURNEY_STEP_CLASS_NAME =
+  'relative grid grid-cols-[78px_minmax(0,1fr)] gap-x-2.5 pr-4.5 w820:flex w820:flex-col w820:pr-0 w820:before:hidden [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:top-18.5 [&:not(:last-child)]:before:-bottom-12 [&:not(:last-child)]:before:left-9 [&:not(:last-child)]:before:w-0.5 [&:not(:last-child)]:before:bg-category-transport-fill';
 
 const journeyMarkerVariants = cva(
   'relative row-span-2 grid size-18.5 place-items-center rounded-full border-7 border-card w820:mb-5 w820:size-24.5 w820:border-10',
@@ -66,8 +58,7 @@ const journeyMarkerVariants = cva(
 const ROLES = ['buyer', 'seller'] as const;
 type Role = (typeof ROLES)[number];
 
-const chipClassName =
-  'col-span-3 inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-surface-leaf px-2 text-caption font-bold text-brand w520:justify-start w520:pr-3 w520:pl-2 w520:text-small w820:h-10 w820:gap-2 w820:pr-3.5 w820:pl-2.5';
+const chipClassName = cn(productIntroChipClassName, 'bg-surface-leaf text-brand');
 
 export function PhysicalSection() {
   const { t } = useTranslation('home');
@@ -82,9 +73,10 @@ export function PhysicalSection() {
       className="overflow-x-clip bg-card py-16 w820:pt-19 w820:pb-20.5"
     >
       <div className="page-wrap">
-        <div className="mb-8.75 grid grid-cols-1 gap-7 w820:gap-4.75 w900:grid-cols-2 w900:gap-7.5 w1080:grid-cols-[1.08fr_1fr] w1080:gap-18">
-          <div className="flex flex-col items-center gap-7 text-center w820:items-start w820:text-left">
-            <Logo product="physical" size="lg" />
+        <ProductIntro
+          product="physical"
+          className="mb-8.75"
+          title={
             <SectionTitle
               id="physical-title"
               size="physical"
@@ -93,16 +85,20 @@ export function PhysicalSection() {
               lead={t('physical.titleLead')}
               accent={t('physical.titleAccent')}
             />
-            <ul
-              aria-label={t('physical.chipsLabel')}
-              className="grid w-full max-w-155 grid-cols-6 gap-2 w520:flex w520:w-auto w520:flex-wrap w520:justify-center w820:justify-start w820:gap-2.5"
-            >
+          }
+          chipsLabel={t('physical.chipsLabel')}
+          chipColumns="six"
+          chips={
+            <>
               {PHYSICAL_CHIPS.map((chip) => {
                 const Icon = chip.icon;
                 return (
                   <li
                     key={chip.key}
-                    className={cn(chipClassName, chip.key === 'risks' && 'col-span-2')}
+                    className={cn(
+                      chipClassName,
+                      chip.key === 'risks' ? 'col-span-2' : 'col-span-3',
+                    )}
                   >
                     <Icon aria-hidden className="size-4.5 text-category-green" />
                     {t(`chapters.${chip.key}`)}
@@ -113,9 +109,9 @@ export function PhysicalSection() {
                 <CameraIcon aria-hidden className="size-4.5 text-category-green" />
                 {t('physical.mediaChip')}
               </li>
-            </ul>
-          </div>
-          <div className="flex flex-col items-start gap-7">
+            </>
+          }
+          lead={
             <p className="text-lg leading-copy text-ink-soft w520:text-intro">
               <Trans
                 t={t}
@@ -123,24 +119,24 @@ export function PhysicalSection() {
                 components={{ strong: <strong className="font-bold text-brand" /> }}
               />
             </p>
-            <div className="hidden w-full w820:block">
-              <ProductPriceBox
-                product="physical"
-                label={t('physical.price.label', { price, ...brands })}
-                amount={SERVICE_PRICES.physical.amount}
-                currency={SERVICE_PRICES.physical.currency}
-                footer={
-                  <span className="flex items-center gap-2">
-                    {t('physical.price.include')}
-                    <Logo product="smartcheck" tone="inverse" size="inline" />
-                  </span>
-                }
-                ctaLabel={t('physical.price.cta')}
-                ctaTarget={BOOKING_TARGET}
-              />
-            </div>
-          </div>
-        </div>
+          }
+          priceBox={
+            <ProductPriceBox
+              product="physical"
+              label={t('physical.price.label', { price, ...brands })}
+              amount={SERVICE_PRICES.physical.amount}
+              currency={SERVICE_PRICES.physical.currency}
+              footer={
+                <span className="flex items-center gap-2">
+                  {t('physical.price.include')}
+                  <Logo product="smartcheck" tone="inverse" size="inline" />
+                </span>
+              }
+              ctaLabel={t('physical.price.cta')}
+              ctaTarget={BOOKING_TARGET}
+            />
+          }
+        />
         <CriteriaExplorer />
         <div className="pt-16 w820:pb-14">
           <div className="mb-9 flex flex-col items-stretch gap-5 w820:mb-9.5 w820:flex-row w820:flex-wrap w820:items-center w820:justify-between w820:gap-4">
@@ -176,7 +172,10 @@ export function PhysicalSection() {
               return (
                 <li
                   key={`${role}-${stage.id}`}
-                  className={journeyStepVariants({ align: stage.align })}
+                  className={cn(
+                    JOURNEY_STEP_CLASS_NAME,
+                    stepAlignVariants({ align: stage.align, from: 'w820' }),
+                  )}
                 >
                   <span aria-hidden="true" className={journeyMarkerVariants({ stage: stage.id })}>
                     <Icon className="size-7 w820:size-8.25" strokeWidth={1.65} />

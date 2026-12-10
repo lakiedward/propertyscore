@@ -237,8 +237,9 @@ export function ListingsBoard({ transaction, onTransactionChange }: ListingsBoar
       <PillLink
         to="/listings"
         search={{ transaction }}
-        className="mx-auto mt-5 shrink-0 whitespace-nowrap sm:col-start-3 sm:row-start-1 sm:mt-1 sm:mr-1 sm:mb-3.5 sm:ml-auto sm:min-h-0 sm:gap-2 sm:bg-transparent sm:px-0 sm:text-small sm:text-brand sm:hover:bg-transparent sm:hover:text-link-hover"
-        bubbleClassName="sm:size-7.5"
+        tone="forestTextFromSm"
+        size="textFromSm"
+        className="mx-auto mt-5 shrink-0 whitespace-nowrap sm:col-start-3 sm:row-start-1 sm:mt-1 sm:mr-1 sm:mb-3.5 sm:ml-auto"
       >
         {t('board.viewAll')}
       </PillLink>

@@ -15,7 +15,7 @@ import { PriceCard } from './price-card';
 import { SmartCheckPriceLink } from './smart-check-price-link';
 import { SectionTitle } from './section-title';
 import { ServiceComparison } from './service-comparison';
-import { PRODUCT_SWITCH_LIST_CLASS, productSwitchTabVariants } from './product-switch';
+import { productSwitchTabVariants } from './product-switch';
 
 const PRICING_CARDS = ['physical', 'smartCheck'] as const;
 
@@ -132,7 +132,7 @@ export function PricingSection() {
             className="mt-2.5 gap-0"
           >
             <StickyTabBar until="w820">
-              <TabsList aria-label={t('pricing.switchLabel')} className={PRODUCT_SWITCH_LIST_CLASS}>
+              <TabsList variant="product" aria-label={t('pricing.switchLabel')}>
                 {PRICING_CARDS.map((card) => (
                   <TabsTrigger
                     key={card}
