@@ -136,6 +136,29 @@ class RemoveStaleStreetStoresTest(unittest.TestCase):
             self.assertEqual([item.name for item in cache.iterdir()], ["a.transport_network"])
 
 
+class RemoveStaleInputLinksTest(unittest.TestCase):
+    def test_drops_links_left_by_an_earlier_job_with_the_same_file_names(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = pathlib.Path(folder)
+            cache = base / "cache"
+            cache.mkdir()
+            earlier = base / "timisoara" / "gtfs-0.zip"
+            current = base / "bucuresti" / "gtfs-0.zip"
+            for archive in [earlier, current]:
+                archive.parent.mkdir()
+                archive.write_bytes(archive.parent.name.encode())
+            (cache / "gtfs-0.zip").symlink_to(earlier)
+            (cache / "city.osm.pbf").write_bytes(b"copy")
+            (cache / "a.transport_network").write_bytes(b"x")
+            route.remove_stale_input_links(cache, [str(base / "city.osm.pbf"), str(current)])
+            self.assertEqual([item.name for item in cache.iterdir()], ["a.transport_network"])
+
+    def test_ignores_inputs_without_a_link(self):
+        with tempfile.TemporaryDirectory() as folder:
+            route.remove_stale_input_links(pathlib.Path(folder), [str(pathlib.Path(folder) / "gtfs-0.zip")])
+            self.assertEqual(list(pathlib.Path(folder).iterdir()), [])
+
+
 class DepartureTest(unittest.TestCase):
     def test_combines_the_reference_date_and_clock(self):
         self.assertEqual(route.departure_at("2026-11-03", "07:45"), datetime.datetime(2026, 11, 3, 7, 45))

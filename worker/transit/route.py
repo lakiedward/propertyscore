@@ -256,6 +256,11 @@ def remove_stale_street_stores(cache_dir):
         stale.unlink(missing_ok=True)
 
 
+def remove_stale_input_links(cache_dir, inputs):
+    for path in inputs:
+        (pathlib.Path(cache_dir) / pathlib.Path(path).name).unlink(missing_ok=True)
+
+
 def run(job):
     import r5py
     from r5py.util.config import Config
@@ -263,7 +268,9 @@ def run(job):
     output_dir = pathlib.Path(job["output_dir"])
     output_dir.mkdir(parents=True, exist_ok=True)
     remove_stale_street_stores(Config().CACHE_DIR)
-    network = r5py.TransportNetwork(job["osm_pbf"], prepare_gtfs(job["gtfs"], output_dir))
+    gtfs = prepare_gtfs(job["gtfs"], output_dir)
+    remove_stale_input_links(Config().CACHE_DIR, [job["osm_pbf"], *gtfs])
+    network = r5py.TransportNetwork(job["osm_pbf"], gtfs)
     origins = read_points(job["origins"])
     stops = read_points(job["stops"])
     destinations = read_points(job["destinations"])
