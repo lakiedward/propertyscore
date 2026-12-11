@@ -329,6 +329,13 @@ class FoldIntoMatrixTest(unittest.TestCase):
         values = self.fold([("a", "b", 9.0), ("b", "a", math.nan)], [("a#exit1", "b", 4.0), ("b", "a", None)])
         self.assertEqual(values, [0, 6, route.UNREACHABLE, 0])
 
+    def test_adds_both_exit_minutes_before_the_route_minutes(self):
+        owners = {"a": ("a", 0.0), "a#exit1": ("a", 112.7 / 75), "b": ("b", 0.0), "b#exit1": ("b", 74.8 / 75)}
+        slots = route.matrix_slots(["a", "b"], owners)
+        cells = route.empty_matrix(2)
+        route.fold_into_matrix(cells, 2, slots, [("a#exit1", "b#exit1", 1.0)])
+        self.assertEqual(cells[1], 4)
+
     def test_ignores_points_outside_the_order(self):
         values = self.fold([("a", "zzz", 3.0), ("zzz", "b", 1.0)])
         self.assertEqual(values, [0, route.UNREACHABLE, route.UNREACHABLE, 0])

@@ -157,7 +157,7 @@ def fold_into_matrix(cells, size, slots, times):
         end = slots.get(destination)
         if start is None or end is None or minutes is None:
             continue
-        value = encode_minutes(float(minutes) + start[1] + end[1])
+        value = encode_minutes(float(minutes) + (start[1] + end[1]))
         index = start[0] * size + end[0]
         if value < cells[index]:
             cells[index] = value
