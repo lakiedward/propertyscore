@@ -243,12 +243,19 @@ function standing(locale: ReportLocale, item: Scored, cityName: string): string 
       'Printre cele mai slabe zone din oraș.',
       'Among the lowest-scoring areas in the city.',
     );
-  return t(
-    'Mai bine decât {0}% din zonele din {1}.',
-    'Better than {0}% of areas in {1}.',
-    String(Math.round(percentile)),
-    cityName,
-  );
+  return item.summary.histogram_unit === 'built_area_pct'
+    ? t(
+        'Mai bine decât {0}% din {1}.',
+        'Better than {0}% of {1}.',
+        String(Math.round(percentile)),
+        cityName,
+      )
+    : t(
+        'Mai bine decât {0}% din zonele din {1}.',
+        'Better than {0}% of areas in {1}.',
+        String(Math.round(percentile)),
+        cityName,
+      );
 }
 
 function cardTitle(locale: ReportLocale, item: Scored): string {
@@ -381,6 +388,19 @@ function zoneHistogram(report: ReportData, score: number): string {
   return `<svg class="fhist d" viewBox="0 0 ${String(width)} ${String(height + top + 44)}">${grid}${bars}${averageMark}${pin}<g class="bandax">${bands}</g></svg>`;
 }
 
+function tenths(value: number): number {
+  return Math.round(value * 10);
+}
+
+function cityShare(locale: ReportLocale, part: number, total = 100): string {
+  const { t } = reportFormat(locale);
+  const partTenths = tenths(part);
+  const totalTenths = tenths(total);
+  if (totalTenths <= 0 || partTenths <= 0) return '0%';
+  if (partTenths * 100 < totalTenths) return t('sub 1%', 'under 1%');
+  return `${String(Math.round((partTenths * 100) / totalTenths))}%`;
+}
+
 function formation(report: ReportData, scored: readonly Scored[]): string {
   const { t, formatNumber } = reportFormat(report.locale);
   const { zone } = report;
@@ -391,17 +411,37 @@ function formation(report: ReportData, scored: readonly Scored[]): string {
   const own = Math.min(zone.histogram.length - 1, Math.floor(score / binSize));
   const below = zone.histogram.slice(0, own).reduce((sum, count) => sum + count, 0);
   const atLeast = total - below;
-  const facts = [
+  const isBuiltArea = zone.histogram_unit === 'built_area_pct';
+  const average =
     zone.city_avg === null
       ? ''
-      : `<li><b>${score >= zone.city_avg ? '+' : '−'}${String(Math.abs(score - Math.round(zone.city_avg)))}</b>${t(' față de media orașului', ' compared with the city average')}</li>`,
+      : `<li><b>${score >= zone.city_avg ? '+' : '−'}${String(Math.abs(score - Math.round(zone.city_avg)))}</b>${t(' față de media orașului', ' compared with the city average')}</li>`;
+  const builtAreaFacts =
     total === 0
       ? ''
-      : `<li><b>${String(Math.floor((below / total) * 100))}%</b>${t(' din zone au un scor mai mic', ' of areas score lower')}</li>`,
+      : [
+          zone.percentile === null
+            ? ''
+            : `<li><b>${cityShare(report.locale, zone.percentile)}</b>${t(' din oraș are un scor mai mic', ' of the city scores lower')}</li>`,
+          `<li>${t('doar ', 'only ')}<b>${cityShare(report.locale, atLeast, total)}</b>${t(' din oraș are {0}+', ' of the city scores {0}+', String(own * binSize))}</li>`,
+        ].join('');
+  const cellFacts =
     total === 0
       ? ''
-      : `<li>${t('doar ', 'only ')}<b>${formatNumber(atLeast)}</b>${t(' zone din {0} au {1}+', ' of {0} areas score {1}+', formatNumber(total), String(own * binSize))}</li>`,
-  ].join('');
+      : [
+          `<li><b>${String(Math.floor((below / total) * 100))}%</b>${t(' din zone au un scor mai mic', ' of areas score lower')}</li>`,
+          `<li>${t('doar ', 'only ')}<b>${formatNumber(atLeast)}</b>${t(' zone din {0} au {1}+', ' of {0} areas score {1}+', formatNumber(total), String(own * binSize))}</li>`,
+        ].join('');
+  const facts = average + (isBuiltArea ? builtAreaFacts : cellFacts);
+  const hint = isBuiltArea
+    ? t(
+        'Fiecare coloană arată cât din oraș are scoruri apropiate. Zonele cu mai multe clădiri cântăresc mai mult.',
+        'Each column shows how much of the city has similar scores. Areas with more buildings count for more.',
+      )
+    : t(
+        'Fiecare coloană e un grup de zone cu scoruri apropiate.',
+        'Each column groups areas with similar scores.',
+      );
   const totalWeight = scored.reduce((sum, item) => sum + item.summary.weight, 0) || 1;
   const parts = scored
     .map((item) => ({ item, points: (item.score * item.summary.weight) / totalWeight }))
@@ -419,7 +459,7 @@ function formation(report: ReportData, scored: readonly Scored[]): string {
         `<span class="fchip" style="--c:${CATEGORY_THEME[part.item.key].color}"><i></i>${esc(categoryTheme(report.locale, part.item.key).name)} <b class="num">${formatNumber(part.points, 1)}</b></span>`,
     )
     .join('');
-  return `<div class="fsec"><div class="card fB"><div class="fB-top"><div class="fB-score"><div class="eyebrow">${t('Scorul zonei', 'Area score')}</div><div class="fB-big"><b class="num">${String(score)}</b><span>/100</span></div><div class="fB-band">${esc(localize(report.locale, scoreBand(score).label))}</div><ul>${facts}</ul></div><div class="fB-hist"><h3>${t('Unde se află zona față de tot orașul', 'How the area compares with the rest of the city')}</h3><p class="hint">${t('Fiecare coloană e un grup de zone cu scoruri apropiate.', 'Each column groups areas with similar scores.')}</p>${zoneHistogram(report, score)}</div></div><div class="fB-form"><h3>${t('Din ce se adună cele {0} de puncte', 'Where the {0} points come from', String(score))}</h3><div class="fstack">${stack}<span class="lost" style="flex:${lost.toFixed(2)}">−${formatNumber(lost, 1)}</span></div><div class="fchips">${chips}<span class="fchip lostc"><i></i>${t('pierdut ', 'unearned ')}<b class="num">${formatNumber(lost, 1)}</b></span></div></div></div></div>`;
+  return `<div class="fsec"><div class="card fB"><div class="fB-top"><div class="fB-score"><div class="eyebrow">${t('Scorul zonei', 'Area score')}</div><div class="fB-big"><b class="num">${String(score)}</b><span>/100</span></div><div class="fB-band">${esc(localize(report.locale, scoreBand(score).label))}</div><ul>${facts}</ul></div><div class="fB-hist"><h3>${t('Unde se află zona față de tot orașul', 'How the area compares with the rest of the city')}</h3><p class="hint">${hint}</p>${zoneHistogram(report, score)}</div></div><div class="fB-form"><h3>${t('Din ce se adună cele {0} de puncte', 'Where the {0} points come from', String(score))}</h3><div class="fstack">${stack}<span class="lost" style="flex:${lost.toFixed(2)}">−${formatNumber(lost, 1)}</span></div><div class="fchips">${chips}<span class="fchip lostc"><i></i>${t('pierdut ', 'unearned ')}<b class="num">${formatNumber(lost, 1)}</b></span></div></div></div></div>`;
 }
 
 export function summaryChapter(report: ReportData): ChapterOutput {

@@ -433,12 +433,19 @@ export const accessibilityChapter: ChapterBuilder = (report) => {
   const better =
     summary.percentile === null
       ? ''
-      : t(
-          ' De aici ajungi cu transportul public mai ușor decât din {0}% din zonele din {1}.',
-          ' Public transport is more convenient here than in {0}% of areas in {1}.',
-          String(Math.round(summary.percentile)),
-          report.city.name,
-        );
+      : summary.histogram_unit === 'built_area_pct'
+        ? t(
+            ' De aici ajungi cu transportul public mai ușor decât din {0}% din {1}.',
+            ' Public transport is more convenient here than in {0}% of {1}.',
+            String(Math.round(summary.percentile)),
+            report.city.name,
+          )
+        : t(
+            ' De aici ajungi cu transportul public mai ușor decât din {0}% din zonele din {1}.',
+            ' Public transport is more convenient here than in {0}% of areas in {1}.',
+            String(Math.round(summary.percentile)),
+            report.city.name,
+          );
   const head = chapterHead(report.locale, {
     eyebrow: categoryEyebrow(report.locale, 'accessibility', summary),
     color: theme.color,

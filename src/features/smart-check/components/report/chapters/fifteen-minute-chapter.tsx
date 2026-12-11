@@ -5,7 +5,7 @@ import { ReportChapterHead } from '@/components/report/report-chapter-head';
 import { scoreBand } from '@/components/report/score-bands';
 import { formatDate, formatList, formatNumber } from '@/i18n/format';
 import { WALK_LIMIT_MIN, formatSourceDate, walkingTimeMethod } from '../../../fifteen-minute.utils';
-import { scoredCategories, standing } from '../../../report-summary.utils';
+import { isBuiltAreaUnit, scoredCategories, standing } from '../../../report-summary.utils';
 import type { ReportChapterProps } from '../report-chapter-props';
 import { FifteenMinuteChoiceCard } from './fifteen-minute/fifteen-minute-choice-card';
 import { FifteenMinutePlaces } from './fifteen-minute/fifteen-minute-places';
@@ -41,10 +41,12 @@ export function FifteenMinuteChapter({ report, shareToken }: ReportChapterProps)
           }),
           summary.percentile === null
             ? null
-            : t('report.chapters.fifteenMinute.lead.better', {
-                percent: Math.round(summary.percentile),
-                city: cityName,
-              }),
+            : t(
+                isBuiltAreaUnit(summary)
+                  ? 'report.chapters.fifteenMinute.lead.better'
+                  : 'report.chapters.fifteenMinute.lead.betterAreas',
+                { percent: Math.round(summary.percentile), city: cityName },
+              ),
         ]
           .filter(Boolean)
           .join(' ');
@@ -66,7 +68,11 @@ export function FifteenMinuteChapter({ report, shareToken }: ReportChapterProps)
     return (
       <Trans
         t={t}
-        i18nKey="report.chapters.fifteenMinute.score.better"
+        i18nKey={
+          item.isBuiltArea
+            ? 'report.chapters.fifteenMinute.score.better'
+            : 'report.chapters.fifteenMinute.score.betterAreas'
+        }
         values={{ percent: position.percent, city: cityName }}
         components={{ strong: <b className="font-extrabold text-report-fifteen-minute" /> }}
       />

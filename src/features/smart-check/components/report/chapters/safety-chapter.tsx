@@ -42,7 +42,11 @@ export function SafetyChapter({ report }: ReportChapterProps) {
     return (
       <Trans
         t={t}
-        i18nKey="report.chapters.safety.score.better"
+        i18nKey={
+          item.isBuiltArea
+            ? 'report.chapters.safety.score.better'
+            : 'report.chapters.safety.score.betterAreas'
+        }
         values={{ percent: position.percent, city: cityName }}
         components={{ strong: <b className="font-extrabold text-report-safety" /> }}
       />

@@ -11,7 +11,12 @@ export type ScoredCategory = {
   percentile: number | null;
   weight: number;
   isFlat: boolean;
+  isBuiltArea: boolean;
 };
+
+export function isBuiltAreaUnit(summary: { histogram_unit?: HistogramUnit } | undefined) {
+  return summary?.histogram_unit === 'built_area_pct';
+}
 
 export const CATEGORY_GROUPS = [
   { key: 'mostImportant', categories: ['accessibility', 'fifteen_minute', 'safety'] },
@@ -61,6 +66,7 @@ export function scoredCategories(result: ReportResult): ScoredCategory[] {
         percentile: summary.percentile,
         weight: summary.weight,
         isFlat: isFlatDistribution(summary),
+        isBuiltArea: isBuiltAreaUnit(summary),
       },
     ];
   });
@@ -186,25 +192,55 @@ export function formation(scored: readonly ScoredCategory[]): {
   return { parts, lost };
 }
 
+export type HistogramUnit = 'built_area_pct' | 'cells';
+
+type ZoneDistribution = Pick<ReportResult['zone'], 'histogram' | 'histogram_unit' | 'percentile'>;
+
 export type ZoneStanding = {
+  unit: HistogramUnit;
   ownBin: number;
   binSize: number;
   zones: number;
-  belowPercent: number;
+  belowPercent: number | null;
   atLeast: number;
 };
 
-export function zoneStanding(histogram: readonly number[], score: number): ZoneStanding {
+export function zoneStanding(zone: ZoneDistribution, score: number): ZoneStanding {
+  const { histogram } = zone;
+  const unit = zone.histogram_unit ?? 'cells';
   const bins = Math.max(histogram.length, 1);
   const binSize = 100 / bins;
   const ownBin = Math.min(bins - 1, Math.floor(score / binSize));
   const zones = histogram.reduce((sum, count) => sum + count, 0);
   const below = histogram.slice(0, ownBin).reduce((sum, count) => sum + count, 0);
+  if (unit === 'built_area_pct') {
+    return {
+      unit,
+      ownBin,
+      binSize,
+      zones,
+      belowPercent: zone.percentile,
+      atLeast: zones - below,
+    };
+  }
   return {
+    unit,
     ownBin,
     binSize,
     zones,
     belowPercent: zones === 0 ? 0 : Math.floor((below / zones) * 100),
     atLeast: zones - below,
   };
+}
+
+function tenths(value: number): number {
+  return Math.round(value * 10);
+}
+
+export function builtAreaPercent(part: number, total = 100): number | null {
+  const partTenths = tenths(part);
+  const totalTenths = tenths(total);
+  if (totalTenths <= 0 || partTenths <= 0) return 0;
+  if (partTenths * 100 < totalTenths) return null;
+  return Math.round((partTenths * 100) / totalTenths);
 }

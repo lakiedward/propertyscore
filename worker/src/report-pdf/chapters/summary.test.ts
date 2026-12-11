@@ -161,4 +161,124 @@ describe('summaryChapter', () => {
 
     expect(lead).toContain('Punctul slab e spațiile verzi.');
   });
+
+  it.each([
+    [
+      'ro',
+      '<b>38%</b> din oraș are un scor mai mic',
+      'doar <b>sub 1%</b> din oraș are 75+',
+      'Zonele cu mai multe clădiri cântăresc mai mult.',
+    ],
+    [
+      'en',
+      '<b>38%</b> of the city scores lower',
+      'only <b>under 1%</b> of the city scores 75+',
+      'Areas with more buildings count for more.',
+    ],
+  ] as const)(
+    'states the area card in shares of the built-up city (%s)',
+    async (locale, lower, atLeast, hint) => {
+      const example = await exampleReport(locale);
+      const histogram = Array.from({ length: 20 }, (_, bin) =>
+        bin === 4 ? 99.6 : bin === 15 ? 0.4 : 0,
+      );
+      const report: ReportData = {
+        ...example,
+        zone: { ...example.zone, percentile: 38, histogram, histogram_unit: 'built_area_pct' },
+        categories: Object.fromEntries(
+          Object.entries(example.categories).map(([key, summary]) => [
+            key,
+            { ...summary, histogram_unit: 'built_area_pct' },
+          ]),
+        ) as ReportData['categories'],
+      };
+      const html = summaryChapter(report).html;
+
+      expect(html).toContain(lower);
+      expect(html).toContain(atLeast);
+      expect(html).toContain(hint);
+      expect(html).toMatch(
+        locale === 'ro' ? /Mai bine decât \d+% din [^z]/u : /Better than \d+% of [^a]/u,
+      );
+      expect(html).not.toContain('din zone');
+      expect(html).not.toContain('of areas');
+    },
+  );
+
+  it.each([
+    [
+      'ro',
+      0.7,
+      '<b>sub 1%</b> din oraș are un scor mai mic',
+      'doar <b>sub 1%</b> din oraș are 75+',
+    ],
+    [
+      'en',
+      0.7,
+      '<b>under 1%</b> of the city scores lower',
+      'only <b>under 1%</b> of the city scores 75+',
+    ],
+    ['ro', 1, '<b>1%</b> din oraș are un scor mai mic', 'doar <b>1%</b> din oraș are 75+'],
+    ['en', 1, '<b>1%</b> of the city scores lower', 'only <b>1%</b> of the city scores 75+'],
+    ['ro', 0, '<b>0%</b> din oraș are un scor mai mic', 'doar <b>0%</b> din oraș are 75+'],
+    ['en', 0, '<b>0%</b> of the city scores lower', 'only <b>0%</b> of the city scores 75+'],
+  ] as const)(
+    'reads the 1%% threshold before rounding (%s, %d)',
+    async (locale, share, lower, atLeast) => {
+      const example = await exampleReport(locale);
+      const histogram = Array.from({ length: 20 }, (_, bin) =>
+        bin === 4 ? 100 - share : bin === 15 ? share : 0,
+      );
+      const html = summaryChapter({
+        ...example,
+        zone: { ...example.zone, percentile: share, histogram, histogram_unit: 'built_area_pct' },
+      }).html;
+
+      expect(html).toContain(lower);
+      expect(html).toContain(atLeast);
+    },
+  );
+
+  const oneAtTheTop: [number, number][] = [
+    [2, 0.2],
+    [4, 82.9],
+    [10, 15.9],
+    [15, 1],
+  ];
+  const almostAllAtTheTop: [number, number][] = [
+    [2, 0.1],
+    [15, 33.3],
+    [16, 33.3],
+    [17, 33.3],
+  ];
+
+  it.each([
+    ['ro', oneAtTheTop, 'doar <b>1%</b> din oraș are 75+'],
+    ['en', oneAtTheTop, 'only <b>1%</b> of the city scores 75+'],
+    ['ro', almostAllAtTheTop, 'doar <b>100%</b> din oraș are 75+'],
+    ['en', almostAllAtTheTop, 'only <b>100%</b> of the city scores 75+'],
+  ] as const)(
+    'adds the one-decimal bars in tenths before the threshold (%s)',
+    async (locale, entries, atLeast) => {
+      const example = await exampleReport(locale);
+      const bars = new Map(entries);
+      const histogram = Array.from({ length: 20 }, (_, bin) => bars.get(bin) ?? 0);
+      const html = summaryChapter({
+        ...example,
+        zone: { ...example.zone, percentile: 99, histogram, histogram_unit: 'built_area_pct' },
+      }).html;
+
+      expect(html).toContain(atLeast);
+      expect(html).not.toContain(locale === 'ro' ? 'sub 1%' : 'under 1%');
+    },
+  );
+
+  it('keeps the area card of a report frozen before the weighting in counted areas', async () => {
+    const html = summaryChapter(await exampleReport('ro')).html;
+
+    expect(html).toContain('<b>98%</b> din zone au un scor mai mic');
+    expect(html).toContain('<b>12</b> zone din 983 au 75+');
+    expect(html).toContain('Fiecare coloană e un grup de zone cu scoruri apropiate.');
+    expect(html).toMatch(/Mai bine decât \d+% din zonele din /u);
+  });
 });

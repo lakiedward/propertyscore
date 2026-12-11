@@ -255,12 +255,19 @@ export const fifteenMinuteChapter: ChapterBuilder = (report) => {
   const better =
     summary.percentile === null
       ? ''
-      : t(
-          ' Aici ai mai multe la îndemână decât în {0}% din zonele din {1}.',
-          ' More is within reach here than in {0}% of areas in {1}.',
-          String(Math.round(summary.percentile)),
-          report.city.name,
-        );
+      : summary.histogram_unit === 'built_area_pct'
+        ? t(
+            ' Aici ai mai multe la îndemână decât în {0}% din {1}.',
+            ' More is within reach here than in {0}% of {1}.',
+            String(Math.round(summary.percentile)),
+            report.city.name,
+          )
+        : t(
+            ' Aici ai mai multe la îndemână decât în {0}% din zonele din {1}.',
+            ' More is within reach here than in {0}% of areas in {1}.',
+            String(Math.round(summary.percentile)),
+            report.city.name,
+          );
   const head = chapterHead(report.locale, {
     eyebrow: categoryEyebrow(report.locale, 'fifteen_minute', summary),
     color: theme.color,

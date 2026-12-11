@@ -146,6 +146,48 @@ export function buildCoressiResult({
   };
 }
 
+export const BUILT_AREA_HISTOGRAM = [
+  0, 0, 0, 0, 0.4, 6.1, 10.2, 9.8, 8.5, 10, 9, 7.6, 12.4, 13.1, 9.3, 3.2, 0.3, 0, 0.1, 0,
+];
+
+type ZoneHistogramOptions = {
+  unit?: 'built_area_pct' | 'cells';
+  score?: number;
+  percentile?: number | null;
+  histogram?: readonly number[];
+};
+
+export function buildZoneHistogramResult({
+  unit = 'built_area_pct',
+  score,
+  percentile,
+  histogram,
+}: ZoneHistogramOptions = {}): Record<string, unknown> {
+  const base = freidorfResult as unknown as {
+    zone: Record<string, unknown>;
+    categories: Record<string, Record<string, unknown>>;
+  };
+  const { zone } = base;
+  const categories = Object.fromEntries(
+    Object.entries(base.categories).map(([key, summary]) => [
+      key,
+      { ...summary, histogram_unit: unit },
+    ]),
+  );
+  return {
+    ...freidorfResult,
+    categories,
+    zone: {
+      ...zone,
+      ...(unit === 'built_area_pct' ? { histogram: BUILT_AREA_HISTOGRAM, percentile: 41.4 } : {}),
+      histogram_unit: unit,
+      ...(score === undefined ? {} : { score }),
+      ...(percentile === undefined ? {} : { percentile }),
+      ...(histogram === undefined ? {} : { histogram }),
+    },
+  };
+}
+
 export const CORESSI_ADDRESS = {
   address_text: 'Strada Diaconul Coressi, Sibiu',
   latitude: 45.7911945,

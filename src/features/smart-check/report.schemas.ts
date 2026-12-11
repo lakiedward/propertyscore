@@ -48,6 +48,7 @@ const distributionSchema = z.object({
   city_min: scoreSchema.nullable().optional(),
   city_max: scoreSchema.nullable().optional(),
   histogram: z.array(z.number()),
+  histogram_unit: z.enum(['built_area_pct', 'cells']).optional(),
 });
 
 export const reportSummarySchema = z.object({

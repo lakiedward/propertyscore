@@ -282,7 +282,8 @@
           "flat": "A city-level estimate, the same for every area.",
           "best": "Among the best areas in the city.",
           "worst": "Among the weakest areas in the city.",
-          "better": "Better than {{percent}}% of the areas in {{city}}."
+          "betterAreas": "Better than {{percent}}% of the areas in {{city}}.",
+          "better": "Better than {{percent}}% of {{city}}."
         },
         "cardAverage": "City average: {{average}}.",
         "openChapter": "Open the chapter",
@@ -322,14 +323,24 @@
           "eyebrow": "Area score",
           "aboveAverage": "<b>+{{points}}</b> above the city average",
           "belowAverage": "<b>−{{points}}</b> below the city average",
-          "lowerShare": "<b>{{percent}}%</b> of areas score lower",
-          "atLeast": "only <b>{{count}}</b> of {{total}} areas score {{from}}+",
+          "lowerShare": "<b>{{percent}}%</b> of the city scores lower",
+          "atLeast": "only <b>{{percent}}%</b> of the city scores {{from}}+",
+          "lowerShareUnder": "<b>under 1%</b> of the city scores lower",
+          "atLeastUnder": "only <b>under 1%</b> of the city scores {{from}}+",
           "histTitle": "Where the area stands in the whole city",
-          "histHint": "Each column is a group of areas with similar scores.",
-          "histLabel": "Score distribution across the {{count}} areas of {{city}}",
+          "histHint": "Share of the city at each score, by built-up area.",
+          "histLabel": "Score distribution across {{city}}, by built-up area",
           "histAverage": "city average · {{average}}",
           "histAddress": "address · {{score}}",
-          "histBar": "{{count}} areas scoring {{from}} to {{to}}",
+          "histBar": "{{percent}}% of the city scoring {{from}} to {{to}}",
+          "histBarUnder": "under 1% of the city scoring {{from}} to {{to}}",
+          "cells": {
+            "lowerShare": "<b>{{percent}}%</b> of areas score lower",
+            "atLeast": "only <b>{{count}}</b> of {{total}} areas score {{from}}+",
+            "histHint": "Each column is a group of areas with similar scores.",
+            "histLabel": "Score distribution across the {{count}} areas of {{city}}",
+            "histBar": "{{count}} areas scoring {{from}} to {{to}}"
+          },
           "sumTitle": "How the {{score}} points add up",
           "lost": "lost",
           "partLabel": "{{name}}: {{points}} points",
@@ -437,7 +448,8 @@
           }
         },
         "score": {
-          "better": "Better than <strong>{{percent}}%</strong> of the areas in {{city}}",
+          "betterAreas": "Better than <strong>{{percent}}%</strong> of the areas in {{city}}",
+          "better": "Better than <strong>{{percent}}%</strong> of {{city}}",
           "best": "Among the best areas in {{city}}",
           "worst": "Among the weakest areas in {{city}}",
           "flat": "In {{city}} every area has the same score, between {{min}} and {{max}}. The score cannot tell addresses apart.",
@@ -482,7 +494,8 @@
         "linesPhrase_other": "{{count}} lines",
         "eyebrow": "Accessibility · {{score}} / 100 · {{band}}",
         "badge": "Accuracy: address · public transport",
-        "lead": "The city average is {{average}}. From here, public transport gets you around more easily than from {{percent}}% of the city's zones.",
+        "leadAreas": "The city average is {{average}}. From here, public transport gets you around more easily than from {{percent}}% of the city's zones.",
+        "lead": "The city average is {{average}}. From here, public transport gets you around more easily than from {{percent}}% of the city.",
         "leadPlain": "The stops around and the trips from here to the city's key places.",
         "mapLabel": "Map of trips by public transport",
         "mapChip": "Transport routes",
@@ -538,7 +551,8 @@
           "gtfs": "Public transport timetable",
           "walk_routing": "Walking routing"
         },
-        "scoreHeadline": "Better than <b>{{percent}}%</b> of the city's zones",
+        "scoreHeadlineAreas": "Better than <b>{{percent}}%</b> of the city's zones",
+        "scoreHeadline": "Better than <b>{{percent}}%</b> of the city",
         "scoreYou": "You · {{score}}",
         "scoreAverage": "Average {{average}}",
         "scoreRange": "City zones: {{min}}–{{max}}",
@@ -595,7 +609,8 @@
         },
         "lead": {
           "average": "The city average is {{average}}.",
-          "better": "Here you have more within reach than in {{percent}}% of {{city}}'s areas."
+          "betterAreas": "Here you have more within reach than in {{percent}}% of {{city}}'s areas.",
+          "better": "More is within reach here than in {{percent}}% of {{city}}."
         },
         "noData": "We have no 15-minute places data for this address.",
         "map": {
@@ -688,7 +703,8 @@
           "fewerNote": "Fewer than usual: {{list}}."
         },
         "score": {
-          "better": "Better than <strong>{{percent}}%</strong> of {{city}}'s areas",
+          "betterAreas": "Better than <strong>{{percent}}%</strong> of {{city}}'s areas",
+          "better": "Better than <strong>{{percent}}%</strong> of {{city}}",
           "best": "Among the best areas in {{city}}",
           "worst": "Among the weakest areas in {{city}}",
           "flat": "In {{city}} every area has the same score, between {{min}} and {{max}}. The score cannot tell addresses apart.",
@@ -748,7 +764,8 @@
           "sports": "Sports field"
         },
         "score": {
-          "better": "Better than <strong>{{percent}}%</strong> of the areas in {{city}}",
+          "betterAreas": "Better than <strong>{{percent}}%</strong> of the areas in {{city}}",
+          "better": "Better than <strong>{{percent}}%</strong> of {{city}}",
           "best": "Among the best areas in {{city}}",
           "worst": "Among the weakest areas in {{city}}",
           "flat": "In {{city}} every area has the same score, between {{min}} and {{max}}. The score cannot tell addresses apart.",
@@ -836,7 +853,8 @@
           "osm": "OpenStreetMap (streets, tram, railway)"
         },
         "score": {
-          "better": "Quieter than <strong>{{percent}}%</strong> of the areas in {{city}}",
+          "betterAreas": "Quieter than <strong>{{percent}}%</strong> of the areas in {{city}}",
+          "better": "Quieter than <strong>{{percent}}%</strong> of {{city}}",
           "best": "Among the quietest areas in {{city}}",
           "worst": "Among the noisiest areas in {{city}}",
           "flat": "In {{city}} every area has the same score, between {{min}} and {{max}}. The score cannot tell addresses apart.",
