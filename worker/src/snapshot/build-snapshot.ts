@@ -67,14 +67,11 @@ export function untilStopped<T>(work: Promise<T>, signal: AbortSignal | undefine
     const stop = () => {
       reject(snapshotInterrupted());
     };
-    if (signal.aborted) {
-      stop();
-      return;
-    }
     signal.addEventListener('abort', stop, { once: true });
     void work.then(resolve, reject).finally(() => {
       signal.removeEventListener('abort', stop);
     });
+    if (signal.aborted) stop();
   });
 }
 
@@ -115,7 +112,9 @@ async function scoreSnapshot(
 
   let cells = 0;
   for (const city of cities) {
+    throwIfStopped(options.signal);
     const seeded = await prepareCityCells(sql, version.snapshotId, city.id, cellSizeM);
+    throwIfStopped(options.signal);
     const residential = await markResidentialCells({
       sql,
       snapshotId: version.snapshotId,
@@ -170,12 +169,14 @@ export async function buildSnapshot(options: BuildSnapshotOptions): Promise<Buil
   const version = await startSnapshot(sql, options.period);
   const workDir = join(options.sourcesDir, 'work', version.snapshotId);
   const publication: Publication = {};
-  const work = scoreSnapshot(options, version, cities, modules, workDir, publication);
+  let work: Promise<BuildSnapshotResult> | undefined;
 
   try {
+    throwIfStopped(options.signal);
+    work = scoreSnapshot(options, version, cities, modules, workDir, publication);
     return await untilStopped(work, options.signal);
   } catch (error) {
-    if (publication.pending && (await succeeded(publication.pending))) {
+    if (work && publication.pending && (await succeeded(publication.pending))) {
       logger.warn('snapshot published before the stop signal took effect', {
         snapshot_id: version.snapshotId,
       });

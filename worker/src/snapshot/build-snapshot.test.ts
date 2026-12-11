@@ -684,6 +684,55 @@ describe.skipIf(!databaseUrl || !hasOsmium())('buildSnapshot against the local d
     expect(after?.count).toBe(before?.count);
   });
 
+  it('fails the candidate and downloads nothing when the stop signal came while it started', async () => {
+    const controller = new AbortController();
+    const signalOnStart = new Proxy(sql, {
+      apply(target, thisArg, args: unknown[]) {
+        const query = Reflect.apply(target, thisArg, args) as Promise<unknown>;
+        const strings = args[0];
+        if (Array.isArray(strings) && strings.join('').includes('start_score_snapshot')) {
+          return query.then((rows) => {
+            controller.abort();
+            return rows;
+          });
+        }
+        return query;
+      },
+    });
+    const download = vi.fn(() => Promise.resolve(new Response('missing', { status: 404 })));
+    vi.stubGlobal('fetch', download);
+
+    try {
+      await expect(
+        buildSnapshot({
+          sql: signalOnStart,
+          modules: [fakeGreenModule],
+          period: '2026-10-01',
+          citySlugs: ['sibiu'],
+          scoreKeys: [],
+          sourcesDir,
+          osmExtract: { url: 'https://example.test/romania.osm.pbf', apiKey: null },
+          router: null,
+          logger: silentLogger,
+          signal: controller.signal,
+        }),
+      ).rejects.toMatchObject({ code: 'snapshot_interrupted' });
+      await new Promise((resolve) => setImmediate(resolve));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    const [failed] = await sql<{ id: string; status: string; error_code: string }[]>`
+      select id, status, error_code from public.score_snapshots
+      order by created_at desc
+      limit 1
+    `;
+    if (failed) created.push(failed.id);
+    expect(controller.signal.aborted).toBe(true);
+    expect(failed).toMatchObject({ status: 'failed', error_code: 'snapshot_interrupted' });
+    expect(download).not.toHaveBeenCalled();
+  });
+
   it('marks the snapshot failed when the build is stopped by a signal', async () => {
     const controller = new AbortController();
     let release: () => void = () => undefined;
@@ -749,5 +798,28 @@ describe('untilStopped', () => {
     await expect(untilStopped(Promise.resolve(1), controller.signal)).rejects.toMatchObject({
       code: 'snapshot_interrupted',
     });
+  });
+
+  it('handles the abandoned work when it fails after an earlier stop', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    let fail: (error: Error) => void = () => undefined;
+    const work = new Promise<number>((_resolve, reject) => {
+      fail = reject;
+    });
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+
+    try {
+      await expect(untilStopped(work, controller.signal)).rejects.toMatchObject({
+        code: 'snapshot_interrupted',
+      });
+      fail(new Error('source_missing'));
+      await new Promise((resolve) => setImmediate(resolve));
+    } finally {
+      process.off('unhandledRejection', unhandled);
+    }
+
+    expect(unhandled).not.toHaveBeenCalled();
   });
 });
