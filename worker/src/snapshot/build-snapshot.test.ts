@@ -656,20 +656,17 @@ describe.skipIf(!databaseUrl || !hasOsmium())('buildSnapshot against the local d
     expect(failed?.error_code).toBe('source_missing');
   });
 
-  it('marks the snapshot failed when the build is stopped by a signal', async () => {
+  it('starts no candidate when the stop signal came first', async () => {
     const controller = new AbortController();
-    const stalled: ScoreModule = {
-      key: 'air',
-      run: () => {
-        controller.abort();
-        return new Promise(() => undefined);
-      },
-    };
+    controller.abort();
+    const [before] = await sql<{ count: number }[]>`
+      select count(*)::integer as count from public.score_snapshots
+    `;
 
     await expect(
       buildSnapshot({
         sql,
-        modules: [stalled],
+        modules: [fakeGreenModule],
         period: '2026-11-01',
         citySlugs: ['sibiu'],
         scoreKeys: [],
@@ -681,6 +678,52 @@ describe.skipIf(!databaseUrl || !hasOsmium())('buildSnapshot against the local d
       }),
     ).rejects.toMatchObject({ code: 'snapshot_interrupted' });
 
+    const [after] = await sql<{ count: number }[]>`
+      select count(*)::integer as count from public.score_snapshots
+    `;
+    expect(after?.count).toBe(before?.count);
+  });
+
+  it('marks the snapshot failed when the build is stopped by a signal', async () => {
+    const controller = new AbortController();
+    let release: () => void = () => undefined;
+    let isFollowerRun = false;
+    const stalled: ScoreModule = {
+      key: 'air',
+      run: () => {
+        controller.abort();
+        return new Promise((resolve) => {
+          release = () => {
+            resolve({ sourceDates: {} });
+          };
+        });
+      },
+    };
+    const follower: ScoreModule = {
+      key: 'noise',
+      run: () => {
+        isFollowerRun = true;
+        return Promise.resolve({ sourceDates: {} });
+      },
+    };
+
+    await expect(
+      buildSnapshot({
+        sql,
+        modules: [stalled, follower],
+        period: '2026-11-01',
+        citySlugs: ['sibiu'],
+        scoreKeys: [],
+        sourcesDir,
+        osmExtract: { url: 'https://example.test/romania.osm.pbf', apiKey: null },
+        router: null,
+        logger: silentLogger,
+        signal: controller.signal,
+      }),
+    ).rejects.toMatchObject({ code: 'snapshot_interrupted' });
+    release();
+    await new Promise((resolve) => setImmediate(resolve));
+
     const [failed] = await sql<{ id: string; status: string; error_code: string }[]>`
       select id, status, error_code from public.score_snapshots
       order by created_at desc
@@ -688,6 +731,7 @@ describe.skipIf(!databaseUrl || !hasOsmium())('buildSnapshot against the local d
     `;
     if (failed) created.push(failed.id);
     expect(failed).toMatchObject({ status: 'failed', error_code: 'snapshot_interrupted' });
+    expect(isFollowerRun).toBe(false);
   });
 });
 

@@ -20,6 +20,7 @@ import {
   prepareCityCells,
   startSnapshot,
 } from './snapshot.db.ts';
+import { snapshotInterrupted, throwIfStopped } from './stop.ts';
 
 export type BuildSnapshotOptions = {
   sql: Sql;
@@ -64,7 +65,7 @@ export function untilStopped<T>(work: Promise<T>, signal: AbortSignal | undefine
   if (!signal) return work;
   return new Promise<T>((resolve, reject) => {
     const stop = () => {
-      reject(new WorkerError('snapshot_interrupted', 'The snapshot build received a stop signal'));
+      reject(snapshotInterrupted());
     };
     if (signal.aborted) {
       stop();
@@ -77,12 +78,22 @@ export function untilStopped<T>(work: Promise<T>, signal: AbortSignal | undefine
   });
 }
 
+type Publication = { pending?: Promise<void> };
+
+function succeeded(promise: Promise<unknown>): Promise<boolean> {
+  return promise.then(
+    () => true,
+    () => false,
+  );
+}
+
 async function scoreSnapshot(
   options: BuildSnapshotOptions,
   version: Awaited<ReturnType<typeof startSnapshot>>,
   cities: CoveredCity[],
   modules: readonly ScoreModule[],
   workDir: string,
+  publication: Publication,
 ): Promise<BuildSnapshotResult> {
   const { sql, logger } = options;
   const log = (message: string, fields = {}) =>
@@ -119,6 +130,7 @@ async function scoreSnapshot(
 
   const sourceDates: Record<string, string> = {};
   for (const module of modules) {
+    throwIfStopped(options.signal);
     log('score started', { score: module.key });
     const result = await module.run({
       sql,
@@ -137,7 +149,9 @@ async function scoreSnapshot(
     log('score finished', { score: module.key });
   }
 
-  await finishSnapshot(sql, version.snapshotId, sourceDates);
+  throwIfStopped(options.signal);
+  publication.pending = finishSnapshot(sql, version.snapshotId, sourceDates, options.signal);
+  await publication.pending;
   log('snapshot ready', { cities: cities.length, cells });
   return {
     snapshotId: version.snapshotId,
@@ -152,15 +166,21 @@ export async function buildSnapshot(options: BuildSnapshotOptions): Promise<Buil
   const modules = selectModules(options.modules, options.scoreKeys);
   const cities = await selectCities(sql, logger, options);
 
+  throwIfStopped(options.signal);
   const version = await startSnapshot(sql, options.period);
   const workDir = join(options.sourcesDir, 'work', version.snapshotId);
+  const publication: Publication = {};
+  const work = scoreSnapshot(options, version, cities, modules, workDir, publication);
 
   try {
-    return await untilStopped(
-      scoreSnapshot(options, version, cities, modules, workDir),
-      options.signal,
-    );
+    return await untilStopped(work, options.signal);
   } catch (error) {
+    if (publication.pending && (await succeeded(publication.pending))) {
+      logger.warn('snapshot published before the stop signal took effect', {
+        snapshot_id: version.snapshotId,
+      });
+      return await work;
+    }
     const code = errorCode(error);
     logger.error('snapshot failed', { snapshot_id: version.snapshotId, code });
     await failSnapshot(sql, version.snapshotId, code);
