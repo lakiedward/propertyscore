@@ -1,5 +1,6 @@
 import { type Sql, withLongStatements } from '../db/sql.ts';
 import { WorkerError } from '../lib/errors.ts';
+import { cancelOnStop, throwIfStopped } from './stop.ts';
 
 export type CoveredCity = {
   id: string;
@@ -71,12 +72,22 @@ export async function finishSnapshot(
   sql: Sql,
   snapshotId: string,
   sourceDates: Record<string, string>,
+  signal?: AbortSignal,
 ): Promise<void> {
   await withLongStatements(sql, async (transaction) => {
-    await transaction`select pg_advisory_xact_lock(hashtext('propertyscore.snapshot') & 2147483647, 3)`;
-    await transaction`select private.compute_overall_scores(${snapshotId})`;
-    await transaction`select private.compute_snapshot_stats(${snapshotId})`;
-    await transaction`select private.publish_score_snapshot(${snapshotId}, ${transaction.json(sourceDates)}::jsonb)`;
+    const steps = [
+      () =>
+        transaction`select pg_advisory_xact_lock(hashtext('propertyscore.snapshot') & 2147483647, 3)`,
+      () => transaction`select private.compute_overall_scores(${snapshotId})`,
+      () => transaction`select private.compute_snapshot_stats(${snapshotId})`,
+      () =>
+        transaction`select private.publish_score_snapshot(${snapshotId}, ${transaction.json(sourceDates)}::jsonb)`,
+    ];
+    for (const step of steps) {
+      throwIfStopped(signal);
+      await cancelOnStop(step(), signal);
+    }
+    throwIfStopped(signal);
   });
 }
 

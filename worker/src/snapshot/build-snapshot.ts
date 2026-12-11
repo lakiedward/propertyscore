@@ -20,6 +20,7 @@ import {
   prepareCityCells,
   startSnapshot,
 } from './snapshot.db.ts';
+import { snapshotInterrupted, throwIfStopped } from './stop.ts';
 
 export type BuildSnapshotOptions = {
   sql: Sql;
@@ -33,6 +34,7 @@ export type BuildSnapshotOptions = {
   sourceMirror?: SourceMirror;
   router: ValhallaClient | null;
   logger: Logger;
+  signal?: AbortSignal;
 };
 
 export type BuildSnapshotResult = {
@@ -59,75 +61,127 @@ export function selectModules(
   return modules.filter((module) => scoreKeys.includes(module.key));
 }
 
+export function untilStopped<T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+  if (!signal) return work;
+  return new Promise<T>((resolve, reject) => {
+    const stop = () => {
+      reject(snapshotInterrupted());
+    };
+    signal.addEventListener('abort', stop, { once: true });
+    void work.then(resolve, reject).finally(() => {
+      signal.removeEventListener('abort', stop);
+    });
+    if (signal.aborted) stop();
+  });
+}
+
+type Publication = { pending?: Promise<void> };
+
+function succeeded(promise: Promise<unknown>): Promise<boolean> {
+  return promise.then(
+    () => true,
+    () => false,
+  );
+}
+
+async function scoreSnapshot(
+  options: BuildSnapshotOptions,
+  version: Awaited<ReturnType<typeof startSnapshot>>,
+  cities: CoveredCity[],
+  modules: readonly ScoreModule[],
+  workDir: string,
+  publication: Publication,
+): Promise<BuildSnapshotResult> {
+  const { sql, logger } = options;
+  const log = (message: string, fields = {}) =>
+    logger.info(message, { snapshot_id: version.snapshotId, ...fields });
+
+  const params = versionParamsSchema.safeParse(version.params);
+  if (!params.success) {
+    throw new WorkerError(
+      'invalid_version_params',
+      'cell_size_m or residential_min_share is missing',
+    );
+  }
+  const cellSizeM = params.data.cell_size_m;
+  const extractPath = await downloadOsmExtract(
+    options.osmExtract,
+    options.sourcesDir,
+    version.period,
+  );
+
+  let cells = 0;
+  for (const city of cities) {
+    throwIfStopped(options.signal);
+    const seeded = await prepareCityCells(sql, version.snapshotId, city.id, cellSizeM);
+    throwIfStopped(options.signal);
+    const residential = await markResidentialCells({
+      sql,
+      snapshotId: version.snapshotId,
+      city,
+      extractPath,
+      workDir,
+      minShare: params.data.residential_min_share,
+    });
+    cells += seeded;
+    log('city cells ready', { city: city.slug, cells: seeded, residential_cells: residential });
+  }
+
+  const sourceDates: Record<string, string> = {};
+  for (const module of modules) {
+    throwIfStopped(options.signal);
+    log('score started', { score: module.key });
+    const result = await module.run({
+      sql,
+      snapshotId: version.snapshotId,
+      period: version.period,
+      cellSizeM,
+      cities,
+      params: version.params[module.key],
+      sourcesDir: options.sourcesDir,
+      osmExtract: options.osmExtract,
+      sourceMirror: options.sourceMirror,
+      router: options.router,
+      logger,
+    });
+    Object.assign(sourceDates, result.sourceDates);
+    log('score finished', { score: module.key });
+  }
+
+  throwIfStopped(options.signal);
+  publication.pending = finishSnapshot(sql, version.snapshotId, sourceDates, options.signal);
+  await publication.pending;
+  log('snapshot ready', { cities: cities.length, cells });
+  return {
+    snapshotId: version.snapshotId,
+    cities: cities.length,
+    cells,
+    scores: modules.map((module) => module.key),
+  };
+}
+
 export async function buildSnapshot(options: BuildSnapshotOptions): Promise<BuildSnapshotResult> {
   const { sql, logger } = options;
   const modules = selectModules(options.modules, options.scoreKeys);
   const cities = await selectCities(sql, logger, options);
 
+  throwIfStopped(options.signal);
   const version = await startSnapshot(sql, options.period);
   const workDir = join(options.sourcesDir, 'work', version.snapshotId);
-  const log = (message: string, fields = {}) =>
-    logger.info(message, { snapshot_id: version.snapshotId, ...fields });
+  const publication: Publication = {};
+  let work: Promise<BuildSnapshotResult> | undefined;
 
   try {
-    const params = versionParamsSchema.safeParse(version.params);
-    if (!params.success) {
-      throw new WorkerError(
-        'invalid_version_params',
-        'cell_size_m or residential_min_share is missing',
-      );
-    }
-    const cellSizeM = params.data.cell_size_m;
-    const extractPath = await downloadOsmExtract(
-      options.osmExtract,
-      options.sourcesDir,
-      version.period,
-    );
-
-    let cells = 0;
-    for (const city of cities) {
-      const seeded = await prepareCityCells(sql, version.snapshotId, city.id, cellSizeM);
-      const residential = await markResidentialCells({
-        sql,
-        snapshotId: version.snapshotId,
-        city,
-        extractPath,
-        workDir,
-        minShare: params.data.residential_min_share,
-      });
-      cells += seeded;
-      log('city cells ready', { city: city.slug, cells: seeded, residential_cells: residential });
-    }
-
-    const sourceDates: Record<string, string> = {};
-    for (const module of modules) {
-      log('score started', { score: module.key });
-      const result = await module.run({
-        sql,
-        snapshotId: version.snapshotId,
-        period: version.period,
-        cellSizeM,
-        cities,
-        params: version.params[module.key],
-        sourcesDir: options.sourcesDir,
-        osmExtract: options.osmExtract,
-        sourceMirror: options.sourceMirror,
-        router: options.router,
-        logger,
-      });
-      Object.assign(sourceDates, result.sourceDates);
-      log('score finished', { score: module.key });
-    }
-
-    await finishSnapshot(sql, version.snapshotId, sourceDates);
-    log('snapshot ready', { cities: cities.length, cells });
-    return {
-      snapshotId: version.snapshotId,
-      cities: cities.length,
-      cells,
-      scores: modules.map((module) => module.key),
-    };
+    throwIfStopped(options.signal);
+    work = scoreSnapshot(options, version, cities, modules, workDir, publication);
+    return await untilStopped(work, options.signal);
   } catch (error) {
+    if (work && publication.pending && (await succeeded(publication.pending))) {
+      logger.warn('snapshot published before the stop signal took effect', {
+        snapshot_id: version.snapshotId,
+      });
+      return await work;
+    }
     const code = errorCode(error);
     logger.error('snapshot failed', { snapshot_id: version.snapshotId, code });
     await failSnapshot(sql, version.snapshotId, code);
