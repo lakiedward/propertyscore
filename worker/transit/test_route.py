@@ -308,10 +308,37 @@ class FastestTest(unittest.TestCase):
         )
         self.assertEqual(best, {("a", "s"): (5.0, "a#exit1"), ("a", "t"): (4.0, "a")})
 
+
+
+class FoldIntoMatrixTest(unittest.TestCase):
+    owners = {"a": ("a", 0.0), "a#exit1": ("a", 2.0), "b": ("b", 0.0)}
+
+    def fold(self, *batches):
+        slots = route.matrix_slots(["a", "b"], self.owners)
+        cells = route.empty_matrix(2)
+        for batch in batches:
+            route.fold_into_matrix(cells, 2, slots, batch)
+        data = route.matrix_bytes(cells, 2)
+        return [int.from_bytes(data[index : index + 2], "big") for index in range(0, len(data), 2)]
+
     def test_adds_the_exit_minutes_of_both_ends(self):
-        best = route.fastest([("a#exit1", "a#exit1", 0.0), ("b", "a#exit1", 3.0), ("b", "a", 10.0)], self.owners, self.owners)
-        self.assertEqual(best[("b", "a")], (5.0, "b"))
-        self.assertEqual(best[("a", "a")], (4.0, "a#exit1"))
+        values = self.fold([("b", "a#exit1", 3.0), ("b", "a", 10.0), ("a#exit1", "b", 6.4), ("a", "b", 9.0)])
+        self.assertEqual(values, [0, 8, 5, 0])
+
+    def test_keeps_the_quickest_start_across_origin_batches(self):
+        values = self.fold([("a", "b", 9.0), ("b", "a", math.nan)], [("a#exit1", "b", 4.0), ("b", "a", None)])
+        self.assertEqual(values, [0, 6, route.UNREACHABLE, 0])
+
+    def test_adds_both_exit_minutes_before_the_route_minutes(self):
+        owners = {"a": ("a", 0.0), "a#exit1": ("a", 112.7 / 75), "b": ("b", 0.0), "b#exit1": ("b", 74.8 / 75)}
+        slots = route.matrix_slots(["a", "b"], owners)
+        cells = route.empty_matrix(2)
+        route.fold_into_matrix(cells, 2, slots, [("a#exit1", "b#exit1", 1.0)])
+        self.assertEqual(cells[1], 4)
+
+    def test_ignores_points_outside_the_order(self):
+        values = self.fold([("a", "zzz", 3.0), ("zzz", "b", 1.0)])
+        self.assertEqual(values, [0, route.UNREACHABLE, route.UNREACHABLE, 0])
 
 
 class OwnedItinerariesTest(unittest.TestCase):

@@ -18,6 +18,7 @@ DETAIL_THREADS = 1
 FIRST_SEGMENT_MAX_M = 150
 FIRST_SEGMENT_EXITS = 4
 EXIT_SEPARATOR = "#exit"
+MATRIX_ORIGIN_BATCH = 1000
 GRID_STEP_DEGREES = 0.002
 WALKABLE_BARRIERS = frozenset({"block", "bollard", "planter", "jersey_barrier"})
 OPEN_ACCESS = frozenset({"yes", "true", "designated", "permissive", "official", "public", "unknown"})
@@ -137,21 +138,44 @@ def encode_minutes(value):
     return int(round(number))
 
 
-def encode_matrix(order, times):
+def matrix_slots(order, owners):
     position = {identifier: index for index, identifier in enumerate(order)}
-    size = len(order)
-    cells = array.array("H", [UNREACHABLE]) * (size * size)
+    return {
+        candidate: (position[owner], offset)
+        for candidate, (owner, offset) in owners.items()
+        if owner in position
+    }
+
+
+def empty_matrix(size):
+    return array.array("H", [UNREACHABLE]) * (size * size)
+
+
+def fold_into_matrix(cells, size, slots, times):
     for origin, destination, minutes in times:
-        row = position.get(origin)
-        column = position.get(destination)
-        if row is None or column is None:
+        start = slots.get(origin)
+        end = slots.get(destination)
+        if start is None or end is None or minutes is None:
             continue
-        cells[row * size + column] = encode_minutes(minutes)
+        value = encode_minutes(float(minutes) + (start[1] + end[1]))
+        index = start[0] * size + end[0]
+        if value < cells[index]:
+            cells[index] = value
+
+
+def matrix_bytes(cells, size):
     for index in range(size):
         cells[index * size + index] = 0
     if sys.byteorder == "little":
         cells.byteswap()
     return cells.tobytes()
+
+
+def encode_matrix(order, times):
+    size = len(order)
+    cells = empty_matrix(size)
+    fold_into_matrix(cells, size, matrix_slots(order, {key: (key, 0.0) for key in order}), times)
+    return matrix_bytes(cells, size)
 
 
 def opl_text(value):
@@ -384,16 +408,13 @@ def candidate_points(points, links, speed_kmh):
     return candidates, owners, exits
 
 
-def fastest(rows, owners, target_owners=None):
+def fastest(rows, owners):
     best = {}
     for origin, target, value in rows:
         minutes = math.nan if value is None else float(value)
         if math.isnan(minutes):
             continue
         owner, offset = owners[origin]
-        if target_owners is not None:
-            target, target_offset = target_owners[target]
-            offset += target_offset
         key = (owner, target)
         total = minutes + offset
         if key not in best or total < best[key][0]:
@@ -760,18 +781,26 @@ def run(job):
     )
 
     if job["matrix"]:
-        matrix = r5py.TravelTimeMatrix(network, origins=frame(origins), **transit_options)
         order = [point["id"] for point in cell_points]
-        fastest_times = fastest(
-            ((row.from_id, row.to_id, row.travel_time) for row in matrix.itertuples()),
-            owners,
-            owners,
-        )
-        times = (
-            (origin, destination, minutes)
-            for (origin, destination), (minutes, _) in fastest_times.items()
-        )
-        (output_dir / "matrix.bin").write_bytes(encode_matrix(order, times))
+        size = len(order)
+        slots = matrix_slots(order, owners)
+        cells = empty_matrix(size)
+        targets = frame(origins)
+        for first in range(0, len(origins), MATRIX_ORIGIN_BATCH):
+            batch = r5py.TravelTimeMatrix(
+                network,
+                origins=frame(origins[first : first + MATRIX_ORIGIN_BATCH]),
+                destinations=targets,
+                **transit_options,
+            )
+            fold_into_matrix(
+                cells,
+                size,
+                slots,
+                ((row.from_id, row.to_id, row.travel_time) for row in batch.itertuples()),
+            )
+            del batch
+        (output_dir / "matrix.bin").write_bytes(matrix_bytes(cells, size))
 
 
 def main(arguments):
