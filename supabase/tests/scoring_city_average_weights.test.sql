@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(16);
+select plan(20);
 
 update public.score_snapshots set status = 'failed', finished_at = now(), error_code = 'test_setup'
 where status = 'building';
@@ -82,6 +82,30 @@ select results_eq(
 );
 
 select results_eq(
+  format($$
+    select
+      (stats #>> '{cities,sibiu,categories,accessibility,histogram,4}')::numeric,
+      (stats #>> '{cities,sibiu,categories,accessibility,histogram,12}')::numeric,
+      (stats #>> '{cities,sibiu,categories,accessibility,histogram,19}')::numeric,
+      stats #>> '{cities,sibiu,categories,accessibility,histogram_unit}'
+    from public.score_snapshots where id = %L
+  $$, :'snapshot_id'),
+  $$ values (20.0, 80.0, 0.0, 'built_area_pct') $$,
+  'The histogram gives the percent of the built-up area in each bin'
+);
+
+select results_eq(
+  format($$
+    select
+      summary #>> '{categories,accessibility,histogram_unit}',
+      (summary #>> '{categories,accessibility,histogram,12}')::numeric
+    from private.summarize_report_zone(%L, %L) as summary
+  $$, :'snapshot_id', :'cell_b'),
+  $$ values ('built_area_pct', 80.0) $$,
+  'A report freezes the weighted histogram with its unit'
+);
+
+select results_eq(
   format($$ select (stats #>> '{cities,sibiu,categories,green,avg}')::integer from public.score_snapshots where id = %L $$, :'snapshot_id'),
   $$ values (50) $$,
   'A cell without buildings does not pull the average'
@@ -131,6 +155,19 @@ select results_eq(
 
 select results_eq(
   format($$
+    select
+      (stats #>> '{cities,sibiu,categories,accessibility,histogram,4}')::integer,
+      (stats #>> '{cities,sibiu,categories,accessibility,histogram,12}')::integer,
+      (stats #>> '{cities,sibiu,categories,accessibility,histogram,19}')::integer,
+      stats #>> '{cities,sibiu,categories,accessibility,histogram_unit}'
+    from public.score_snapshots where id = %L
+  $$, :'snapshot_id'),
+  $$ values (1, 1, 1, 'cells') $$,
+  'Without buildings the histogram counts the cells'
+);
+
+select results_eq(
+  format($$
     select (summary #>> '{categories,accessibility,percentile}')::integer
     from private.summarize_report_zone(%L, %L) as summary
   $$, :'snapshot_id', :'cell_b'),
@@ -148,6 +185,12 @@ select is(
   private.weighted_average(array[10, 30]::numeric[], array[0, 0]::double precision[]),
   20::numeric,
   'Weights that add up to zero fall back to the plain average'
+);
+
+select is(
+  private.score_distribution(array[10, 20, 30]::numeric[], array[1, 2, 1]::double precision[]) -> 'histogram' -> 4,
+  '50.0'::jsonb,
+  'A bin holds its share of the total area'
 );
 
 select is(

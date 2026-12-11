@@ -112,6 +112,45 @@ as $$
   from unnest(p_values, p_weights) as t (value, weight);
 $$;
 
+create function private.score_distribution(p_values numeric[], p_areas double precision[])
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+  with points as (
+    select least(floor(t.value / 5), 19)::integer as bin, t.area::numeric as area
+    from unnest(p_values, p_areas) as t (value, area)
+    where t.value is not null
+  ),
+  total as (
+    select coalesce(sum(points.area), 0) as area from points
+  )
+  select case
+    when total.area > 0 then jsonb_build_object(
+      'histogram', (
+        select jsonb_agg(round(100 * coalesce(bucket.area, 0) / total.area, 1) order by bins.bin)
+        from generate_series(0, 19) as bins (bin)
+        left join (
+          select points.bin, sum(points.area) as area
+          from points
+          where points.area is not null
+          group by points.bin
+        ) as bucket on bucket.bin = bins.bin
+      ),
+      'histogram_unit', 'built_area_pct'
+    )
+    else jsonb_build_object(
+      'histogram', private.score_histogram(p_values),
+      'histogram_unit', 'cells'
+    )
+  end
+  from total;
+$$;
+
+comment on function private.score_distribution(numeric[], double precision[]) is
+  'The 20-bin score histogram of a city: the percent of its built-up area in each 5-point bin when the cells have building areas, otherwise the number of cells, with histogram_unit saying which.';
+
 create or replace function private.compute_snapshot_stats(p_snapshot_id uuid)
 returns jsonb
 language plpgsql
@@ -130,6 +169,7 @@ begin
       cs.overall,
       cs.categories,
       coalesce(cba.building_area_m2, 1) as weight,
+      cba.building_area_m2 as building_area,
       cba.building_area_m2 is not null as is_measured
     from private.cell_scores cs
     join private.grid_cells g on g.id = cs.cell_id
@@ -161,12 +201,14 @@ begin
         )),
         'avg_cells', round(avg((cells.categories ->> category_keys.key)::numeric)
           filter (where cells.is_residential is not false
-            and jsonb_typeof(cells.categories -> category_keys.key) = 'number')),
-        'histogram', private.score_histogram(
-          array_agg((cells.categories ->> category_keys.key)::numeric)
-            filter (where cells.is_residential is not false
-              and jsonb_typeof(cells.categories -> category_keys.key) = 'number')
-        )
+            and jsonb_typeof(cells.categories -> category_keys.key) = 'number'))
+      ) || private.score_distribution(
+        array_agg((cells.categories ->> category_keys.key)::numeric order by cells.cell_id)
+          filter (where cells.is_residential is not false
+            and jsonb_typeof(cells.categories -> category_keys.key) = 'number'),
+        array_agg(cells.building_area order by cells.cell_id)
+          filter (where cells.is_residential is not false
+            and jsonb_typeof(cells.categories -> category_keys.key) = 'number')
       ) as stats
     from cells
     cross join category_keys
@@ -187,10 +229,12 @@ begin
             array_agg(cells.weight order by cells.cell_id)
               filter (where cells.is_residential is not false and cells.overall is not null)
           )),
-          'avg_cells', round(avg(cells.overall) filter (where cells.is_residential is not false)),
-          'histogram', private.score_histogram(
-            array_agg(cells.overall::numeric) filter (where cells.is_residential is not false)
-          )
+          'avg_cells', round(avg(cells.overall) filter (where cells.is_residential is not false))
+        ) || private.score_distribution(
+          array_agg(cells.overall::numeric order by cells.cell_id)
+            filter (where cells.is_residential is not false and cells.overall is not null),
+          array_agg(cells.building_area order by cells.cell_id)
+            filter (where cells.is_residential is not false and cells.overall is not null)
         )
       ) as stats
     from cells
@@ -295,6 +339,7 @@ as $$
         'city_min', category_range.city_min,
         'city_max', category_range.city_max,
         'histogram', coalesce(context.city_stats -> 'categories' -> category_keys.key -> 'histogram', '[]'::jsonb),
+        'histogram_unit', coalesce(context.city_stats -> 'categories' -> category_keys.key -> 'histogram_unit', '"cells"'::jsonb),
         'weight', coalesce(context.weights -> category_keys.key, '0'::jsonb)
       ) as summary
     from category_keys
@@ -322,7 +367,8 @@ as $$
       'city_avg', context.city_stats -> 'overall' -> 'avg',
       'city_min', (select min(peers.overall) from peers),
       'city_max', (select max(peers.overall) from peers),
-      'histogram', coalesce(context.city_stats -> 'overall' -> 'histogram', '[]'::jsonb)
+      'histogram', coalesce(context.city_stats -> 'overall' -> 'histogram', '[]'::jsonb),
+      'histogram_unit', coalesce(context.city_stats -> 'overall' -> 'histogram_unit', '"cells"'::jsonb)
     ),
     'categories', (select jsonb_object_agg(per_category.key, per_category.summary) from per_category)
   )
