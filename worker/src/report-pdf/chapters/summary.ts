@@ -393,6 +393,15 @@ function cityShare(locale: ReportLocale, percent: number): string {
   return percent > 0 && percent < 1 ? t('sub 1%', 'under 1%') : `${String(Math.round(percent))}%`;
 }
 
+function tenths(value: number): number {
+  return Math.round(value * 10);
+}
+
+function shareOfTotal(part: number, total: number): number {
+  const totalTenths = tenths(total);
+  return totalTenths === 0 ? 0 : (tenths(part) * 100) / totalTenths;
+}
+
 function formation(report: ReportData, scored: readonly Scored[]): string {
   const { t, formatNumber } = reportFormat(report.locale);
   const { zone } = report;
@@ -415,7 +424,7 @@ function formation(report: ReportData, scored: readonly Scored[]): string {
           zone.percentile === null
             ? ''
             : `<li><b>${cityShare(report.locale, zone.percentile)}</b>${t(' din oraș are un scor mai mic', ' of the city scores lower')}</li>`,
-          `<li>${t('doar ', 'only ')}<b>${cityShare(report.locale, (atLeast / total) * 100)}</b>${t(' din oraș are {0}+', ' of the city scores {0}+', String(own * binSize))}</li>`,
+          `<li>${t('doar ', 'only ')}<b>${cityShare(report.locale, shareOfTotal(atLeast, total))}</b>${t(' din oraș are {0}+', ' of the city scores {0}+', String(own * binSize))}</li>`,
         ].join('');
   const cellFacts =
     total === 0

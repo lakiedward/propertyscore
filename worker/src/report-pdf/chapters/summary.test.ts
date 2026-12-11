@@ -239,6 +239,30 @@ describe('summaryChapter', () => {
     },
   );
 
+  it.each([
+    ['ro', 'doar <b>1%</b> din oraș are 75+'],
+    ['en', 'only <b>1%</b> of the city scores 75+'],
+  ] as const)(
+    'adds the one-decimal bars in tenths before the threshold (%s)',
+    async (locale, atLeast) => {
+      const example = await exampleReport(locale);
+      const bars = new Map([
+        [2, 0.2],
+        [4, 82.9],
+        [10, 15.9],
+        [15, 1],
+      ]);
+      const histogram = Array.from({ length: 20 }, (_, bin) => bars.get(bin) ?? 0);
+      const html = summaryChapter({
+        ...example,
+        zone: { ...example.zone, percentile: 99, histogram, histogram_unit: 'built_area_pct' },
+      }).html;
+
+      expect(html).toContain(atLeast);
+      expect(html).not.toContain(locale === 'ro' ? 'sub 1%' : 'under 1%');
+    },
+  );
+
   it('keeps the area card of a report frozen before the weighting in counted areas', async () => {
     const html = summaryChapter(await exampleReport('ro')).html;
 
