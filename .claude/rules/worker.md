@@ -69,8 +69,13 @@ paths:
 | `private.residential_areas` | OSM `landuse=residential` per snapshot; `private.mark_residential_cells` sets `cell_scores.is_residential` when at least `params.residential_min_share` of the cell is residential, and leaves it `null` (counted as residential) for a city without that data |
 | `private.cell_walk_access` | per snapshot, cell and walking category: `t_nearest_s`, `d_nearest_m`, cumulative `n5`/`n10`/`n15`, `nearest_poi_id`, `distance_method`; written by `computeWalkAccess` |
 | `private.city_category_stats` | per snapshot, city and walking category: `poi_count`, `is_covered` (enough points to score the category in that city), city average time and share of cells within 15 minutes |
+| `private.cell_building_areas` | per snapshot and cell: the footprint of the OSM buildings whose centre falls in the cell, the weight of the cell in the city averages and percentiles; written by `compute_snapshot_stats` |
 
 The orchestrator computes `overall` (weighted mean of the categories that have data, `private.compute_overall_scores`) and `stats.cities.<slug>` (cells, residential cells, and per category `scored`, `no_data`, `avg` over residential cells, a 20-bin `histogram`) after every module ran. A score that needs extra city figures writes them under `stats.<key>` itself.
+
+- The city average (`avg`, which reports freeze as `city_avg`) and the report's „Better than X%” (`percentile` in `summarize_report_zone`) weigh each residential cell by the footprint of its buildings, so a dense block counts more than a field marked residential at the edge of the city. `compute_snapshot_stats` first runs `private.measure_cell_building_areas`, which sums the area of the snapshot's `noise_buildings` whose centre falls in each cell into `private.cell_building_areas` (zero for a cell without buildings). The noise module writes those buildings, so a city without them in the snapshot (a partial run without `noise`) keeps the per-cell figures and `avg_weight` says which one was used (`building_area` or `cells`). `avg_cells` keeps the per-cell average for comparison; the histogram, `city_min` and `city_max` stay per cell. Cell and address scores do not change. The buildings come from OSM without floors and include sheds and offices, so this weighs by built-up area, not by population.
+- `cell_building_areas` is a separate table because the rows of a published snapshot in `cell_scores` cannot change; the migration that introduced it recomputed the stats of the `ready` snapshot. Reports already generated keep the average and percentile they froze.
+- `stats.accessibility.<slug>` (`avg` and percentiles written by the accessibility module before the noise buildings exist) stays a per-cell diagnostic; nothing reads it.
 
 ## Adding a score
 
