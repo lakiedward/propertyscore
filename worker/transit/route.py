@@ -1,16 +1,37 @@
 import array
 import csv
 import datetime
+import heapq
 import io
 import json
 import math
 import pathlib
+import re
 import shutil
+import subprocess
 import sys
+import xml.etree.ElementTree
 import zipfile
 
 UNREACHABLE = 65535
 DETAIL_THREADS = 1
+FIRST_SEGMENT_MAX_M = 150
+FIRST_SEGMENT_EXITS = 4
+EXIT_SEPARATOR = "#exit"
+GRID_STEP_DEGREES = 0.002
+WALKABLE_BARRIERS = frozenset({"block", "bollard", "planter", "jersey_barrier"})
+OPEN_ACCESS = frozenset({"yes", "true", "designated", "permissive", "official", "public", "unknown"})
+NO_THROUGH_ACCESS = frozenset(
+    {"private", "destination", "customers", "customer", "delivery", "agricultural", "forestry", "resident", "residents"}
+)
+CLOSED_ACCESS = frozenset(
+    {"no", "false", "restricted", "prohibited", "license", "emergency", "dismount", "use_sidepath"}
+)
+NOT_WALKABLE_HIGHWAYS = frozenset(
+    {"motorway", "motorway_link", "construction", "proposed", "abandoned", "raceway", "bus_guideway", "escape"}
+)
+OPL_ESCAPE = re.compile(r"%([0-9a-fA-F]+)%")
+OPL_WAY_NODE = re.compile(r"n(\d+)x(-?[\d.]+)y(-?[\d.]+)")
 
 
 def read_points(path):
@@ -131,6 +152,353 @@ def encode_matrix(order, times):
     if sys.byteorder == "little":
         cells.byteswap()
     return cells.tobytes()
+
+
+def opl_text(value):
+    return OPL_ESCAPE.sub(lambda match: chr(int(match.group(1), 16)), value)
+
+
+def opl_tags(field):
+    tags = {}
+    for item in field.split(","):
+        if "=" in item:
+            key, value = item.split("=", 1)
+            tags[opl_text(key)] = opl_text(value)
+    return tags
+
+
+def parse_opl_line(line):
+    fields = line.rstrip("\n").split(" ")
+    entity = {"kind": fields[0][0], "id": fields[0][1:], "tags": {}, "nodes": []}
+    for field in fields[1:]:
+        if not field:
+            continue
+        marker, value = field[0], field[1:]
+        if marker == "v":
+            entity["version"] = int(value)
+        elif marker == "T":
+            entity["tags"] = opl_tags(value)
+        elif marker == "x" and value:
+            entity["lng"] = float(value)
+        elif marker == "y" and value:
+            entity["lat"] = float(value)
+        elif marker == "N" and value:
+            for reference in value.split(","):
+                match = OPL_WAY_NODE.fullmatch(reference)
+                if match:
+                    entity["nodes"].append((match.group(1), float(match.group(2)), float(match.group(3))))
+    return entity
+
+
+def pedestrian_access(tags):
+    for key in ("foot", "access"):
+        value = tags.get(key, "").strip().lower()
+        if value in OPEN_ACCESS:
+            return "open"
+        if value in NO_THROUGH_ACCESS:
+            return "no_through"
+        if value in CLOSED_ACCESS:
+            return "closed"
+    return "open"
+
+
+def way_access(tags):
+    highway = tags.get("highway")
+    if highway is None or highway in NOT_WALKABLE_HIGHWAYS:
+        return "closed"
+    return pedestrian_access(tags)
+
+
+def opens_barrier(tags):
+    return (
+        tags.get("barrier") in WALKABLE_BARRIERS
+        and "foot" not in tags
+        and pedestrian_access(tags) != "open"
+    )
+
+
+def meters_between(a, b):
+    scale = 111320 * math.cos(math.radians((a[1] + b[1]) / 2))
+    return math.hypot((b[0] - a[0]) * scale, (b[1] - a[1]) * 110540)
+
+
+def project_on_segment(point, a, b):
+    scale = 111320 * math.cos(math.radians(point[1]))
+    ax, ay = (a[0] - point[0]) * scale, (a[1] - point[1]) * 110540
+    bx, by = (b[0] - point[0]) * scale, (b[1] - point[1]) * 110540
+    dx, dy = bx - ax, by - ay
+    length = dx * dx + dy * dy
+    share = 0.0 if length == 0 else min(1.0, max(0.0, -(ax * dx + ay * dy) / length))
+    x, y = ax + share * dx, ay + share * dy
+    return (point[0] + x / scale, point[1] + y / 110540), math.hypot(x, y)
+
+
+def grid_key(lng, lat):
+    return (math.floor(lng / GRID_STEP_DEGREES), math.floor(lat / GRID_STEP_DEGREES))
+
+
+def build_street_graph(entities):
+    blocked = set()
+    coordinates = {}
+    edges = []
+    for entity in entities:
+        if entity["kind"] == "n" and pedestrian_access(entity["tags"]) != "open":
+            blocked.add(entity["id"])
+        elif entity["kind"] == "w":
+            access = way_access(entity["tags"])
+            if access == "closed":
+                continue
+            for (a, *a_point), (b, *b_point) in zip(entity["nodes"], entity["nodes"][1:]):
+                coordinates[a] = tuple(a_point)
+                coordinates[b] = tuple(b_point)
+                edges.append((a, b, meters_between(a_point, b_point), access == "open"))
+    adjacency = {}
+    for a, b, length, is_open in edges:
+        adjacency.setdefault(a, []).append((b, length))
+        adjacency.setdefault(b, []).append((a, length))
+    return {
+        "coordinates": coordinates,
+        "edges": edges,
+        "adjacency": adjacency,
+        "blocked": blocked,
+        "main": main_component(edges, blocked),
+        "grid": edge_grid(edges, coordinates),
+    }
+
+
+def main_component(edges, blocked):
+    parent = {}
+
+    def root(node):
+        parent.setdefault(node, node)
+        while parent[node] != node:
+            parent[node] = parent[parent[node]]
+            node = parent[node]
+        return node
+
+    for a, b, _, is_open in edges:
+        if is_open and a not in blocked and b not in blocked:
+            parent[root(a)] = root(b)
+    sizes = {}
+    for node in list(parent):
+        sizes[root(node)] = sizes.get(root(node), 0) + 1
+    if not sizes:
+        return set()
+    largest = max(sizes, key=sizes.get)
+    return {node for node in parent if root(node) == largest}
+
+
+def edge_grid(edges, coordinates):
+    grid = {}
+    for index, (a, b, _, _) in enumerate(edges):
+        (ax, ay), (bx, by) = grid_key(*coordinates[a]), grid_key(*coordinates[b])
+        for x in range(min(ax, bx), max(ax, bx) + 1):
+            for y in range(min(ay, by), max(ay, by) + 1):
+                grid.setdefault((x, y), []).append(index)
+    return grid
+
+
+def nearest_edge(graph, point):
+    x, y = grid_key(*point)
+    best = None
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            for index in graph["grid"].get((x + dx, y + dy), []):
+                a, b, _, _ = graph["edges"][index]
+                projected, distance = project_on_segment(
+                    point, graph["coordinates"][a], graph["coordinates"][b]
+                )
+                if distance <= FIRST_SEGMENT_MAX_M and (best is None or distance < best[2]):
+                    best = (index, projected, distance)
+    return best
+
+
+def first_segment_exits(graph, point):
+    found = nearest_edge(graph, point)
+    if found is None:
+        return []
+    index, projected, snap_m = found
+    a, b, _, is_open = graph["edges"][index]
+    main = graph["main"]
+    if is_open and (a in main or b in main):
+        return []
+    coordinates = graph["coordinates"]
+    distance = {
+        a: meters_between(projected, coordinates[a]),
+        b: meters_between(projected, coordinates[b]),
+    }
+    previous = {a: None, b: None}
+    queue = [(distance[a], a), (distance[b], b)]
+    heapq.heapify(queue)
+    exits = []
+    while queue and len(exits) < FIRST_SEGMENT_EXITS:
+        walked, node = heapq.heappop(queue)
+        if walked > distance.get(node, math.inf) or walked > FIRST_SEGMENT_MAX_M:
+            continue
+        if node in main:
+            path = []
+            step = node
+            while step is not None:
+                path.append(list(coordinates[step]))
+                step = previous[step]
+            exits.append(
+                {
+                    "lng": path[0][0],
+                    "lat": path[0][1],
+                    "link_m": round(snap_m + walked, 1),
+                    "path": [list(point), list(projected), *reversed(path)],
+                }
+            )
+            continue
+        for neighbour, length in graph["adjacency"].get(node, []):
+            reached = walked + length
+            if reached < distance.get(neighbour, math.inf):
+                distance[neighbour] = reached
+                previous[neighbour] = node
+                heapq.heappush(queue, (reached, neighbour))
+    return exits
+
+
+def link_points(graph, points):
+    links = {}
+    for point in points:
+        exits = first_segment_exits(graph, (point["lng"], point["lat"]))
+        if exits:
+            links[point["id"]] = exits
+    return links
+
+
+def candidate_points(points, links, speed_kmh):
+    per_minute = speed_kmh * 1000 / 60
+    candidates = []
+    owners = {}
+    exits = {}
+    for point in points:
+        candidates.append(point)
+        owners[point["id"]] = (point["id"], 0.0)
+        for number, exit in enumerate(links.get(point["id"], []), 1):
+            key = f"{point['id']}{EXIT_SEPARATOR}{number}"
+            candidates.append({"id": key, "lng": exit["lng"], "lat": exit["lat"]})
+            owners[key] = (point["id"], exit["link_m"] / per_minute)
+            exits[key] = exit
+    return candidates, owners, exits
+
+
+def fastest(rows, owners, target_owners=None):
+    best = {}
+    for origin, target, value in rows:
+        minutes = math.nan if value is None else float(value)
+        if math.isnan(minutes):
+            continue
+        owner, offset = owners[origin]
+        if target_owners is not None:
+            target, target_offset = target_owners[target]
+            offset += target_offset
+        key = (owner, target)
+        total = minutes + offset
+        if key not in best or total < best[key][0]:
+            best[key] = (total, origin)
+    return best
+
+
+def owned_itineraries(rows, legs, owners, exits):
+    chosen = {}
+    for row in rows:
+        owner, offset = owners[row[0]]
+        key = (owner, row[1])
+        total = row[2] + offset + row[3] + row[4]
+        if key not in chosen or total < chosen[key][0]:
+            chosen[key] = (total, row)
+    itineraries = [
+        (owner, destination, round(row[2] + owners[row[0]][1], 1), *row[3:])
+        for (owner, destination), (_, row) in chosen.items()
+    ]
+    picked = {(row[0], row[1]): owner for (owner, _), (_, row) in chosen.items()}
+    owned_legs = [
+        (picked[(leg[0], leg[1])], *leg) for leg in legs if (leg[0], leg[1]) in picked
+    ]
+    return itineraries, with_link_path(owned_legs, exits)
+
+
+def with_link_path(legs, exits):
+    linked = []
+    shift = {}
+    for owner, candidate, destination, trip, sequence, mode, route_id, coordinates in legs:
+        exit = exits.get(candidate)
+        key = (owner, destination, trip)
+        if exit is not None and sequence == 0:
+            if mode == "walk":
+                coordinates = json.dumps(
+                    exit["path"] + json.loads(coordinates)[1:], separators=(",", ":")
+                )
+            else:
+                path = json.dumps(exit["path"], separators=(",", ":"))
+                linked.append((owner, destination, trip, 0, "walk", "", path))
+                shift[key] = 1
+        linked.append(
+            (owner, destination, trip, sequence + shift.get(key, 0), mode, route_id, coordinates)
+        )
+    return linked
+
+
+def osm_change(nodes):
+    root = xml.etree.ElementTree.Element("osmChange", version="0.6", generator="propertyscore")
+    modify = xml.etree.ElementTree.SubElement(root, "modify")
+    for node in nodes:
+        element = xml.etree.ElementTree.SubElement(
+            modify,
+            "node",
+            id=node["id"],
+            version=str(node.get("version", 0) + 1),
+            lat=repr(node["lat"]),
+            lon=repr(node["lng"]),
+        )
+        for key, value in sorted({**node["tags"], "foot": "yes"}.items()):
+            xml.etree.ElementTree.SubElement(element, "tag", k=key, v=value)
+    return xml.etree.ElementTree.tostring(root, encoding="unicode")
+
+
+def read_street_entities(osm_pbf, work_dir):
+    streets = work_dir / "streets.osm.pbf"
+    subprocess.run(
+        ["osmium", "tags-filter", str(osm_pbf), "w/highway", "n/barrier", "n/access", "n/foot",
+         "-o", str(streets), "--overwrite"],
+        check=True,
+        capture_output=True,
+    )
+    located = subprocess.Popen(
+        ["osmium", "add-locations-to-ways", str(streets), "-f", "opl", "-o", "-"],
+        stdout=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+    )
+    for line in located.stdout:
+        if line[0] in "nw":
+            yield parse_opl_line(line)
+    if located.wait() != 0:
+        raise RuntimeError("osmium add-locations-to-ways failed")
+
+
+def prepare_walk_network(osm_pbf, output_dir):
+    entities = list(read_street_entities(osm_pbf, output_dir))
+    opened = [entity for entity in entities if entity["kind"] == "n" and opens_barrier(entity["tags"])]
+    for entity in opened:
+        entity["tags"] = {**entity["tags"], "foot": "yes"}
+    graph = build_street_graph(entities)
+    walk_pbf = str(osm_pbf)
+    if opened:
+        change = output_dir / "walkable-barriers.osc"
+        change.write_text(osm_change(opened), encoding="utf-8")
+        walk_pbf = str(output_dir / "walk.osm.pbf")
+        subprocess.run(
+            ["osmium", "apply-changes", str(osm_pbf), str(change), "-o", walk_pbf, "--overwrite"],
+            check=True,
+            capture_output=True,
+        )
+    barriers = {}
+    for entity in opened:
+        barriers[entity["tags"]["barrier"]] = barriers.get(entity["tags"]["barrier"], 0) + 1
+    return walk_pbf, graph, barriers
 
 
 def has_rows(handle):
@@ -269,12 +637,28 @@ def run(job):
     output_dir.mkdir(parents=True, exist_ok=True)
     remove_stale_street_stores(Config().CACHE_DIR)
     gtfs = prepare_gtfs(job["gtfs"], output_dir)
-    remove_stale_input_links(Config().CACHE_DIR, [job["osm_pbf"], *gtfs])
-    network = r5py.TransportNetwork(job["osm_pbf"], gtfs)
-    origins = read_points(job["origins"])
+    walk_pbf, street_graph, opened_barriers = prepare_walk_network(job["osm_pbf"], output_dir)
+    remove_stale_input_links(Config().CACHE_DIR, [walk_pbf, *gtfs])
+    network = r5py.TransportNetwork(walk_pbf, gtfs)
+    speed = job["walk_speed_kmh"]
+    cell_points = read_points(job["origins"])
+    links = link_points(street_graph, cell_points)
+    origins, owners, exits = candidate_points(cell_points, links, speed)
     stops = read_points(job["stops"])
     destinations = read_points(job["destinations"])
-    speed = job["walk_speed_kmh"]
+    write_rows(
+        output_dir / "walk_links.csv",
+        ["origin_id", "exit", "link_m", "lng", "lat"],
+        [
+            (key, number, exit["link_m"], exit["lng"], exit["lat"])
+            for key, point_exits in links.items()
+            for number, exit in enumerate(point_exits, 1)
+        ],
+    )
+    (output_dir / "walk_network.json").write_text(
+        json.dumps({"opened_barriers": opened_barriers, "linked_origins": len(links)}),
+        encoding="utf-8",
+    )
     window_start = departure_at(job["date"], job["window_start"])
     window = datetime.timedelta(minutes=job["window_minutes"])
     max_time = datetime.timedelta(minutes=job["max_minutes"])
@@ -300,9 +684,11 @@ def run(job):
             speed_walking=speed,
         )
         walk_rows = [
-            (row.from_id, row.to_id, round(float(row.travel_time), 1))
-            for row in walk.itertuples()
-            if not math.isnan(float(row.travel_time))
+            (origin, stop, round(minutes, 1))
+            for (origin, stop), (minutes, _) in fastest(
+                ((row.from_id, row.to_id, row.travel_time) for row in walk.itertuples()), owners
+            ).items()
+            if minutes <= job["stop_walk_max_minutes"]
         ]
     write_rows(output_dir / "walk_stops.csv", ["origin_id", "stop_id", "minutes"], walk_rows)
 
@@ -325,22 +711,29 @@ def run(job):
             max_time=max_time,
             speed_walking=speed,
         )
-        walk_minutes = {
-            (row.from_id, row.to_id): float(row.travel_time) for row in walking.itertuples()
-        }
-        for row in transit.itertuples():
-            walked = walk_minutes.get((row.from_id, row.to_id), math.nan)
-            destination_rows.append(
-                (
-                    row.from_id,
-                    row.to_id,
-                    "" if math.isnan(float(row.travel_time)) else round(float(row.travel_time), 1),
-                    "" if math.isnan(walked) else round(walked, 1),
+        walked = fastest(
+            ((row.from_id, row.to_id, row.travel_time) for row in walking.itertuples()), owners
+        )
+        travelled = fastest(
+            ((row.from_id, row.to_id, row.travel_time) for row in transit.itertuples()), owners
+        )
+        for point in cell_points:
+            for destination in destinations:
+                key = (point["id"], destination["id"])
+                destination_rows.append(
+                    (
+                        point["id"],
+                        destination["id"],
+                        round(travelled[key][0], 1) if key in travelled else "",
+                        round(walked[key][0], 1) if key in walked else "",
+                    )
                 )
-            )
         if job["itineraries"]:
-            itinerary_rows, leg_path_rows = detailed_itineraries(
+            candidate_rows, candidate_legs = detailed_itineraries(
                 network, origins, destinations, job, transit_modes, max_time, speed
+            )
+            itinerary_rows, leg_path_rows = owned_itineraries(
+                candidate_rows, candidate_legs, owners, exits
             )
     write_rows(
         output_dir / "destinations.csv",
@@ -368,8 +761,16 @@ def run(job):
 
     if job["matrix"]:
         matrix = r5py.TravelTimeMatrix(network, origins=frame(origins), **transit_options)
-        order = [point["id"] for point in origins]
-        times = ((row.from_id, row.to_id, row.travel_time) for row in matrix.itertuples())
+        order = [point["id"] for point in cell_points]
+        fastest_times = fastest(
+            ((row.from_id, row.to_id, row.travel_time) for row in matrix.itertuples()),
+            owners,
+            owners,
+        )
+        times = (
+            (origin, destination, minutes)
+            for (origin, destination), (minutes, _) in fastest_times.items()
+        )
         (output_dir / "matrix.bin").write_bytes(encode_matrix(order, times))
 
 
