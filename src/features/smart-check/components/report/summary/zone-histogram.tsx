@@ -6,12 +6,14 @@ import {
   scoreBandRange,
 } from '@/components/report/score-bands';
 import { cn } from '@/lib/utils';
+import { builtAreaPercent, type HistogramUnit } from '../../../report-summary.utils';
 
 const TOP = 34;
 const GRID_LINES = [25, 50, 75] as const;
 
 type ZoneHistogramProps = {
   histogram: readonly number[];
+  unit: HistogramUnit;
   score: number;
   average: number | null;
   ownBin: number;
@@ -23,6 +25,7 @@ type ZoneHistogramProps = {
 
 export function ZoneHistogram({
   histogram,
+  unit,
   score,
   average,
   ownBin,
@@ -41,6 +44,15 @@ export function ZoneHistogram({
   const averageX = average === null ? null : (average / 100) * width;
   const ownHeight = barHeight(histogram[ownBin] ?? 0);
   const pinX = ownBin * barWidth + barWidth / 2;
+  const barTitle = (value: number, from: number, to: number) => {
+    if (unit === 'cells') {
+      return t('report.chapters.summary.formation.cells.histBar', { count: value, from, to });
+    }
+    const percent = builtAreaPercent(value);
+    return percent === null
+      ? t('report.chapters.summary.formation.histBarUnder', { from, to })
+      : t('report.chapters.summary.formation.histBar', { percent, from, to });
+  };
 
   return (
     <svg
@@ -79,7 +91,7 @@ export function ZoneHistogram({
                 : SCORE_BAND_CLASSES[scoreBand(index * binSize + binSize / 2)].fill,
             )}
           >
-            <title>{t('report.chapters.summary.formation.histBar', { count, from, to })}</title>
+            <title>{barTitle(count, from, to)}</title>
           </rect>
         );
       })}

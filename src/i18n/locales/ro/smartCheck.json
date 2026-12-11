@@ -290,7 +290,7 @@
           "flat": "Estimare la nivel de oraș, la fel pentru toate zonele.",
           "best": "Printre cele mai bune zone din oraș.",
           "worst": "Printre cele mai slabe zone din oraș.",
-          "better": "Mai bine decât {{percent}}% din zonele din {{city}}."
+          "better": "Mai bine decât {{percent}}% din {{city}}."
         },
         "cardAverage": "Media orașului: {{average}}.",
         "openChapter": "Deschide capitolul",
@@ -331,14 +331,23 @@
           "eyebrow": "Scorul zonei",
           "aboveAverage": "<b>+{{points}}</b> față de media orașului",
           "belowAverage": "<b>−{{points}}</b> față de media orașului",
-          "lowerShare": "<b>{{percent}}%</b> din zone au un scor mai mic",
-          "atLeast": "doar <b>{{count}}</b> zone din {{total}} au {{from}}+",
+          "lowerShare": "<b>{{percent}}%</b> din oraș are un scor mai mic",
+          "atLeast": "doar <b>{{percent}}%</b> din oraș are {{from}}+",
+          "atLeastUnder": "doar <b>sub 1%</b> din oraș are {{from}}+",
           "histTitle": "Unde se află zona față de tot orașul",
-          "histHint": "Fiecare coloană e un grup de zone cu scoruri apropiate.",
-          "histLabel": "Distribuția scorului în cele {{count}} zone din {{city}}",
+          "histHint": "Cât din oraș are fiecare scor. Zonele cu mai multe clădiri cântăresc mai mult.",
+          "histLabel": "Distribuția scorului în {{city}}, după suprafața construită",
           "histAverage": "media orașului · {{average}}",
           "histAddress": "adresa · {{score}}",
-          "histBar": "{{count}} zone cu scor între {{from}} și {{to}}",
+          "histBar": "{{percent}}% din oraș, cu scor între {{from}} și {{to}}",
+          "histBarUnder": "sub 1% din oraș, cu scor între {{from}} și {{to}}",
+          "cells": {
+            "lowerShare": "<b>{{percent}}%</b> din zone au un scor mai mic",
+            "atLeast": "doar <b>{{count}}</b> zone din {{total}} au {{from}}+",
+            "histHint": "Fiecare coloană e un grup de zone cu scoruri apropiate.",
+            "histLabel": "Distribuția scorului în cele {{count}} zone din {{city}}",
+            "histBar": "{{count}} zone cu scor între {{from}} și {{to}}"
+          },
           "sumTitle": "Din ce se adună cele {{score}} de puncte",
           "lost": "pierdut",
           "partLabel": "{{name}}: {{points}} puncte",
@@ -446,7 +455,7 @@
           }
         },
         "score": {
-          "better": "Mai bine decât <strong>{{percent}}%</strong> din zonele din {{city}}",
+          "better": "Mai bine decât <strong>{{percent}}%</strong> din {{city}}",
           "best": "Printre cele mai bune zone din {{city}}",
           "worst": "Printre cele mai slabe zone din {{city}}",
           "flat": "În {{city}} toate zonele au același scor, între {{min}} și {{max}}. Scorul nu poate deosebi adresele între ele.",
@@ -493,7 +502,7 @@
         "linesPhrase_other": "{{count}} de linii",
         "eyebrow": "Accesibilitate · {{score}} / 100 · {{band}}",
         "badge": "Precizie: adresă · transport public",
-        "lead": "Media orașului e {{average}}. De aici ajungi cu transportul public mai ușor decât din {{percent}}% din zonele orașului.",
+        "lead": "Media orașului e {{average}}. De aici ajungi cu transportul public mai ușor decât din {{percent}}% din oraș.",
         "leadPlain": "Stațiile din jur și drumurile de aici către punctele importante ale orașului.",
         "mapLabel": "Harta drumurilor cu transportul public",
         "mapChip": "Trasee transport",
@@ -549,7 +558,7 @@
           "gtfs": "Orar transport public",
           "walk_routing": "Rutare pe jos"
         },
-        "scoreHeadline": "Mai bine decât <b>{{percent}}%</b> din zonele orașului",
+        "scoreHeadline": "Mai bine decât <b>{{percent}}%</b> din oraș",
         "scoreYou": "Tu · {{score}}",
         "scoreAverage": "Media {{average}}",
         "scoreRange": "Zonele orașului: {{min}}–{{max}}",
@@ -606,7 +615,7 @@
         },
         "lead": {
           "average": "Media orașului e {{average}}.",
-          "better": "Aici ai mai multe la îndemână decât în {{percent}}% din zonele din {{city}}."
+          "better": "Aici ai mai multe la îndemână decât în {{percent}}% din {{city}}."
         },
         "noData": "Nu avem date despre locurile de la 15 minute pentru această adresă.",
         "map": {
@@ -699,7 +708,7 @@
           "fewerNote": "Mai puține decât de obicei: {{list}}."
         },
         "score": {
-          "better": "Mai bine decât <strong>{{percent}}%</strong> din zonele din {{city}}",
+          "better": "Mai bine decât <strong>{{percent}}%</strong> din {{city}}",
           "best": "Printre cele mai bune zone din {{city}}",
           "worst": "Printre cele mai slabe zone din {{city}}",
           "flat": "În {{city}} toate zonele au același scor, între {{min}} și {{max}}. Scorul nu poate deosebi adresele între ele.",
@@ -761,7 +770,7 @@
           "sports": "Teren de sport"
         },
         "score": {
-          "better": "Mai bine decât <strong>{{percent}}%</strong> din zonele din {{city}}",
+          "better": "Mai bine decât <strong>{{percent}}%</strong> din {{city}}",
           "best": "Printre cele mai bune zone din {{city}}",
           "worst": "Printre cele mai slabe zone din {{city}}",
           "flat": "În {{city}} toate zonele au același scor, între {{min}} și {{max}}. Scorul nu poate deosebi adresele între ele.",
@@ -849,7 +858,7 @@
           "osm": "OpenStreetMap (străzi, tramvai, cale ferată)"
         },
         "score": {
-          "better": "Mai liniștit decât <strong>{{percent}}%</strong> din zonele din {{city}}",
+          "better": "Mai liniștit decât <strong>{{percent}}%</strong> din {{city}}",
           "best": "Printre cele mai liniștite zone din {{city}}",
           "worst": "Printre cele mai zgomotoase zone din {{city}}",
           "flat": "În {{city}} toate zonele au același scor, între {{min}} și {{max}}. Scorul nu poate deosebi adresele între ele.",

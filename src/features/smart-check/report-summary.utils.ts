@@ -186,25 +186,48 @@ export function formation(scored: readonly ScoredCategory[]): {
   return { parts, lost };
 }
 
+export type HistogramUnit = 'built_area_pct' | 'cells';
+
+type ZoneDistribution = Pick<ReportResult['zone'], 'histogram' | 'histogram_unit' | 'percentile'>;
+
 export type ZoneStanding = {
+  unit: HistogramUnit;
   ownBin: number;
   binSize: number;
   zones: number;
-  belowPercent: number;
+  belowPercent: number | null;
   atLeast: number;
 };
 
-export function zoneStanding(histogram: readonly number[], score: number): ZoneStanding {
+export function zoneStanding(zone: ZoneDistribution, score: number): ZoneStanding {
+  const { histogram } = zone;
+  const unit = zone.histogram_unit ?? 'cells';
   const bins = Math.max(histogram.length, 1);
   const binSize = 100 / bins;
   const ownBin = Math.min(bins - 1, Math.floor(score / binSize));
   const zones = histogram.reduce((sum, count) => sum + count, 0);
   const below = histogram.slice(0, ownBin).reduce((sum, count) => sum + count, 0);
+  if (unit === 'built_area_pct') {
+    return {
+      unit,
+      ownBin,
+      binSize,
+      zones,
+      belowPercent: zone.percentile === null ? null : Math.round(zone.percentile),
+      atLeast: Math.min(100, zones - below),
+    };
+  }
   return {
+    unit,
     ownBin,
     binSize,
     zones,
     belowPercent: zones === 0 ? 0 : Math.floor((below / zones) * 100),
     atLeast: zones - below,
   };
+}
+
+export function builtAreaPercent(share: number): number | null {
+  const percent = Math.round(share);
+  return share > 0 && percent < 1 ? null : percent;
 }
