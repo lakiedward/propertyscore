@@ -48,7 +48,7 @@ export function ZoneHistogram({
     if (unit === 'cells') {
       return t('report.chapters.summary.formation.cells.histBar', { count: value, from, to });
     }
-    const percent = builtAreaPercent(value);
+    const percent = value === 0 ? 0 : builtAreaPercent(value);
     return percent === null
       ? t('report.chapters.summary.formation.histBarUnder', { from, to })
       : t('report.chapters.summary.formation.histBar', { percent, from, to });

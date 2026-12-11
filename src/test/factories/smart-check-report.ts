@@ -154,12 +154,14 @@ type ZoneHistogramOptions = {
   unit?: 'built_area_pct' | 'cells';
   score?: number;
   percentile?: number | null;
+  histogram?: readonly number[];
 };
 
 export function buildZoneHistogramResult({
   unit = 'built_area_pct',
   score,
   percentile,
+  histogram,
 }: ZoneHistogramOptions = {}): Record<string, unknown> {
   const base = freidorfResult as unknown as {
     zone: Record<string, unknown>;
@@ -181,6 +183,7 @@ export function buildZoneHistogramResult({
       histogram_unit: unit,
       ...(score === undefined ? {} : { score }),
       ...(percentile === undefined ? {} : { percentile }),
+      ...(histogram === undefined ? {} : { histogram }),
     },
   };
 }

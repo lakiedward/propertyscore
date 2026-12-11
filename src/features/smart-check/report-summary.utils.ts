@@ -219,8 +219,8 @@ export function zoneStanding(zone: ZoneDistribution, score: number): ZoneStandin
       ownBin,
       binSize,
       zones,
-      belowPercent: zone.percentile === null ? null : Math.round(zone.percentile),
-      atLeast: Math.min(100, zones - below),
+      belowPercent: zone.percentile,
+      atLeast: zones === 0 ? 0 : ((zones - below) / zones) * 100,
     };
   }
   return {
@@ -235,5 +235,5 @@ export function zoneStanding(zone: ZoneDistribution, score: number): ZoneStandin
 
 export function builtAreaPercent(share: number): number | null {
   const percent = Math.round(share);
-  return share > 0 && percent < 1 ? null : percent;
+  return percent < 1 ? null : percent;
 }

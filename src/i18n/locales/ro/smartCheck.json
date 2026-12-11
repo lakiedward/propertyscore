@@ -334,6 +334,7 @@
           "belowAverage": "<b>−{{points}}</b> față de media orașului",
           "lowerShare": "<b>{{percent}}%</b> din oraș are un scor mai mic",
           "atLeast": "doar <b>{{percent}}%</b> din oraș are {{from}}+",
+          "lowerShareUnder": "<b>sub 1%</b> din oraș are un scor mai mic",
           "atLeastUnder": "doar <b>sub 1%</b> din oraș are {{from}}+",
           "histTitle": "Unde se află zona față de tot orașul",
           "histHint": "Cât din oraș are fiecare scor. Zonele cu mai multe clădiri cântăresc mai mult.",

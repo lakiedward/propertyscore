@@ -90,6 +90,33 @@ describe('ZoneFormationCard', () => {
       expect(view.facts).toContain('doar sub 1% din oraș are 85+');
     });
 
+    it('says under 1% when almost nothing in the city scores lower', async () => {
+      const view = await renderCard(buildZoneHistogramResult({ score: 3, percentile: 0.3 }), 'en');
+
+      expect(view.facts).toContain('under 1% of the city scores lower');
+      expect(view.facts).toContain('only 100% of the city scores 0+');
+    });
+
+    it('reads the 45+ share against the whole histogram when it does not add up to 100', async () => {
+      const view = await renderCard(
+        buildZoneHistogramResult({
+          histogram: [0, 0, 0, 0, 0, 0, 0, 0, 20, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        }),
+        'ro',
+      );
+
+      expect(view.facts).toContain('doar 60% din oraș are 45+');
+    });
+
+    it('shows only the city average when the histogram is empty', async () => {
+      const view = await renderCard(
+        buildZoneHistogramResult({ histogram: Array(20).fill(0) }),
+        'ro',
+      );
+
+      expect(view.facts).toEqual(['−1 față de media orașului']);
+    });
+
     it('leaves out the lower share when the percentile is missing', async () => {
       const view = await renderCard(buildZoneHistogramResult({ percentile: null }), 'en');
 

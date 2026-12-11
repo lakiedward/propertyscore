@@ -325,6 +325,7 @@
           "belowAverage": "<b>−{{points}}</b> below the city average",
           "lowerShare": "<b>{{percent}}%</b> of the city scores lower",
           "atLeast": "only <b>{{percent}}%</b> of the city scores {{from}}+",
+          "lowerShareUnder": "<b>under 1%</b> of the city scores lower",
           "atLeastUnder": "only <b>under 1%</b> of the city scores {{from}}+",
           "histTitle": "Where the area stands in the whole city",
           "histHint": "Share of the city at each score, by built-up area.",
