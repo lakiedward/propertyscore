@@ -243,12 +243,19 @@ function standing(locale: ReportLocale, item: Scored, cityName: string): string 
       'Printre cele mai slabe zone din oraș.',
       'Among the lowest-scoring areas in the city.',
     );
-  return t(
-    'Mai bine decât {0}% din {1}.',
-    'Better than {0}% of {1}.',
-    String(Math.round(percentile)),
-    cityName,
-  );
+  return item.summary.histogram_unit === 'built_area_pct'
+    ? t(
+        'Mai bine decât {0}% din {1}.',
+        'Better than {0}% of {1}.',
+        String(Math.round(percentile)),
+        cityName,
+      )
+    : t(
+        'Mai bine decât {0}% din zonele din {1}.',
+        'Better than {0}% of areas in {1}.',
+        String(Math.round(percentile)),
+        cityName,
+      );
 }
 
 function cardTitle(locale: ReportLocale, item: Scored): string {

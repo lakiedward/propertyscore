@@ -185,12 +185,21 @@ describe('summaryChapter', () => {
       const report: ReportData = {
         ...example,
         zone: { ...example.zone, percentile: 38, histogram, histogram_unit: 'built_area_pct' },
+        categories: Object.fromEntries(
+          Object.entries(example.categories).map(([key, summary]) => [
+            key,
+            { ...summary, histogram_unit: 'built_area_pct' },
+          ]),
+        ) as ReportData['categories'],
       };
       const html = summaryChapter(report).html;
 
       expect(html).toContain(lower);
       expect(html).toContain(atLeast);
       expect(html).toContain(hint);
+      expect(html).toMatch(
+        locale === 'ro' ? /Mai bine decât \d+% din [^z]/u : /Better than \d+% of [^a]/u,
+      );
       expect(html).not.toContain('din zone');
       expect(html).not.toContain('of areas');
     },
@@ -202,5 +211,6 @@ describe('summaryChapter', () => {
     expect(html).toContain('<b>98%</b> din zone au un scor mai mic');
     expect(html).toContain('<b>12</b> zone din 983 au 75+');
     expect(html).toContain('Fiecare coloană e un grup de zone cu scoruri apropiate.');
+    expect(html).toMatch(/Mai bine decât \d+% din zonele din /u);
   });
 });
