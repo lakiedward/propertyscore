@@ -220,6 +220,8 @@ describe('summaryChapter', () => {
     ],
     ['ro', 1, '<b>1%</b> din oraș are un scor mai mic', 'doar <b>1%</b> din oraș are 75+'],
     ['en', 1, '<b>1%</b> of the city scores lower', 'only <b>1%</b> of the city scores 75+'],
+    ['ro', 0, '<b>0%</b> din oraș are un scor mai mic', 'doar <b>0%</b> din oraș are 75+'],
+    ['en', 0, '<b>0%</b> of the city scores lower', 'only <b>0%</b> of the city scores 75+'],
   ] as const)(
     'reads the 1%% threshold before rounding (%s, %d)',
     async (locale, share, lower, atLeast) => {
