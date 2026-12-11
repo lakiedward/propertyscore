@@ -269,6 +269,13 @@ class FirstSegmentTest(unittest.TestCase):
         graph = route.build_street_graph([*entities, alley])
         self.assertEqual(route.first_segment_exits(graph, (26.0051, 44.4016)), [])
 
+    def test_the_walk_to_the_alley_counts_in_the_first_segment(self):
+        entities, south = neighbourhood()
+        alley = joined(street("alley", {"highway": "service", "access": "private"}, [(26.005, 44.4), (26.005, 44.4012)]), 0, south["nodes"][5])
+        graph = route.build_street_graph([*entities, alley])
+        self.assertEqual(len(route.first_segment_exits(graph, (26.0052, 44.4012))), 1)
+        self.assertEqual(route.first_segment_exits(graph, (26.0058, 44.4012)), [])
+
     def test_a_gate_is_crossed_only_as_the_first_segment(self):
         entities, south = neighbourhood()
         gate = {"kind": "n", "id": "gate", "tags": {"barrier": "gate", "access": "private"}, "lng": 26.003, "lat": 44.4005}

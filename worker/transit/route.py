@@ -324,8 +324,8 @@ def first_segment_exits(graph, point):
         return []
     coordinates = graph["coordinates"]
     distance = {
-        a: meters_between(projected, coordinates[a]),
-        b: meters_between(projected, coordinates[b]),
+        a: snap_m + meters_between(projected, coordinates[a]),
+        b: snap_m + meters_between(projected, coordinates[b]),
     }
     previous = {a: None, b: None}
     queue = [(distance[a], a), (distance[b], b)]
@@ -345,7 +345,7 @@ def first_segment_exits(graph, point):
                 {
                     "lng": path[0][0],
                     "lat": path[0][1],
-                    "link_m": round(snap_m + walked, 1),
+                    "link_m": round(walked, 1),
                     "path": [list(point), list(projected), *reversed(path)],
                 }
             )
