@@ -658,16 +658,11 @@ describe.skipIf(!databaseUrl || !hasOsmium())('buildSnapshot against the local d
 
   it('marks the snapshot failed when the build is stopped by a signal', async () => {
     const controller = new AbortController();
-    let release: () => void = () => undefined;
     const stalled: ScoreModule = {
       key: 'air',
       run: () => {
         controller.abort();
-        return new Promise((resolve) => {
-          release = () => {
-            resolve({ sourceDates: {} });
-          };
-        });
+        return new Promise(() => undefined);
       },
     };
 
@@ -685,7 +680,6 @@ describe.skipIf(!databaseUrl || !hasOsmium())('buildSnapshot against the local d
         signal: controller.signal,
       }),
     ).rejects.toMatchObject({ code: 'snapshot_interrupted' });
-    release();
 
     const [failed] = await sql<{ id: string; status: string; error_code: string }[]>`
       select id, status, error_code from public.score_snapshots
