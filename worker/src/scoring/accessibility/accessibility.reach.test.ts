@@ -53,8 +53,8 @@ describe('buildReach', () => {
       Math.round(
         (cells.filter((cell) => cell.minutes !== null && cell.minutes <= minutes).length /
           cells.length) *
-          100,
-      );
+          10_000,
+      ) / 100;
     expect(reach).toMatchObject({
       minutes: 30,
       share_pct: within(30),
@@ -90,6 +90,20 @@ describe('buildReach', () => {
     for (const band of isochrones) {
       for (const ring of band.geometry.coordinates.flat()) expect(ring[0]).toEqual(ring.at(-1));
     }
+  });
+
+  it('keeps two decimals so a small share is not rounded to zero', () => {
+    const cells = [
+      cellAt(0, 0, 5),
+      ...Array.from({ length: 399 }, (_, index) =>
+        cellAt(index % 20, Math.floor(index / 20) + 1, null),
+      ),
+    ];
+    const reach = buildReach({ origin: ORIGIN, cells, cellSizeM: CELL_M, places: [] });
+    expect(reach).toMatchObject({
+      share_pct: 0.25,
+      shares: [{ share_pct: 0.25 }, { share_pct: 0.25 }, { share_pct: 0.25 }],
+    });
   });
 
   it('gives no reach when no cell can be reached', () => {

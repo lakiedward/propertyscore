@@ -6,6 +6,7 @@ import {
   nearestStopsSummary,
   readableInk,
   reachScale,
+  reachShareDisplay,
   reachShares,
   unreachableRows,
 } from './accessibility.utils';
@@ -170,9 +171,22 @@ describe('reachScale', () => {
     [70, 'twoThirds'],
     [50, 'half'],
     [36, 'third'],
-    [6, 'centre'],
-  ] as const)('describes %i%% of the city', (share, scale) => {
-    expect(reachScale(share)).toBe(scale);
+    [12, 'tenth'],
+    [0.4, 'around'],
+  ] as const)('describes %d%% of the city', (sharePct, scale) => {
+    expect(reachScale({ minutes: 15, sharePct, reached: 6 }, 170)).toBe(scale);
+  });
+
+  it('describes the area around the home when no neighbourhood is reached', () => {
+    expect(reachScale({ minutes: 15, sharePct: 12, reached: 0 }, 170)).toBe('around');
+  });
+});
+
+describe('reachShareDisplay', () => {
+  it('never rounds a reached share down to zero', () => {
+    expect(reachShareDisplay(0.42)).toEqual({ under: false, value: 0.4, fractionDigits: 1 });
+    expect(reachShareDisplay(0.04)).toEqual({ under: true, value: 0.1, fractionDigits: 1 });
+    expect(reachShareDisplay(0)).toEqual({ under: true, value: 1, fractionDigits: 0 });
   });
 });
 

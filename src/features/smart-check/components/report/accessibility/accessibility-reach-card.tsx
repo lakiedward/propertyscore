@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import {
   REACH_MINUTES,
   reachScale,
+  reachShareDisplay,
   reachShares,
   type ReachShare,
 } from '../../../accessibility.utils';
@@ -32,6 +33,8 @@ export function AccessibilityReachCard({ report, section }: AccessibilityReachCa
   const shares = reachShares(section);
   const current = shares.find((share) => share.minutes === minutes);
   if (!reach || !current) return null;
+  const share = reachShareDisplay(current.sharePct);
+  const total = reach.neighbourhoods_total;
 
   return (
     <section
@@ -77,9 +80,18 @@ export function AccessibilityReachCard({ report, section }: AccessibilityReachCa
 
       <div className="mt-4.5 grid items-center gap-7 w960:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
         <div>
-          <p className="flex items-baseline gap-2.5">
+          <p className="flex flex-wrap items-baseline gap-x-2.5">
+            {share.under && (
+              <span className="text-[18px] font-bold text-muted-foreground">
+                {t('report.chapters.accessibility.reach.under')}
+              </span>
+            )}
             <b className="text-[56px] leading-[0.95] font-extrabold tracking-[-0.04em] text-report-accessibility tabular-nums w760:text-[72px]">
-              {formatNumber(current.sharePct)}%
+              {formatNumber(share.value, {
+                minimumFractionDigits: share.fractionDigits,
+                maximumFractionDigits: share.fractionDigits,
+              })}
+              %
             </b>
             <span className="text-[18px] font-bold text-muted-foreground">
               {t('report.chapters.accessibility.reach.ofCity')}
@@ -92,20 +104,26 @@ export function AccessibilityReachCard({ report, section }: AccessibilityReachCa
               values={{
                 minutes: current.minutes,
                 scale: t(
-                  `report.chapters.accessibility.reach.scales.${reachScale(current.sharePct)}`,
+                  `report.chapters.accessibility.reach.scales.${reachScale(current, total)}`,
                 ),
               }}
               components={{ b: <b className="text-report-accessibility" /> }}
             />
           </p>
-          <p className="mt-2.5 text-small text-muted-foreground">
-            <Trans
-              t={t}
-              i18nKey="report.chapters.accessibility.reach.neighbourhoods"
-              values={{ reached: current.reached, total: reach.neighbourhoods_total }}
-              components={{ b: <b className="text-foreground" /> }}
-            />
-          </p>
+          {total > 0 && (
+            <p className="mt-2.5 text-small text-muted-foreground">
+              {current.reached === 0 ? (
+                t('report.chapters.accessibility.reach.neighbourhoodsNone')
+              ) : (
+                <Trans
+                  t={t}
+                  i18nKey="report.chapters.accessibility.reach.neighbourhoods"
+                  values={{ reached: current.reached, total }}
+                  components={{ b: <b className="text-foreground" /> }}
+                />
+              )}
+            </p>
+          )}
           <ul className="mt-5 grid gap-1.5 border-t border-border-subtle pt-4 text-[13px] font-semibold text-muted-foreground">
             {KEY_SWATCHES.map((item) => (
               <li key={item.band} className="flex items-center gap-2">

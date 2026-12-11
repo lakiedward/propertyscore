@@ -14,4 +14,24 @@ describe('report contract with the worker', () => {
       }
     }
   });
+
+  it.each([33, 0.23])('reads a reach share of %s percent', (sharePct) => {
+    const accessibility = workerExampleReport.result.accessibility;
+    const result = parseReportResult({
+      ...workerExampleReport.result,
+      accessibility: {
+        ...accessibility,
+        reach: {
+          ...accessibility.reach,
+          share_pct: sharePct,
+          shares: accessibility.reach.shares.map((share) => ({ ...share, share_pct: sharePct })),
+        },
+      },
+    });
+
+    expect(result?.unreadableSections).toEqual([]);
+    expect(result?.sections.accessibility).toMatchObject({
+      reach: { share_pct: sharePct, shares: [{ share_pct: sharePct }, {}, {}] },
+    });
+  });
 });

@@ -561,21 +561,24 @@
           "timeLabel": "În cât timp",
           "option": "{{minutes}} min",
           "ofCity": "din oraș",
-          "sentence": "În <b>{{minutes}} de minute</b>, cu transportul public și pe jos, ajungi în {{scale}}.",
+          "under": "sub",
+          "sentence": "În <b>{{minutes}} min</b> ajungi în {{scale}}, pe jos sau cu transportul public, cum e mai repede.",
           "scales": {
             "all": "aproape tot orașul",
             "twoThirds": "peste două treimi din oraș",
             "half": "aproape jumătate din oraș",
             "third": "peste o treime din oraș",
-            "centre": "centru și cartierele vecine"
+            "tenth": "peste o zecime din oraș",
+            "around": "zona din jurul casei"
           },
           "neighbourhoods": "<b>{{reached}} din {{total}}</b> cartiere, plecând la 8 dimineața.",
+          "neighbourhoodsNone": "Niciun cartier, plecând la 8 dimineața.",
           "key": {
             "under15": "sub 15 min",
             "from15": "15–30 min",
             "from30": "30–45 min"
           },
-          "mapLabel": "Harta orașului: cât de departe ajungi cu transportul public"
+          "mapLabel": "Harta orașului: cât de departe ajungi pe jos sau cu transportul public"
         },
         "search": {
           "label": "Caută",
@@ -585,8 +588,8 @@
           "hint": "Apasă pe un rând ca să vezi drumul pe hartă. Pe jos, unde e mai repede decât cu linia."
         },
         "unreachable": {
-          "overLimit": "Peste {{minutes}} min cu transportul public și pe jos",
-          "noLimit": "Fără timp calculat cu transportul public sau pe jos",
+          "overLimit": "Peste {{minutes}} min, pe jos sau cu transportul public",
+          "noLimit": "Fără timp calculat pe jos sau cu transportul public",
           "byCar": "{{minutes}} min cu mașina"
         }
       },
