@@ -11,7 +11,12 @@ export type ScoredCategory = {
   percentile: number | null;
   weight: number;
   isFlat: boolean;
+  isBuiltArea: boolean;
 };
+
+export function isBuiltAreaUnit(summary: { histogram_unit?: HistogramUnit } | undefined) {
+  return summary?.histogram_unit === 'built_area_pct';
+}
 
 export const CATEGORY_GROUPS = [
   { key: 'mostImportant', categories: ['accessibility', 'fifteen_minute', 'safety'] },
@@ -61,6 +66,7 @@ export function scoredCategories(result: ReportResult): ScoredCategory[] {
         percentile: summary.percentile,
         weight: summary.weight,
         isFlat: isFlatDistribution(summary),
+        isBuiltArea: isBuiltAreaUnit(summary),
       },
     ];
   });

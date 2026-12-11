@@ -161,9 +161,20 @@ export function buildZoneHistogramResult({
   score,
   percentile,
 }: ZoneHistogramOptions = {}): Record<string, unknown> {
-  const zone = (freidorfResult as unknown as { zone: Record<string, unknown> }).zone;
+  const base = freidorfResult as unknown as {
+    zone: Record<string, unknown>;
+    categories: Record<string, Record<string, unknown>>;
+  };
+  const { zone } = base;
+  const categories = Object.fromEntries(
+    Object.entries(base.categories).map(([key, summary]) => [
+      key,
+      { ...summary, histogram_unit: unit },
+    ]),
+  );
   return {
     ...freidorfResult,
+    categories,
     zone: {
       ...zone,
       ...(unit === 'built_area_pct' ? { histogram: BUILT_AREA_HISTOGRAM, percentile: 41.4 } : {}),

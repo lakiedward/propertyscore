@@ -4,7 +4,7 @@ import { ChapterScoreCard } from '@/components/report/chapter-score-card';
 import { ReportChapterHead } from '@/components/report/report-chapter-head';
 import { scoreBand } from '@/components/report/score-bands';
 import { formatDate, formatList, formatNumber } from '@/i18n/format';
-import { scoredCategories } from '../../../report-summary.utils';
+import { isBuiltAreaUnit, scoredCategories } from '../../../report-summary.utils';
 import { gtfsReferenceDate, nearestStopsSummary } from '../../../accessibility.utils';
 import type { ReportChapterProps } from '../report-chapter-props';
 import { AccessibilityReachCard } from '../accessibility/accessibility-reach-card';
@@ -54,10 +54,12 @@ export function AccessibilityChapter({ report }: ReportChapterProps) {
   const lead =
     average === null || category.percentile == null
       ? t('report.chapters.accessibility.leadPlain')
-      : t('report.chapters.accessibility.lead', {
-          average,
-          percent: Math.round(category.percentile),
-        });
+      : t(
+          isBuiltAreaUnit(category)
+            ? 'report.chapters.accessibility.lead'
+            : 'report.chapters.accessibility.leadAreas',
+          { average, percent: Math.round(category.percentile) },
+        );
 
   const referenceDate = gtfsReferenceDate(section);
   const timetableDate = referenceDate
@@ -111,7 +113,11 @@ export function AccessibilityChapter({ report }: ReportChapterProps) {
           category.percentile == null ? null : (
             <Trans
               t={t}
-              i18nKey="report.chapters.accessibility.scoreHeadline"
+              i18nKey={
+                isBuiltAreaUnit(category)
+                  ? 'report.chapters.accessibility.scoreHeadline'
+                  : 'report.chapters.accessibility.scoreHeadlineAreas'
+              }
               values={{ percent: Math.round(category.percentile) }}
               components={{ b: <b className="font-extrabold text-report-accessibility" /> }}
             />

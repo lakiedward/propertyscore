@@ -82,7 +82,12 @@ function HighlightCard({ item, cityName, onOpen }: HighlightCardProps) {
     place.kind === 'none'
       ? null
       : place.kind === 'better'
-        ? t('report.chapters.summary.standing.better', { percent: place.percent, city: cityName })
+        ? t(
+            item.isBuiltArea
+              ? 'report.chapters.summary.standing.better'
+              : 'report.chapters.summary.standing.betterAreas',
+            { percent: place.percent, city: cityName },
+          )
         : t(`report.chapters.summary.standing.${place.kind}`);
 
   return (

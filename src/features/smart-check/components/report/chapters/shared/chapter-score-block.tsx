@@ -48,7 +48,7 @@ export function ChapterScoreBlock({ report, chapter, hue, sourceLabels }: Chapte
     return (
       <Trans
         t={t}
-        i18nKey={`${base}.score.better`}
+        i18nKey={item.isBuiltArea ? `${base}.score.better` : `${base}.score.betterAreas`}
         values={{ percent: position.percent, city: cityName }}
         components={{
           strong: (
