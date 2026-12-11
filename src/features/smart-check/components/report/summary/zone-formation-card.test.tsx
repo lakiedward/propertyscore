@@ -117,6 +117,60 @@ describe('ZoneFormationCard', () => {
       expect(view.facts).toEqual(['−1 față de media orașului']);
     });
 
+    it.each([
+      {
+        locale: 'ro',
+        share: 0.7,
+        lower: 'sub 1% din oraș are un scor mai mic',
+        atLeast: 'doar sub 1% din oraș are 85+',
+        bar: 'sub 1% din oraș, cu scor între 85 și 89',
+      },
+      {
+        locale: 'ro',
+        share: 1,
+        lower: '1% din oraș are un scor mai mic',
+        atLeast: 'doar 1% din oraș are 85+',
+        bar: '1% din oraș, cu scor între 85 și 89',
+      },
+      {
+        locale: 'en',
+        share: 0.7,
+        lower: 'under 1% of the city scores lower',
+        atLeast: 'only under 1% of the city scores 85+',
+        bar: 'under 1% of the city scoring 85 to 89',
+      },
+      {
+        locale: 'en',
+        share: 1,
+        lower: '1% of the city scores lower',
+        atLeast: 'only 1% of the city scores 85+',
+        bar: '1% of the city scoring 85 to 89',
+      },
+    ] as const)(
+      'applies the 1% threshold to the raw share $share in $locale',
+      async ({ locale, share, lower, atLeast, bar }) => {
+        const histogram = Array.from({ length: 20 }, (_, index) =>
+          index === 8 ? 100 - share : index === 17 ? share : 0,
+        );
+        const view = await renderCard(
+          buildZoneHistogramResult({ score: 85, percentile: share, histogram }),
+          locale,
+        );
+
+        expect(view.facts).toContain(lower);
+        expect(view.facts).toContain(atLeast);
+        expect(view.bars(/%/u)[17]).toHaveTextContent(bar);
+      },
+    );
+
+    it('keeps an empty column at 0%', async () => {
+      const view = await renderCard(buildZoneHistogramResult(), 'ro');
+
+      expect(view.bars(/din oraș, cu scor între/u)[0]).toHaveTextContent(
+        '0% din oraș, cu scor între 0 și 4',
+      );
+    });
+
     it('leaves out the lower share when the percentile is missing', async () => {
       const view = await renderCard(buildZoneHistogramResult({ percentile: null }), 'en');
 

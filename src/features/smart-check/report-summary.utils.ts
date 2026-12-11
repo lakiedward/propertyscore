@@ -234,6 +234,5 @@ export function zoneStanding(zone: ZoneDistribution, score: number): ZoneStandin
 }
 
 export function builtAreaPercent(share: number): number | null {
-  const percent = Math.round(share);
-  return percent < 1 ? null : percent;
+  return share > 0 && share < 1 ? null : Math.round(share);
 }
