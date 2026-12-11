@@ -434,8 +434,8 @@ export const accessibilityChapter: ChapterBuilder = (report) => {
     summary.percentile === null
       ? ''
       : t(
-          ' De aici ajungi cu transportul public mai ușor decât din {0}% din zonele din {1}.',
-          ' Public transport is more convenient here than in {0}% of areas in {1}.',
+          ' De aici ajungi cu transportul public mai ușor decât din {0}% din {1}.',
+          ' Public transport is more convenient here than in {0}% of {1}.',
           String(Math.round(summary.percentile)),
           report.city.name,
         );

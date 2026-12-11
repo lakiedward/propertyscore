@@ -87,7 +87,7 @@ function standing(
       ? ''
       : `${t('Media orașului: ', 'City average: ')}<b>${String(Math.round(summary.city_avg))}</b>`;
   }
-  return `${t('{0} decât ', '{0} than ', esc(better))}<b>${String(Math.round(summary.percentile))}%</b>${t(' din zonele din {0}', ' of areas in {0}', esc(cityName))}`;
+  return `${t('{0} decât ', '{0} than ', esc(better))}<b>${String(Math.round(summary.percentile))}%</b>${t(' din {0}', ' of {0}', esc(cityName))}`;
 }
 
 export function scoreCard(

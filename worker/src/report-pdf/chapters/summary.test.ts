@@ -161,4 +161,46 @@ describe('summaryChapter', () => {
 
     expect(lead).toContain('Punctul slab e spațiile verzi.');
   });
+
+  it.each([
+    [
+      'ro',
+      '<b>38%</b> din oraș are un scor mai mic',
+      'doar <b>sub 1%</b> din oraș are 75+',
+      'Zonele cu mai multe clădiri cântăresc mai mult.',
+    ],
+    [
+      'en',
+      '<b>38%</b> of the city scores lower',
+      'only <b>under 1%</b> of the city scores 75+',
+      'Areas with more buildings count for more.',
+    ],
+  ] as const)(
+    'states the area card in shares of the built-up city (%s)',
+    async (locale, lower, atLeast, hint) => {
+      const example = await exampleReport(locale);
+      const histogram = Array.from({ length: 20 }, (_, bin) =>
+        bin === 4 ? 99.6 : bin === 15 ? 0.4 : 0,
+      );
+      const report: ReportData = {
+        ...example,
+        zone: { ...example.zone, percentile: 38, histogram, histogram_unit: 'built_area_pct' },
+      };
+      const html = summaryChapter(report).html;
+
+      expect(html).toContain(lower);
+      expect(html).toContain(atLeast);
+      expect(html).toContain(hint);
+      expect(html).not.toContain('din zone');
+      expect(html).not.toContain('of areas');
+    },
+  );
+
+  it('keeps the area card of a report frozen before the weighting in counted areas', async () => {
+    const html = summaryChapter(await exampleReport('ro')).html;
+
+    expect(html).toContain('<b>98%</b> din zone au un scor mai mic');
+    expect(html).toContain('<b>12</b> zone din 983 au 75+');
+    expect(html).toContain('Fiecare coloană e un grup de zone cu scoruri apropiate.');
+  });
 });
