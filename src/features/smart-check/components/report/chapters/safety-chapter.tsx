@@ -127,10 +127,7 @@ export function SafetyChapter({ report }: ReportChapterProps) {
           }}
         />
       ) : null}
-      <SafetyHelpCard
-        rows={helpRows(result)}
-        addressTimes={result.sections.health?.schema_version === 2}
-      />
+      <SafetyHelpCard rows={helpRows(result)} />
       <ChapterSources title={t('report.chapters.safety.sources.title')}>
         {sources.length > 0 ? (
           <p>

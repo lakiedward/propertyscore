@@ -153,6 +153,11 @@ describe('walkMinutes', () => {
     expect(walkMinutes(4)).toBe(1);
     expect(walkMinutes(370)).toBe(6);
   });
+
+  it('adds the walking detour like the PDF', () => {
+    expect(walkMinutes(320)).toBe(5);
+    expect(walkMinutes(1300)).toBe(21);
+  });
 });
 
 describe('heatRaster', () => {

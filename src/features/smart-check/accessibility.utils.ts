@@ -122,7 +122,7 @@ function boardingStopFor(
 
 function legsFor(destination: Destination): TripLeg[] {
   if (destination.by_walking) {
-    return [{ kind: 'walk', minutes: destination.minutes ?? 0 }];
+    return [{ kind: 'walk', minutes: Math.max(1, destination.minutes ?? 0) }];
   }
   const legs: TripLeg[] = [
     { kind: 'walk', minutes: destination.walk ?? 0 },
@@ -156,7 +156,9 @@ export function destinationRows(
       const minutes =
         mode === 'car'
           ? carRoute && Math.max(1, Math.round(carRoute.seconds / 60))
-          : destination.minutes;
+          : destination.minutes == null
+            ? null
+            : Math.max(1, destination.minutes);
       return minutes == null ? [] : [{ destination, minutes, carRoute }];
     })
     .sort((left, right) => left.minutes - right.minutes)

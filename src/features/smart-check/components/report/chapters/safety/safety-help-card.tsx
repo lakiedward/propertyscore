@@ -8,10 +8,9 @@ const MIN_BAR_PERCENT = 2;
 
 type SafetyHelpCardProps = {
   rows: readonly HelpRow[];
-  addressTimes: boolean;
 };
 
-export function SafetyHelpCard({ rows, addressTimes }: SafetyHelpCardProps) {
+export function SafetyHelpCard({ rows }: SafetyHelpCardProps) {
   const { t } = useTranslation('smartCheck');
   if (rows.length === 0) return null;
   const longest = Math.max(...rows.map((row) => row.barValue), 1) * BAR_HEADROOM;
@@ -48,11 +47,10 @@ export function SafetyHelpCard({ rows, addressTimes }: SafetyHelpCardProps) {
       <ol aria-label={t('report.chapters.safety.help.listLabel')} className="mt-4 grid">
         {rows.map((row) => {
           const Icon = row.icon;
-          const minutes = Math.round(row.minutes ?? 0);
           const value =
             row.metres === null
               ? t('report.chapters.safety.help.minutes', {
-                  count: addressTimes ? Math.max(1, minutes) : minutes,
+                  count: Math.max(1, Math.round(row.minutes ?? 0)),
                 })
               : formatDistanceM(row.metres);
           const detail =

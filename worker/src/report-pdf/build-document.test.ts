@@ -633,4 +633,108 @@ describe('buildReportDocument', () => {
     expect(html).toContain('href="https://propertyscore-app.netlify.app/inspection"');
     expect(html).not.toContain('/inspection?report=');
   });
+
+  it('walks to help with the same detour as the site', async () => {
+    const input = reportInputSchema.parse(await exampleInput());
+    const safety = input.result.safety as { landmarks: { type: string; distance_m: number }[] };
+    const distances: Record<string, number> = { nonstop: 0, police: 320, fire_station: 1300 };
+    const report = toReportData({
+      ...input,
+      result: {
+        ...input.result,
+        safety: {
+          ...safety,
+          landmarks: safety.landmarks.map((landmark) => ({
+            ...landmark,
+            distance_m: distances[landmark.type] ?? landmark.distance_m,
+          })),
+        },
+      },
+    });
+    const html = safetyChapter(report)?.html ?? '';
+    const row = (name: string) =>
+      new RegExp(`<small>${name}</small>.*?</li>`, 'u').exec(html)?.[0] ?? '';
+
+    expect(row('Central Market')).toContain('<small>1 min pe jos</small>');
+    expect(row('Poliția Locală Timișoara')).toContain('<b>320 m</b><small>5 min pe jos</small>');
+    expect(row('Detașamentul 2 Pompieri')).toContain('<small>21 min pe jos</small>');
+  });
+
+  async function walkingTripReport(locale: 'ro' | 'en', pathMetres: number | null, minutes = 0) {
+    const input = reportInputSchema.parse({ ...(await exampleInput()), locale });
+    const accessibility = input.result.accessibility as {
+      destinations: { by_walking: boolean; location: [number, number] }[];
+    };
+    const [lng, lat] = [input.longitude, input.latitude];
+    const path =
+      pathMetres === null
+        ? []
+        : [
+            {
+              mode: 'walk',
+              coordinates: [
+                [lng, lat],
+                [lng, lat + pathMetres / 111_320],
+              ],
+            },
+          ];
+    return toReportData({
+      ...input,
+      result: {
+        ...input.result,
+        accessibility: {
+          ...accessibility,
+          destinations: accessibility.destinations.map((destination) =>
+            destination.by_walking ? { ...destination, minutes, walk: minutes, path } : destination,
+          ),
+        },
+      },
+    });
+  }
+
+  it.each([
+    ['ro', 80, 'sub 100 m pe jos'],
+    ['ro', 100, '100 m pe jos'],
+    ['ro', 105, '110 m pe jos'],
+    ['en', 80, 'under 100 m on foot'],
+    ['en', 100, '100 m on foot'],
+    ['en', 105, '110 m on foot'],
+  ] as const)(
+    'measures a 1 min walk in %s from its %s m route',
+    async (locale, metres, distance) => {
+      const html = accessibilityChapter(await walkingTripReport(locale, metres, 1))?.html ?? '';
+
+      expect(html).toContain(`${distance}, `);
+      if (metres >= 100) expect(html).not.toMatch(/(sub|under) 100 m/u);
+    },
+  );
+
+  it.each([
+    ['ro', 'circa 80 m pe jos'],
+    ['en', 'about 80 m on foot'],
+  ] as const)('estimates a walk without a saved route in %s as %s', async (locale, distance) => {
+    const html = accessibilityChapter(await walkingTripReport(locale, null, 1))?.html ?? '';
+
+    expect(html).toContain(distance);
+    expect(html).not.toMatch(/(sub|under) 100 m/u);
+  });
+
+  it.each([
+    ['ro', 'sub 100 m pe jos', '1 min pe jos'],
+    ['en', 'under 100 m on foot', '1 min on foot'],
+  ] as const)(
+    'prints a landmark at the address as 1 min and %s under 100 m',
+    async (locale, distance, walk) => {
+      const report = await walkingTripReport(locale, 20);
+      const html = accessibilityChapter(report)?.html ?? '';
+
+      expect(report.unreadableSections).toEqual([]);
+      expect(html).toContain(distance);
+      expect(html).toContain(walk);
+      expect(html).toContain('<span class="acr-m"><b>1</b> min</span>');
+      expect(html).not.toContain('<b>0</b> min');
+      expect(html).not.toContain('>0 min');
+      expect(html).not.toMatch(/>0 m /u);
+    },
+  );
 });
