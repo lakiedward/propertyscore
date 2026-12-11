@@ -98,7 +98,7 @@ function toGeometry(
 }
 
 function percent(part: number, total: number): number {
-  return total === 0 ? 0 : Math.round((part / total) * 100);
+  return total === 0 ? 0 : Math.round((part / total) * 10_000) / 100;
 }
 
 export function buildReach(input: {

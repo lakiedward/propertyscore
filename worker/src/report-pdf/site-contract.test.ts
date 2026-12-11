@@ -273,4 +273,20 @@ describe('report contract with the site', () => {
 
     expect(pdf).toEqual(await siteWeakPointLabels(locale));
   });
+
+  it.each([33, 0.23])('reads a reach share of %s percent', async (sharePct) => {
+    const input = await freidorfReport();
+    const accessibility = input.result.accessibility as Record<string, unknown>;
+    const reach = accessibility.reach as Record<string, unknown>;
+    const report = toReportData({
+      ...input,
+      result: {
+        ...input.result,
+        accessibility: { ...accessibility, reach: { ...reach, share_pct: sharePct } },
+      },
+    });
+
+    expect(report.unreadableSections).toEqual([]);
+    expect(report.sections.accessibility).toMatchObject({ reach: { share_pct: sharePct } });
+  });
 });
