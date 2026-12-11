@@ -164,5 +164,188 @@ class DepartureTest(unittest.TestCase):
         self.assertEqual(route.departure_at("2026-11-03", "07:45"), datetime.datetime(2026, 11, 3, 7, 45))
 
 
+def street(identifier, tags, points):
+    return {
+        "kind": "w",
+        "id": identifier,
+        "tags": {"highway": "residential", **tags},
+        "nodes": [(f"{identifier}-{index}", lng, lat) for index, (lng, lat) in enumerate(points)],
+    }
+
+
+def joined(way, index, node):
+    nodes = list(way["nodes"])
+    nodes[index] = node
+    return {**way, "nodes": nodes}
+
+
+def neighbourhood(*extra):
+    south = street("south", {}, [(26.0 + step / 1000, 44.4) for step in range(11)])
+    north = street("north", {}, [(26.0 + step / 1000, 44.402) for step in range(11)])
+    west = joined(joined(street("west", {}, [(26.0, 44.4), (26.0, 44.402)]), 0, south["nodes"][0]), 1, north["nodes"][0])
+    east = joined(joined(street("east", {}, [(26.01, 44.4), (26.01, 44.402)]), 0, south["nodes"][10]), 1, north["nodes"][10])
+    return [south, north, west, east, *extra], south
+
+
+class PedestrianAccessTest(unittest.TestCase):
+    def test_reads_foot_before_access(self):
+        self.assertEqual(route.pedestrian_access({"access": "no", "foot": "yes"}), "open")
+        self.assertEqual(route.pedestrian_access({"access": "yes", "foot": "private"}), "no_through")
+        self.assertEqual(route.pedestrian_access({"access": "customers"}), "no_through")
+        self.assertEqual(route.pedestrian_access({"access": "no"}), "closed")
+        self.assertEqual(route.pedestrian_access({"foot": "permit", "access": "private"}), "no_through")
+        self.assertEqual(route.pedestrian_access({}), "open")
+
+    def test_motorways_are_never_walked(self):
+        self.assertEqual(route.way_access({"highway": "motorway"}), "closed")
+        self.assertEqual(route.way_access({"highway": "trunk"}), "open")
+        self.assertEqual(route.way_access({"building": "yes"}), "closed")
+
+
+class OpensBarrierTest(unittest.TestCase):
+    def test_opens_the_barriers_a_pedestrian_steps_around(self):
+        for barrier in ("block", "bollard", "planter", "jersey_barrier"):
+            self.assertTrue(route.opens_barrier({"barrier": barrier, "access": "no"}), barrier)
+        self.assertTrue(route.opens_barrier({"barrier": "block", "access": "private"}))
+
+    def test_keeps_gates_and_explicit_foot_tags(self):
+        for barrier in ("gate", "lift_gate", "sliding_gate", "wicket_gate", "swing_gate", "entrance"):
+            self.assertFalse(route.opens_barrier({"barrier": barrier, "access": "no"}), barrier)
+        self.assertFalse(route.opens_barrier({"barrier": "block", "access": "no", "foot": "no"}))
+        self.assertFalse(route.opens_barrier({"barrier": "block", "access": "no", "foot": "private"}))
+        self.assertFalse(route.opens_barrier({"barrier": "bollard"}))
+
+    def test_change_file_adds_foot_with_a_newer_version(self):
+        change = route.osm_change(
+            [{"id": "7", "version": 3, "lng": 26.1, "lat": 44.4, "tags": {"barrier": "block", "access": "no"}}]
+        )
+        self.assertIn('<node id="7" version="4" lat="44.4" lon="26.1">', change)
+        self.assertIn('<tag k="foot" v="yes" />', change)
+        self.assertIn('<tag k="access" v="no" />', change)
+
+
+class ParseOplTest(unittest.TestCase):
+    def test_reads_a_way_with_its_node_locations(self):
+        way = route.parse_opl_line(
+            "w5 v2 dV c0 t2025-01-01T00:00:00Z i0 u Thighway=service,name=Strada%20%Izvor Nn1x26.1y44.4,n2x26.2y44.5\n"
+        )
+        self.assertEqual(way["kind"], "w")
+        self.assertEqual(way["tags"], {"highway": "service", "name": "Strada Izvor"})
+        self.assertEqual(way["nodes"], [("1", 26.1, 44.4), ("2", 26.2, 44.5)])
+
+    def test_reads_a_tagged_node(self):
+        node = route.parse_opl_line("n9 v4 dV c0 t2025-01-01T00:00:00Z i0 u Tbarrier=block,access=no x25.98 y44.38\n")
+        self.assertEqual((node["kind"], node["id"], node["version"]), ("n", "9", 4))
+        self.assertEqual((node["lng"], node["lat"]), (25.98, 44.38))
+        self.assertEqual(node["tags"], {"barrier": "block", "access": "no"})
+
+
+class FirstSegmentTest(unittest.TestCase):
+    def test_a_point_by_a_public_street_keeps_its_own_link(self):
+        entities, _ = neighbourhood()
+        graph = route.build_street_graph(entities)
+        self.assertEqual(route.first_segment_exits(graph, (26.0051, 44.3999)), [])
+
+    def test_a_private_alley_leads_to_the_public_street(self):
+        entities, south = neighbourhood()
+        alley = joined(street("alley", {"highway": "service", "access": "private"}, [(26.005, 44.4), (26.005, 44.4008)]), 0, south["nodes"][5])
+        graph = route.build_street_graph([*entities, alley])
+        exits = route.first_segment_exits(graph, (26.0052, 44.4008))
+        self.assertEqual(len(exits), 1)
+        self.assertEqual((exits[0]["lng"], exits[0]["lat"]), (26.005, 44.4))
+        self.assertAlmostEqual(exits[0]["link_m"], 104, delta=3)
+        self.assertEqual(exits[0]["path"][0], [26.0052, 44.4008])
+        self.assertEqual(exits[0]["path"][-1], [26.005, 44.4])
+
+    def test_the_private_way_is_never_part_of_the_public_network(self):
+        entities, south = neighbourhood()
+        alley = joined(street("alley", {"highway": "service", "access": "private"}, [(26.005, 44.4), (26.005, 44.4008)]), 0, south["nodes"][5])
+        graph = route.build_street_graph([*entities, alley])
+        self.assertNotIn("alley-1", graph["main"])
+
+    def test_an_alley_longer_than_the_first_segment_gives_no_link(self):
+        entities, south = neighbourhood()
+        alley = joined(street("alley", {"highway": "service", "access": "private"}, [(26.005, 44.4), (26.005, 44.4016)]), 0, south["nodes"][5])
+        graph = route.build_street_graph([*entities, alley])
+        self.assertEqual(route.first_segment_exits(graph, (26.0051, 44.4016)), [])
+
+    def test_the_walk_to_the_alley_counts_in_the_first_segment(self):
+        entities, south = neighbourhood()
+        alley = joined(street("alley", {"highway": "service", "access": "private"}, [(26.005, 44.4), (26.005, 44.4012)]), 0, south["nodes"][5])
+        graph = route.build_street_graph([*entities, alley])
+        self.assertEqual(len(route.first_segment_exits(graph, (26.0052, 44.4012))), 1)
+        self.assertEqual(route.first_segment_exits(graph, (26.0058, 44.4012)), [])
+
+    def test_a_gate_is_crossed_only_as_the_first_segment(self):
+        entities, south = neighbourhood()
+        gate = {"kind": "n", "id": "gate", "tags": {"barrier": "gate", "access": "private"}, "lng": 26.003, "lat": 44.4005}
+        lane = street("lane", {}, [(26.003, 44.4), (26.003, 44.4005), (26.003, 44.401)])
+        lane = joined(joined(lane, 0, south["nodes"][3]), 1, ("gate", 26.003, 44.4005))
+        graph = route.build_street_graph([gate, *entities, lane])
+        self.assertNotIn("lane-2", graph["main"])
+        exits = route.first_segment_exits(graph, (26.0031, 44.401))
+        self.assertEqual([(item["lng"], item["lat"]) for item in exits], [(26.003, 44.4)])
+
+
+class CandidatePointsTest(unittest.TestCase):
+    def test_adds_each_exit_with_its_walking_minutes(self):
+        points = [{"id": "a", "lng": 1.0, "lat": 2.0}, {"id": "b", "lng": 3.0, "lat": 4.0}]
+        links = {"a": [{"lng": 1.1, "lat": 2.1, "link_m": 150.0, "path": []}]}
+        candidates, owners, exits = route.candidate_points(points, links, 4.5)
+        self.assertEqual([item["id"] for item in candidates], ["a", "a#exit1", "b"])
+        self.assertEqual(owners["a#exit1"], ("a", 2.0))
+        self.assertEqual(owners["b"], ("b", 0.0))
+        self.assertEqual(list(exits), ["a#exit1"])
+
+
+class FastestTest(unittest.TestCase):
+    owners = {"a": ("a", 0.0), "a#exit1": ("a", 2.0), "b": ("b", 0.0)}
+
+    def test_keeps_the_quickest_start_of_each_point(self):
+        best = route.fastest(
+            [("a", "s", 9.0), ("a#exit1", "s", 3.0), ("a", "t", 4.0), ("a#exit1", "t", math.nan), ("b", "s", None)],
+            self.owners,
+        )
+        self.assertEqual(best, {("a", "s"): (5.0, "a#exit1"), ("a", "t"): (4.0, "a")})
+
+    def test_adds_the_exit_minutes_of_both_ends(self):
+        best = route.fastest([("a#exit1", "a#exit1", 0.0), ("b", "a#exit1", 3.0), ("b", "a", 10.0)], self.owners, self.owners)
+        self.assertEqual(best[("b", "a")], (5.0, "b"))
+        self.assertEqual(best[("a", "a")], (4.0, "a#exit1"))
+
+
+class OwnedItinerariesTest(unittest.TestCase):
+    def test_reports_the_quickest_start_under_the_point_with_the_alley(self):
+        owners = {"a": ("a", 0.0), "a#exit1": ("a", 2.0)}
+        exits = {"a#exit1": {"path": [[0, 0], [1, 1], [2, 2]]}}
+        rows = [("a", "d", 15.0, 5.0, 10.0, 0, "8"), ("a#exit1", "d", 1.0, 2.0, 10.0, 0, "33")]
+        legs = [
+            ("a", "d", "best", 0, "walk", "", "[[0,0],[5,5]]"),
+            ("a#exit1", "d", "best", 0, "transit", "33", "[[2,2],[3,3]]"),
+            ("a#exit1", "d", "best", 1, "walk", "", "[[3,3],[4,4]]"),
+        ]
+        itineraries, paths = route.owned_itineraries(rows, legs, owners, exits)
+        self.assertEqual(itineraries, [("a", "d", 3.0, 2.0, 10.0, 0, "33")])
+        self.assertEqual(
+            paths,
+            [
+                ("a", "d", "best", 0, "walk", "", "[[0,0],[1,1],[2,2]]"),
+                ("a", "d", "best", 1, "transit", "33", "[[2,2],[3,3]]"),
+                ("a", "d", "best", 2, "walk", "", "[[3,3],[4,4]]"),
+            ],
+        )
+
+    def test_prepends_the_alley_to_a_first_walk(self):
+        owners = {"a#exit1": ("a", 1.0)}
+        exits = {"a#exit1": {"path": [[0, 0], [1, 1]]}}
+        _, paths = route.owned_itineraries(
+            [("a#exit1", "d", 4.0, 0.0, 0.0, 0, "")],
+            [("a#exit1", "d", "walk", 0, "walk", "", "[[1,1],[2,2]]")],
+            owners,
+            exits,
+        )
+        self.assertEqual(paths, [("a", "d", "walk", 0, "walk", "", "[[0,0],[1,1],[2,2]]")])
+
+
 if __name__ == "__main__":
     unittest.main()
