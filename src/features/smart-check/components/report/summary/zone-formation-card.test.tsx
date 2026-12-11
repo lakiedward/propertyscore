@@ -163,6 +163,30 @@ describe('ZoneFormationCard', () => {
       },
     );
 
+    it.each([
+      { locale: 'ro', score: 85, atLeast: 'doar 1% din oraș are 85+' },
+      { locale: 'en', score: 85, atLeast: 'only 1% of the city scores 85+' },
+      { locale: 'ro', score: 3, atLeast: 'doar 100% din oraș are 0+' },
+      { locale: 'en', score: 3, atLeast: 'only 100% of the city scores 0+' },
+    ] as const)(
+      'adds the one-decimal bars in tenths before the threshold (score $score, $locale)',
+      async ({ locale, score, atLeast }) => {
+        const bars = new Map([
+          [0, 0.2],
+          [8, 82.9],
+          [12, 15.9],
+          [17, 1],
+        ]);
+        const histogram = Array.from({ length: 20 }, (_, index) => bars.get(index) ?? 0);
+        const view = await renderCard(
+          buildZoneHistogramResult({ score, percentile: 50, histogram }),
+          locale,
+        );
+
+        expect(view.facts).toContain(atLeast);
+      },
+    );
+
     it('keeps an empty column at 0%', async () => {
       const view = await renderCard(buildZoneHistogramResult(), 'ro');
 

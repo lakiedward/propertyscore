@@ -239,19 +239,29 @@ describe('summaryChapter', () => {
     },
   );
 
+  const oneAtTheTop: [number, number][] = [
+    [2, 0.2],
+    [4, 82.9],
+    [10, 15.9],
+    [15, 1],
+  ];
+  const almostAllAtTheTop: [number, number][] = [
+    [2, 0.1],
+    [15, 33.3],
+    [16, 33.3],
+    [17, 33.3],
+  ];
+
   it.each([
-    ['ro', 'doar <b>1%</b> din oraș are 75+'],
-    ['en', 'only <b>1%</b> of the city scores 75+'],
+    ['ro', oneAtTheTop, 'doar <b>1%</b> din oraș are 75+'],
+    ['en', oneAtTheTop, 'only <b>1%</b> of the city scores 75+'],
+    ['ro', almostAllAtTheTop, 'doar <b>100%</b> din oraș are 75+'],
+    ['en', almostAllAtTheTop, 'only <b>100%</b> of the city scores 75+'],
   ] as const)(
     'adds the one-decimal bars in tenths before the threshold (%s)',
-    async (locale, atLeast) => {
+    async (locale, entries, atLeast) => {
       const example = await exampleReport(locale);
-      const bars = new Map([
-        [2, 0.2],
-        [4, 82.9],
-        [10, 15.9],
-        [15, 1],
-      ]);
+      const bars = new Map(entries);
       const histogram = Array.from({ length: 20 }, (_, bin) => bars.get(bin) ?? 0);
       const html = summaryChapter({
         ...example,

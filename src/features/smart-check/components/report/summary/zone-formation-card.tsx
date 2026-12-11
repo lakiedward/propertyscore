@@ -36,7 +36,7 @@ export function ZoneFormationCard({ result, scored, onOpenChapter }: ZoneFormati
   const { parts, lost } = formation(scored);
   const difference = average === null ? null : score - average;
   const from = Math.round(place.ownBin * place.binSize);
-  const atLeastPercent = builtAreaPercent(place.atLeast);
+  const atLeastPercent = builtAreaPercent(place.atLeast, place.zones);
   const lowerPercent = place.belowPercent === null ? null : builtAreaPercent(place.belowPercent);
   const showBuiltFacts = builtArea && place.zones > 0;
   const histogramLabel = builtArea

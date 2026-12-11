@@ -220,7 +220,7 @@ export function zoneStanding(zone: ZoneDistribution, score: number): ZoneStandin
       binSize,
       zones,
       belowPercent: zone.percentile,
-      atLeast: zones === 0 ? 0 : ((zones - below) / zones) * 100,
+      atLeast: zones - below,
     };
   }
   return {
@@ -233,6 +233,14 @@ export function zoneStanding(zone: ZoneDistribution, score: number): ZoneStandin
   };
 }
 
-export function builtAreaPercent(share: number): number | null {
-  return share > 0 && share < 1 ? null : Math.round(share);
+function tenths(value: number): number {
+  return Math.round(value * 10);
+}
+
+export function builtAreaPercent(part: number, total = 100): number | null {
+  const partTenths = tenths(part);
+  const totalTenths = tenths(total);
+  if (totalTenths <= 0 || partTenths <= 0) return 0;
+  if (partTenths * 100 < totalTenths) return null;
+  return Math.round((partTenths * 100) / totalTenths);
 }
