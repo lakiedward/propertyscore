@@ -1,5 +1,7 @@
 set local statement_timeout = '30min';
 
+select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('propertyscore.snapshot') & 2147483647, 3);
+
 create table private.cell_building_areas (
   snapshot_id uuid not null references public.score_snapshots (id) on delete cascade,
   cell_id uuid not null references private.grid_cells (id) on delete cascade,
