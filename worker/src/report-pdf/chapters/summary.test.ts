@@ -205,6 +205,38 @@ describe('summaryChapter', () => {
     },
   );
 
+  it.each([
+    [
+      'ro',
+      0.7,
+      '<b>sub 1%</b> din oraș are un scor mai mic',
+      'doar <b>sub 1%</b> din oraș are 75+',
+    ],
+    [
+      'en',
+      0.7,
+      '<b>under 1%</b> of the city scores lower',
+      'only <b>under 1%</b> of the city scores 75+',
+    ],
+    ['ro', 1, '<b>1%</b> din oraș are un scor mai mic', 'doar <b>1%</b> din oraș are 75+'],
+    ['en', 1, '<b>1%</b> of the city scores lower', 'only <b>1%</b> of the city scores 75+'],
+  ] as const)(
+    'reads the 1%% threshold before rounding (%s, %d)',
+    async (locale, share, lower, atLeast) => {
+      const example = await exampleReport(locale);
+      const histogram = Array.from({ length: 20 }, (_, bin) =>
+        bin === 4 ? 100 - share : bin === 15 ? share : 0,
+      );
+      const html = summaryChapter({
+        ...example,
+        zone: { ...example.zone, percentile: share, histogram, histogram_unit: 'built_area_pct' },
+      }).html;
+
+      expect(html).toContain(lower);
+      expect(html).toContain(atLeast);
+    },
+  );
+
   it('keeps the area card of a report frozen before the weighting in counted areas', async () => {
     const html = summaryChapter(await exampleReport('ro')).html;
 

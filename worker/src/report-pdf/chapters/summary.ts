@@ -390,8 +390,7 @@ function zoneHistogram(report: ReportData, score: number): string {
 
 function cityShare(locale: ReportLocale, percent: number): string {
   const { t } = reportFormat(locale);
-  const rounded = Math.round(percent);
-  return rounded < 1 ? t('sub 1%', 'under 1%') : `${String(rounded)}%`;
+  return percent < 1 ? t('sub 1%', 'under 1%') : `${String(Math.round(percent))}%`;
 }
 
 function formation(report: ReportData, scored: readonly Scored[]): string {
