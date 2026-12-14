@@ -1,8 +1,9 @@
+import { isFlatDistribution } from '../../../worker/src/report/zone-distribution.ts';
 import { type GreenPark, nearbyPark } from './green.utils';
 import { REPORT_CATEGORY_KEYS } from './report.schemas';
 import type { ReportCategoryKey, ReportResult } from './report.types';
 
-type CategorySummary = NonNullable<ReportResult['categories'][ReportCategoryKey]>;
+export { zoneStanding, displayPercent } from '../../../worker/src/report/zone-distribution.ts';
 
 export type ScoredCategory = {
   key: ReportCategoryKey;
@@ -47,10 +48,6 @@ export function reportContexts(result: ReportResult): ReportContext[] {
     ...(seismic ? (['seismic'] as const) : []),
     ...(investment ? (['investment'] as const) : []),
   ];
-}
-
-function isFlatDistribution(summary: CategorySummary): boolean {
-  return summary.city_min === summary.city_max || summary.histogram.filter(Boolean).length <= 1;
 }
 
 export function scoredCategories(result: ReportResult): ScoredCategory[] {
@@ -193,54 +190,3 @@ export function formation(scored: readonly ScoredCategory[]): {
 }
 
 export type HistogramUnit = 'built_area_pct' | 'cells';
-
-type ZoneDistribution = Pick<ReportResult['zone'], 'histogram' | 'histogram_unit' | 'percentile'>;
-
-export type ZoneStanding = {
-  unit: HistogramUnit;
-  ownBin: number;
-  binSize: number;
-  zones: number;
-  belowPercent: number | null;
-  atLeast: number;
-};
-
-export function zoneStanding(zone: ZoneDistribution, score: number): ZoneStanding {
-  const { histogram } = zone;
-  const unit = zone.histogram_unit ?? 'cells';
-  const bins = Math.max(histogram.length, 1);
-  const binSize = 100 / bins;
-  const ownBin = Math.min(bins - 1, Math.floor(score / binSize));
-  const zones = histogram.reduce((sum, count) => sum + count, 0);
-  const below = histogram.slice(0, ownBin).reduce((sum, count) => sum + count, 0);
-  if (unit === 'built_area_pct') {
-    return {
-      unit,
-      ownBin,
-      binSize,
-      zones,
-      belowPercent: zone.percentile,
-      atLeast: zones - below,
-    };
-  }
-  return {
-    unit,
-    ownBin,
-    binSize,
-    zones,
-    belowPercent: zones === 0 ? 0 : Math.floor((below / zones) * 100),
-    atLeast: zones - below,
-  };
-}
-
-function tenths(value: number): number {
-  return Math.round(value * 10);
-}
-
-export function builtAreaPercent(part: number, total = 100): number | null {
-  const partTenths = tenths(part);
-  const totalTenths = tenths(total);
-  if (totalTenths <= 0 || partTenths <= 0) return 0;
-  if (partTenths * 100 < totalTenths) return null;
-  return Math.round((partTenths * 100) / totalTenths);
-}

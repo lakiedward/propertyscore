@@ -155,6 +155,7 @@ type ZoneHistogramOptions = {
   score?: number;
   percentile?: number | null;
   histogram?: readonly number[];
+  weights?: readonly string[];
 };
 
 export function buildZoneHistogramResult({
@@ -162,6 +163,7 @@ export function buildZoneHistogramResult({
   score,
   percentile,
   histogram,
+  weights,
 }: ZoneHistogramOptions = {}): Record<string, unknown> {
   const base = freidorfResult as unknown as {
     zone: Record<string, unknown>;
@@ -183,6 +185,7 @@ export function buildZoneHistogramResult({
       histogram_unit: unit,
       ...(score === undefined ? {} : { score }),
       ...(percentile === undefined ? {} : { percentile }),
+      ...(weights === undefined ? {} : { histogram_weights: weights }),
       ...(histogram === undefined ? {} : { histogram }),
     },
   };

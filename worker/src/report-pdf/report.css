@@ -1008,11 +1008,12 @@ svg.i {
 .scC-ax,
 .scC-r {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr) 150px;
-  gap: 16px;
+  grid-template-columns: 220px minmax(0, 1fr) 232px;
+  gap: 28px;
   align-items: center;
 }
 .scC-ax {
+  padding-inline: 6px;
   margin-top: 14px;
   height: 22px;
 }
@@ -1117,6 +1118,7 @@ svg.i {
   font-weight: 800;
 }
 .scC-r .dl {
+  white-space: normal;
   text-align: right;
 }
 .fsec {

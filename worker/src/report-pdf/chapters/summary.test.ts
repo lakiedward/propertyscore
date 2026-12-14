@@ -239,6 +239,91 @@ describe('summaryChapter', () => {
     },
   );
 
+  it.each(['ro', 'en'] as const)(
+    'uses the same eligible area for bars and the whole 85+ tail in %s',
+    async (locale) => {
+      const example = await exampleReport(locale);
+      const under = locale === 'ro' ? 'sub 1%' : 'under 1%';
+      const cases = [
+        { low: 99.1, high: 1, expected: under },
+        { low: 74.6, high: 25.5, expected: '25%' },
+        { low: 98.8, high: 1, expected: '1%' },
+        { low: 99, high: 1, expected: under, part: 99n },
+        { low: 99, high: 1, expected: '1%', part: 100n },
+        { low: 100, high: 0, expected: '0%', part: 0n },
+        { low: 100, high: 0, expected: under, part: 1n },
+        { low: 97.5, high: 2.5, expected: '3%', part: 250n },
+      ];
+      for (const { low, high, part, expected } of cases) {
+        const histogram = Array.from({ length: 20 }, (_, i) =>
+          i === 8 ? low : i === 17 ? high : 0,
+        );
+        const weights =
+          part === undefined
+            ? undefined
+            : Array.from({ length: 20 }, (_, i) =>
+                String(i === 8 ? 10000n - part : i === 17 ? part : 0n),
+              );
+
+        const html = summaryChapter({
+          ...example,
+          zone: {
+            ...example.zone,
+            score: 87,
+            percentile: 0.99,
+            histogram,
+            histogram_unit: 'built_area_pct',
+            histogram_weights: weights,
+          },
+        }).html;
+        expect(html).toContain(
+          locale === 'ro'
+            ? `<b>${under}</b> din oraș are un scor mai mic`
+            : `<b>${under}</b> of the city scores lower`,
+        );
+        expect(html).toContain(
+          locale === 'ro'
+            ? `doar <b>${expected}</b> din oraș are 85+`
+            : `only <b>${expected}</b> of the city scores 85+`,
+        );
+      }
+    },
+  );
+
+  it('preserves exact weights when reading a report for the PDF', async () => {
+    const text = await readFile(
+      new URL('../fixtures/example-report.json', import.meta.url),
+      'utf8',
+    );
+    const input = reportInputSchema.parse(JSON.parse(text));
+    const weights = Array.from({ length: 20 }, (_, i) =>
+      i === 0 ? '120000012345678901' : i === 15 ? '1' : '0',
+    );
+    for (const summary of [input.result.zone, input.result.categories.accessibility]) {
+      summary.histogram_unit = 'built_area_pct';
+      summary.histogram_weights = weights;
+    }
+    const report = toReportData(reportInputSchema.parse(input));
+    expect(report.zone.histogram_weights).toEqual(weights);
+    expect(report.categories.accessibility.histogram_weights).toEqual(weights);
+  });
+
+  it('keeps the signed difference with a three-digit healthcare score', async () => {
+    const report = await exampleReport('en');
+    const health = {
+      ...report.categories.health,
+      score: 100,
+      city_avg: 48,
+      city_min: 0,
+      city_max: 100,
+      histogram: [1, 1],
+    };
+    const html = summaryChapter({ ...report, categories: { ...report.categories, health } }).html;
+    expect(html).toContain(
+      '<b class="num">100</b></span></span><span class="dl up">+52 compared with the city average</span>',
+    );
+  });
+
   const oneAtTheTop: [number, number][] = [
     [2, 0.2],
     [4, 82.9],

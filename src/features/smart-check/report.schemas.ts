@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { histogramWeightsSchema } from '../../../worker/src/report/zone-distribution.ts';
 import { accessibilitySectionSchema } from './sections/accessibility.schemas';
 import { airSectionSchema } from './sections/air.schemas';
 import { educationSectionSchema } from './sections/education.schemas';
@@ -48,6 +49,7 @@ const distributionSchema = z.object({
   city_min: scoreSchema.nullable().optional(),
   city_max: scoreSchema.nullable().optional(),
   histogram: z.array(z.number()),
+  histogram_weights: histogramWeightsSchema,
   histogram_unit: z.enum(['built_area_pct', 'cells']).optional(),
 });
 
