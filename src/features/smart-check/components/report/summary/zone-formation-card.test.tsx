@@ -227,6 +227,17 @@ describe('ZoneFormationCard', () => {
       );
     });
 
+    it.each([
+      ['ro', '32% din oraș, cu scor între 95 și 100', 'doar 32% din oraș are 95+'],
+      ['en', '32% of the city scoring 95 to 100', 'only 32% of the city scores 95+'],
+    ] as const)('includes the maximum score in the last bin in %s', async (locale, title, fact) => {
+      const histogram = Array.from({ length: 20 }, (_, i) =>
+        i === 0 ? 67.8 : i === 19 ? 32.2 : 0,
+      );
+      const view = await renderCard(buildZoneHistogramResult({ score: 100, histogram }), locale);
+      expect(view.facts).toContain(fact);
+      expect(view.bars(/%/u)[19]).toHaveTextContent(title);
+    });
     it('keeps an empty column at 0%', async () => {
       const view = await renderCard(buildZoneHistogramResult(), 'ro');
 

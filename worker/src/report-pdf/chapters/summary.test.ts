@@ -308,6 +308,22 @@ describe('summaryChapter', () => {
     expect(report.categories.accessibility.histogram_weights).toEqual(weights);
   });
 
+  it('keeps the signed difference with a three-digit healthcare score', async () => {
+    const report = await exampleReport('en');
+    const health = {
+      ...report.categories.health,
+      score: 100,
+      city_avg: 48,
+      city_min: 0,
+      city_max: 100,
+      histogram: [1, 1],
+    };
+    const html = summaryChapter({ ...report, categories: { ...report.categories, health } }).html;
+    expect(html).toContain(
+      '<b class="num">100</b></span></span><span class="dl up">+52 compared with the city average</span>',
+    );
+  });
+
   const oneAtTheTop: [number, number][] = [
     [2, 0.2],
     [4, 82.9],
