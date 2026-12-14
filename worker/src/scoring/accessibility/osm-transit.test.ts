@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -84,6 +84,40 @@ describe('buildOsmNetwork', () => {
     expect(network.stops.find((stop) => stop.key === 'osm:n4')?.modes).toEqual(['bus', 'tram']);
   });
 
+  it('keeps scheduled departures tied to the OSM direction even when patterns change order', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'osm-gtfs-'));
+    directories.push(directory);
+    const network = buildOsmNetwork(parse());
+    const options = {
+      network,
+      params: TEST_PARAMS,
+      validFrom: '2026-11-01',
+      validTo: '2026-12-31',
+      directory,
+    };
+    await writeFile(join(directory, 'frequencies.txt'), 'stale');
+    const timetable = async () => {
+      await writeSyntheticGtfs(options);
+      return (await readFile(join(directory, 'stop_times.txt'), 'utf8'))
+        .trim()
+        .split('\n')
+        .slice(1)
+        .sort();
+    };
+    const first = await timetable();
+    expect(await readdir(directory)).not.toContain('frequencies.txt');
+    network.patterns.reverse();
+    expect(await timetable()).toEqual(first);
+    const departures = first
+      .filter((row) => row.startsWith('osm:r300:') && row.endsWith(',1'))
+      .map((row) => clockSeconds(row.split(',')[1] ?? ''));
+    expect(departures).toHaveLength(72);
+    expect(departures[0]).toBeGreaterThanOrEqual(5 * 3600);
+    expect(departures.at(-1)).toBeLessThan(23 * 3600);
+    expect(departures.every((time, index) => time === (departures[0] ?? 0) + index * 900)).toBe(
+      true,
+    );
+  });
   it('writes a timetable from the default frequencies that the GTFS reader reads back', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'osm-gtfs-'));
     directories.push(directory);

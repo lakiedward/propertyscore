@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { promisify } from 'node:util';
@@ -327,28 +328,25 @@ export async function writeSyntheticGtfs(options: {
 
   const tripRows: string[][] = [];
   const stopTimeRows: (string | number)[][] = [];
-  const frequencyRows: (string | number)[][] = [];
-  network.patterns.forEach((pattern, index) => {
+  network.patterns.forEach((pattern) => {
     const route = routeByKey.get(pattern.routeKey);
     if (!route) return;
     const mode = params.modes[route.mode];
     const speed = (mode.osm_speed_kmh * 1000) / 3600;
-    const tripId = `p${index}`;
-    tripRows.push([route.key, 'all', tripId, pattern.directionLabel]);
-    let offset = 0;
-    pattern.stopKeys.forEach((key, position) => {
-      const stop = stopByKey.get(key);
-      const previous = stopByKey.get(pattern.stopKeys[position - 1] ?? '');
-      if (stop && previous) offset += distanceMeters(previous, stop) / speed;
-      const time = clock(serviceStart + offset);
-      stopTimeRows.push([tripId, time, time, key, position + 1]);
-    });
-    frequencyRows.push([
-      tripId,
-      clock(serviceStart),
-      clock(serviceEnd),
-      Math.round(3600 / mode.osm_departures_per_hour),
-    ]);
+    const headway = Math.round(3600 / mode.osm_departures_per_hour);
+    const phase = createHash('sha256').update(route.key).digest().readUInt32BE() % headway;
+    for (let departure = serviceStart + phase; departure < serviceEnd; departure += headway) {
+      const tripId = `${route.key}:${departure}`;
+      tripRows.push([route.key, 'all', tripId, pattern.directionLabel]);
+      let offset = 0;
+      pattern.stopKeys.forEach((key, position) => {
+        const stop = stopByKey.get(key);
+        const previous = stopByKey.get(pattern.stopKeys[position - 1] ?? '');
+        if (stop && previous) offset += distanceMeters(previous, stop) / speed;
+        const time = clock(departure + offset);
+        stopTimeRows.push([tripId, time, time, key, position + 1]);
+      });
+    }
   });
 
   const files: Record<string, string> = {
@@ -390,8 +388,8 @@ export async function writeSyntheticGtfs(options: {
       ['trip_id', 'arrival_time', 'departure_time', 'stop_id', 'stop_sequence'],
       stopTimeRows,
     ),
-    'frequencies.txt': csv(['trip_id', 'start_time', 'end_time', 'headway_secs'], frequencyRows),
   };
+  await rm(join(directory, 'frequencies.txt'), { force: true });
   for (const [name, content] of Object.entries(files)) {
     await writeFile(join(directory, name), content, 'utf8');
   }
