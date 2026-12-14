@@ -127,6 +127,30 @@ describe('greenChapter', () => {
     expect(greenChapter(report)?.html).toContain(`<h2>${title}</h2>`);
   });
 
+  it.each([
+    ['ro', 0.5, 'cât verde e în jur și cât de aproape sunt parcurile mari'],
+    ['ro', undefined, 'cât verde e în jur și cât de aproape sunt parcurile mari'],
+    ['ro', 0.2, 'cât verde e în jur și cât de aproape sunt parcurile, inclusiv cele mici'],
+    ['en', 0.5, 'the amount of green space nearby and the distance to large parks'],
+    ['en', 0.2, 'how much green is around and how close the parks are, small ones included'],
+  ] as const)(
+    'says what the %s score takes into account with a %s ha small park threshold',
+    async (locale, smallMinHa, text) => {
+      const report = await exampleReport(locale);
+      const section = report.sections.green;
+      if (!section) throw new Error('The example report has no green section');
+      const scored = {
+        ...report,
+        sections: {
+          ...report.sections,
+          green: { ...section, thresholds: { small_full_m: 300, small_min_ha: smallMinHa } },
+        },
+      };
+
+      expect(greenChapter(scored)?.html).toContain(text);
+    },
+  );
+
   it('uses the near park distance of the report thresholds', async () => {
     const report = withParks(await exampleReport('ro'), [park('near', 'Parcul Mic', 0.3, 280)]);
     const stricter = {

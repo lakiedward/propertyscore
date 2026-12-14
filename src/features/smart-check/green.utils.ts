@@ -38,6 +38,15 @@ function byWalkDuration(section: Green): GreenPark[] {
   return [...section.parks].sort((left, right) => walkDuration(left) - walkDuration(right));
 }
 
+/** Until formula v3 only parks of at least 0.5 ha counted as nearby parks. */
+const V3_SMALL_PARK_MIN_HA = 0.5;
+
+/** Whether the report was scored with a formula (v4 on) that counts parks under 0.5 ha. */
+export function countsSmallParks(section: Green | null | undefined): boolean {
+  const minHa = section?.thresholds?.small_min_ha;
+  return minHa !== undefined && minHa < V3_SMALL_PARK_MIN_HA;
+}
+
 function nearbyLimit(section: Green): number {
   return section.thresholds?.small_full_m ?? NEARBY_PARK_M;
 }

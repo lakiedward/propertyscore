@@ -22,6 +22,43 @@ const walkCases = [
 vi.mock('@/components/map/map-canvas', () => import('@/test/mocks/map-canvas'));
 
 describe('GreenChapter', { timeout: 20_000 }, () => {
+  it.each([
+    { locale: 'ro', smallMinHa: 0.5, copy: ro, key: 'included' },
+    { locale: 'ro', smallMinHa: 0.2, copy: ro, key: 'includedSmallParks' },
+    { locale: 'en', smallMinHa: 0.5, copy: en, key: 'included' },
+    { locale: 'en', smallMinHa: 0.2, copy: en, key: 'includedSmallParks' },
+  ] as const)(
+    'says what the score takes into account with a $smallMinHa ha small park threshold in $locale',
+    async ({ locale, smallMinHa, copy, key }) => {
+      const raw = buildCoressiResult();
+      const green = raw.green as { thresholds: Record<string, number> };
+      const result = parseReportResult({
+        ...raw,
+        green: { ...green, thresholds: { ...green.thresholds, small_min_ha: smallMinHa } },
+      });
+      if (!result) throw new Error('fixture is not a report result');
+      const plain = (text: string) => text.replace(/<\/?strong>/g, '');
+      const other = key === 'included' ? 'includedSmallParks' : 'included';
+      const hasText = (text: string) => (_: string, element: Element | null) =>
+        element?.textContent === plain(text);
+
+      await renderWithProviders(
+        <GreenChapter
+          report={{ ...buildReportRow(), status: 'ready', result }}
+          onOpenChapter={vi.fn()}
+        />,
+        { locale },
+      );
+
+      expect(
+        await screen.findAllByText(hasText(copy.report.chapters.green.score[key])),
+      ).not.toHaveLength(0);
+      expect(screen.queryAllByText(hasText(copy.report.chapters.green.score[other]))).toHaveLength(
+        0,
+      );
+    },
+  );
+
   it('lists the nearby and large parks and highlights the one that is pressed', async () => {
     const { user } = await renderAppRoute(`/check/result/${SEEDED_REPORT.id}?chapter=green`, {
       auth: signedInAs(),

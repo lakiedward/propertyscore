@@ -774,6 +774,7 @@
           "average": "Average {{average}}",
           "range": "City areas: {{min}}–{{max}}",
           "included": "<strong>Takes into account</strong> how much green is around and how close the large parks are",
+          "includedSmallParks": "<strong>Takes into account</strong> how much green is around and how close the parks are, small ones included",
           "excluded": "<strong>Does not take into account</strong> how well kept the parks are or private gardens"
         },
         "sources": {

@@ -52,6 +52,44 @@ describe('scoreGreenCell', () => {
   });
 });
 
+describe('scoreGreenCell with v4 small parks', () => {
+  // Report 106, Str. Diaconul Coressi, Sibiu: Parcul Gheorghe Țițeica (0.22 ha) is 5 m away.
+  const coressi = {
+    cell_id: 'address',
+    shares: { '300': 0.0157, '500': 0.0063, '1000': 0.0183 },
+    nearest_small_id: null,
+    nearest_small_m: null,
+    nearest_large_id: null,
+    nearest_large_m: null,
+  };
+  const large = { green_area_id: 'cetatii', walk_m: 2222 };
+
+  it('scores report 106 at 13 when the nearest small park had to be 0.5 ha (v3)', () => {
+    const row = scoreGreenCell(coressi, params, {
+      small: { green_area_id: 'vasile-aaron', walk_m: 1053 },
+      large,
+      distanceMethod: 'pedestrian_routing',
+    });
+
+    expect(row.score).toBe(13);
+  });
+
+  it('gives report 106 full near-park points and 36 once the 0.22 ha park counts (v4)', () => {
+    const row = scoreGreenCell(
+      coressi,
+      { ...params, small_min_ha: 0.2 },
+      {
+        small: { green_area_id: 'titeica', walk_m: 5 },
+        large,
+        distanceMethod: 'pedestrian_routing',
+      },
+    );
+
+    expect(row.score).toBe(36);
+    expect(row.inputs).toMatchObject({ components: { c1: 0.021, c3: 1, c4: 0.389 } });
+  });
+});
+
 describe('routedWalks', () => {
   const leg = (meters: number) => ({ seconds: Math.round(meters / 1.25), meters });
   const park = (key: 'small' | 'large', id: string, meters: number | null) => ({

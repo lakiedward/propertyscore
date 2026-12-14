@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { ChapterScoreCard } from '@/components/report/chapter-score-card';
 import { ChapterSources } from '@/components/report/chapter-sources';
@@ -15,9 +16,17 @@ type ChapterScoreBlockProps = {
   chapter: 'green' | 'noise';
   hue: ReportHue;
   sourceLabels: Readonly<Record<string, string>>;
+  /** Replaces the chapter's default "takes into account" line. */
+  included?: ReactNode;
 };
 
-export function ChapterScoreBlock({ report, chapter, hue, sourceLabels }: ChapterScoreBlockProps) {
+export function ChapterScoreBlock({
+  report,
+  chapter,
+  hue,
+  sourceLabels,
+  included,
+}: ChapterScoreBlockProps) {
   const { t } = useTranslation('smartCheck');
   const { result } = report;
   const summary = result.categories[chapter];
@@ -90,7 +99,7 @@ export function ChapterScoreBlock({ report, chapter, hue, sourceLabels }: Chapte
               : null
           }
           measures={{
-            included: (
+            included: included ?? (
               <Trans t={t} i18nKey={`${base}.score.included`} components={{ strong: <b /> }} />
             ),
             excluded: (

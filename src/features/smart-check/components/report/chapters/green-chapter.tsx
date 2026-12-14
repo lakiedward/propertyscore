@@ -1,8 +1,9 @@
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { ReportChapterHead } from '@/components/report/report-chapter-head';
 import { scoreBand } from '@/components/report/score-bands';
 import { formatNumber } from '@/i18n/format';
 import {
+  countsSmallParks,
   isParkWalkEstimated,
   listedParks,
   nearbyPark,
@@ -108,6 +109,15 @@ export function GreenChapter({ report }: ReportChapterProps) {
           osm: t('report.chapters.green.sources.osm'),
           walk_routing: t('report.chapters.green.sources.walk_routing'),
         }}
+        included={
+          countsSmallParks(section) ? (
+            <Trans
+              t={t}
+              i18nKey="report.chapters.green.score.includedSmallParks"
+              components={{ strong: <b /> }}
+            />
+          ) : undefined
+        }
       />
     </section>
   );

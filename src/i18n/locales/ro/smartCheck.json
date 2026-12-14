@@ -787,6 +787,7 @@
           "average": "Media {{average}}",
           "range": "Zonele orașului: {{min}}–{{max}}",
           "included": "<strong>Ține cont de</strong> cât verde e în jur și cât de aproape sunt parcurile mari",
+          "includedSmallParks": "<strong>Ține cont de</strong> cât verde e în jur și cât de aproape sunt parcurile, inclusiv cele mici",
           "excluded": "<strong>Nu ține cont de</strong> cât de îngrijite sunt parcurile sau de curțile private"
         },
         "sources": {
