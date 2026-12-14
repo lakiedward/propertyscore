@@ -102,6 +102,12 @@ function heatLayers(
 
 export const noiseChapter: ChapterBuilder = (report) => {
   const { t, formatNumber } = reportFormat(report.locale);
+  const city = report.city.name;
+  const quieter = {
+    better: t('Mai liniștit', 'Quieter'),
+    best: t('Printre cele mai liniștite zone din {0}', 'Among the quietest areas in {0}', city),
+    worst: t('Printre cele mai zgomotoase zone din {0}', 'Among the noisiest areas in {0}', city),
+  };
   const summary = report.categories.noise;
   const section = report.sections.noise;
   const theme = categoryTheme(report.locale, 'noise');
@@ -113,9 +119,7 @@ export const noiseChapter: ChapterBuilder = (report) => {
       title: t('Zgomotul din jurul adresei', 'Noise around the address'),
     });
     return {
-      html: chapter(
-        head + scoreCard('noise', report, { better: t('Mai liniștit', 'Quieter') }) + sourcesNote,
-      ),
+      html: chapter(head + scoreCard('noise', report, quieter) + sourcesNote),
       maps: [],
     };
   }
@@ -216,7 +220,7 @@ export const noiseChapter: ChapterBuilder = (report) => {
         );
   return {
     html: chapter(
-      `${head}<section class="gzA zgA"><div class="gzA-m">${mapHtml(report.locale, map)}${key}</div><aside class="gzA-p"><div class="eyebrow">${t('La adresă', 'At the address')}</div><div class="gzA-t"><div class="fqx-big zgb"><b>${decibelBand(section.lden)}</b><span>${t('ziua, {0}', 'during the day, {0}', reference(report.locale, section.lden))}</span></div>${night}</div><h3 class="zg-h3">${t('Ce se aude cel mai tare', 'The loudest sources')}</h3>${list}</aside></section><div class="zg-eq">${scale}</div>${footnote(method)}<div class="sfB-rest">${scoreCard('noise', report, { better: t('Mai liniștit', 'Quieter') })}${sourcesNote}</div>`,
+      `${head}<section class="gzA zgA"><div class="gzA-m">${mapHtml(report.locale, map)}${key}</div><aside class="gzA-p"><div class="eyebrow">${t('La adresă', 'At the address')}</div><div class="gzA-t"><div class="fqx-big zgb"><b>${decibelBand(section.lden)}</b><span>${t('ziua, {0}', 'during the day, {0}', reference(report.locale, section.lden))}</span></div>${night}</div><h3 class="zg-h3">${t('Ce se aude cel mai tare', 'The loudest sources')}</h3>${list}</aside></section><div class="zg-eq">${scale}</div>${footnote(method)}<div class="sfB-rest">${scoreCard('noise', report, quieter)}${sourcesNote}</div>`,
     ),
     maps: [map],
   };

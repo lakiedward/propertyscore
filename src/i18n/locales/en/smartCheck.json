@@ -326,6 +326,7 @@
           "lowerShare": "<b>{{percent}}%</b> of the city scores lower",
           "atLeast": "only <b>{{percent}}%</b> of the city scores {{from}}+",
           "lowerShareUnder": "<b>under 1%</b> of the city scores lower",
+          "lowerShareOver": "<b>over 99%</b> of the city scores lower",
           "atLeastUnder": "only <b>under 1%</b> of the city scores {{from}}+",
           "histTitle": "Where the area stands in the whole city",
           "histHint": "Share of the city at each score, by built-up area.",
@@ -496,6 +497,8 @@
         "badge": "Accuracy: address · public transport",
         "leadAreas": "The city average is {{average}}. From here, public transport gets you around more easily than from {{percent}}% of the city's zones.",
         "lead": "The city average is {{average}}. From here, public transport gets you around more easily than from {{percent}}% of the city.",
+        "leadBest": "The city average is {{average}}. Public transport here is among the best in {{city}}.",
+        "leadWorst": "The city average is {{average}}. Public transport here is among the weakest in {{city}}.",
         "leadPlain": "The stops around and the trips from here to the city's key places.",
         "mapLabel": "Map of trips by public transport",
         "mapChip": "Transport routes",
@@ -553,6 +556,8 @@
         },
         "scoreHeadlineAreas": "Better than <b>{{percent}}%</b> of the city's zones",
         "scoreHeadline": "Better than <b>{{percent}}%</b> of the city",
+        "scoreHeadlineBest": "Among the best areas in the city",
+        "scoreHeadlineWorst": "Among the weakest areas in the city",
         "scoreYou": "You · {{score}}",
         "scoreAverage": "Average {{average}}",
         "scoreRange": "City zones: {{min}}–{{max}}",
@@ -610,7 +615,9 @@
         "lead": {
           "average": "The city average is {{average}}.",
           "betterAreas": "Here you have more within reach than in {{percent}}% of {{city}}'s areas.",
-          "better": "More is within reach here than in {{percent}}% of {{city}}."
+          "better": "More is within reach here than in {{percent}}% of {{city}}.",
+          "best": "More is within reach here than almost anywhere in {{city}}.",
+          "worst": "Less is within reach here than almost anywhere in {{city}}."
         },
         "noData": "We have no 15-minute places data for this address.",
         "map": {
@@ -1236,7 +1243,7 @@
           "safety": "Safety",
           "accessibility": "Accessibility",
           "fifteenMinute": "15 minutes",
-          "green": "Green",
+          "green": "Green spaces",
           "noise": "Noise",
           "airIndustry": "Air and industry",
           "seismic": "Seismic",
@@ -1273,7 +1280,7 @@
         "strength": "places within a 15-minute walk"
       },
       "green": {
-        "name": "Green",
+        "name": "Green spaces",
         "topic": "Green space",
         "weakness": "green space",
         "strength": "green space"

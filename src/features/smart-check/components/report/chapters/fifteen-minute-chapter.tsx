@@ -5,7 +5,13 @@ import { ReportChapterHead } from '@/components/report/report-chapter-head';
 import { scoreBand } from '@/components/report/score-bands';
 import { formatDate, formatList, formatNumber } from '@/i18n/format';
 import { WALK_LIMIT_MIN, formatSourceDate, walkingTimeMethod } from '../../../fifteen-minute.utils';
-import { isBuiltAreaUnit, scoredCategories, standing } from '../../../report-summary.utils';
+import {
+  categoryPoints,
+  isBuiltAreaUnit,
+  percentileStanding,
+  scoredCategories,
+  standing,
+} from '../../../report-summary.utils';
 import type { ReportChapterProps } from '../report-chapter-props';
 import { FifteenMinuteChoiceCard } from './fifteen-minute/fifteen-minute-choice-card';
 import { FifteenMinutePlaces } from './fifteen-minute/fifteen-minute-places';
@@ -32,6 +38,18 @@ export function FifteenMinuteChapter({ report, shareToken }: ReportChapterProps)
           total: section.total,
           limit,
         });
+  const leadStanding = (percentile: number) => {
+    const position = percentileStanding(percentile);
+    if (position.kind !== 'better') {
+      return t(`report.chapters.fifteenMinute.lead.${position.kind}`, { city: cityName });
+    }
+    return t(
+      summary && isBuiltAreaUnit(summary)
+        ? 'report.chapters.fifteenMinute.lead.better'
+        : 'report.chapters.fifteenMinute.lead.betterAreas',
+      { percent: position.percent, city: cityName },
+    );
+  };
   const lead =
     summary?.city_avg == null
       ? undefined
@@ -39,14 +57,7 @@ export function FifteenMinuteChapter({ report, shareToken }: ReportChapterProps)
           t('report.chapters.fifteenMinute.lead.average', {
             average: Math.round(summary.city_avg),
           }),
-          summary.percentile === null
-            ? null
-            : t(
-                isBuiltAreaUnit(summary)
-                  ? 'report.chapters.fifteenMinute.lead.better'
-                  : 'report.chapters.fifteenMinute.lead.betterAreas',
-                { percent: Math.round(summary.percentile), city: cityName },
-              ),
+          summary.percentile === null ? null : leadStanding(summary.percentile),
         ]
           .filter(Boolean)
           .join(' ');
@@ -203,7 +214,9 @@ export function FifteenMinuteChapter({ report, shareToken }: ReportChapterProps)
               i18nKey="report.chapters.fifteenMinute.sources.weight"
               values={{
                 weight: formatNumber(weight, { maximumFractionDigits: 0 }),
-                points: formatNumber((item.score * weight) / 100, { maximumFractionDigits: 1 }),
+                points: formatNumber(categoryPoints(result, item.key) ?? 0, {
+                  maximumFractionDigits: 1,
+                }),
               }}
               components={{ strong: <b /> }}
             />

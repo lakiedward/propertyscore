@@ -5,7 +5,7 @@ import { REPORT_HUES } from '@/components/report/report-hues';
 import { ReportChapterHead } from '@/components/report/report-chapter-head';
 import { formatDate, formatList, formatNumber } from '@/i18n/format';
 import { airVerdict, hasWinterPeak, splitPeriod } from '../../../air-industry.utils';
-import { scoredCategories } from '../../../report-summary.utils';
+import { categoryPoints, scoredCategories } from '../../../report-summary.utils';
 import { formatDistanceM } from '../../../safety.utils';
 import { AirIndustryScoreCard } from '../air-industry/air-industry-score-card';
 import { AirMonthsCard } from '../air-industry/air-months-card';
@@ -134,7 +134,7 @@ export function AirIndustryChapter({ report }: ReportChapterProps) {
         key,
         name: t(`report.categories.${key}.name`),
         weight: formatNumber(weight, { maximumFractionDigits: 0 }),
-        points: formatNumber((item.score * weight) / 100, { maximumFractionDigits: 1 }),
+        points: formatNumber(categoryPoints(result, item.key) ?? 0, { maximumFractionDigits: 1 }),
       },
     ];
   });

@@ -335,6 +335,7 @@
           "lowerShare": "<b>{{percent}}%</b> din oraș are un scor mai mic",
           "atLeast": "doar <b>{{percent}}%</b> din oraș are {{from}}+",
           "lowerShareUnder": "<b>sub 1%</b> din oraș are un scor mai mic",
+          "lowerShareOver": "<b>peste 99%</b> din oraș are un scor mai mic",
           "atLeastUnder": "doar <b>sub 1%</b> din oraș are {{from}}+",
           "histTitle": "Unde se află zona față de tot orașul",
           "histHint": "Cât din oraș are fiecare scor. Zonele cu mai multe clădiri cântăresc mai mult.",
@@ -507,6 +508,8 @@
         "badge": "Precizie: adresă · transport public",
         "leadAreas": "Media orașului e {{average}}. De aici ajungi cu transportul public mai ușor decât din {{percent}}% din zonele orașului.",
         "lead": "Media orașului e {{average}}. De aici ajungi cu transportul public mai ușor decât din {{percent}}% din oraș.",
+        "leadBest": "Media orașului e {{average}}. Transportul public de aici e printre cele mai bune din {{city}}.",
+        "leadWorst": "Media orașului e {{average}}. Transportul public de aici e printre cele mai slabe din {{city}}.",
         "leadPlain": "Stațiile din jur și drumurile de aici către punctele importante ale orașului.",
         "mapLabel": "Harta drumurilor cu transportul public",
         "mapChip": "Trasee transport",
@@ -564,6 +567,8 @@
         },
         "scoreHeadlineAreas": "Mai bine decât <b>{{percent}}%</b> din zonele orașului",
         "scoreHeadline": "Mai bine decât <b>{{percent}}%</b> din oraș",
+        "scoreHeadlineBest": "Printre cele mai bune zone din oraș",
+        "scoreHeadlineWorst": "Printre cele mai slabe zone din oraș",
         "scoreYou": "Tu · {{score}}",
         "scoreAverage": "Media {{average}}",
         "scoreRange": "Zonele orașului: {{min}}–{{max}}",
@@ -621,7 +626,9 @@
         "lead": {
           "average": "Media orașului e {{average}}.",
           "betterAreas": "Aici ai mai multe la îndemână decât în {{percent}}% din zonele din {{city}}.",
-          "better": "Aici ai mai multe la îndemână decât în {{percent}}% din {{city}}."
+          "better": "Aici ai mai multe la îndemână decât în {{percent}}% din {{city}}.",
+          "best": "Aici ai la îndemână mai mult decât aproape oriunde în {{city}}.",
+          "worst": "Aici ai la îndemână mai puțin decât aproape oriunde în {{city}}."
         },
         "noData": "Nu avem date despre locurile de la 15 minute pentru această adresă.",
         "map": {
@@ -1254,7 +1261,7 @@
           "safety": "Siguranță",
           "accessibility": "Accesibilitate",
           "fifteenMinute": "15 minute",
-          "green": "Green",
+          "green": "Spații verzi",
           "noise": "Zgomot",
           "airIndustry": "Aer și industrie",
           "seismic": "Seismic",
@@ -1291,7 +1298,7 @@
         "strength": "locuri la 15 minute pe jos"
       },
       "green": {
-        "name": "Green",
+        "name": "Spații verzi",
         "topic": "Spațiile verzi",
         "weakness": "spațiile verzi",
         "strength": "spații verzi"

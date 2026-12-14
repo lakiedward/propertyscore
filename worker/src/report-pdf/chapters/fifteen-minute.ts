@@ -1,3 +1,4 @@
+import { percentileStanding } from '../../report/score-display.ts';
 import type { CategoryKey } from '../../scoring/categories.ts';
 import type { ChapterBuilder } from '../chapter.ts';
 import {
@@ -129,6 +130,14 @@ function choiceTiles(locale: ReportLocale, section: FifteenMinute): string {
   return `<section class="card ac fqx fqxP"><div class="ac-h"><div><div class="eyebrow">${t('Ai de unde alege', 'A choice of places')}</div><h3>${t('Nu doar un loc aproape, ci mai multe din care alegi', 'More than one place nearby to choose from')}</h3></div></div><div class="fqx-tiles">${tiles.join('')}</div>${fewerNote(locale, rest)}</section>`;
 }
 
+function subScoreStanding(locale: ReportLocale, percentile: number): string {
+  const { t } = reportFormat(locale);
+  const position = percentileStanding(percentile);
+  if (position.kind === 'best') return t('printre cele mai bune', 'among the best');
+  if (position.kind === 'worst') return t('printre cele mai slabe', 'among the weakest');
+  return t('mai bine decât {0}%', 'better than {0}%', String(position.percent));
+}
+
 function subScore(
   key: CategoryKey,
   report: ReportData,
@@ -147,9 +156,7 @@ function subScore(
     summary.city_avg === null
       ? ''
       : t('media orașului {0}', 'City average: {0}', String(Math.round(summary.city_avg))),
-    summary.percentile === null
-      ? ''
-      : t('mai bine decât {0}%', 'better than {0}%', String(Math.round(summary.percentile))),
+    summary.percentile === null ? '' : subScoreStanding(report.locale, summary.percentile),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -252,22 +259,35 @@ export const fifteenMinuteChapter: ChapterBuilder = (report) => {
     };
   }
   const all = section.covered === section.total;
+  const position = summary.percentile === null ? null : percentileStanding(summary.percentile);
   const better =
-    summary.percentile === null
+    position === null
       ? ''
-      : summary.histogram_unit === 'built_area_pct'
+      : position.kind === 'best'
         ? t(
-            ' Aici ai mai multe la îndemână decât în {0}% din {1}.',
-            ' More is within reach here than in {0}% of {1}.',
-            String(Math.round(summary.percentile)),
+            ' Aici ai la îndemână mai mult decât aproape oriunde în {0}.',
+            ' More is within reach here than almost anywhere in {0}.',
             report.city.name,
           )
-        : t(
-            ' Aici ai mai multe la îndemână decât în {0}% din zonele din {1}.',
-            ' More is within reach here than in {0}% of areas in {1}.',
-            String(Math.round(summary.percentile)),
-            report.city.name,
-          );
+        : position.kind === 'worst'
+          ? t(
+              ' Aici ai la îndemână mai puțin decât aproape oriunde în {0}.',
+              ' Less is within reach here than almost anywhere in {0}.',
+              report.city.name,
+            )
+          : summary.histogram_unit === 'built_area_pct'
+            ? t(
+                ' Aici ai mai multe la îndemână decât în {0}% din {1}.',
+                ' More is within reach here than in {0}% of {1}.',
+                String(position.percent),
+                report.city.name,
+              )
+            : t(
+                ' Aici ai mai multe la îndemână decât în {0}% din zonele din {1}.',
+                ' More is within reach here than in {0}% of areas in {1}.',
+                String(position.percent),
+                report.city.name,
+              );
   const head = chapterHead(report.locale, {
     eyebrow: categoryEyebrow(report.locale, 'fifteen_minute', summary),
     color: theme.color,

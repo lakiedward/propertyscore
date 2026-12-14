@@ -25,6 +25,7 @@ import {
 import type { ReportData, ReportLocale } from '../report-data.ts';
 import { categoryTheme } from '../theme.ts';
 import { reachScaleKey, reachShareDisplay, type ReachScaleKey } from '../../report/reach-share.ts';
+import { percentileStanding } from '../../report/score-display.ts';
 
 type Accessibility = NonNullable<ReportData['sections']['accessibility']>;
 type Destination = Accessibility['destinations'][number];
@@ -430,22 +431,35 @@ export const accessibilityChapter: ChapterBuilder = (report) => {
     String(farthestStopMin),
   );
   const lineCount = new Set(section.stops.flatMap((stop) => stop.routes)).size;
+  const position = summary.percentile === null ? null : percentileStanding(summary.percentile);
   const better =
-    summary.percentile === null
+    position === null
       ? ''
-      : summary.histogram_unit === 'built_area_pct'
+      : position.kind === 'best'
         ? t(
-            ' De aici ajungi cu transportul public mai ușor decât din {0}% din {1}.',
-            ' Public transport is more convenient here than in {0}% of {1}.',
-            String(Math.round(summary.percentile)),
+            ' Transportul public de aici e printre cele mai bune din {0}.',
+            ' Public transport here is among the best in {0}.',
             report.city.name,
           )
-        : t(
-            ' De aici ajungi cu transportul public mai ușor decât din {0}% din zonele din {1}.',
-            ' Public transport is more convenient here than in {0}% of areas in {1}.',
-            String(Math.round(summary.percentile)),
-            report.city.name,
-          );
+        : position.kind === 'worst'
+          ? t(
+              ' Transportul public de aici e printre cele mai slabe din {0}.',
+              ' Public transport here is among the weakest in {0}.',
+              report.city.name,
+            )
+          : summary.histogram_unit === 'built_area_pct'
+            ? t(
+                ' De aici ajungi cu transportul public mai ușor decât din {0}% din {1}.',
+                ' Public transport is more convenient here than in {0}% of {1}.',
+                String(position.percent),
+                report.city.name,
+              )
+            : t(
+                ' De aici ajungi cu transportul public mai ușor decât din {0}% din zonele din {1}.',
+                ' Public transport is more convenient here than in {0}% of areas in {1}.',
+                String(position.percent),
+                report.city.name,
+              );
   const head = chapterHead(report.locale, {
     eyebrow: categoryEyebrow(report.locale, 'accessibility', summary),
     color: theme.color,

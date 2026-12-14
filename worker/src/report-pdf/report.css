@@ -1176,6 +1176,10 @@ svg.i {
 .fhist .mepin path {
   fill: #2f5164;
 }
+.fhist .mepin-l {
+  stroke: #2f5164;
+  stroke-width: 1.5;
+}
 .fhist .mepin text {
   font: 800 12px var(--font);
   fill: #fff;

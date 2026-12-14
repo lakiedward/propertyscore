@@ -86,7 +86,7 @@ describe('ZoneFormationCard', () => {
         'ro',
       );
 
-      expect(view.facts).toContain('100% din oraș are un scor mai mic');
+      expect(view.facts).toContain('peste 99% din oraș are un scor mai mic');
       expect(view.facts).toContain('doar sub 1% din oraș are 85+');
     });
 

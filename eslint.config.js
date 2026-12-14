@@ -125,7 +125,7 @@ export default defineConfig([
           patterns: [
             {
               regex:
-                '(?:^|/)worker/src/(?!report/zone-distribution\\.ts$|report-pdf/fixtures/example-report\\.json$)',
+                '(?:^|/)worker/src/(?!report/zone-distribution\\.ts$|report/score-display\\.ts$|report-pdf/fixtures/(?:example-report|report-140-scores)\\.json$)',
               message: 'Keep frontend runtime modules independent of the worker.',
             },
           ],

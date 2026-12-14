@@ -1,9 +1,18 @@
+import {
+  percentileStanding,
+  scoreContributions,
+} from '../../../worker/src/report/score-display.ts';
 import { isFlatDistribution } from '../../../worker/src/report/zone-distribution.ts';
 import { type GreenPark, nearbyPark } from './green.utils';
 import { REPORT_CATEGORY_KEYS } from './report.schemas';
 import type { ReportCategoryKey, ReportResult } from './report.types';
 
 export { zoneStanding, displayPercent } from '../../../worker/src/report/zone-distribution.ts';
+export {
+  histogramPinLayout,
+  lowerShare,
+  percentileStanding,
+} from '../../../worker/src/report/score-display.ts';
 
 export type ScoredCategory = {
   key: ReportCategoryKey;
@@ -155,9 +164,7 @@ export type StandingKind =
 export function standing(item: ScoredCategory): StandingKind {
   if (item.isFlat) return { kind: 'flat' };
   if (item.percentile === null) return { kind: 'none' };
-  if (item.percentile >= 99) return { kind: 'best' };
-  if (item.percentile <= 1) return { kind: 'worst' };
-  return { kind: 'better', percent: Math.round(item.percentile) };
+  return percentileStanding(item.percentile);
 }
 
 export type CityDifference =
@@ -170,23 +177,21 @@ export function cityDifference(item: ScoredCategory): CityDifference {
   return { kind: delta > 0 ? 'up' : 'down', points: Math.abs(delta) };
 }
 
-function weightShares(scored: readonly ScoredCategory[]): Map<ReportCategoryKey, number> {
-  const total = scored.reduce((sum, item) => sum + item.weight, 0) || 1;
-  return new Map(scored.map((item) => [item.key, (item.weight / total) * 100]));
-}
-
 export type FormationPart = { key: ReportCategoryKey; points: number };
 
-export function formation(scored: readonly ScoredCategory[]): {
-  parts: FormationPart[];
-  lost: number;
-} {
-  const shares = weightShares(scored);
-  const parts = scored
-    .map((item) => ({ key: item.key, points: (item.score * (shares.get(item.key) ?? 0)) / 100 }))
-    .sort((left, right) => (shares.get(right.key) ?? 0) - (shares.get(left.key) ?? 0));
-  const lost = Math.max(0, 100 - parts.reduce((sum, part) => sum + part.points, 0));
-  return { parts, lost };
+/** Area-score contributions in tenths; the parts add up to the displayed score. */
+export function formation(
+  scored: readonly ScoredCategory[],
+  areaScore: number,
+): { parts: FormationPart[]; lost: number } {
+  return scoreContributions(scored, areaScore);
+}
+
+/** The contribution a chapter shows, identical to the summary card. */
+export function categoryPoints(result: ReportResult, key: ReportCategoryKey): number | null {
+  if (result.zone.score === null) return null;
+  const { parts } = formation(scoredCategories(result), result.zone.score);
+  return parts.find((part) => part.key === key)?.points ?? null;
 }
 
 export type HistogramUnit = 'built_area_pct' | 'cells';
