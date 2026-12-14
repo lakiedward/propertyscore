@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(20);
+select plan(28);
 
 update public.score_snapshots set status = 'failed', finished_at = now(), error_code = 'test_setup'
 where status = 'building';
@@ -31,6 +31,7 @@ select private.seed_cell_scores(:'snapshot_id', :'sibiu_id');
 update private.cell_scores
 set
   is_residential = cell_id in (:'cell_a', :'cell_b', :'cell_c'),
+  overall = case cell_id when :'cell_a'::uuid then 20 when :'cell_b'::uuid then 60 end,
   categories = case cell_id
     when :'cell_a'::uuid then '{"accessibility": 20, "green": 50}'::jsonb
     when :'cell_b'::uuid then '{"accessibility": 60, "green": 50}'::jsonb
@@ -133,6 +134,40 @@ select results_eq(
   'An address score above every built-up cell beats all of the built-up area'
 );
 
+select is(
+  (select summary #> '{categories,accessibility,histogram_weights}'
+   from private.summarize_report_zone(:'snapshot_id', :'cell_b') as summary),
+  (select stats #> '{cities,sibiu,categories,accessibility,histogram_weights}'
+   from public.score_snapshots where id = :'snapshot_id'),
+  'Reports use the category weights from the snapshot'
+);
+
+select is(
+  (select jsonb_array_length(summary #> '{zone,histogram_weights}')
+   from private.summarize_report_zone(:'snapshot_id', :'cell_b') as summary),
+  20,
+  'The overall score freezes all twenty weights'
+);
+
+update public.score_snapshots
+set stats = stats #- '{cities,sibiu,overall,histogram_weights}' #- '{cities,sibiu,categories,accessibility,histogram_weights}'
+where id = :'snapshot_id';
+
+select is(
+  (select jsonb_array_length(summary #> '{categories,accessibility,histogram_weights}')
+   from private.summarize_report_zone(:'snapshot_id', :'cell_b') as summary),
+  20,
+  'New reports on older snapshots recover missing weights from measured areas'
+);
+
+select is(
+  (select summary #> '{zone,histogram_weights}'
+   from private.summarize_report_zone(:'snapshot_id', :'cell_b') as summary),
+  (select summary #> '{categories,accessibility,histogram_weights}'
+   from private.summarize_report_zone(:'snapshot_id', :'cell_b') as summary),
+  'With identical measured areas the recovered overall and category weights agree'
+);
+
 delete from private.noise_buildings where snapshot_id = :'snapshot_id';
 select private.compute_snapshot_stats(:'snapshot_id');
 
@@ -197,6 +232,29 @@ select is(
   private.weighted_percent_below(array[10, 20, 30]::numeric[], array[1, 2, 1]::double precision[], 20),
   50::numeric,
   'A tie counts half of its weight'
+);
+
+select is(
+  private.score_distribution(array[0, 100, null]::numeric[], array[99.004, 0.996, 400]::double precision[]) -> 'histogram_weights',
+  '["99004","0","0","0","0","0","0","0","0","0","0","0","0","0","0","0","0","0","0","996"]'::jsonb,
+  'An unscored cell is excluded and a share below one percent keeps its precision'
+);
+
+select is(
+  private.score_distribution(array[0, 100]::numeric[], array[99.004, 0.996]::double precision[]) #> '{histogram,19}',
+  '1.0'::jsonb,
+  'Legacy percentages remain rounded'
+);
+
+select is(
+  private.score_distribution(array[0, 95, 100]::numeric[], array[99, 0.125, 0.875]::double precision[]) #> '{histogram_weights,19}',
+  '"1000"'::jsonb,
+  'The last bin includes 100 and keeps exactly one percent'
+);
+
+select ok(
+  not (private.score_distribution(array[0, 95]::numeric[], array[0, 0]::double precision[]) ? 'histogram_weights'),
+  'Cell counts have no area weights'
 );
 
 set local role anon;

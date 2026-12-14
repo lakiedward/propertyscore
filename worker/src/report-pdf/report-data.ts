@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { histogramWeightsSchema } from '../report/zone-distribution.ts';
 
 import { carRouteSchema } from '../report/car-route-contract.ts';
 import { investmentSectionSchema } from '../report/investment-contract.ts';
@@ -27,6 +28,7 @@ const categorySummarySchema = z.object({
   city_min: score.nullable().optional(),
   city_max: score.nullable().optional(),
   histogram: z.array(z.number()),
+  histogram_weights: histogramWeightsSchema,
   histogram_unit: histogramUnit.optional(),
   weight: z.number().min(0),
 });
@@ -379,6 +381,7 @@ const summarySchema = z.looseObject({
     city_min: score.nullable().optional(),
     city_max: score.nullable().optional(),
     histogram: z.array(z.number()),
+    histogram_weights: histogramWeightsSchema,
     histogram_unit: histogramUnit.optional(),
   }),
   categories: z.record(z.enum(CATEGORY_KEYS), categorySummarySchema),

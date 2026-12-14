@@ -5,7 +5,7 @@ import { formatNumber } from '@/i18n/format';
 import { cn } from '@/lib/utils';
 import { CATEGORY_META, type ReportTab } from '../../../report-chapter-meta';
 import {
-  builtAreaPercent,
+  displayPercent,
   formation,
   zoneStanding,
   type ScoredCategory,
@@ -36,13 +36,13 @@ export function ZoneFormationCard({ result, scored, onOpenChapter }: ZoneFormati
   const { parts, lost } = formation(scored);
   const difference = average === null ? null : score - average;
   const from = Math.round(place.ownBin * place.binSize);
-  const atLeastPercent = builtAreaPercent(place.atLeast, place.zones);
-  const lowerPercent = place.belowPercent === null ? null : builtAreaPercent(place.belowPercent);
-  const showBuiltFacts = builtArea && place.zones > 0;
+  const atLeastPercent = place.atLeast;
+  const lowerPercent = place.belowPercent === null ? null : displayPercent(place.belowPercent);
+  const showBuiltFacts = builtArea && place.hasData;
   const histogramLabel = builtArea
     ? t('report.chapters.summary.formation.histLabel', { city: result.city.name })
     : t('report.chapters.summary.formation.cells.histLabel', {
-        count: place.zones,
+        count: place.total,
         city: result.city.name,
       });
 
@@ -123,7 +123,7 @@ export function ZoneFormationCard({ result, scored, onOpenChapter }: ZoneFormati
                   <Trans
                     t={t}
                     i18nKey="report.chapters.summary.formation.cells.atLeast"
-                    values={{ count: place.atLeast, total: formatNumber(place.zones), from }}
+                    values={{ count: place.atLeast, total: formatNumber(place.total), from }}
                     components={{ b: <b /> }}
                   />
                 )}
@@ -144,8 +144,8 @@ export function ZoneFormationCard({ result, scored, onOpenChapter }: ZoneFormati
               : t('report.chapters.summary.formation.cells.histHint')}
           </p>
           <ZoneHistogram
-            histogram={zone.histogram}
-            unit={place.unit}
+            histogram={place.histogram}
+            barShares={builtArea ? place.barShares : undefined}
             score={score}
             average={average}
             ownBin={place.ownBin}
@@ -155,10 +155,10 @@ export function ZoneFormationCard({ result, scored, onOpenChapter }: ZoneFormati
             className="hidden w760:block"
           />
           <ZoneHistogram
-            histogram={zone.histogram}
+            histogram={place.histogram}
+            barShares={builtArea ? place.barShares : undefined}
             score={score}
             average={average}
-            unit={place.unit}
             ownBin={place.ownBin}
             width={340}
             height={Math.round(HISTOGRAM_HEIGHT * 0.8)}
