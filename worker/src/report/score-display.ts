@@ -161,29 +161,17 @@ export function histogramPinLayout(input: HistogramPinInput): HistogramPinLayout
 type ZoneDistribution = Parameters<typeof isFlatDistribution>[0] & {
   score: number | null;
   percentile: number | null;
-  city_avg: number | null;
 };
 
 export type CityPosition = {
-  standing: PercentileStanding | null;
+  standing: PercentileStanding;
   countsAreas: boolean;
-  versusAverage: { kind: 'above' | 'below' | 'at' | 'flat'; average: number } | null;
 };
 
 export function cityPosition(zone: ZoneDistribution): CityPosition | null {
-  if (zone.score === null) return null;
-  const flat = isFlatDistribution(zone);
-  const score = Math.round(zone.score);
-  const average = zone.city_avg === null ? null : Math.round(zone.city_avg);
+  if (zone.score === null || zone.percentile === null || isFlatDistribution(zone)) return null;
   return {
-    standing: flat || zone.percentile === null ? null : percentileStanding(zone.percentile),
+    standing: percentileStanding(zone.percentile),
     countsAreas: zone.histogram_unit !== 'built_area_pct',
-    versusAverage:
-      average === null
-        ? null
-        : {
-            kind: flat ? 'flat' : score > average ? 'above' : score < average ? 'below' : 'at',
-            average,
-          },
   };
 }

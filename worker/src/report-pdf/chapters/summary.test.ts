@@ -382,48 +382,51 @@ describe('summaryChapter city position', () => {
   }
 
   it.each([
-    ['ro', 'built_area_pct', 'Mai bine decât 72% din Timișoara', 'Peste media din Timișoara (46).'],
-    ['en', 'built_area_pct', 'Better than 72% of Timișoara', 'Above the Timișoara average (46).'],
+    [
+      'ro',
+      'built_area_pct',
+      'Mai bine decât 54% din Timișoara',
+      'Media orașului 43.',
+      'față de 43 media orașului.',
+    ],
+    [
+      'en',
+      'built_area_pct',
+      'Better than 54% of Timișoara',
+      'City average: 43.',
+      'compared with the city average of 43.',
+    ],
     [
       'ro',
       undefined,
-      'Mai bine decât 72% din zonele din Timișoara',
-      'Peste media din Timișoara (46).',
+      'Mai bine decât 54% din zonele din Timișoara',
+      'Media orașului 43.',
+      'față de 43 media orașului.',
     ],
     [
       'en',
       undefined,
-      'Better than 72% of the areas in Timișoara',
-      'Above the Timișoara average (46).',
+      'Better than 54% of the areas in Timișoara',
+      'City average: 43.',
+      'compared with the city average of 43.',
     ],
   ] as const)(
-    'puts the %s city position on the cover and in the summary (%s)',
-    async (locale, unit, line, note) => {
+    'puts only the percentile verdict on the %s cover and in the summary (%s)',
+    async (locale, unit, line, note, lead) => {
       const report = withZone(await exampleReport(locale), {
-        score: 61,
-        percentile: 72.4,
+        score: 40,
+        city_avg: 43,
+        percentile: 54.2,
         histogram_unit: unit,
       });
       const html = summaryChapter(report).html;
 
       expect(coverCard(html)).toContain(`<span class="pos">${line}</span>`);
       expect(coverCard(html)).toContain(`<small>${note}`);
-      expect(summaryLead(html)).toContain(`${line}. ${note}`);
+      expect(summaryLead(html)).toContain(`${lead} ${line}.`);
+      expect(html).not.toMatch(/(Peste|Sub|La) media din|(Above|Below|At) the .* average/u);
     },
   );
-
-  it.each([
-    ['ro', 46, 'La media din Timișoara (46).'],
-    ['ro', 30, 'Sub media din Timișoara (46).'],
-    ['en', 46, 'At the Timișoara average (46).'],
-    ['en', 30, 'Below the Timișoara average (46).'],
-  ] as const)('writes the %s note for a score of %d', async (locale, score, note) => {
-    const html = summaryChapter(
-      withZone(await exampleReport(locale), { score, percentile: 40 }),
-    ).html;
-
-    expect(coverCard(html)).toContain(note);
-  });
 
   it.each([
     ['ro', 99.4, 'Printre cele mai bune zone din Timișoara'],

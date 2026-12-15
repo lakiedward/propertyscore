@@ -1249,11 +1249,6 @@
           "best": "Among the best areas in {{city}}",
           "worst": "Among the weakest areas in {{city}}"
         },
-        "versusAverage": {
-          "above": "Above the {{city}} average ({{average}}).",
-          "below": "Below the {{city}} average ({{average}}).",
-          "at": "At the {{city}} average ({{average}})."
-        },
         "noScore": "No data",
         "mapLabel": "Green space around the address · OpenStreetMap",
         "mapTitle": "Map of the green space around the address",

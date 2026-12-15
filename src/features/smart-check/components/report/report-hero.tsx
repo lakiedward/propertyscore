@@ -44,28 +44,17 @@ export function ReportHero({ report, shareToken }: ReportHeroProps) {
   const isWideHero = useMediaQuery(WIDE_HERO_QUERY);
   const position = cityPosition(result.zone);
   const cityName = result.city.name;
-  const standing = position?.standing ?? null;
   const positionLine =
-    standing === null
+    position === null
       ? null
-      : standing.kind === 'better'
+      : position.standing.kind === 'better'
         ? t(
-            position?.countsAreas
+            position.countsAreas
               ? 'report.frame.hero.position.betterAreas'
               : 'report.frame.hero.position.better',
-            { percent: standing.percent, city: cityName },
+            { percent: position.standing.percent, city: cityName },
           )
-        : t(`report.frame.hero.position.${standing.kind}`, { city: cityName });
-  const versus = position?.versusAverage ?? null;
-  const averageNote =
-    versus === null
-      ? null
-      : versus.kind === 'flat'
-        ? t('report.frame.hero.zoneAverage', { average: versus.average })
-        : t(`report.frame.hero.versusAverage.${versus.kind}`, {
-            city: cityName,
-            average: versus.average,
-          });
+        : t(`report.frame.hero.position.${position.standing.kind}`, { city: cityName });
   const center = reportCenter(report);
   const green = result.sections.green;
 
@@ -217,7 +206,11 @@ export function ReportHero({ report, shareToken }: ReportHeroProps) {
                     </p>
                   ) : null}
                   <small className="text-caption leading-[1.4] text-muted-foreground">
-                    {averageNote}{' '}
+                    {result.zone.city_avg === null
+                      ? null
+                      : t('report.frame.hero.zoneAverage', {
+                          average: Math.round(result.zone.city_avg),
+                        })}{' '}
                     {result.zone.city_max === null || result.zone.city_max === undefined
                       ? null
                       : t('report.frame.hero.zoneBest', {
