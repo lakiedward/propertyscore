@@ -1,4 +1,5 @@
-import type { CategoryKey } from '../scoring/categories.ts';
+import { percentileStanding, scoreContributions } from '../report/score-display.ts';
+import { CATEGORY_KEYS, type CategoryKey } from '../scoring/categories.ts';
 import { SCORE_BANDS, bandWidthPercent, scoreBand } from './bands.ts';
 import { esc, reportFormat, labelFor, localize } from './format.ts';
 import { icon, type IconName } from './icons.ts';
@@ -74,11 +75,13 @@ function bandTrack(
   return `<div class="scvs"><div class="scvs-t">${track}</div>${range}${mean}<div class="scvs-me" style="left:${String(score)}%;--c:${color}"><b>${t('Tu · {0}', 'You · {0}', String(score))}</b></div></div>`;
 }
 
+type StandingCopy = { better: string; best: string; worst: string };
+
 function standing(
   locale: ReportLocale,
   summary: CategorySummary,
   cityName: string,
-  better: string,
+  copy: StandingCopy,
 ): string {
   const { t } = reportFormat(locale);
   const spread = (summary.city_max ?? 100) - (summary.city_min ?? 0);
@@ -87,17 +90,32 @@ function standing(
       ? ''
       : `${t('Media orașului: ', 'City average: ')}<b>${String(Math.round(summary.city_avg))}</b>`;
   }
+  const position = percentileStanding(summary.percentile);
+  if (position.kind !== 'better') return esc(copy[position.kind]);
   const share =
     summary.histogram_unit === 'built_area_pct'
       ? t(' din {0}', ' of {0}', esc(cityName))
       : t(' din zonele din {0}', ' of areas in {0}', esc(cityName));
-  return `${t('{0} decât ', '{0} than ', esc(better))}<b>${String(Math.round(summary.percentile))}%</b>${share}`;
+  return `${t('{0} decât ', '{0} than ', esc(copy.better))}<b>${String(position.percent)}%</b>${share}`;
+}
+
+/** A category's share of the area score: the same number the summary card shows. */
+export function categoryPoints(report: ReportData, key: CategoryKey): number | null {
+  if (report.zone.score === null) return null;
+  const items = CATEGORY_KEYS.flatMap((category) => {
+    const summary = report.categories[category];
+    return summary.score === null
+      ? []
+      : [{ key: category, score: Math.round(summary.score), weight: summary.weight }];
+  });
+  const { parts } = scoreContributions(items, report.zone.score);
+  return parts.find((part) => part.key === key)?.points ?? null;
 }
 
 export function scoreCard(
   key: CategoryKey,
   report: ReportData,
-  options: { better?: string; label?: string } = {},
+  options: { better?: string; best?: string; worst?: string; label?: string } = {},
 ): string {
   const { t } = reportFormat(report.locale);
   const summary = report.categories[key];
@@ -109,7 +127,24 @@ export function scoreCard(
   const band = scoreBand(score);
   const scope = CATEGORY_SCOPE[key];
   const label = options.label ? `<span class="scv-k">${esc(options.label)}</span>` : '';
-  return `<section class="card scv scv1" style="--c:${theme.color}"><div class="scv1-s">${label}<span class="scv-big" style="color:${theme.color}">${String(score)}<small>/100</small></span><span class="scv-pill" style="background:${band.fill};color:${band.text}">${esc(localize(report.locale, band.label))}</span></div><div class="scv1-r"><p class="scv-h">${standing(report.locale, summary, report.city.name, options.better ?? t('Mai bine', 'Better'))}</p>${bandTrack(report.locale, summary, score, theme.color)}</div><div class="scvm"><span class="y">${icon('check')}<span><b>${t('Ține cont de', 'Includes')}</b> ${esc(localize(report.locale, scope.includes))}</span></span><span class="n">${icon('x')}<span><b>${t('Nu ține cont de', 'Excludes')}</b> ${esc(localize(report.locale, scope.excludes))}</span></span></div></section>`;
+  return `<section class="card scv scv1" style="--c:${theme.color}"><div class="scv1-s">${label}<span class="scv-big" style="color:${theme.color}">${String(score)}<small>/100</small></span><span class="scv-pill" style="background:${band.fill};color:${band.text}">${esc(localize(report.locale, band.label))}</span></div><div class="scv1-r"><p class="scv-h">${standing(
+    report.locale,
+    summary,
+    report.city.name,
+    {
+      better: options.better ?? t('Mai bine', 'Better'),
+      best:
+        options.best ??
+        t('Printre cele mai bune zone din {0}', 'Among the best areas in {0}', report.city.name),
+      worst:
+        options.worst ??
+        t(
+          'Printre cele mai slabe zone din {0}',
+          'Among the weakest areas in {0}',
+          report.city.name,
+        ),
+    },
+  )}</p>${bandTrack(report.locale, summary, score, theme.color)}</div><div class="scvm"><span class="y">${icon('check')}<span><b>${t('Ține cont de', 'Includes')}</b> ${esc(localize(report.locale, scope.includes))}</span></span><span class="n">${icon('x')}<span><b>${t('Nu ține cont de', 'Excludes')}</b> ${esc(localize(report.locale, scope.excludes))}</span></span></div></section>`;
 }
 
 export function footnote(text: string): string {
@@ -148,7 +183,7 @@ export function chapterSources(report: ReportData, keys: readonly CategoryKey[])
     const summary = report.categories[key];
     if (summary.score === null) return [];
     const weight = (summary.weight / totalWeight) * 100;
-    const points = (summary.score * weight) / 100;
+    const points = categoryPoints(report, key) ?? 0;
     const name = keys.length > 1 ? `${categoryTheme(report.locale, key).name}: ` : '';
     return [
       t(

@@ -43,7 +43,7 @@ export type MapSpec = {
   center: Position;
   zoom?: number;
   fit?: Position[];
-  padding?: number;
+  padding?: number | { top: number; right: number; bottom: number; left: number };
   maxZoom?: number;
   labels?: false;
   layers: MapLayer[];

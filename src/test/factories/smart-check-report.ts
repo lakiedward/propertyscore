@@ -2,6 +2,7 @@ import type { LngLat } from '@/components/map/map.config';
 import type { Tables } from '@/lib/supabase/database.types';
 import coressiGreen from './fixtures/smart-check-green-coressi.json';
 import freidorfResult from './fixtures/smart-check-report-freidorf.json';
+import report140 from '../../../worker/src/report-pdf/fixtures/report-140-scores.json';
 
 type ReportRow = Pick<
   Tables<'online_reports'>,
@@ -25,6 +26,27 @@ type ReportRow = Pick<
 > & { result: unknown };
 
 export const FREIDORF_REPORT_RESULT: Record<string, unknown> = freidorfResult;
+
+/**
+ * Report no. 140 (Bd. Unirii 20, București, area score 73): the real zone and
+ * category scores from production, on top of the Freidorf sections.
+ */
+export function buildReport140Result(
+  categories: Record<string, Record<string, unknown>> = {},
+): Record<string, unknown> {
+  return {
+    ...freidorfResult,
+    city: report140.city,
+    zone: report140.zone,
+    formula: report140.formula,
+    categories: Object.fromEntries(
+      Object.entries(report140.categories).map(([key, summary]) => [
+        key,
+        { ...summary, ...categories[key] },
+      ]),
+    ),
+  };
+}
 
 type GreenParkFixture = {
   id: string;

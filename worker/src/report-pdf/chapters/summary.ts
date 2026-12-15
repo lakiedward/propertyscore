@@ -1,8 +1,10 @@
 import {
-  displayPercent,
-  isFlatDistribution,
-  zoneStanding,
-} from '../../report/zone-distribution.ts';
+  histogramPinLayout,
+  lowerShare,
+  percentileStanding,
+  scoreContributions,
+} from '../../report/score-display.ts';
+import { isFlatDistribution, zoneStanding } from '../../report/zone-distribution.ts';
 import { CATEGORY_KEYS, type CategoryKey } from '../../scoring/categories.ts';
 import { SCORE_BANDS, scoreBand } from '../bands.ts';
 import type { ChapterOutput } from '../chapter.ts';
@@ -23,6 +25,11 @@ const NEAR_RING_M = 500;
 const RING_CIRCUMFERENCE = 345.58;
 const HISTOGRAM = { width: 640, height: 190, top: 34 };
 const STACK_LABEL_FROM = 6;
+const PIN = { width: 88, height: 24 };
+const AVERAGE_LABEL_SPACE = 150;
+// The score card floats over the top-left of the hero map; the top padding moves the
+// address pin and its label below the card, clear of it by at least 12 px.
+const HERO_MAP_PADDING = { top: 150, right: 10, bottom: 6, left: 10 };
 
 export const WEAK_POINT_LABELS = {
   safety: ['siguranța', 'safety'],
@@ -43,6 +50,13 @@ function scoredCategories(report: ReportData): Scored[] {
     const score = Math.round(summary.score);
     return [{ key, score, average: Math.round(summary.city_avg ?? score), summary }];
   });
+}
+
+function contributions(scored: readonly Scored[], areaScore: number) {
+  return scoreContributions(
+    scored.map((item) => ({ key: item.key, score: item.score, weight: item.summary.weight })),
+    areaScore,
+  );
 }
 
 function zonePosition(report: ReportData): string {
@@ -237,9 +251,10 @@ function standing(locale: ReportLocale, item: Scored, cityName: string): string 
       'Citywide estimate, the same for every area.',
     );
   if (percentile === null) return '';
-  if (percentile >= 99)
+  const position = percentileStanding(percentile);
+  if (position.kind === 'best')
     return t('Printre cele mai bune zone din oraș.', 'Among the best-scoring areas in the city.');
-  if (percentile <= 1)
+  if (position.kind === 'worst')
     return t(
       'Printre cele mai slabe zone din oraș.',
       'Among the lowest-scoring areas in the city.',
@@ -248,13 +263,13 @@ function standing(locale: ReportLocale, item: Scored, cityName: string): string 
     ? t(
         'Mai bine decât {0}% din {1}.',
         'Better than {0}% of {1}.',
-        String(Math.round(percentile)),
+        String(position.percent),
         cityName,
       )
     : t(
         'Mai bine decât {0}% din zonele din {1}.',
         'Better than {0}% of areas in {1}.',
-        String(Math.round(percentile)),
+        String(position.percent),
         cityName,
       );
 }
@@ -357,7 +372,6 @@ function zoneHistogram(report: ReportData, score: number, histogram: readonly nu
   const { width, height, top } = HISTOGRAM;
   const binWidth = width / histogram.length;
   const binSize = 100 / histogram.length;
-  const peak = Math.max(...histogram, 1);
   const own = Math.min(histogram.length - 1, Math.floor(score / binSize));
   const grid = [25, 50, 75]
     .map((value) => {
@@ -365,21 +379,38 @@ function zoneHistogram(report: ReportData, score: number, histogram: readonly nu
       return `<line class="gl" x1="${String(x)}" x2="${String(x)}" y1="${String(top)}" y2="${String(height + top)}"/>`;
     })
     .join('');
-  const bars = histogram
-    .map((count, index) => {
-      const barHeight = Math.max(count ? 3 : 0, (count / peak) * (height - 8));
+  const averageX = ((average ?? 0) / 100) * width;
+  const averageOnLeft = averageX < AVERAGE_LABEL_SPACE;
+  const layout = histogramPinLayout({
+    histogram,
+    ownBin: own,
+    width,
+    baseY: height + top,
+    maxBarHeight: height - 8,
+    labelBottomY: top,
+    pinWidth: PIN.width,
+    pinHeight: PIN.height,
+    averageLabel:
+      average === null
+        ? null
+        : averageOnLeft
+          ? { start: averageX + 6, end: averageX + 6 + AVERAGE_LABEL_SPACE }
+          : { start: averageX - 6 - AVERAGE_LABEL_SPACE, end: averageX - 6 },
+  });
+  const bars = layout.barHeights
+    .map((barHeight, index) => {
       const fill = index === own ? '#2F5164' : scoreBand(index * binSize + 2).fill;
       return `<rect class="hb" x="${String(index * binWidth + 2)}" y="${String(height + top - barHeight)}" width="${String(binWidth - 4)}" height="${String(barHeight)}" rx="4" style="fill:${fill}"/>`;
     })
     .join('');
-  const averageX = ((average ?? 0) / 100) * width;
   const averageMark =
     average === null
       ? ''
-      : `<line class="av" x1="${String(averageX)}" x2="${String(averageX)}" y1="${String(top - 10)}" y2="${String(height + top)}"/><text class="avt" x="${String(averageX - 6)}" y="${String(top - 14)}" text-anchor="${averageX < 150 ? 'start' : 'end'}" dx="${averageX < 150 ? '12' : '0'}">${t('media orașului · {0}', 'city average · {0}', String(Math.round(average)))}</text>`;
-  const ownX = own * binWidth + binWidth / 2;
-  const ownHeight = ((histogram[own] ?? 0) / peak) * (height - 8);
-  const pin = `<g class="mepin" transform="translate(${String(ownX)},${String(height + top - ownHeight - 10)})"><rect x="-44" y="-26" width="88" height="24" rx="12"/><text y="-9" text-anchor="middle">${t('adresa · {0}', 'address · {0}', String(score))}</text><path d="M-5 -2 L0 4 L5 -2z"/></g>`;
+      : `<line class="av" x1="${String(averageX)}" x2="${String(averageX)}" y1="${String(top - 10)}" y2="${String(height + top)}"/><text class="avt" x="${String(averageX - 6)}" y="${String(top - 14)}" text-anchor="${averageOnLeft ? 'start' : 'end'}" dx="${averageOnLeft ? '12' : '0'}">${t('media orașului · {0}', 'city average · {0}', String(Math.round(average)))}</text>`;
+  const connector = layout.connector
+    ? `<line class="mepin-l" x1="${String(layout.pinX)}" x2="${String(layout.pinX)}" y1="${String(layout.connector.from)}" y2="${String(layout.connector.to)}"/>`
+    : '';
+  const pin = `${connector}<g class="mepin" transform="translate(${String(layout.pillX)},${String(layout.pillBottom + 2)})"><rect x="${String(-PIN.width / 2)}" y="-26" width="${String(PIN.width)}" height="${String(PIN.height)}" rx="12"/><text y="-9" text-anchor="middle">${t('adresa · {0}', 'address · {0}', String(score))}</text><path transform="translate(${String(layout.pinX - layout.pillX)},0)" d="M-5 -2 L0 4 L5 -2z"/></g>`;
   const bands = SCORE_BANDS.map((band, index) => {
     const end = SCORE_BANDS[index + 1]?.from ?? 100;
     const x = (band.from / 100) * width;
@@ -392,6 +423,14 @@ function zoneHistogram(report: ReportData, score: number, histogram: readonly nu
 function cityShare(locale: ReportLocale, percent: number | null): string {
   const { t } = reportFormat(locale);
   return percent === null ? t('sub 1%', 'under 1%') : String(percent) + '%';
+}
+
+function lowerCityShare(locale: ReportLocale, percentile: number): string {
+  const { t } = reportFormat(locale);
+  const share = lowerShare(percentile);
+  if (share.kind === 'under1') return t('sub 1%', 'under 1%');
+  if (share.kind === 'over99') return t('peste 99%', 'over 99%');
+  return `${String(share.percent)}%`;
 }
 
 function formation(report: ReportData, scored: readonly Scored[]): string {
@@ -413,7 +452,7 @@ function formation(report: ReportData, scored: readonly Scored[]): string {
       : [
           zone.percentile === null
             ? ''
-            : `<li><b>${cityShare(report.locale, displayPercent(zone.percentile))}</b>${t(' din oraș are un scor mai mic', ' of the city scores lower')}</li>`,
+            : `<li><b>${lowerCityShare(report.locale, zone.percentile)}</b>${t(' din oraș are un scor mai mic', ' of the city scores lower')}</li>`,
           `<li>${t('doar ', 'only ')}<b>${cityShare(report.locale, place.atLeast)}</b>${t(' din oraș are {0}+', ' of the city scores {0}+', String(own * binSize))}</li>`,
         ].join('');
   const cellFacts =
@@ -433,24 +472,20 @@ function formation(report: ReportData, scored: readonly Scored[]): string {
         'Fiecare coloană e un grup de zone cu scoruri apropiate.',
         'Each column groups areas with similar scores.',
       );
-  const totalWeight = scored.reduce((sum, item) => sum + item.summary.weight, 0) || 1;
-  const parts = scored
-    .map((item) => ({ item, points: (item.score * item.summary.weight) / totalWeight }))
-    .sort((left, right) => right.item.summary.weight - left.item.summary.weight);
-  const lost = Math.max(0, 100 - parts.reduce((sum, part) => sum + part.points, 0));
+  const { parts, lost } = contributions(scored, score);
   const stack = parts
     .map(
       (part) =>
-        `<span style="flex:${part.points.toFixed(2)};--c:${CATEGORY_THEME[part.item.key].color}">${part.points >= STACK_LABEL_FROM ? formatNumber(part.points, 1) : ''}</span>`,
+        `<span style="flex:${part.points.toFixed(2)};--c:${CATEGORY_THEME[part.key].color}">${part.points >= STACK_LABEL_FROM ? formatNumber(part.points, 1) : ''}</span>`,
     )
     .join('');
   const chips = parts
     .map(
       (part) =>
-        `<span class="fchip" style="--c:${CATEGORY_THEME[part.item.key].color}"><i></i>${esc(categoryTheme(report.locale, part.item.key).name)} <b class="num">${formatNumber(part.points, 1)}</b></span>`,
+        `<span class="fchip" style="--c:${CATEGORY_THEME[part.key].color}"><i></i>${esc(categoryTheme(report.locale, part.key).name)} <b class="num">${formatNumber(part.points, 1)}</b></span>`,
     )
     .join('');
-  return `<div class="fsec"><div class="card fB"><div class="fB-top"><div class="fB-score"><div class="eyebrow">${t('Scorul zonei', 'Area score')}</div><div class="fB-big"><b class="num">${String(score)}</b><span>/100</span></div><div class="fB-band">${esc(localize(report.locale, scoreBand(score).label))}</div><ul>${facts}</ul></div><div class="fB-hist"><h3>${t('Unde se află zona față de tot orașul', 'How the area compares with the rest of the city')}</h3><p class="hint">${hint}</p>${zoneHistogram(report, score, histogram)}</div></div><div class="fB-form"><h3>${t('Din ce se adună cele {0} de puncte', 'Where the {0} points come from', String(score))}</h3><div class="fstack">${stack}<span class="lost" style="flex:${lost.toFixed(2)}">−${formatNumber(lost, 1)}</span></div><div class="fchips">${chips}<span class="fchip lostc"><i></i>${t('pierdut ', 'unearned ')}<b class="num">${formatNumber(lost, 1)}</b></span></div></div></div></div>`;
+  return `<div class="fsec"><div class="card fB"><div class="fB-top"><div class="fB-score"><div class="eyebrow">${t('Scorul zonei', 'Area score')}</div><div class="fB-big"><b class="num">${String(score)}</b><span>/100</span></div><div class="fB-band">${esc(localize(report.locale, scoreBand(score).label))}</div><ul>${facts}</ul></div><div class="fB-hist"><h3>${t('Unde se află zona față de tot orașul', 'How the area compares with the rest of the city')}</h3><p class="hint">${hint}</p>${zoneHistogram(report, score, histogram)}</div></div><div class="fB-form"><h3>${t('Din ce se adună cele {0} de puncte', 'Where the {0} points come from', String(score))}</h3><div class="fstack">${stack}<span class="lost" style="flex:${lost.toFixed(2)}">−${formatNumber(lost, 1)}</span></div><div class="fchips">${chips}<span class="fchip lostc"><i></i>${t('pierdut ', 'lost ')}<b class="num">${formatNumber(lost, 1)}</b></span></div></div></div></div>`;
 }
 
 export function summaryChapter(report: ReportData): ChapterOutput {
@@ -461,7 +496,7 @@ export function summaryChapter(report: ReportData): ChapterOutput {
     id: 'map-hero',
     center,
     fit: around(center, NEAR_RING_M * 1.25),
-    padding: 10,
+    padding: HERO_MAP_PADDING,
     layers: [
       ...(green
         ? [{ kind: 'fill' as const, data: green.areas, color: '#8FB05A', opacity: 0.75 }]

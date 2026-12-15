@@ -4,7 +4,12 @@ import { ChapterScoreCard } from '@/components/report/chapter-score-card';
 import { ReportChapterHead } from '@/components/report/report-chapter-head';
 import { scoreBand } from '@/components/report/score-bands';
 import { formatDate, formatList, formatNumber } from '@/i18n/format';
-import { isBuiltAreaUnit, scoredCategories } from '../../../report-summary.utils';
+import {
+  categoryPoints,
+  isBuiltAreaUnit,
+  percentileStanding,
+  scoredCategories,
+} from '../../../report-summary.utils';
 import { gtfsReferenceDate, nearestStopsSummary } from '../../../accessibility.utils';
 import type { ReportChapterProps } from '../report-chapter-props';
 import { AccessibilityReachCard } from '../accessibility/accessibility-reach-card';
@@ -51,15 +56,21 @@ export function AccessibilityChapter({ report }: ReportChapterProps) {
           lines: t('report.chapters.accessibility.linesPhrase', { count: summary.lines }),
         });
 
+  const position = category.percentile == null ? null : percentileStanding(category.percentile);
+  const city = result.city.name;
   const lead =
-    average === null || category.percentile == null
+    average === null || position === null
       ? t('report.chapters.accessibility.leadPlain')
-      : t(
-          isBuiltAreaUnit(category)
-            ? 'report.chapters.accessibility.lead'
-            : 'report.chapters.accessibility.leadAreas',
-          { average, percent: Math.round(category.percentile) },
-        );
+      : position.kind === 'best'
+        ? t('report.chapters.accessibility.leadBest', { average, city })
+        : position.kind === 'worst'
+          ? t('report.chapters.accessibility.leadWorst', { average, city })
+          : t(
+              isBuiltAreaUnit(category)
+                ? 'report.chapters.accessibility.lead'
+                : 'report.chapters.accessibility.leadAreas',
+              { average, percent: position.percent },
+            );
 
   const referenceDate = gtfsReferenceDate(section);
   const timetableDate = referenceDate
@@ -110,7 +121,11 @@ export function AccessibilityChapter({ report }: ReportChapterProps) {
             : { min: Math.round(category.city_min), max: Math.round(category.city_max) }
         }
         headline={
-          category.percentile == null ? null : (
+          position === null ? null : position.kind === 'best' ? (
+            t('report.chapters.accessibility.scoreHeadlineBest')
+          ) : position.kind === 'worst' ? (
+            t('report.chapters.accessibility.scoreHeadlineWorst')
+          ) : (
             <Trans
               t={t}
               i18nKey={
@@ -118,7 +133,7 @@ export function AccessibilityChapter({ report }: ReportChapterProps) {
                   ? 'report.chapters.accessibility.scoreHeadline'
                   : 'report.chapters.accessibility.scoreHeadlineAreas'
               }
-              values={{ percent: Math.round(category.percentile) }}
+              values={{ percent: position.percent }}
               components={{ b: <b className="font-extrabold text-report-accessibility" /> }}
             />
           )
@@ -172,7 +187,9 @@ export function AccessibilityChapter({ report }: ReportChapterProps) {
               i18nKey="report.chapters.accessibility.sources.weight"
               values={{
                 weight: formatNumber(weight, { maximumFractionDigits: 0 }),
-                points: formatNumber((item.score * weight) / 100, { maximumFractionDigits: 1 }),
+                points: formatNumber(categoryPoints(result, item.key) ?? 0, {
+                  maximumFractionDigits: 1,
+                }),
               }}
               components={{ strong: <b /> }}
             />

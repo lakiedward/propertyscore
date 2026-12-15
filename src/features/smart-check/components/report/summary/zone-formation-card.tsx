@@ -5,8 +5,8 @@ import { formatNumber } from '@/i18n/format';
 import { cn } from '@/lib/utils';
 import { CATEGORY_META, type ReportTab } from '../../../report-chapter-meta';
 import {
-  displayPercent,
   formation,
+  lowerShare,
   zoneStanding,
   type ScoredCategory,
 } from '../../../report-summary.utils';
@@ -33,11 +33,11 @@ export function ZoneFormationCard({ result, scored, onOpenChapter }: ZoneFormati
   const average = zone.city_avg === null ? null : Math.round(zone.city_avg);
   const place = zoneStanding(zone, score);
   const builtArea = place.unit === 'built_area_pct';
-  const { parts, lost } = formation(scored);
+  const { parts, lost } = formation(scored, score);
   const difference = average === null ? null : score - average;
   const from = Math.round(place.ownBin * place.binSize);
   const atLeastPercent = place.atLeast;
-  const lowerPercent = place.belowPercent === null ? null : displayPercent(place.belowPercent);
+  const lower = place.belowPercent === null ? null : lowerShare(place.belowPercent);
   const showBuiltFacts = builtArea && place.hasData;
   const histogramLabel = builtArea
     ? t('report.chapters.summary.formation.histLabel', { city: result.city.name })
@@ -92,16 +92,18 @@ export function ZoneFormationCard({ result, scored, onOpenChapter }: ZoneFormati
                 />
               </li>
             )}
-            {showBuiltFacts && place.belowPercent !== null ? (
+            {showBuiltFacts && lower !== null ? (
               <li>
                 <Trans
                   t={t}
                   i18nKey={
-                    lowerPercent === null
+                    lower.kind === 'under1'
                       ? 'report.chapters.summary.formation.lowerShareUnder'
-                      : 'report.chapters.summary.formation.lowerShare'
+                      : lower.kind === 'over99'
+                        ? 'report.chapters.summary.formation.lowerShareOver'
+                        : 'report.chapters.summary.formation.lowerShare'
                   }
-                  values={{ percent: lowerPercent }}
+                  values={{ percent: lower.kind === 'percent' ? lower.percent : null }}
                   components={{ b: <b /> }}
                 />
               </li>

@@ -6,6 +6,7 @@ import {
   scoreBandRange,
 } from '@/components/report/score-bands';
 import { cn } from '@/lib/utils';
+import { histogramPinLayout } from '../../../report-summary.utils';
 
 const TOP = 34;
 const PIN_WIDTH = 96;
@@ -40,23 +41,21 @@ export function ZoneHistogram({
   const bins = Math.max(histogram.length, 1);
   const barWidth = width / bins;
   const binSize = 100 / bins;
-  const tallest = Math.max(...histogram, 0);
-  const pinX = ownBin * barWidth + barWidth / 2;
-  const pillX = Math.min(width - PIN_WIDTH / 2, Math.max(PIN_WIDTH / 2, pinX));
   const averageX = average === null ? null : (average / 100) * width;
   const averageOnLeft = averageX !== null && averageX < AVERAGE_LABEL_SPACE;
   const labelStart = averageX === null ? 0 : averageX + (averageOnLeft ? 6 : -AVERAGE_LABEL_SPACE);
   const labelEnd = averageX === null ? 0 : averageX + (averageOnLeft ? AVERAGE_LABEL_SPACE : -6);
-  const separateLabels =
-    averageX !== null && labelEnd > pillX - PIN_WIDTH / 2 && labelStart < pillX + PIN_WIDTH / 2;
-  const maxHeight = height - 8;
-  const ownCount = histogram[ownBin] ?? 0;
-  const needsRoom =
-    separateLabels && tallest > 0 && (ownCount / tallest) * maxHeight > maxHeight - PIN_HEIGHT - 4;
-  const plotHeight = needsRoom ? maxHeight - PIN_HEIGHT - 4 : maxHeight;
-  const barHeight = (count: number) =>
-    tallest === 0 ? 0 : Math.max(count > 0 ? 3 : 0, (count / tallest) * plotHeight);
-  const ownHeight = barHeight(ownCount);
+  const pin = histogramPinLayout({
+    histogram,
+    ownBin,
+    width,
+    baseY: height + TOP,
+    maxBarHeight: height - 8,
+    labelBottomY: TOP,
+    pinWidth: PIN_WIDTH,
+    pinHeight: PIN_HEIGHT,
+    averageLabel: averageX === null ? null : { start: labelStart, end: labelEnd },
+  });
   const barTitle = (value: number, index: number, from: number, to: number) => {
     if (!barShares) {
       return t('report.chapters.summary.formation.cells.histBar', { count: value, from, to });
@@ -86,7 +85,7 @@ export function ZoneHistogram({
         />
       ))}
       {histogram.map((count, index) => {
-        const barH = barHeight(count);
+        const barH = pin.barHeights[index] ?? 0;
         const from = Math.round(index * binSize);
         const to = index === bins - 1 ? 100 : Math.round((index + 1) * binSize) - 1;
         return (
@@ -129,7 +128,18 @@ export function ZoneHistogram({
           </text>
         </g>
       )}
-      <g aria-hidden="true" transform={`translate(${pillX},${height + TOP - ownHeight - 10})`}>
+      {pin.connector ? (
+        <line
+          aria-hidden="true"
+          x1={pin.pinX}
+          x2={pin.pinX}
+          y1={pin.connector.from}
+          y2={pin.connector.to}
+          strokeWidth={1.5}
+          className="stroke-report-hero"
+        />
+      ) : null}
+      <g aria-hidden="true" transform={`translate(${pin.pillX},${pin.pillBottom + 2})`}>
         <rect
           x={-PIN_WIDTH / 2}
           y={-26}
@@ -142,7 +152,7 @@ export function ZoneHistogram({
           {t('report.chapters.summary.formation.histAddress', { score })}
         </text>
         <path
-          transform={`translate(${pinX - pillX},0)`}
+          transform={`translate(${pin.pinX - pin.pillX},0)`}
           d="M-5 -2 L0 4 L5 -2z"
           className="fill-report-hero"
         />

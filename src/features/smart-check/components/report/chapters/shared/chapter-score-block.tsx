@@ -4,7 +4,7 @@ import { ChapterSources } from '@/components/report/chapter-sources';
 import type { ReportHue } from '@/components/report/report-hues';
 import { scoreBand } from '@/components/report/score-bands';
 import { formatDate, formatList, formatNumber } from '@/i18n/format';
-import { scoredCategories, standing } from '../../../../report-summary.utils';
+import { categoryPoints, scoredCategories, standing } from '../../../../report-summary.utils';
 import type { ReadyReport } from '../../../../report.types';
 
 const DATE_FORMAT = { day: 'numeric', month: 'short', year: 'numeric' } as const;
@@ -117,7 +117,9 @@ export function ChapterScoreBlock({ report, chapter, hue, sourceLabels }: Chapte
               i18nKey={`${base}.sources.weight`}
               values={{
                 weight: formatNumber(weight, { maximumFractionDigits: 0 }),
-                points: formatNumber((item.score * weight) / 100, { maximumFractionDigits: 1 }),
+                points: formatNumber(categoryPoints(result, item.key) ?? 0, {
+                  maximumFractionDigits: 1,
+                }),
               }}
               components={{ strong: <b /> }}
             />
