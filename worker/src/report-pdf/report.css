@@ -808,7 +808,7 @@ svg.i {
 .hD-float {
   position: absolute;
   left: -36px;
-  top: 66px;
+  bottom: 163px;
   z-index: 3;
   display: flex;
   align-items: center;
