@@ -147,8 +147,14 @@ describe.skipIf(!databaseUrl || !hasOsmium())('buildSnapshot against the local d
     expect(snapshot?.source_dates).toEqual({ osm: '2026-11-01' });
     expect(snapshot?.sibiu).toMatchObject({
       cells: result.cells,
-      categories: { green: { avg: 80, no_data: Math.floor(result.cells / 2) } },
+      // The active formula (v5) stretches green to the national scale: 80 is past its anchor of 77.
+      categories: { green: { avg: 100, no_data: Math.floor(result.cells / 2) } },
     });
+    const [raw] = await sql<{ raw: number }[]>`
+      select (inputs -> 'calibration' ->> 'green')::int as raw from private.cell_scores
+      where snapshot_id = ${result.snapshotId} and categories ? 'green' limit 1
+    `;
+    expect(raw?.raw).toBe(80);
     const residentialCells = Number(snapshot?.sibiu.residential_cells);
     expect(residentialCells).toBeGreaterThan(10);
     expect(residentialCells).toBeLessThan(result.cells / 4);
