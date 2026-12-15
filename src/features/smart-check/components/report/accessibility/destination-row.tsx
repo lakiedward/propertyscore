@@ -37,6 +37,11 @@ export function DestinationRow({ row, isPick = false, isSelected, onSelect }: De
   const mode = row.line
     ? t(`report.chapters.accessibility.modes.${transitModeKey(row.line.mode)}`)
     : null;
+  // The row button names itself, so its badge is not read on its own: the line goes into the row name.
+  const lineLabel =
+    row.line && mode !== null
+      ? t('report.chapters.accessibility.lineLabel', { Mode: capitalize(mode), ref: row.line.ref })
+      : null;
 
   return (
     <button
@@ -44,7 +49,13 @@ export function DestinationRow({ row, isPick = false, isSelected, onSelect }: De
       aria-pressed={isSelected}
       aria-label={
         row.carDistanceM === null
-          ? t('report.chapters.accessibility.rowLabel', { name, minutes: row.minutes })
+          ? lineLabel !== null && row.line?.ref && !row.isWalkOnly
+            ? t('report.chapters.accessibility.rowLabelWithLine', {
+                name,
+                minutes: row.minutes,
+                line: lineLabel,
+              })
+            : t('report.chapters.accessibility.rowLabel', { name, minutes: row.minutes })
           : t('report.chapters.accessibility.car.rowLabel', {
               name,
               minutes: row.minutes,
@@ -102,10 +113,7 @@ export function DestinationRow({ row, isPick = false, isSelected, onSelect }: De
                   reference={row.line.ref}
                   colour={row.line.colour}
                   className="mr-1.5 align-middle"
-                  label={t('report.chapters.accessibility.lineLabel', {
-                    Mode: capitalize(mode ?? ''),
-                    ref: row.line.ref,
-                  })}
+                  label={lineLabel ?? undefined}
                 />
               ) : null}
               {mode !== null && row.boardingStop ? (

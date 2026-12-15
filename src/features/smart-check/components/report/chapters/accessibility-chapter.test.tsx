@@ -43,7 +43,7 @@ describe('AccessibilityChapter', () => {
 
     const station = await screen.findByRole('button', { name: /Gara Timișoara Nord, 39 minute/ });
     expect(station).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getAllByRole('button', { name: /minute$/ })).toHaveLength(8);
+    expect(screen.getAllByRole('button', { name: /minute(, \S.*)?$/ })).toHaveLength(8);
 
     await user.click(station);
     expect(station).toHaveAttribute('aria-pressed', 'true');
@@ -161,12 +161,15 @@ describe('AccessibilityChapter', () => {
       const station = await screen.findByRole('button', {
         name: locale === 'ro' ? /^Gara Timișoara Nord, 39/ : /^Timișoara North Station, 39/,
       });
+      // The row button names itself, so the line must be part of its accessible name.
+      expect(station).toHaveAccessibleName(new RegExp(`, ${tram.label}$`));
       expect(within(station).getByRole('img', { name: tram.label })).toHaveTextContent('9');
       expect(within(station).getByText(tram.text)).toBeVisible();
 
       const metroRow = screen.getByRole('button', {
         name: new RegExp(`^${first.label[locale]}, `),
       });
+      expect(metroRow).toHaveAccessibleName(new RegExp(`, ${metro.label}$`));
       expect(within(metroRow).getByRole('img', { name: metro.label })).toHaveTextContent('M2');
       expect(within(metroRow).getByText(metro.text(stop.name))).toBeVisible();
 

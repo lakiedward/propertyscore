@@ -524,6 +524,7 @@
           "source": "Only routes calculated on OpenStreetMap roads (Valhalla) are shown. Travel times do not include live traffic or parking and do not affect the score."
         },
         "rowLabel": "{{name}}, {{minutes}} minutes",
+        "rowLabelWithLine": "{{name}}, {{minutes}} minutes, {{line}}",
         "walkFaster": "{{minutes}} min on foot, faster than public transport",
         "walkDistance": "{{distance}} on foot",
         "fromStop": "from {{stop}} stop",

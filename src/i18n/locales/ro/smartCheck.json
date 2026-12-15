@@ -535,6 +535,7 @@
           "source": "Sunt afișate doar traseele calculate pe drumuri din OpenStreetMap (Valhalla). Duratele nu includ traficul în timp real sau parcarea și nu influențează scorul."
         },
         "rowLabel": "{{name}}, {{minutes}} minute",
+        "rowLabelWithLine": "{{name}}, {{minutes}} minute, {{line}}",
         "walkFaster": "{{minutes}} min pe jos, mai repede decât cu transportul public",
         "walkDistance": "{{distance}} pe jos",
         "fromStop": "din stația {{stop}}",
