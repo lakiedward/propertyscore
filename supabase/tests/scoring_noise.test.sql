@@ -41,10 +41,10 @@ select results_eq(
       active.weights = previous.weights
     from public.scoring_versions active
     join public.scoring_versions previous on previous.kind = active.kind and previous.label = 'v2'
-    where active.kind = 'online' and active.is_active
+    where active.kind = 'online' and active.label = 'v3'
   $$,
   $$ values ('v3'::text, '[45, 75]'::jsonb, '[37, 65]'::jsonb, true, true, true) $$,
-  'The active v3 formula scores noise from 45 dB by day and 37 dB at night and keeps everything else from v2'
+  'The v3 formula scores noise from 45 dB by day and 37 dB at night and keeps everything else from v2'
 );
 
 select results_eq(

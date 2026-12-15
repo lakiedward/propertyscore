@@ -3,7 +3,7 @@ import { CATEGORY_KEYS, type CategoryKey } from '../scoring/categories.ts';
 import { SCORE_BANDS, bandWidthPercent, scoreBand } from './bands.ts';
 import { esc, reportFormat, labelFor, localize } from './format.ts';
 import { icon, type IconName } from './icons.ts';
-import { CATEGORY_SCOPE, CATEGORY_SOURCES, SOURCE_LABELS } from './labels.ts';
+import { CATEGORY_SOURCES, SOURCE_LABELS, categoryScope } from './labels.ts';
 import type { CategorySummary, ReportData, ReportLocale } from './report-data.ts';
 import { CATEGORY_THEME, categoryTheme } from './theme.ts';
 
@@ -125,7 +125,7 @@ export function scoreCard(
   }
   const score = Math.round(summary.score);
   const band = scoreBand(score);
-  const scope = CATEGORY_SCOPE[key];
+  const scope = categoryScope(key, report);
   const label = options.label ? `<span class="scv-k">${esc(options.label)}</span>` : '';
   return `<section class="card scv scv1" style="--c:${theme.color}"><div class="scv1-s">${label}<span class="scv-big" style="color:${theme.color}">${String(score)}<small>/100</small></span><span class="scv-pill" style="background:${band.fill};color:${band.text}">${esc(localize(report.locale, band.label))}</span></div><div class="scv1-r"><p class="scv-h">${standing(
     report.locale,

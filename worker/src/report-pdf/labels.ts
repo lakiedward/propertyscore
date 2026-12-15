@@ -2,7 +2,7 @@ import type { CategoryKey } from '../scoring/categories.ts';
 import type { IconName } from './icons.ts';
 
 import { localize, type Copy } from './format.ts';
-import type { ReportLocale } from './report-data.ts';
+import type { ReportData, ReportLocale } from './report-data.ts';
 
 export const CATEGORY_GROUPS: readonly { title: Copy; keys: readonly CategoryKey[] }[] = [
   {
@@ -93,6 +93,26 @@ export const CATEGORY_SCOPE: Record<CategoryKey, { includes: Copy; excludes: Cop
     excludes: ['programul și timpii de așteptare', 'opening hours and waiting times'],
   },
 };
+
+/** Until formula v3 only parks of at least 0.5 ha counted as nearby parks. */
+const V3_SMALL_PARK_MIN_HA = 0.5;
+
+const GREEN_INCLUDES_SMALL_PARKS: Copy = [
+  'cât verde e în jur și cât de aproape sunt parcurile, inclusiv cele mici',
+  'how much green is around and how close the parks are, small ones included',
+];
+
+/** The scope of a category as scored for this report: reports scored before v4 keep their text. */
+export function categoryScope(
+  key: CategoryKey,
+  report: Pick<ReportData, 'sections'>,
+): { includes: Copy; excludes: Copy } {
+  const scope = CATEGORY_SCOPE[key];
+  const smallMinHa = report.sections.green?.thresholds?.small_min_ha;
+  return key === 'green' && smallMinHa !== undefined && smallMinHa < V3_SMALL_PARK_MIN_HA
+    ? { ...scope, includes: GREEN_INCLUDES_SMALL_PARKS }
+    : scope;
+}
 
 export const FIFTEEN_MINUTE_CATEGORIES: Record<string, Copy> = {
   supermarket: ['Supermarket', 'Supermarket'],
