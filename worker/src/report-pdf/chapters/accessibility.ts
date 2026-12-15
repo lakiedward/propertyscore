@@ -96,7 +96,7 @@ function tripDetail(locale: ReportLocale, destination: Destination): string {
           ? t('sub {0} m', 'under {0} m', formatNumber(NEAR_DESTINATION_M))
           : formatDistance(routed);
     return t(
-      '{0} pe jos, mai repede decât cu linia',
+      '{0} pe jos, mai repede decât cu transportul public',
       '{0} on foot, faster than taking public transport',
       esc(distance),
     );
@@ -586,7 +586,7 @@ export const accessibilityChapter: ChapterBuilder = (report) => {
         ].join('')}</div>`;
   const reach = section.reach ? reachCard(report.locale, section.reach, center) : null;
   const car = carCard(report, section.destinations, center);
-  const body = `<section class="acW"><div class="acmap acW-m">${mapHtml(report.locale, map, mapOverlay)}<div class="rleg">${legend}</div></div><div class="acW-l"><div class="acp"><div class="ac-h"><div><h3>${t('Cât faci până acolo, dimineața la 8', 'How long it takes to get there at 8 am')}</h3></div><div class="legkey"><span><i style="background:#52685B"></i>${t('pe jos', 'on foot')}</span><span><i style="background:#C9A44A"></i>${t('așteptare', 'waiting')}</span><span><i style="background:#8A8F99"></i>${t('cu linia', 'in transit')}</span></div></div>${trips}</div></div>${footnote(`${schedule} ${routesNote}`)}</section>`;
+  const body = `<section class="acW"><div class="acmap acW-m">${mapHtml(report.locale, map, mapOverlay)}<div class="rleg">${legend}</div></div><div class="acW-l"><div class="acp"><div class="ac-h"><div><h3>${t('Cât faci până acolo, dimineața la 8', 'How long it takes to get there at 8 am')}</h3></div><div class="legkey"><span><i style="background:#52685B"></i>${t('pe jos', 'on foot')}</span><span><i style="background:#C9A44A"></i>${t('așteptare', 'waiting')}</span><span><i style="background:#8A8F99"></i>${t('cu transportul public', 'on public transport')}</span></div></div>${trips}</div></div>${footnote(`${schedule} ${routesNote}`)}</section>`;
   return {
     html: chapter(
       `${head}${body}${car.html}<div class="sfB-rest">${scoreCard('accessibility', report)}${reach?.html ?? ''}${chapterSources(report, ['accessibility'])}</div>`,
