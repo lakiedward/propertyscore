@@ -165,15 +165,11 @@ type ZoneDistribution = Parameters<typeof isFlatDistribution>[0] & {
 };
 
 export type CityPosition = {
-  /** „Mai bine decât N% din {city}” under the score; null when there is no percentile or the city is flat. */
   standing: PercentileStanding | null;
-  /** Percentiles saved before #150 count areas, not built-up area. */
   countsAreas: boolean;
-  /** The note next to the band, compared on rounded values. */
   versusAverage: { kind: 'above' | 'below' | 'at' | 'flat'; average: number } | null;
 };
 
-/** One rule for the city position in the report header, on the site and in the PDF. */
 export function cityPosition(zone: ZoneDistribution): CityPosition | null {
   if (zone.score === null) return null;
   const flat = isFlatDistribution(zone);

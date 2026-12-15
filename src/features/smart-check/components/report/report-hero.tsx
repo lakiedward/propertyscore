@@ -24,8 +24,6 @@ import { useRegisterReportHero } from './report-hero-context';
 
 const HERO_MAP_RADIUS_M = 625;
 const HERO_RING_RADIUS_M = 500;
-// From w560 the score card floats over the top-left of the map; the top padding moves the
-// address pin and its label below the card, which grew by the city position line.
 const WIDE_HERO_QUERY = '(min-width: 561px)';
 const WIDE_HERO_MAP_PADDING = { top: 120, right: 0, bottom: 0, left: 0 };
 const DATE_FORMAT = { day: 'numeric', month: 'short', year: 'numeric' } as const;
