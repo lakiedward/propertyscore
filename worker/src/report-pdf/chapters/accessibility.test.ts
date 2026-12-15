@@ -155,3 +155,66 @@ describe('accessibilityChapter reach card', () => {
     expect(html).not.toContain('de minute</b>');
   });
 });
+
+async function withDestinations(
+  locale: ReportLocale,
+  change: (current: Accessibility['destinations']) => Accessibility['destinations'],
+): Promise<string> {
+  const text = await readFile(new URL('../fixtures/example-report.json', import.meta.url), 'utf8');
+  const report = toReportData(reportInputSchema.parse({ ...(JSON.parse(text) as object), locale }));
+  const section = report.sections.accessibility;
+  if (section?.status !== 'scored') throw new Error('The example report has no scored transit');
+  const changed = { ...section, destinations: change(section.destinations) };
+  return (
+    accessibilityChapter({ ...report, sections: { ...report.sections, accessibility: changed } })
+      ?.html ?? ''
+  );
+}
+
+function visibleText(html: string): string {
+  return html
+    .replace(/<style[\s\S]*?<\/style>/gu, ' ')
+    .replace(/<[^>]+>/gu, ' ')
+    .replace(/\s+/gu, ' ');
+}
+
+describe('accessibilityChapter trip wording', () => {
+  it.each([
+    ['ro', 'cu metroul, fără schimbare', 'cu transportul public', /\blinia\b/iu],
+    ['en', 'by metro, no changes', 'on public transport', /\bline\b|in transit/iu],
+  ] as const)(
+    'names the metro from the GTFS mode „subway” and never says „line” in %s',
+    async (locale, metroTrip, legend, word) => {
+      const html = await withDestinations(locale, (destinations) => {
+        const target = destinations.findIndex((item) => !item.by_walking && item.route !== null);
+        return destinations.map((destination, index) =>
+          index === target && destination.route
+            ? {
+                ...destination,
+                transfers: 0,
+                route: { ...destination.route, ref: 'M2', mode: 'subway' },
+              }
+            : destination,
+        );
+      });
+      const text = visibleText(html);
+
+      expect(text).toContain(`M2 ${metroTrip}`);
+      expect(html).toMatch(new RegExp(`<div class="legkey">.*${legend}</span></div>`, 'u'));
+      expect(text).not.toMatch(word);
+    },
+  );
+
+  it.each([
+    ['ro', 'pe jos, mai repede decât cu transportul public'],
+    ['en', 'on foot, faster than taking public transport'],
+  ] as const)('says walking beats public transport in %s', async (locale, phrase) => {
+    const html = await withDestinations(locale, (destinations) =>
+      destinations.map((destination, index) =>
+        index === 0 ? { ...destination, by_walking: true } : destination,
+      ),
+    );
+
+    expect(visibleText(html)).toContain(phrase);
+  });
+});

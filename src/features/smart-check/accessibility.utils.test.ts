@@ -8,6 +8,7 @@ import {
   reachScale,
   reachShareDisplay,
   reachShares,
+  transitModeKey,
   unreachableRows,
 } from './accessibility.utils';
 import { accessibilitySectionSchema } from './sections/accessibility.schemas';
@@ -222,5 +223,20 @@ describe('destination groups', () => {
     ]);
     expect(matchingRows(faculties, tagged?.tag ?? '', 'ro')).toContain(tagged);
     expect(matchingRows(highSchools, 'nimic de gasit', 'ro')).toEqual([]);
+  });
+});
+
+describe('transitModeKey', () => {
+  it.each([
+    ['bus', 'bus'],
+    ['trolleybus', 'trolleybus'],
+    ['tram', 'tram'],
+    ['subway', 'subway'],
+    ['metro', 'subway'],
+    ['rail', 'rail'],
+    ['ferry', 'other'],
+    ['', 'other'],
+  ] as const)('maps %s to %s', (mode, key) => {
+    expect(transitModeKey(mode)).toBe(key);
   });
 });

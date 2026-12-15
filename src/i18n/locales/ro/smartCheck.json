@@ -369,7 +369,7 @@
             "estimated": "Timpii din capitolul „15 minute” sunt estimați din distanța în linie dreaptă. Nu sunt trasee pietonale salvate pe această hartă.",
             "unavailable": "Nu sunt trasee pietonale salvate pe această hartă."
           },
-          "transitNote": "Mers până la stație, așteptare, drum cu linia.",
+          "transitNote": "Pe jos până la stație, așteptarea în stație, apoi drumul cu autobuzul, tramvaiul, troleibuzul sau metroul.",
           "layersNote": "Pornește un strat ca să vezi ce a contat în scor.",
           "footer": "Selectează un traseu ca să-l vezi pe hartă. Timpul apare în listă. Desen din OpenStreetMap.",
           "minutes": "{{minutes}} min",
@@ -520,6 +520,7 @@
         "minutes": "{{minutes}} min",
         "min": "min",
         "routesTitle": "Cât faci până acolo, dimineața la 8",
+        "routesNote": "Fiecare bară arată drumul: pe jos până la stație, așteptarea și drumul cu transportul public.",
         "travelMode": "Mod de deplasare",
         "transitMode": "Transport public și pe jos",
         "car": {
@@ -534,18 +535,29 @@
           "source": "Sunt afișate doar traseele calculate pe drumuri din OpenStreetMap (Valhalla). Duratele nu includ traficul în timp real sau parcarea și nu influențează scorul."
         },
         "rowLabel": "{{name}}, {{minutes}} minute",
-        "walkFaster": "{{minutes}} min pe jos, mai repede decât cu linia",
+        "walkFaster": "{{minutes}} min pe jos, mai repede decât cu transportul public",
         "walkDistance": "{{distance}} pe jos",
         "fromStop": "din stația {{stop}}",
+        "fromStopWithMode": "cu {{mode}}, din stația {{stop}}",
+        "withMode": "cu {{mode}}",
+        "lineLabel": "{{Mode}} {{ref}}",
+        "modes": {
+          "bus": "autobuzul",
+          "trolleybus": "troleibuzul",
+          "tram": "tramvaiul",
+          "subway": "metroul",
+          "rail": "trenul",
+          "other": "transportul public"
+        },
         "legs": {
           "walk": "{{minutes}} min pe jos",
           "wait": "{{minutes}} min așteptare",
-          "ride": "{{minutes}} min cu linia"
+          "ride": "{{minutes}} min cu transportul public"
         },
         "legKey": {
           "walk": "pe jos",
           "wait": "așteptare",
-          "ride": "cu linia"
+          "ride": "cu transportul public"
         },
         "sourceTimetable": "Liniile, stațiile și orarul vin din datele de transport public (GTFS) pentru {{date}}, o zi lucrătoare. Drumurile pe jos urmează străzile din OpenStreetMap.",
         "sourceTimetableUndated": "Liniile, stațiile și orarul vin din datele de transport public (GTFS). Data orarului nu este disponibilă în raport. Drumurile pe jos urmează străzile din OpenStreetMap.",
@@ -604,7 +616,7 @@
           "highSchools": "Caută un liceu",
           "faculties": "Caută o facultate",
           "empty": "Nu am găsit nimic cu „{{query}}”.",
-          "hint": "Apasă pe un rând ca să vezi drumul pe hartă. Pe jos, unde e mai repede decât cu linia."
+          "hint": "Apasă pe un rând ca să vezi drumul pe hartă. Unde e mai repede pe jos, arătăm drumul pe jos."
         },
         "unreachable": {
           "overLimit": "Peste {{minutes}} min, pe jos sau cu transportul public",

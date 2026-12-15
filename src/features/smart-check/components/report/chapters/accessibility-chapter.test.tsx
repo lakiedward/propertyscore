@@ -124,6 +124,57 @@ describe('AccessibilityChapter', () => {
     expect(screen.getByText(labels.routesTitle)).toBeVisible();
   });
 
+  it.each([
+    {
+      locale: 'ro',
+      copy,
+      tram: { label: 'Tramvaiul 9', text: /^cu tramvaiul(, din stația \S.*)?$/ },
+      metro: { label: 'Metroul M2', text: (stop: string) => `cu metroul, din stația ${stop}` },
+      word: /\blinia\b/i,
+    },
+    {
+      locale: 'en',
+      copy: en.report.chapters.accessibility,
+      tram: { label: 'Tram 9', text: /^by tram(, from \S.* stop)?$/ },
+      metro: { label: 'Metro M2', text: (stop: string) => `by metro, from ${stop} stop` },
+      word: /\bline\b/i,
+    },
+  ] as const)(
+    'names the vehicle next to each line badge, never the bare word “line”, in $locale',
+    async ({ locale, copy: labels, tram, metro, word }) => {
+      const report = readyReport();
+      const section = report.result.sections.accessibility;
+      const first = section?.destinations[0];
+      if (!section || !first?.route) throw new Error('The fixture has no transit destination');
+      // Reports store the metro as GTFS `subway`; the site must still say „metroul”.
+      section.destinations[0] = { ...first, route: { ...first.route, ref: 'M2', mode: 'subway' } };
+      if (section.status !== 'scored') throw new Error('The fixture has no scored transit');
+      const stopIndex = section.stops.findIndex((stop) => stop.name !== null);
+      const stop = section.stops[stopIndex];
+      if (!stop?.name) throw new Error('The fixture has no named stop');
+      section.stops[stopIndex] = { ...stop, routes: [...stop.routes, 'M2'] };
+      const { container } = await renderWithProviders(
+        <AccessibilityChapter report={report} onOpenChapter={vi.fn()} />,
+        { locale },
+      );
+
+      const station = await screen.findByRole('button', {
+        name: locale === 'ro' ? /^Gara Timișoara Nord, 39/ : /^Timișoara North Station, 39/,
+      });
+      expect(within(station).getByRole('img', { name: tram.label })).toHaveTextContent('9');
+      expect(within(station).getByText(tram.text)).toBeVisible();
+
+      const metroRow = screen.getByRole('button', {
+        name: new RegExp(`^${first.label[locale]}, `),
+      });
+      expect(within(metroRow).getByRole('img', { name: metro.label })).toHaveTextContent('M2');
+      expect(within(metroRow).getByText(metro.text(stop.name))).toBeVisible();
+
+      expect(screen.getByText(labels.routesNote)).toBeVisible();
+      expect(container.textContent).not.toMatch(word);
+    },
+  );
+
   it('explains when an older report has no driving data', async () => {
     const { user } = await renderWithProviders(
       <AccessibilityChapter report={readyReport()} onOpenChapter={vi.fn()} />,

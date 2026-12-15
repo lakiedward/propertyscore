@@ -1,7 +1,11 @@
 import { MapPinIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import type { DestinationRow as Row, TripLeg } from '../../../accessibility.utils';
+import {
+  transitModeKey,
+  type DestinationRow as Row,
+  type TripLeg,
+} from '../../../accessibility.utils';
 import { formatDistanceM } from '../../../safety.utils';
 import { KIND_ICONS } from './destination-icons';
 import { LineChip } from './line-chip';
@@ -13,6 +17,10 @@ const LEG_CLASSES: Readonly<Record<TripLeg['kind'], string>> = {
 };
 
 const MIN_LEG_FLEX = 2;
+
+function capitalize(text: string): string {
+  return text.charAt(0).toLocaleUpperCase() + text.slice(1);
+}
 
 type DestinationRowProps = {
   row: Row;
@@ -26,6 +34,9 @@ export function DestinationRow({ row, isPick = false, isSelected, onSelect }: De
   const language = i18n.resolvedLanguage === 'en' ? 'en' : 'ro';
   const Icon = KIND_ICONS[row.kind] ?? MapPinIcon;
   const name = row.label[language];
+  const mode = row.line
+    ? t(`report.chapters.accessibility.modes.${transitModeKey(row.line.mode)}`)
+    : null;
 
   return (
     <button
@@ -84,14 +95,34 @@ export function DestinationRow({ row, isPick = false, isSelected, onSelect }: De
           ) : row.isWalkOnly ? (
             t('report.chapters.accessibility.walkFaster', { minutes: row.minutes })
           ) : (
-            <>
-              {row.line ? <LineChip reference={row.line.ref} colour={row.line.colour} /> : null}
-              {row.boardingStop ? (
+            // One inline run: on a phone the text wraps after the badge, not onto a line of its own.
+            <span className="min-w-0 leading-5">
+              {row.line ? (
+                <LineChip
+                  reference={row.line.ref}
+                  colour={row.line.colour}
+                  className="mr-1.5 align-middle"
+                  label={t('report.chapters.accessibility.lineLabel', {
+                    Mode: capitalize(mode ?? ''),
+                    ref: row.line.ref,
+                  })}
+                />
+              ) : null}
+              {mode !== null && row.boardingStop ? (
+                <span>
+                  {t('report.chapters.accessibility.fromStopWithMode', {
+                    mode,
+                    stop: row.boardingStop,
+                  })}
+                </span>
+              ) : mode !== null ? (
+                <span>{t('report.chapters.accessibility.withMode', { mode })}</span>
+              ) : row.boardingStop ? (
                 <span>
                   {t('report.chapters.accessibility.fromStop', { stop: row.boardingStop })}
                 </span>
               ) : null}
-            </>
+            </span>
           )}
         </small>
       </span>

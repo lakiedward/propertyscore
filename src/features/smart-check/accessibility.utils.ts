@@ -66,6 +66,18 @@ export type TripLeg = {
   minutes: number;
 };
 
+export const TRANSIT_MODE_KEYS = ['bus', 'trolleybus', 'tram', 'subway', 'rail'] as const;
+
+export type TransitModeKey = (typeof TRANSIT_MODE_KEYS)[number] | 'other';
+
+/** Maps a route mode from the report (GTFS / OSM) to a translation key under `accessibility.modes`. */
+export function transitModeKey(mode: string): TransitModeKey {
+  if (mode === 'metro') return 'subway';
+  return (TRANSIT_MODE_KEYS as readonly string[]).includes(mode)
+    ? (mode as TransitModeKey)
+    : 'other';
+}
+
 export type DestinationRow = {
   id: string;
   kind: string;

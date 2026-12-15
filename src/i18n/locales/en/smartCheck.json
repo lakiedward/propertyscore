@@ -360,7 +360,7 @@
             "estimated": "Walking times in the 15-minute chapter are based on straight-line distances. No saved walking routes are shown on this map.",
             "unavailable": "No saved walking routes are shown on this map."
           },
-          "transitNote": "Walk to the stop, wait, ride the line.",
+          "transitNote": "Walk to the stop, wait there, then ride the bus, tram, trolleybus or metro.",
           "layersNote": "Turn a layer on to see what counted in the score.",
           "footer": "Select a route to see it on the map. Its time is listed beside the destination. Drawn from OpenStreetMap.",
           "minutes": "{{minutes}} min",
@@ -509,6 +509,7 @@
         "minutes": "{{minutes}} min",
         "min": "min",
         "routesTitle": "How long it takes to get there, at 8 in the morning",
+        "routesNote": "Each bar shows the trip: walking to the stop, waiting, and the ride on public transport.",
         "travelMode": "Travel mode",
         "transitMode": "Public transport and walking",
         "car": {
@@ -523,18 +524,29 @@
           "source": "Only routes calculated on OpenStreetMap roads (Valhalla) are shown. Travel times do not include live traffic or parking and do not affect the score."
         },
         "rowLabel": "{{name}}, {{minutes}} minutes",
-        "walkFaster": "{{minutes}} min on foot, quicker than by line",
+        "walkFaster": "{{minutes}} min on foot, faster than public transport",
         "walkDistance": "{{distance}} on foot",
         "fromStop": "from {{stop}} stop",
+        "fromStopWithMode": "by {{mode}}, from {{stop}} stop",
+        "withMode": "by {{mode}}",
+        "lineLabel": "{{Mode}} {{ref}}",
+        "modes": {
+          "bus": "bus",
+          "trolleybus": "trolleybus",
+          "tram": "tram",
+          "subway": "metro",
+          "rail": "train",
+          "other": "public transport"
+        },
         "legs": {
           "walk": "{{minutes}} min on foot",
           "wait": "{{minutes}} min waiting",
-          "ride": "{{minutes}} min on the line"
+          "ride": "{{minutes}} min on public transport"
         },
         "legKey": {
           "walk": "on foot",
           "wait": "waiting",
-          "ride": "on the line"
+          "ride": "on public transport"
         },
         "sourceTimetable": "Lines, stops and timetables come from public transport data (GTFS) for {{date}}, a working day. Walking routes follow OpenStreetMap streets.",
         "sourceTimetableUndated": "Lines, stops and timetables come from public transport data (GTFS). The timetable date is not available in this report. Walking routes follow OpenStreetMap streets.",
@@ -593,7 +605,7 @@
           "highSchools": "Search for a high school",
           "faculties": "Search for a faculty",
           "empty": "Nothing found for “{{query}}”.",
-          "hint": "Tap a row to see the trip on the map. On foot where that is faster than the line."
+          "hint": "Tap a row to see the trip on the map. Where walking is faster, we show the walk."
         },
         "unreachable": {
           "overLimit": "Over {{minutes}} min, on foot or by public transport",

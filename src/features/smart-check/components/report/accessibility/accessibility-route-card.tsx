@@ -206,6 +206,11 @@ export function AccessibilityRouteCard({
             </ul>
           )}
         </div>
+        {isCar ? null : (
+          <p className="mt-1 text-[12.5px] leading-[1.45] text-muted-foreground">
+            {t('report.chapters.accessibility.routesNote')}
+          </p>
+        )}
         {groups.length > 1 ? (
           <div
             role="radiogroup"
