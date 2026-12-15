@@ -152,7 +152,7 @@ describe.skipIf(!databaseUrl || !hasOsmium())('buildSnapshot against the local d
     });
     const [raw] = await sql<{ raw: number }[]>`
       select (inputs -> 'calibration' ->> 'green')::int as raw from private.cell_scores
-      where snapshot_id = ${result.snapshotId} and categories ? 'green' limit 1
+      where snapshot_id = ${result.snapshotId} and categories ->> 'green' is not null limit 1
     `;
     expect(raw?.raw).toBe(80);
     const residentialCells = Number(snapshot?.sibiu.residential_cells);
