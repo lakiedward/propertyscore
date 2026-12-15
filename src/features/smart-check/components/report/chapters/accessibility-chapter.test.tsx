@@ -146,7 +146,6 @@ describe('AccessibilityChapter', () => {
       const section = report.result.sections.accessibility;
       const first = section?.destinations[0];
       if (!section || !first?.route) throw new Error('The fixture has no transit destination');
-      // Reports store the metro as GTFS `subway`; the site must still say „metroul”.
       section.destinations[0] = { ...first, route: { ...first.route, ref: 'M2', mode: 'subway' } };
       if (section.status !== 'scored') throw new Error('The fixture has no scored transit');
       const stopIndex = section.stops.findIndex((stop) => stop.name !== null);
@@ -161,7 +160,6 @@ describe('AccessibilityChapter', () => {
       const station = await screen.findByRole('button', {
         name: locale === 'ro' ? /^Gara Timișoara Nord, 39/ : /^Timișoara North Station, 39/,
       });
-      // The row button names itself, so the line must be part of its accessible name.
       expect(station).toHaveAccessibleName(new RegExp(`, ${tram.label}$`));
       expect(within(station).getByRole('img', { name: tram.label })).toHaveTextContent('9');
       expect(within(station).getByText(tram.text)).toBeVisible();
