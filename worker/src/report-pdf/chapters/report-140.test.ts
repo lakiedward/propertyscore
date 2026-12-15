@@ -215,6 +215,6 @@ describe('report 140 PDF: pictures', () => {
     const report = await report140('en');
     const hero = summaryChapter(report).maps.find((map) => map.id === 'map-hero');
 
-    expect(hero?.padding).toEqual({ top: 150, right: 10, bottom: 6, left: 10 });
+    expect(hero?.padding).toEqual({ top: 170, right: 10, bottom: 6, left: 10 });
   });
 });

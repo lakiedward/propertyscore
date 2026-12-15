@@ -818,7 +818,7 @@ svg.i {
   border-radius: 18px;
   padding: 16px 22px 16px 16px;
   box-shadow: 0 24px 50px -22px rgba(16, 40, 50, 0.55);
-  max-width: 330px;
+  max-width: 400px;
 }
 .hD-float .zt {
   display: flex;
@@ -3853,4 +3853,10 @@ li {
 }
 .sfwfc + .sfwfc {
   break-before: page;
+}
+.hD-float .pos {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
 }

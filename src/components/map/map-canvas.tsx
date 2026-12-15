@@ -146,7 +146,7 @@ type MapCanvasProps = {
   center: LngLat;
   zoom: number;
   bounds?: LngLatBounds | undefined;
-  boundsPadding?: number;
+  boundsPadding?: number | { top: number; right: number; bottom: number; left: number };
   boundsRequestId?: number;
   refitsBoundsOnResize?: boolean;
   focus?: MapFocus | undefined;

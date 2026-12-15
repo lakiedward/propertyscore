@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cityPosition,
   histogramPinLayout,
   lowerShare,
   percentileStanding,
@@ -196,5 +197,56 @@ describe('histogramPinLayout', () => {
 
     expect(layout.barHeights[13]).toBe(BASE.maxBarHeight);
     expect(clearance(layout, 340)).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('cityPosition', () => {
+  const spread = [0, 0, 0, 0, 0, 0, 0, 5, 10, 20, 30, 20, 10, 5, 0, 0, 0, 0, 0, 0];
+  const zone = {
+    score: 61.4,
+    percentile: 72.4,
+    city_avg: 54.2,
+    city_min: 12,
+    city_max: 81,
+    histogram: spread,
+    histogram_unit: 'built_area_pct' as const,
+  };
+
+  it('puts the address above the city average and reports the built-up share', () => {
+    expect(cityPosition(zone)).toEqual({
+      standing: { kind: 'better', percent: 72 },
+      countsAreas: false,
+      versusAverage: { kind: 'above', average: 54 },
+    });
+  });
+
+  it.each([
+    [53.6, 54.4, 'at'],
+    [53.4, 54.2, 'below'],
+    [54.6, 54.4, 'above'],
+  ] as const)('compares %d with an average of %d on rounded values: %s', (score, average, kind) => {
+    expect(cityPosition({ ...zone, score, city_avg: average })?.versusAverage?.kind).toBe(kind);
+  });
+
+  it('uses the best and weakest wording from percentileStanding', () => {
+    expect(cityPosition({ ...zone, percentile: 99.2 })?.standing).toEqual({ kind: 'best' });
+    expect(cityPosition({ ...zone, percentile: 0.6 })?.standing).toEqual({ kind: 'worst' });
+  });
+
+  it('counts areas for reports saved before the built-up share', () => {
+    expect(cityPosition({ ...zone, histogram_unit: undefined })?.countsAreas).toBe(true);
+    expect(cityPosition({ ...zone, histogram_unit: 'cells' })?.countsAreas).toBe(true);
+  });
+
+  it('has no position line without a percentile or in a flat city, and keeps the plain average', () => {
+    expect(cityPosition({ ...zone, percentile: null })?.standing).toBeNull();
+    const flat = cityPosition({ ...zone, city_min: 40, city_max: 40 });
+    expect(flat?.standing).toBeNull();
+    expect(flat?.versusAverage).toEqual({ kind: 'flat', average: 54 });
+  });
+
+  it('shows nothing without a score and no note without an average', () => {
+    expect(cityPosition({ ...zone, score: null })).toBeNull();
+    expect(cityPosition({ ...zone, city_avg: null })?.versusAverage).toBeNull();
   });
 });

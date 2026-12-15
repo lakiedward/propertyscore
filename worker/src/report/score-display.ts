@@ -1,3 +1,5 @@
+import { isFlatDistribution } from './zone-distribution.ts';
+
 export type PercentileStanding =
   { kind: 'best' } | { kind: 'worst' } | { kind: 'better'; percent: number };
 
@@ -153,5 +155,39 @@ export function histogramPinLayout(input: HistogramPinInput): HistogramPinLayout
     pillX,
     pillBottom,
     connector: tip < ownTop - (OWN_GAP - POINTER) - 0.5 ? { from: tip, to: ownTop } : null,
+  };
+}
+
+type ZoneDistribution = Parameters<typeof isFlatDistribution>[0] & {
+  score: number | null;
+  percentile: number | null;
+  city_avg: number | null;
+};
+
+export type CityPosition = {
+  /** „Mai bine decât N% din {city}” under the score; null when there is no percentile or the city is flat. */
+  standing: PercentileStanding | null;
+  /** Percentiles saved before #150 count areas, not built-up area. */
+  countsAreas: boolean;
+  /** The note next to the band, compared on rounded values. */
+  versusAverage: { kind: 'above' | 'below' | 'at' | 'flat'; average: number } | null;
+};
+
+/** One rule for the city position in the report header, on the site and in the PDF. */
+export function cityPosition(zone: ZoneDistribution): CityPosition | null {
+  if (zone.score === null) return null;
+  const flat = isFlatDistribution(zone);
+  const score = Math.round(zone.score);
+  const average = zone.city_avg === null ? null : Math.round(zone.city_avg);
+  return {
+    standing: flat || zone.percentile === null ? null : percentileStanding(zone.percentile),
+    countsAreas: zone.histogram_unit !== 'built_area_pct',
+    versusAverage:
+      average === null
+        ? null
+        : {
+            kind: flat ? 'flat' : score > average ? 'above' : score < average ? 'below' : 'at',
+            average,
+          },
   };
 }

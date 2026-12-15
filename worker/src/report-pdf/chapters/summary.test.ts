@@ -367,3 +367,82 @@ describe('summaryChapter', () => {
     expect(html).toMatch(/Mai bine decât \d+% din zonele din /u);
   });
 });
+
+describe('summaryChapter city position', () => {
+  function withZone(report: ReportData, zone: Partial<ReportData['zone']>): ReportData {
+    return { ...report, zone: { ...report.zone, ...zone } };
+  }
+
+  function coverCard(html: string): string {
+    return /<div class="zt">(.*?)<\/div>/u.exec(html)?.[1] ?? '';
+  }
+
+  function summaryLead(html: string): string {
+    return /<div class="sx-head">.*?<p class="lead">(.*?)<\/p>/u.exec(html)?.[1] ?? '';
+  }
+
+  it.each([
+    ['ro', 'built_area_pct', 'Mai bine decât 72% din Timișoara', 'Peste media din Timișoara (46).'],
+    ['en', 'built_area_pct', 'Better than 72% of Timișoara', 'Above the Timișoara average (46).'],
+    [
+      'ro',
+      undefined,
+      'Mai bine decât 72% din zonele din Timișoara',
+      'Peste media din Timișoara (46).',
+    ],
+    [
+      'en',
+      undefined,
+      'Better than 72% of the areas in Timișoara',
+      'Above the Timișoara average (46).',
+    ],
+  ] as const)(
+    'puts the %s city position on the cover and in the summary (%s)',
+    async (locale, unit, line, note) => {
+      const report = withZone(await exampleReport(locale), {
+        score: 61,
+        percentile: 72.4,
+        histogram_unit: unit,
+      });
+      const html = summaryChapter(report).html;
+
+      expect(coverCard(html)).toContain(`<span class="pos">${line}</span>`);
+      expect(coverCard(html)).toContain(`<small>${note}`);
+      expect(summaryLead(html)).toContain(`${line}. ${note}`);
+    },
+  );
+
+  it.each([
+    ['ro', 46, 'La media din Timișoara (46).'],
+    ['ro', 30, 'Sub media din Timișoara (46).'],
+    ['en', 46, 'At the Timișoara average (46).'],
+    ['en', 30, 'Below the Timișoara average (46).'],
+  ] as const)('writes the %s note for a score of %d', async (locale, score, note) => {
+    const html = summaryChapter(
+      withZone(await exampleReport(locale), { score, percentile: 40 }),
+    ).html;
+
+    expect(coverCard(html)).toContain(note);
+  });
+
+  it.each([
+    ['ro', 99.4, 'Printre cele mai bune zone din Timișoara'],
+    ['ro', 0.4, 'Printre cele mai slabe zone din Timișoara'],
+    ['en', 99.4, 'Among the best areas in Timișoara'],
+    ['en', 0.4, 'Among the weakest areas in Timișoara'],
+  ] as const)('names the %s extreme for percentile %d', async (locale, percentile, line) => {
+    const html = summaryChapter(withZone(await exampleReport(locale), { percentile })).html;
+
+    expect(coverCard(html)).toContain(`<span class="pos">${line}</span>`);
+  });
+
+  it('drops the position line without a percentile or in a flat city', async () => {
+    const report = await exampleReport('ro');
+    const none = summaryChapter(withZone(report, { percentile: null })).html;
+    const flat = summaryChapter(withZone(report, { city_min: 46, city_max: 46, score: 46 })).html;
+
+    expect(coverCard(none)).not.toContain('class="pos"');
+    expect(coverCard(flat)).not.toContain('class="pos"');
+    expect(coverCard(flat)).toContain('<small>Media orașului 46.');
+  });
+});
