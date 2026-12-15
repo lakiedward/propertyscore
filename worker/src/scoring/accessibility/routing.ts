@@ -45,6 +45,8 @@ export type RoutingJob = {
   withItineraries: boolean;
   workDir: string;
   walkLink?: WalkLinkSettings;
+  /** GeoJSON FeatureCollection of the snapshot's residential areas; longer alley links must stay inside. */
+  residentialAreas?: string;
   originFallback?: OriginFallbackSettings;
 };
 
@@ -269,6 +271,12 @@ export async function runTransitRouting(
   await writeFile(files.origins, pointsCsv(job.origins), 'utf8');
   await writeFile(files.stops, pointsCsv(job.stops), 'utf8');
   await writeFile(files.destinations, pointsCsv(job.destinations), 'utf8');
+  let walkLink: (WalkLinkSettings & { residential_areas?: string }) | undefined = job.walkLink;
+  if (walkLink && job.residentialAreas !== undefined) {
+    const areasPath = join(job.workDir, 'residential_areas.geojson');
+    await writeFile(areasPath, job.residentialAreas, 'utf8');
+    walkLink = { ...walkLink, residential_areas: areasPath };
+  }
   const jobPath = join(job.workDir, 'job.json');
   await writeFile(
     jobPath,
@@ -290,7 +298,7 @@ export async function runTransitRouting(
       matrix: job.withMatrix,
       itineraries: job.withItineraries,
       output_dir: outputDir,
-      ...(job.walkLink ? { walk_link: job.walkLink } : {}),
+      ...(walkLink ? { walk_link: walkLink } : {}),
       ...(job.originFallback ? { origin_fallback: job.originFallback } : {}),
       r5py_arguments: ['--max-memory', r5MaxMemory(containerMemoryBytes())],
     }),

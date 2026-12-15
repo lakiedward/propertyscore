@@ -484,15 +484,65 @@ def first_segment_exits(graph, point, link_max_m=FIRST_SEGMENT_MAX_M, snap_max_m
     return exits
 
 
-def link_points(graph, points, snap_max_m=FIRST_SEGMENT_MAX_M, link_max_m=FIRST_SEGMENT_MAX_M):
+def read_areas(path):
+    if not path:
+        return None
+    data = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    polygons = []
+    for feature in data.get("features", []):
+        geometry = feature.get("geometry") or {}
+        if geometry.get("type") == "Polygon":
+            polygons.append(geometry["coordinates"])
+        elif geometry.get("type") == "MultiPolygon":
+            polygons.extend(geometry["coordinates"])
+    grid = {}
+    for index, rings in enumerate(polygons):
+        xs = [x for x, _ in rings[0]]
+        ys = [y for _, y in rings[0]]
+        (ax, ay), (bx, by) = grid_key(min(xs), min(ys)), grid_key(max(xs), max(ys))
+        for x in range(ax, bx + 1):
+            for y in range(ay, by + 1):
+                grid.setdefault((x, y), []).append(index)
+    return {"polygons": polygons, "grid": grid}
+
+
+def inside_ring(point, ring):
+    hit = False
+    for (xi, yi), (xj, yj) in zip(ring, ring[-1:] + ring[:-1]):
+        if (yi > point[1]) != (yj > point[1]) and point[0] < (xj - xi) * (point[1] - yi) / (yj - yi) + xi:
+            hit = not hit
+    return hit
+
+
+def inside_areas(areas, point):
+    for index in areas["grid"].get(grid_key(*point), []):
+        rings = areas["polygons"][index]
+        if inside_ring(point, rings[0]) and not any(inside_ring(point, hole) for hole in rings[1:]):
+            return True
+    return False
+
+
+def path_within(areas, path):
+    if areas is None:
+        return False
+    points = [tuple(step) for step in path]
+    middles = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, b in zip(points, points[1:])]
+    return all(inside_areas(areas, point) for point in [*points, *middles])
+
+
+def link_points(graph, points, snap_max_m=FIRST_SEGMENT_MAX_M, link_max_m=FIRST_SEGMENT_MAX_M, areas=None):
     links = {}
     for point in points:
-        exits = first_segment_exits(
-            graph,
-            (point["lng"], point["lat"]),
-            point.get("link_max_m", link_max_m),
-            snap_max_m,
-        )
+        exits = [
+            exit
+            for exit in first_segment_exits(
+                graph,
+                (point["lng"], point["lat"]),
+                max(point.get("link_max_m", link_max_m), link_max_m),
+                snap_max_m,
+            )
+            if exit["link_m"] <= link_max_m or path_within(areas, exit["path"])
+        ]
         if exits:
             links[point["id"]] = exits
     return links
@@ -829,6 +879,7 @@ def run(job):
         cell_points,
         walk_link.get("snap_max_m", FIRST_SEGMENT_MAX_M),
         walk_link.get("private_max_m", FIRST_SEGMENT_MAX_M),
+        read_areas(walk_link.get("residential_areas")),
     )
     origins, owners, exits = candidate_points(cell_points, links, speed)
     stops = read_points(job["stops"])

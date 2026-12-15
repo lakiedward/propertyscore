@@ -18,6 +18,8 @@ import {
 } from './routing.ts';
 import { TEST_PARAMS } from './test-params.ts';
 
+const AREAS = '{"type":"FeatureCollection","features":[]}';
+
 const V5_PARAMS: AccessibilityParams = {
   ...TEST_PARAMS,
   walk_link: { snap_max_m: 150, private_max_m: 150, private_max_m_residential: 250 },
@@ -163,7 +165,8 @@ describe('runTransitRouting', () => {
           { id: 'g0:A', lng: 24.151, lat: 45.791, radiusM: 400 },
           { id: 'g0:B', lng: 24.152, lat: 45.792, radiusM: 0 },
         ],
-        walkLink: V5_PARAMS.walk_link,
+        walkLink: walkLinkSettings(V5_PARAMS),
+        residentialAreas: AREAS,
         originFallback: V5_PARAMS.origin_fallback,
       },
       async (_command, args) => {
@@ -172,6 +175,8 @@ describe('runTransitRouting', () => {
           walk_link: { snap_max_m: 150, private_max_m: 150 },
           origin_fallback: { stop_within_m: 200, streets: 3, max_m: 150, detour_factor: 1.3 },
         });
+        const walkLink = config.walk_link as Record<string, unknown>;
+        expect(await readFile(String(walkLink.residential_areas), 'utf8')).toBe(AREAS);
         expect(await readFile(String(config.origins), 'utf8')).toBe(
           'id,lng,lat,link_max_m\ncell-a,24.15,45.79,250\ncell-b,24.16,45.8,\n',
         );

@@ -90,6 +90,33 @@ export async function listCityCells(
   }));
 }
 
+/** The snapshot's residential areas as a GeoJSON FeatureCollection, optionally only those near a point. */
+export async function residentialAreasGeoJson(
+  sql: Sql,
+  snapshotId: string,
+  cityId: string,
+  near?: { lng: number; lat: number; withinM: number },
+): Promise<string> {
+  const rows = await sql<{ geometry: string }[]>`
+    select extensions.st_asgeojson(geometry::extensions.geometry, 7) as geometry
+    from private.residential_areas
+    where snapshot_id = ${snapshotId} and city_id = ${cityId}
+      ${
+        near
+          ? sql`and extensions.st_dwithin(
+              geometry,
+              extensions.st_setsrid(extensions.st_makepoint(${near.lng}, ${near.lat}), 4326)::extensions.geography,
+              ${near.withinM}
+            )`
+          : sql``
+      }
+  `;
+  const features = rows.map(
+    (row) => `{"type":"Feature","properties":{},"geometry":${row.geometry}}`,
+  );
+  return `{"type":"FeatureCollection","features":[${features.join(',')}]}`;
+}
+
 export async function listCellNeighbours(
   sql: Sql,
   snapshotId: string,

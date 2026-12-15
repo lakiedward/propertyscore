@@ -9,6 +9,9 @@ import { routeFromAddress } from './accessibility.address.ts';
 import { TEST_PARAMS } from './test-params.ts';
 
 vi.mock('./accessibility.db.ts', () => ({
+  residentialAreasGeoJson: vi.fn(() =>
+    Promise.resolve('{"type":"FeatureCollection","features":[]}'),
+  ),
   readRoutingBundle: vi.fn((_sql: Sql, snapshotId: string) =>
     Promise.resolve(
       snapshotId === 'with-bundle'
@@ -73,6 +76,7 @@ describe('routeFromAddress', () => {
     'under v5 walks private alleys like its cell (residential %s) and never adds fallback starts',
     async (isResidential, origins) => {
       const jobs: Record<string, unknown>[] = [];
+      const areas: string[] = [];
       await routeFromAddress({
         ...input('with-bundle'),
         params: {
@@ -84,6 +88,8 @@ describe('routeFromAddress', () => {
         runner: async (_command, args) => {
           const job = JSON.parse(await readFile(args[1] ?? '', 'utf8')) as Record<string, unknown>;
           jobs.push(job);
+          const link = job.walk_link as { residential_areas?: string };
+          if (link.residential_areas) areas.push(await readFile(link.residential_areas, 'utf8'));
           expect(await readFile(String(job.origins), 'utf8')).toBe(origins);
           const output = String(job.output_dir);
           await writeFile(join(output, 'walk_stops.csv'), 'origin_id,stop_id,minutes\n');
@@ -100,6 +106,12 @@ describe('routeFromAddress', () => {
       expect(jobs).toHaveLength(1);
       expect(jobs[0]).toMatchObject({ walk_link: { snap_max_m: 150, private_max_m: 150 } });
       expect(jobs[0]).not.toHaveProperty('origin_fallback');
+      const walkLink = jobs[0]?.walk_link as Record<string, unknown>;
+      if (isResidential) {
+        expect(areas).toEqual(['{"type":"FeatureCollection","features":[]}']);
+      } else {
+        expect(walkLink).not.toHaveProperty('residential_areas');
+      }
     },
   );
 

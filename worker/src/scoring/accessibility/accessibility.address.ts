@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { Sql } from '../../db/sql.ts';
 import { errorCauseExit, errorCauseTail, errorCode } from '../../lib/errors.ts';
 import type { Logger } from '../../lib/logger.ts';
-import { readRoutingBundle } from './accessibility.db.ts';
+import { readRoutingBundle, residentialAreasGeoJson } from './accessibility.db.ts';
 import type { AccessibilityParams } from './accessibility.params.ts';
 import { exportEducationPlaces, type EducationPlace } from './education-places.ts';
 import { exportNeighbourhoodPlaces, type NeighbourhoodPlace } from './osm-transit.ts';
@@ -83,6 +83,7 @@ async function readEducation(input: AddressTripsInput, osmPbf: string, workDir: 
 }
 
 const ROUTING_ATTEMPTS = 2;
+const RESIDENTIAL_AREAS_NEAR_M = 600;
 
 async function planTrips(
   input: AddressTripsInput,
@@ -100,25 +101,27 @@ async function planTrips(
         return path;
       }),
     );
+    const linkMaxM = originLinkMaxM(input.params, input.isResidential ?? false);
     const routing = await runTransitRouting(
       {
         osmPbf,
         gtfs,
         date: bundle.referenceDate,
         ...routingSettings(input.params),
-        origins: [
-          {
-            id: ADDRESS_ID,
-            ...input.address,
-            linkMaxM: originLinkMaxM(input.params, input.isResidential ?? false),
-          },
-        ],
+        origins: [{ id: ADDRESS_ID, ...input.address, linkMaxM }],
         stops: [],
         destinations: destinations.map(({ id, lng, lat }) => ({ id, lng, lat })),
         withMatrix: false,
         withItineraries: true,
         workDir,
         walkLink: walkLinkSettings(input.params),
+        residentialAreas:
+          linkMaxM === undefined
+            ? undefined
+            : await residentialAreasGeoJson(input.sql, input.snapshotId, input.cityId, {
+                ...input.address,
+                withinM: RESIDENTIAL_AREAS_NEAR_M,
+              }),
       },
       input.runner,
     );

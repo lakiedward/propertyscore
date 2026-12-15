@@ -22,6 +22,7 @@ import {
   listDestinationLabels,
   listFeedSources,
   listKeyDestinations,
+  residentialAreasGeoJson,
   saveRoutingBundle,
   transitBoundingBox,
   writeCityStats,
@@ -310,6 +311,9 @@ export const accessibilityModule: ScoreModule = {
         withItineraries: false,
         workDir,
         walkLink: walkLinkSettings(params),
+        residentialAreas: params.walk_link
+          ? await residentialAreasGeoJson(sql, snapshotId, city.id)
+          : undefined,
         originFallback: params.origin_fallback,
       });
 

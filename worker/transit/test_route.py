@@ -1,4 +1,5 @@
 import datetime
+import json
 import math
 import pathlib
 import tempfile
@@ -303,12 +304,33 @@ class PrivateLinkBudgetTest(unittest.TestCase):
     def test_the_street_search_radius_does_not_grow_with_the_budget(self):
         self.assertEqual(route.first_segment_exits(self.graph, (26.0051 + 0.0025, 44.4016), 250), [])
 
-    def test_each_point_brings_its_own_budget(self):
+    def areas(self, ring):
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "areas.geojson"
+            feature = {"type": "Feature", "properties": {}, "geometry": {"type": "Polygon", "coordinates": [ring]}}
+            path.write_text(json.dumps({"type": "FeatureCollection", "features": [feature]}), encoding="utf-8")
+            return route.read_areas(path)
+
+    def test_a_longer_alley_counts_only_inside_the_residential_areas(self):
         points = [
             {"id": "home", "lng": self.point[0], "lat": self.point[1], "link_max_m": 250.0},
             {"id": "yard", "lng": self.point[0], "lat": self.point[1]},
         ]
-        self.assertEqual(list(route.link_points(self.graph, points)), ["home"])
+        estate = self.areas([[26.004, 44.3995], [26.006, 44.3995], [26.006, 44.402], [26.004, 44.402], [26.004, 44.3995]])
+        self.assertEqual(list(route.link_points(self.graph, points, areas=estate)), ["home"])
+        self.assertEqual(list(route.link_points(self.graph, points)), [])
+
+    def test_a_longer_alley_leaving_the_residential_area_is_dropped(self):
+        point = [{"id": "home", "lng": self.point[0], "lat": self.point[1], "link_max_m": 250.0}]
+        half = self.areas([[26.004, 44.4008], [26.006, 44.4008], [26.006, 44.402], [26.004, 44.402], [26.004, 44.4008]])
+        self.assertEqual(route.link_points(self.graph, point, areas=half), {})
+
+    def test_a_short_alley_needs_no_residential_area(self):
+        entities, south = neighbourhood()
+        alley = joined(street("alley", {"highway": "service", "access": "private"}, [(26.005, 44.4), (26.005, 44.4008)]), 0, south["nodes"][5])
+        graph = route.build_street_graph([*entities, alley])
+        point = [{"id": "home", "lng": 26.0052, "lat": 44.4008, "link_max_m": 250.0}]
+        self.assertEqual(list(route.link_points(graph, point)), ["home"])
 
 
 class ReadPointsTest(unittest.TestCase):
