@@ -19,6 +19,7 @@ import {
   type GreenCellWalks,
   type GreenParams,
 } from './green.module.ts';
+import { calibrate, parseCalibration } from '../calibration.ts';
 import { routeParkCandidates } from './green.walk.ts';
 
 const PARKS_RADIUS_M = 1500;
@@ -369,7 +370,7 @@ export const greenReportSection: ReportSection = {
     const section: JsonObject = {
       schema_version: 1,
       status: 'scored',
-      address_score: address.score,
+      address_score: calibrate('green', address.score, parseCalibration(params)),
       address: address.inputs,
       radii_m: greenParams.radii_m,
       near_radius_m: radii.near,

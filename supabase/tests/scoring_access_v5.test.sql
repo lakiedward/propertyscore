@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(5);
+select plan(6);
 
 select results_eq(
   $$ select label from public.scoring_versions where kind = 'online' and is_active $$,
@@ -20,14 +20,14 @@ select results_eq(
 select results_eq(
   $$ select
        v5.weights = v4.weights,
-       (v5.params - 'accessibility' - 'green') = (v4.params - 'accessibility' - 'green'),
+       (v5.params - 'accessibility' - 'green' - 'calibration') = (v4.params - 'accessibility' - 'green'),
        (v5.params -> 'accessibility') - 'walk_link' - 'origin_fallback' = (v4.params -> 'accessibility'),
        (v5.params -> 'green') - 'walk_candidates' = (v4.params -> 'green')
      from public.scoring_versions v5
      join public.scoring_versions v4 on v4.kind = v5.kind and v4.label = 'v4'
      where v5.kind = 'online' and v5.label = 'v5' $$,
   $$ values (true, true, true, true) $$,
-  'v5 only adds the walking-link and park-candidate rules and keeps every other weight and parameter of v4'
+  'v5 only adds the walking-link, park-candidate and calibration rules and keeps every other weight and parameter of v4'
 );
 
 select results_eq(
@@ -49,6 +49,15 @@ select results_eq(
      where v5.kind = 'online' and v5.label = 'v5' $$,
   $$ values (false, '{"first": 5, "margin_m": 100, "max": 25}'::jsonb) $$,
   'v5 routes parks until none can beat the shortest walk (5 first, 100 m margin, 25 at most); v4 keeps 5'
+);
+
+select results_eq(
+  $$ select v4.params ? 'calibration', v5.params -> 'calibration'
+     from public.scoring_versions v5
+     join public.scoring_versions v4 on v4.kind = v5.kind and v4.label = 'v4'
+     where v5.kind = 'online' and v5.label = 'v5' $$,
+  $$ values (false, '{"safety": {"neutral": 50, "full_at": 63}, "accessibility": {"full_at": 63}, "fifteen_minute": {"full_at": 87}, "green": {"full_at": 77}, "noise": {"full_at": 83}, "air": {"full_at": 78}, "health": {"full_at": 93}}'::jsonb) $$,
+  'v5 puts the scores on the national scale with fixed anchors (variant V3); v4 keeps the old scale'
 );
 
 select * from finish();

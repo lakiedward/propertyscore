@@ -429,6 +429,7 @@
           "titleNight": "Why the address scores {{score}} by night",
           "equation": "<strong>{{start}}</strong> starting point <up>+{{up}}</up> what raises it <down>−{{down}}</down> what lowers it = <strong>{{score}}</strong>",
           "equationAdjusted": "<strong>{{start}}</strong> starting point <up>+{{up}}</up> what raises it <down>−{{down}}</down> what lowers it <adjust>{{adjustment}}</adjust> neighbourhood adjustment = <strong>{{score}}</strong>",
+          "equationScaled": "<strong>{{start}}</strong> starting point <up>+{{up}}</up> what raises it <down>−{{down}}</down> what lowers it <adjust>{{adjustment}}</adjust> neighbourhood adjustment <adjust>{{scale}}</adjust> national scale adjustment = <strong>{{score}}</strong>",
           "raises": "What raises the score",
           "lowers": "What lowers the score",
           "empty": "Nothing nearby.",
@@ -446,6 +447,10 @@
           "adjustment": {
             "label": "Neighbourhood adjustment",
             "detail": "The score also takes the neighbouring areas into account, so it does not jump from one street to the next."
+          },
+          "scale": {
+            "label": "National scale adjustment",
+            "detail": "Since December 2026 scores use a national scale: the level of the best areas in the country becomes 100."
           }
         },
         "score": {
@@ -480,7 +485,7 @@
           "title": "Sources and data",
           "list": "<strong>Sources:</strong> {{sources}}",
           "weight": "<strong>Weight in the area score:</strong> {{weight}}% of 100. Your address brings {{points}} points out of {{weight}}.",
-          "same": "The same address gets the same score whenever you check it.",
+          "same": "Your report keeps the score calculated today. A new check uses the data and formula of that day.",
           "osm": "OpenStreetMap",
           "walk_routing": "Walking routing"
         }
@@ -549,7 +554,7 @@
           "title": "Sources and data",
           "list": "<strong>Sources:</strong> {{sources}}",
           "weight": "<strong>Weight in the area score:</strong> {{weight}}% of 100. Your address brings {{points}} points out of {{weight}}.",
-          "same": "The same address gets the same score whenever you check it.",
+          "same": "Your report keeps the score calculated today. A new check uses the data and formula of that day.",
           "osm": "OpenStreetMap",
           "gtfs": "Public transport timetable",
           "walk_routing": "Walking routing"
@@ -726,7 +731,7 @@
           "title": "Sources and data",
           "list": "<strong>Sources:</strong> {{sources}}",
           "weight": "<strong>Weight in the area score:</strong> {{weight}}% of 100. Your address brings {{points}} points out of {{weight}}.",
-          "same": "The same address gets the same score whenever you check it.",
+          "same": "Your report keeps the score calculated today. A new check uses the data and formula of that day.",
           "osm": "OpenStreetMap",
           "walk_routing": "Walking routing",
           "siiir": "SIIIR",
@@ -788,7 +793,7 @@
           "title": "Sources and data",
           "list": "<strong>Sources:</strong> {{sources}}",
           "weight": "<strong>Weight in the area score:</strong> {{weight}}% of 100. Your address brings {{points}} points out of {{weight}}.",
-          "same": "The same address gets the same score whenever you check it.",
+          "same": "Your report keeps the score calculated today. A new check uses the data and formula of that day.",
           "osm": "OpenStreetMap",
           "walk_routing": "Walking routing"
         }
@@ -857,7 +862,7 @@
           "title": "Sources and data",
           "list": "<strong>Sources:</strong> {{sources}}",
           "weight": "<strong>Weight in the area score:</strong> {{weight}}% of 100. Your address brings {{points}} points out of {{weight}}.",
-          "same": "The same address gets the same score whenever you check it.",
+          "same": "Your report keeps the score calculated today. A new check uses the data and formula of that day.",
           "osm": "OpenStreetMap (streets, tram, railway)"
         },
         "score": {
@@ -964,7 +969,7 @@
           "title": "Sources and data",
           "list": "<strong>Sources:</strong> {{sources}}",
           "weight": "<strong>Weight in the area score:</strong> {{name}} {{weight}}% of 100. Your address brings {{points}} points out of {{weight}}.",
-          "same": "The same address gets the same score whenever you check it.",
+          "same": "Your report keeps the score calculated today. A new check uses the data and formula of that day.",
           "cams": "Copernicus CAMS",
           "eea_stations": "EEA stations",
           "eea_industrial": "EEA industrial register"
@@ -1185,9 +1190,10 @@
         },
         "method": {
           "eyebrow": "Sources and data",
-          "title": "The same address gets the same score whenever you check it.",
+          "title": "Your report keeps the score calculated today. A new check uses the data and formula of that day.",
           "lead": "Where we do not have good data, we tell you.",
           "snapshot": "Data from {{month}} · {{city}}.",
+          "recalibrated": "Scale recalibrated in December 2026.",
           "groups": {
             "map": "Map and streets",
             "transit": "Transport",

@@ -8,6 +8,7 @@ import {
   type NearestNoiseSource,
 } from './noise.db.ts';
 import { createLogger } from '../../lib/logger.ts';
+import { calibrate, parseCalibration } from '../calibration.ts';
 import { noiseHeatGrid } from './noise.heat.ts';
 import { assessPoint, type NoisePrecision, type PointNoise } from './noise.formula.ts';
 import { parseNoiseParams, type NoiseParams } from './noise.params.ts';
@@ -191,6 +192,7 @@ export const noiseReportSection: ReportSection = {
       schema_version: 1,
       status: block.score === null ? 'no_data' : 'scored',
       ...block,
+      score: calibrate('noise', block.score, parseCalibration(params)),
       bands_db: noiseParams.display_bands_db,
       map_radius_m: noiseParams.map_clip_m,
     };

@@ -53,6 +53,7 @@ export const safetySectionSchema = z.union([
     schema_version: z.literal(2),
     address_day: scoreSchema,
     address_night: scoreSchema,
+    scale_adjustment: z.object({ day: z.number(), night: z.number() }).optional(),
   }),
   safetyBaseSchema.extend({
     schema_version: z.literal(1).optional(),

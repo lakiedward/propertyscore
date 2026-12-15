@@ -438,6 +438,7 @@
           "titleNight": "De ce are adresa {{score}} noaptea",
           "equation": "<strong>{{start}}</strong> punct de pornire <up>+{{up}}</up> ce ridică <down>−{{down}}</down> ce coboară = <strong>{{score}}</strong>",
           "equationAdjusted": "<strong>{{start}}</strong> punct de pornire <up>+{{up}}</up> ce ridică <down>−{{down}}</down> ce coboară <adjust>{{adjustment}}</adjust> ajustare după vecini = <strong>{{score}}</strong>",
+          "equationScaled": "<strong>{{start}}</strong> punct de pornire <up>+{{up}}</up> ce ridică <down>−{{down}}</down> ce coboară <adjust>{{adjustment}}</adjust> ajustare după vecini <adjust>{{scale}}</adjust> întindere pe scara națională = <strong>{{score}}</strong>",
           "raises": "Ce ridică scorul",
           "lowers": "Ce coboară scorul",
           "empty": "Nimic din jur.",
@@ -455,6 +456,10 @@
           "adjustment": {
             "label": "Ajustare după vecini",
             "detail": "Scorul ține cont și de zonele vecine, ca să nu sară brusc de la o stradă la alta."
+          },
+          "scale": {
+            "label": "Întindere pe scara națională",
+            "detail": "Din decembrie 2026 scorurile sunt pe o scară națională: nivelul celor mai bune zone din țară devine 100."
           }
         },
         "score": {
@@ -489,7 +494,7 @@
           "title": "Surse și date",
           "list": "<strong>Surse:</strong> {{sources}}",
           "weight": "<strong>Pondere în scorul de zonă:</strong> {{weight}}% din 100. Adresa ta aduce {{points}} puncte din {{weight}}.",
-          "same": "Aceeași adresă primește același scor, oricând o verifici.",
+          "same": "Raportul tău păstrează scorul calculat azi. O verificare nouă folosește datele și formula zilei.",
           "osm": "OpenStreetMap",
           "walk_routing": "Rutare pe jos"
         }
@@ -560,7 +565,7 @@
           "title": "Surse și date",
           "list": "<strong>Surse:</strong> {{sources}}",
           "weight": "<strong>Pondere în scorul de zonă:</strong> {{weight}}% din 100. Adresa ta aduce {{points}} puncte din {{weight}}.",
-          "same": "Aceeași adresă primește același scor, oricând o verifici.",
+          "same": "Raportul tău păstrează scorul calculat azi. O verificare nouă folosește datele și formula zilei.",
           "osm": "OpenStreetMap",
           "gtfs": "Orar transport public",
           "walk_routing": "Rutare pe jos"
@@ -737,7 +742,7 @@
           "title": "Surse și date",
           "list": "<strong>Surse:</strong> {{sources}}",
           "weight": "<strong>Pondere în scorul de zonă:</strong> {{weight}}% din 100. Adresa ta aduce {{points}} puncte din {{weight}}.",
-          "same": "Aceeași adresă primește același scor, oricând o verifici.",
+          "same": "Raportul tău păstrează scorul calculat azi. O verificare nouă folosește datele și formula zilei.",
           "osm": "OpenStreetMap",
           "walk_routing": "Rutare pe jos",
           "siiir": "SIIIR",
@@ -801,7 +806,7 @@
           "title": "Surse și date",
           "list": "<strong>Surse:</strong> {{sources}}",
           "weight": "<strong>Pondere în scorul de zonă:</strong> {{weight}}% din 100. Adresa ta aduce {{points}} puncte din {{weight}}.",
-          "same": "Aceeași adresă primește același scor, oricând o verifici.",
+          "same": "Raportul tău păstrează scorul calculat azi. O verificare nouă folosește datele și formula zilei.",
           "osm": "OpenStreetMap",
           "walk_routing": "Rutare pe jos"
         }
@@ -870,7 +875,7 @@
           "title": "Surse și date",
           "list": "<strong>Surse:</strong> {{sources}}",
           "weight": "<strong>Pondere în scorul de zonă:</strong> {{weight}}% din 100. Adresa ta aduce {{points}} puncte din {{weight}}.",
-          "same": "Aceeași adresă primește același scor, oricând o verifici.",
+          "same": "Raportul tău păstrează scorul calculat azi. O verificare nouă folosește datele și formula zilei.",
           "osm": "OpenStreetMap (străzi, tramvai, cale ferată)"
         },
         "score": {
@@ -978,7 +983,7 @@
           "title": "Surse și date",
           "list": "<strong>Surse:</strong> {{sources}}",
           "weight": "<strong>Pondere în scorul de zonă:</strong> {{name}} {{weight}}% din 100. Adresa ta aduce {{points}} puncte din {{weight}}.",
-          "same": "Aceeași adresă primește același scor, oricând o verifici.",
+          "same": "Raportul tău păstrează scorul calculat azi. O verificare nouă folosește datele și formula zilei.",
           "cams": "Copernicus CAMS",
           "eea_stations": "Stații EEA",
           "eea_industrial": "Registrul industrial EEA"
@@ -1203,9 +1208,10 @@
         },
         "method": {
           "eyebrow": "Surse și date",
-          "title": "Aceeași adresă primește același scor, oricând o verifici.",
+          "title": "Raportul tău păstrează scorul calculat azi. O verificare nouă folosește datele și formula zilei.",
           "lead": "Unde nu avem date bune, îți spunem.",
           "snapshot": "Date din {{month}} · {{city}}.",
+          "recalibrated": "Scara recalibrată în decembrie 2026.",
           "groups": {
             "map": "Hartă și străzi",
             "transit": "Transport",

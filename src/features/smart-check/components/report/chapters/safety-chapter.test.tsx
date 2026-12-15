@@ -89,6 +89,23 @@ describe('SafetyChapter', { timeout: 20_000 }, () => {
       ).toBeVisible();
       expect(screen.getByText(labels.waterfall.adjustment.label)).toBeVisible();
       expect(screen.getAllByText('+0')).toHaveLength(2);
+      expect(screen.queryByText(labels.waterfall.scale.label)).not.toBeInTheDocument();
     },
   );
+
+  it('ends a v5 day with the national scale step after the neighbourhood adjustment', async () => {
+    await renderWithProviders(
+      <SafetyChapter
+        report={readyReport({ ...smoothedSafety(81, 44), scale_adjustment: { day: 23, night: 0 } })}
+        onOpenChapter={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText(copy.waterfall.titleDay.replace('{{score}}', '81')),
+    ).toBeVisible();
+    expect(screen.getByText(copy.waterfall.adjustment.label)).toBeVisible();
+    expect(screen.getByText(copy.waterfall.scale.label)).toBeVisible();
+    expect(screen.getAllByText('+23')).toHaveLength(2);
+  });
 });

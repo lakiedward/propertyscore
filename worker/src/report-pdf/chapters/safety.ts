@@ -127,11 +127,22 @@ function waterfall(locale: ReportLocale, safety: Safety, when: 'day' | 'night'):
   const score = safety.schema_version === 2 ? start + up - down : Math.round(moment.score);
   const displayed =
     safety.schema_version === 2 ? safety[when === 'day' ? 'address_day' : 'address_night'] : score;
-  const difference = displayed - score;
-  const adjustment =
+  const scale =
+    safety.schema_version === 2 && safety.scale_adjustment
+      ? Math.round(safety.scale_adjustment[when])
+      : null;
+  const smoothed = displayed - (scale ?? 0);
+  const difference = smoothed - score;
+  const signed = (value: number) => `${value < 0 ? '−' : '+'} ${String(Math.abs(value))}`;
+  const neighbours =
     safety.schema_version === 2
-      ? `<p class="sfeq"><b>${t('Ajustare după vecini', 'Neighbourhood adjustment')}</b> ${String(score)} ${difference < 0 ? '−' : '+'} ${String(Math.abs(difference))} = <b>${String(displayed)}</b></p>`
+      ? `<p class="sfeq"><b>${t('Ajustare după vecini', 'Neighbourhood adjustment')}</b> ${String(score)} ${signed(difference)} = <b>${String(smoothed)}</b></p>`
       : '';
+  const stretch =
+    scale === null
+      ? ''
+      : `<p class="sfeq"><b>${t('Întindere pe scara națională', 'National scale adjustment')}</b> ${String(smoothed)} ${signed(scale)} = <b>${String(displayed)}</b></p>`;
+  const adjustment = neighbours + stretch;
   const kept = Math.max(0, score - start);
   const color = CATEGORY_THEME.safety.color;
   const bar = `<div class="sfwf"><i style="flex:${String(start)};background:#D9DDC9"></i><i style="flex:${String(kept)};background:${color}"></i><i class="lost" style="flex:${String(down)}"></i><i style="flex:${String(Math.max(0, 100 - start - kept - down))};background:transparent"></i></div>`;

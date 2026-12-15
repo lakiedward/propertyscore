@@ -23,6 +23,7 @@ import {
   walkedCellDistances,
   walkingTypes,
 } from './safety.cells.ts';
+import { calibrate, type Calibration, parseCalibration } from '../calibration.ts';
 import { elementsJson, readMapElements } from './safety.elements.ts';
 import { finalScore, scoreAtPoint, smooth, type PointSafety } from './safety.formula.ts';
 import {
@@ -372,10 +373,29 @@ export function smoothedAddressScores(
   return { day, night, total: finalScore(day, night, params.moment_weights) };
 }
 
+/**
+ * Under a calibrated formula the address scores move to the national scale like the cells do; the
+ * stretch of each moment is kept apart, so the breakdown can show it as its own row.
+ */
+export function calibratedAddressScores(
+  scores: ReturnType<typeof smoothedAddressScores>,
+  calibration: Calibration | null,
+): ReturnType<typeof smoothedAddressScores> & { scale?: { day: number; night: number } } {
+  if (!calibration?.safety) return scores;
+  const day = calibrate('safety', scores.day, calibration) ?? scores.day;
+  const night = calibrate('safety', scores.night, calibration) ?? scores.night;
+  return {
+    day,
+    night,
+    total: calibrate('safety', scores.total, calibration) ?? scores.total,
+    scale: { day: day - scores.day, night: night - scores.night },
+  };
+}
+
 function safetySection(input: {
   cell: z.infer<typeof cellInputsSchema>;
   point: PointSafety;
-  addressScores: ReturnType<typeof smoothedAddressScores>;
+  addressScores: ReturnType<typeof calibratedAddressScores>;
   landmarks: readonly Landmark[];
   heat: JsonObject | null;
   elements: JsonObject;
@@ -391,6 +411,7 @@ function safetySection(input: {
     address_night: addressScores.night,
     day: addressScores.day,
     night: addressScores.night,
+    ...(addressScores.scale ? { scale_adjustment: addressScores.scale } : {}),
     moment_weights: params.moment_weights,
     excluded_types: cell.excluded_types,
     distance_method: distanceMethod,
@@ -461,7 +482,10 @@ export const safetyReportSection: ReportSection = {
     return safetySection({
       cell: inputs.data,
       point,
-      addressScores: smoothedAddressScores(point, neighbours, safetyParams),
+      addressScores: calibratedAddressScores(
+        smoothedAddressScores(point, neighbours, safetyParams),
+        parseCalibration(params),
+      ),
       landmarks: walkedLandmarks(landmarks, walked, safetyParams),
       heat: heatJson(heat.sizeM, heat.cells),
       elements: elementsJson(elements, safetyParams),

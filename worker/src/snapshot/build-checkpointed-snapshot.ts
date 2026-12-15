@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import type { JsonObject, Sql } from '../db/sql.ts';
 import { WorkerError } from '../lib/errors.ts';
 import { reconcileCamsRequest, type AdsClientOptions } from '../scoring/air/cams.source.ts';
+import { calibrateCellScores, parseCalibration } from '../scoring/calibration.ts';
 import { downloadOsmExtract, osmExtractPath } from '../sources/osm.ts';
 import {
   selectCities,
@@ -339,6 +340,12 @@ export async function buildCheckpointedSnapshot(options: Options): Promise<Build
     )
       routingUnconfirmed();
     signal.throwIfAborted();
+    const calibration = parseCalibration(inputs.params);
+    if (calibration) {
+      const calibrated = await calibrateCellScores(options.sql, snapshotId, calibration);
+      logger.info('scores calibrated', { snapshot_id: snapshotId, cells: calibrated });
+      signal.throwIfAborted();
+    }
     await journal.publish(sourceDates);
     return { snapshotId, cities: cities.length, cells, scores: modules.map(({ key }) => key) };
   } finally {

@@ -7,6 +7,7 @@ import type { Sql } from '../db/sql.ts';
 import { errorCode, WorkerError } from '../lib/errors.ts';
 import type { Logger } from '../lib/logger.ts';
 import type { ValhallaClient } from '../routing/valhalla.ts';
+import { calibrateCellScores, parseCalibration } from '../scoring/calibration.ts';
 import type { CategoryKey } from '../scoring/categories.ts';
 import type { ScoreModule } from '../scoring/score-module.ts';
 import type { SourceMirror } from '../sources/mirror.ts';
@@ -146,6 +147,13 @@ async function scoreSnapshot(
     });
     Object.assign(sourceDates, result.sourceDates);
     log('score finished', { score: module.key });
+  }
+
+  throwIfStopped(options.signal);
+  const calibration = parseCalibration(version.params);
+  if (calibration) {
+    const calibrated = await calibrateCellScores(sql, version.snapshotId, calibration);
+    log('scores calibrated', { cells: calibrated });
   }
 
   throwIfStopped(options.signal);

@@ -126,8 +126,23 @@ export function SafetyWaterfall({
   onFocusType,
 }: SafetyWaterfallProps) {
   const { t } = useTranslation('smartCheck');
-  const { start, score, adjustment, raises, lowers, up, down, kept, farTypes, hasFarStep } =
+  const { start, score, adjustment, scale, raises, lowers, up, down, kept, farTypes, hasFarStep } =
     breakdown;
+  const equationKey =
+    adjustment === null
+      ? 'report.chapters.safety.waterfall.equation'
+      : scale === null
+        ? 'report.chapters.safety.waterfall.equationAdjusted'
+        : 'report.chapters.safety.waterfall.equationScaled';
+  const stepRow = (label: string, detail: string, points: number) => (
+    <p className="mt-3 flex items-center justify-between gap-3 rounded-[10px] border border-border px-3 py-2.5 text-[13px] leading-[1.45]">
+      <span className="min-w-0">
+        <b className="block text-[14px] font-bold">{label}</b>
+        <small className="block text-[12px] text-muted-foreground">{detail}</small>
+      </span>
+      <span className="text-[15px] font-extrabold tabular-nums">{rowSigned(points)}</span>
+    </p>
+  );
   const remainder = Math.max(0, 100 - start - kept - down);
   const farList = farTypes
     .map(({ type, distanceM }) => {
@@ -198,12 +213,15 @@ export function SafetyWaterfall({
       <p className="mt-2 text-[13.5px] text-muted-foreground">
         <Trans
           t={t}
-          i18nKey={
-            adjustment === null
-              ? 'report.chapters.safety.waterfall.equation'
-              : 'report.chapters.safety.waterfall.equationAdjusted'
-          }
-          values={{ start, up, down, score, adjustment: rowSigned(adjustment ?? 0) }}
+          i18nKey={equationKey}
+          values={{
+            start,
+            up,
+            down,
+            score,
+            adjustment: rowSigned(adjustment ?? 0),
+            scale: rowSigned(scale ?? 0),
+          }}
           components={{
             strong: <b className="font-bold text-foreground tabular-nums" />,
             up: <b className="font-bold text-success tabular-nums" />,
@@ -216,19 +234,20 @@ export function SafetyWaterfall({
         {renderColumn('up', raises)}
         {renderColumn('down', lowers)}
       </div>
-      {adjustment === null ? null : (
-        <p className="mt-3 flex items-center justify-between gap-3 rounded-[10px] border border-border px-3 py-2.5 text-[13px] leading-[1.45]">
-          <span className="min-w-0">
-            <b className="block text-[14px] font-bold">
-              {t('report.chapters.safety.waterfall.adjustment.label')}
-            </b>
-            <small className="block text-[12px] text-muted-foreground">
-              {t('report.chapters.safety.waterfall.adjustment.detail')}
-            </small>
-          </span>
-          <span className="text-[15px] font-extrabold tabular-nums">{rowSigned(adjustment)}</span>
-        </p>
-      )}
+      {adjustment === null
+        ? null
+        : stepRow(
+            t('report.chapters.safety.waterfall.adjustment.label'),
+            t('report.chapters.safety.waterfall.adjustment.detail'),
+            adjustment,
+          )}
+      {scale === null
+        ? null
+        : stepRow(
+            t('report.chapters.safety.waterfall.scale.label'),
+            t('report.chapters.safety.waterfall.scale.detail'),
+            scale,
+          )}
       {farList ? (
         <p className="mt-3 flex gap-2 rounded-[10px] bg-muted px-3 py-2.5 text-[13px] leading-[1.45] text-muted-foreground">
           <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0" />

@@ -85,6 +85,7 @@ const safetySchema = z.union([
     schema_version: z.literal(2),
     address_day: score.int(),
     address_night: score.int(),
+    scale_adjustment: z.object({ day: z.number(), night: z.number() }).optional(),
     address: safetyBaseSchema.shape.address.extend({
       day: safetyAddressMomentSchema,
       night: safetyAddressMomentSchema,
@@ -376,6 +377,7 @@ type ReportSections = {
 const summarySchema = z.looseObject({
   city: z.object({ slug: z.string(), name: z.string() }),
   snapshot: z.object({ period: z.string(), source_dates: z.record(z.string(), z.string()) }),
+  formula: z.looseObject({ label: z.string() }).nullable().optional().catch(null),
   zone: z.object({
     score: score.nullable(),
     percentile: z.number().nullable(),
@@ -416,6 +418,8 @@ export type ReportData = {
   locale: ReportLocale;
   city: { slug: string; name: string };
   snapshot: { period: string; sourceDates: Record<string, string> };
+  /** Scoring formula label, such as `v5`; null for reports saved without one. */
+  formulaLabel: string | null;
   zone: z.infer<typeof summarySchema>['zone'];
   categories: Record<CategoryKey, CategorySummary>;
   sections: ReportSections;
@@ -452,6 +456,7 @@ export function toReportData(input: z.infer<typeof reportInputSchema>): ReportDa
     locale: input.locale,
     city: result.city,
     snapshot: { period: result.snapshot.period, sourceDates: result.snapshot.source_dates },
+    formulaLabel: result.formula?.label ?? null,
     zone: result.zone,
     categories: result.categories,
     sections: {

@@ -128,6 +128,27 @@ describe('safetyBreakdown', () => {
     expect(totals(night)).toEqual([50, 2, 12, 0, 0, 40]);
   });
 
+  it('ends a v5 breakdown on the national scale after the neighbourhood adjustment', () => {
+    const raw = FREIDORF_REPORT_RESULT.safety as Record<string, unknown>;
+    const parsed = parseReportResult({
+      ...FREIDORF_REPORT_RESULT,
+      safety: {
+        ...raw,
+        schema_version: 2,
+        address_day: 81,
+        address_night: 44,
+        scale_adjustment: { day: 23, night: 0 },
+      },
+    })?.sections.safety;
+    if (!parsed) throw new Error('v5 safety does not parse');
+    const day = safetyBreakdown(parsed, 'day');
+    expect(totals(day)).toEqual([50, 9, 3, 6, 2, 81]);
+    expect(day.scale).toBe(23);
+    expect(day.start + day.up - day.down + (day.adjustment ?? 0) + (day.scale ?? 0)).toBe(81);
+    expect(safetyBreakdown(parsed, 'night').scale).toBe(0);
+    expect(safetyBreakdown(freidorfV2(), 'day').scale).toBeNull();
+  });
+
   it('keeps the v1 rows as each contribution rounded', () => {
     if (!safety) throw new Error('fixture has no safety section');
     const night = safetyBreakdown(safety, 'night');

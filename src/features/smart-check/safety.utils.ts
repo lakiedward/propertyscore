@@ -70,6 +70,8 @@ export type SafetyBreakdown = {
   start: number;
   score: number;
   adjustment: number | null;
+  /** Stretch to the national scale (formula v5 on); null when the report has none. */
+  scale: number | null;
   raises: SafetyRow[];
   lowers: SafetyRow[];
   up: number;
@@ -132,7 +134,8 @@ export function safetyBreakdown(safety: Safety, when: SafetyWhen): SafetyBreakdo
   const up = waterfall
     ? raises.reduce((sum, row) => sum + row.points, 0)
     : Math.max(0, Math.round(moment.score) - start + down);
-  const adjustment = isV2 ? score - (start + up - down) : null;
+  const scale = isV2 && safety.scale_adjustment ? Math.round(safety.scale_adjustment[when]) : null;
+  const adjustment = isV2 ? score - (scale ?? 0) - (start + up - down) : null;
   const farTypes = moment.far_types.map((type) => ({
     type,
     distanceM: nearestLandmark(safety.landmarks, type)?.distance_m ?? null,
@@ -141,6 +144,7 @@ export function safetyBreakdown(safety: Safety, when: SafetyWhen): SafetyBreakdo
     start,
     score,
     adjustment,
+    scale,
     raises,
     lowers,
     up,

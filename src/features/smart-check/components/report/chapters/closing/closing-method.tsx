@@ -18,6 +18,15 @@ const MONTH_FORMAT = { month: 'long', year: 'numeric' } as const;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_MONTH_RANGE = /^(\d{4})-(\d{2})\/(\d{4})-(\d{2})$/;
 
+/** Formula v5 is the first one scored on the national scale (December 2026). */
+const NATIONAL_SCALE_FROM = 5;
+const FORMULA_LABEL = /^v(\d+)$/;
+
+function usesNationalScale(label: string | undefined): boolean {
+  const match = label === undefined ? null : FORMULA_LABEL.exec(label);
+  return match !== null && Number(match[1]) >= NATIONAL_SCALE_FROM;
+}
+
 function withoutDots(text: string): string {
   return text.replaceAll('.', '');
 }
@@ -158,6 +167,9 @@ export function ClosingMethod({ report }: ClosingMethodProps) {
           month: formatDate(report.result.snapshot.period, MONTH_FORMAT),
           city: report.result.city.name,
         })}
+        {usesNationalScale(report.result.formula?.label)
+          ? ` ${t('report.chapters.closing.method.recalibrated')}`
+          : null}
       </p>
     </section>
   );
