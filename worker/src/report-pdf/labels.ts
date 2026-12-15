@@ -382,6 +382,7 @@ export const TRANSIT_MODES: Record<string, Copy> = {
   tram: ['tramvaiul', 'tram'],
   bus: ['autobuzul', 'bus'],
   trolleybus: ['troleibuzul', 'trolleybus'],
+  subway: ['metroul', 'metro'],
   metro: ['metroul', 'metro'],
   rail: ['trenul', 'train'],
   ferry: ['vaporul', 'ferry'],
