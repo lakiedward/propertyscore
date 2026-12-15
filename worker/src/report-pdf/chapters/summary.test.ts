@@ -308,7 +308,7 @@ describe('summaryChapter', () => {
     expect(report.categories.accessibility.histogram_weights).toEqual(weights);
   });
 
-  it('keeps the signed difference with a three-digit healthcare score', async () => {
+  it('labels a three-digit healthcare score by its percentile', async () => {
     const report = await exampleReport('en');
     const health = {
       ...report.categories.health,
@@ -316,11 +316,12 @@ describe('summaryChapter', () => {
       city_avg: 48,
       city_min: 0,
       city_max: 100,
+      percentile: 99.4,
       histogram: [1, 1],
     };
     const html = summaryChapter({ ...report, categories: { ...report.categories, health } }).html;
     expect(html).toContain(
-      '<b class="num">100</b></span></span><span class="dl up">+52 compared with the city average</span>',
+      '<b class="num">100</b></span></span><span class="dl up">among the best</span>',
     );
   });
 
@@ -387,28 +388,28 @@ describe('summaryChapter city position', () => {
       'built_area_pct',
       'Mai bine decât 54% din Timișoara',
       'Media orașului 43.',
-      'față de 43 media orașului.',
+      'Zona primește 40 din 100.',
     ],
     [
       'en',
       'built_area_pct',
       'Better than 54% of Timișoara',
       'City average: 43.',
-      'compared with the city average of 43.',
+      'The area scores 40 out of 100.',
     ],
     [
       'ro',
       undefined,
       'Mai bine decât 54% din zonele din Timișoara',
       'Media orașului 43.',
-      'față de 43 media orașului.',
+      'Zona primește 40 din 100.',
     ],
     [
       'en',
       undefined,
       'Better than 54% of the areas in Timișoara',
       'City average: 43.',
-      'compared with the city average of 43.',
+      'The area scores 40 out of 100.',
     ],
   ] as const)(
     'puts only the percentile verdict on the %s cover and in the summary (%s)',
@@ -424,6 +425,7 @@ describe('summaryChapter city position', () => {
       expect(coverCard(html)).toContain(`<span class="pos">${line}</span>`);
       expect(coverCard(html)).toContain(`<small>${note}`);
       expect(summaryLead(html)).toContain(`${lead} ${line}.`);
+      expect(summaryLead(html)).not.toMatch(/față de|compared with/u);
       expect(html).not.toMatch(/(Peste|Sub|La) media din|(Above|Below|At) the .* average/u);
     },
   );
@@ -447,5 +449,118 @@ describe('summaryChapter city position', () => {
     expect(coverCard(none)).not.toContain('class="pos"');
     expect(coverCard(flat)).not.toContain('class="pos"');
     expect(coverCard(flat)).toContain('<small>Media orașului 46.');
+  });
+});
+
+describe('summaryChapter percentile-only highlights', () => {
+  const REPORT_148: Record<CategoryKey, [number, number, number, number]> = {
+    air: [99, 99, 27, 5],
+    green: [49, 50, 52, 10],
+    noise: [77, 68, 61, 12],
+    health: [81, 70, 54, 7],
+    safety: [65, 72, 50, 15],
+    industry: [75, 86, 14, 5],
+    education: [92, 82, 48, 8],
+    accessibility: [85, 83, 43, 20],
+    fifteen_minute: [91, 75, 58, 18],
+  };
+
+  async function report148(locale: ReportLocale): Promise<ReportData> {
+    const report = await exampleReport(locale);
+    const categories = { ...report.categories };
+    for (const [key, [score, average, percentile, weight]] of Object.entries(REPORT_148) as [
+      CategoryKey,
+      [number, number, number, number],
+    ][]) {
+      categories[key] = {
+        ...categories[key],
+        score,
+        city_avg: average,
+        percentile,
+        weight,
+        city_min: 0,
+        city_max: 100,
+        histogram: [1, 1],
+        histogram_unit: 'built_area_pct',
+        histogram_weights: undefined,
+      };
+    }
+    return {
+      ...report,
+      city: { ...report.city, name: 'Sibiu' },
+      zone: { ...report.zone, score: 79, city_avg: 75, percentile: 51 },
+      categories,
+      sections: { ...report.sections, green: null },
+    };
+  }
+
+  function group(html: string, tone: 'g' | 'b'): { title: string; text: string }[] {
+    const block =
+      html
+        .split('<div class="sC-lab ')
+        .find((part) => part.startsWith(`${tone}"`))
+        ?.split('</article>')[0] ?? '';
+    return [...block.matchAll(/<b class="t">(.*?)<\/b><span class="d">(.*?)<\/span>/gu)].map(
+      ([, title = '', text = '']) => ({ title, text }),
+    );
+  }
+
+  it.each([
+    [
+      'ro',
+      [
+        'Zgomot: în jumătatea mai bună a orașului',
+        '15 minute: în jumătatea mai bună a orașului',
+        'Sănătate: în jumătatea mai bună a orașului',
+      ],
+      ['Industrie: în jumătatea mai slabă a orașului'],
+      'Mai bine decât 14% din Sibiu.',
+    ],
+    [
+      'en',
+      [
+        'Noise: in the better half of the city',
+        '15-minute city: in the better half of the city',
+        'Healthcare: in the better half of the city',
+      ],
+      ['Industry: in the weaker half of the city'],
+      'Better than 14% of Sibiu.',
+    ],
+  ] as const)(
+    'picks the cards of report #148 by percentile in %s',
+    async (locale, good, watch, industry) => {
+      const html = summaryChapter(await report148(locale)).html;
+
+      expect(group(html, 'g').map(({ title }) => title)).toEqual(good);
+      expect(group(html, 'b')).toEqual([{ title: watch[0], text: industry }]);
+      expect(JSON.stringify([...group(html, 'g'), ...group(html, 'b')])).not.toMatch(
+        /media|average/iu,
+      );
+    },
+  );
+
+  it('praises the two best percentiles in the cover lead', async () => {
+    const html = summaryChapter(await report148('ro')).html;
+
+    expect(html).toContain('Zona stă cel mai bine la zgomot și 15 minute.');
+  });
+
+  it('uses the neutral area lead when no category reaches the 50th percentile', async () => {
+    const report = await report148('ro');
+    const low = Object.fromEntries(
+      Object.entries(report.categories).map(([key, value]) => [key, { ...value, percentile: 20 }]),
+    ) as ReportData['categories'];
+    const html = summaryChapter({ ...report, categories: low }).html;
+
+    expect(html).toContain('Scorurile descriu zona din jurul adresei.');
+    expect(html).not.toContain('class="sC-lab g"');
+  });
+
+  it('labels every score row by percentile and drops the area difference line', async () => {
+    const html = summaryChapter(await report148('ro')).html;
+
+    expect(html).toContain('<span class="dl up">mai bine decât 61%</span>');
+    expect(html).toContain('<span class="dl dn">mai bine decât 14%</span>');
+    expect(html).not.toMatch(/față de (oraș|media)/u);
   });
 });

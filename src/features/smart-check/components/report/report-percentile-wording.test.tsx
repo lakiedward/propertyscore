@@ -27,7 +27,7 @@ const UNITS = [
     noise: 'Mai liniștit decât 33% din Timișoara',
     headline: 'Mai bine decât 63% din oraș',
     lead: 'De aici ajungi cu transportul public mai ușor decât din 63% din oraș.',
-    standing: /^Mai bine decât \d+% din Timișoara\. Media/u,
+    standing: /^Mai bine decât \d+% din Timișoara\.$/u,
   },
   {
     scenario: 'area counts',
@@ -35,7 +35,7 @@ const UNITS = [
     noise: 'Mai liniștit decât 33% din zonele din Timișoara',
     headline: 'Mai bine decât 63% din zonele orașului',
     lead: 'De aici ajungi cu transportul public mai ușor decât din 63% din zonele orașului.',
-    standing: /^Mai bine decât \d+% din zonele din Timișoara\. Media/u,
+    standing: /^Mai bine decât \d+% din zonele din Timișoara\.$/u,
   },
 ] as const;
 

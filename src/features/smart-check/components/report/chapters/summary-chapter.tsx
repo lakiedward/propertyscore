@@ -39,12 +39,7 @@ export function SummaryChapter({ report, onOpenChapter }: ReportChapterProps) {
               radius,
               contexts: t(`report.chapters.summary.contexts.${contextsKey}`),
             }),
-        zoneScore === null || result.zone.city_avg === null
-          ? null
-          : t('report.chapters.summary.leadZone', {
-              score: zoneScore,
-              average: Math.round(result.zone.city_avg),
-            }),
+        zoneScore === null ? null : t('report.chapters.summary.leadZone', { score: zoneScore }),
         t('report.chapters.summary.leadEnd'),
       ]
         .filter(Boolean)

@@ -22,6 +22,10 @@ type Scored = { key: CategoryKey; score: number; average: number; summary: Categ
 
 const HIGHLIGHTS = 3;
 const WEAK_POINT_BELOW = 55;
+const GOOD_FROM_PERCENT = 50;
+const WATCH_BELOW_SCORE = 85;
+const TOP_FROM_PERCENT = 90;
+const BOTTOM_BELOW_PERCENT = 10;
 const NEAR_RING_M = 500;
 const RING_CIRCUMFERENCE = 345.58;
 const HISTOGRAM = { width: 640, height: 190, top: 34 };
@@ -68,9 +72,40 @@ function zonePosition(report: ReportData): string {
   if (percentile >= 90)
     return t('Una dintre cele mai bune zone din {0}', 'One of the best-scoring areas in {0}', city);
   if (percentile >= 60)
-    return t('O zonă peste media din {0}', 'An above-average area in {0}', city);
-  if (percentile >= 40) return t('O zonă în media din {0}', 'An average area in {0}', city);
-  return t('O zonă sub media din {0}', 'A below-average area in {0}', city);
+    return t('O zonă mai bună decât majoritatea din {0}', 'An area better than most of {0}', city);
+  if (percentile >= 40) return t('O zonă de mijloc pentru {0}', 'A mid-ranking area in {0}', city);
+  return t('O zonă mai slabă decât majoritatea din {0}', 'An area weaker than most of {0}', city);
+}
+
+type Ranked = { item: Scored; percent: number };
+
+function ranked(scored: readonly Scored[]): Ranked[] {
+  return scored.flatMap((item) =>
+    item.summary.percentile === null || isFlatDistribution(item.summary)
+      ? []
+      : [{ item, percent: Math.round(item.summary.percentile) }],
+  );
+}
+
+function highlightGroups(scored: readonly Scored[]): { good: Scored[]; watch: Scored[] } {
+  const candidates = ranked(scored);
+  return {
+    good: candidates
+      .filter(({ percent }) => percent >= GOOD_FROM_PERCENT)
+      .sort(
+        (left, right) =>
+          right.percent - left.percent ||
+          right.item.score - left.item.score ||
+          right.item.summary.weight - left.item.summary.weight,
+      )
+      .slice(0, HIGHLIGHTS)
+      .map(({ item }) => item),
+    watch: candidates
+      .filter(({ percent, item }) => percent < GOOD_FROM_PERCENT && item.score < WATCH_BELOW_SCORE)
+      .sort((left, right) => left.percent - right.percent || left.item.score - right.item.score)
+      .slice(0, HIGHLIGHTS)
+      .map(({ item }) => item),
+  };
 }
 
 function weakest(scored: readonly Scored[]): Scored | undefined {
@@ -118,16 +153,21 @@ function heroLead(
       'There is not enough data to calculate scores for this address.',
     );
   }
-  const strong = [...scored]
-    .sort((left, right) => right.score - right.average - (left.score - left.average))
+  const { weak, isGreenExcused } = weakPoint(scored, park);
+  const strong = highlightGroups(scored)
+    .good.filter((item) => item.key !== weak?.key && !(isGreenExcused && item.key === 'green'))
     .slice(0, 2)
     .map((item) => lowerFirst(categoryTheme(locale, item.key).name));
-  const { weak, isGreenExcused } = weakPoint(scored, park);
-  const lead = t(
-    'Zona stă cel mai bine la {0}.',
-    "The area's strongest scores are in {0}.",
-    strong.join(t(' și ', ' and ')),
-  );
+  const lead = strong.length
+    ? t(
+        'Zona stă cel mai bine la {0}.',
+        "The area's strongest scores are in {0}.",
+        strong.join(t(' și ', ' and ')),
+      )
+    : t(
+        'Scorurile descriu zona din jurul adresei.',
+        'The scores describe the area around the address.',
+      );
   const green = isGreenExcused && park ? ` ${greenNearPark(locale, park)}` : '';
   if (weak) {
     return `${t(
@@ -225,16 +265,9 @@ function summaryHead(report: ReportData, scored: readonly Scored[]): string {
       ? ''
       : [
           t(
-            ' Zona primește {0} din 100{1}.',
-            ' The area scores {0} out of 100{1}.',
+            ' Zona primește {0} din 100.',
+            ' The area scores {0} out of 100.',
             String(Math.round(zone.score)),
-            zone.city_avg === null
-              ? ''
-              : t(
-                  ', față de {0} media orașului',
-                  ', compared with the city average of {0}',
-                  String(Math.round(zone.city_avg)),
-                ),
           ),
           positionLine ? `${positionLine}.` : '',
         ]
@@ -273,11 +306,6 @@ function summaryHead(report: ReportData, scored: readonly Scored[]): string {
 function standing(locale: ReportLocale, item: Scored, cityName: string): string {
   const { t } = reportFormat(locale);
   const { percentile } = item.summary;
-  if (isFlatDistribution(item.summary))
-    return t(
-      'Estimare la nivel de oraș, la fel pentru toate zonele.',
-      'Citywide estimate, the same for every area.',
-    );
   if (percentile === null) return '';
   const position = percentileStanding(percentile);
   if (position.kind === 'best')
@@ -305,31 +333,28 @@ function standing(locale: ReportLocale, item: Scored, cityName: string): string 
 function cardTitle(locale: ReportLocale, item: Scored): string {
   const { t } = reportFormat(locale);
   const name = categoryTheme(locale, item.key).name;
-  if (isFlatDistribution(item.summary))
-    return t('{0}: la fel în tot orașul', '{0}: the same across the city', name);
-  if (item.score > item.average) {
-    return (item.summary.percentile ?? 0) >= 90
-      ? t('{0} mult peste oraș', '{0} well above the city average', name)
-      : t('{0} peste media orașului', '{0} above the city average', name);
-  }
-  if (item.score < item.average)
-    return t('{0} sub media orașului', '{0} below the city average', name);
-  return t('{0} la media orașului', '{0} at the city average', name);
+  const percent = Math.round(item.summary.percentile ?? 0);
+  if (percent >= TOP_FROM_PERCENT)
+    return t('{0}: printre cele mai bune 10% din oraș', '{0}: among the top 10% of the city', name);
+  if (percent >= GOOD_FROM_PERCENT)
+    return t('{0}: în jumătatea mai bună a orașului', '{0}: in the better half of the city', name);
+  if (percent >= BOTTOM_BELOW_PERCENT)
+    return t('{0}: în jumătatea mai slabă a orașului', '{0}: in the weaker half of the city', name);
+  return t(
+    '{0}: printre cele mai slabe 10% din oraș',
+    '{0}: among the weakest 10% of the city',
+    name,
+  );
 }
 
 function bigCard(locale: ReportLocale, item: Scored, cityName: string): string {
-  const { t } = reportFormat(locale);
   const theme = CATEGORY_THEME[item.key];
-  return `<div class="bigc" style="--c:${theme.color}"><span class="top">${categoryTile(item.key)}<span class="sc">${String(item.score)}<small>/100</small></span></span><b class="t">${esc(cardTitle(locale, item))}</b><span class="d">${t('{0} Media orașului: {1}.', '{0} City average: {1}.', esc(standing(locale, item, cityName)), String(item.average))}</span></div>`;
+  return `<div class="bigc" style="--c:${theme.color}"><span class="top">${categoryTile(item.key)}<span class="sc">${String(item.score)}<small>/100</small></span></span><b class="t">${esc(cardTitle(locale, item))}</b><span class="d">${esc(standing(locale, item, cityName))}</span></div>`;
 }
 
 function highlights(report: ReportData, scored: readonly Scored[]): string {
   const { t } = reportFormat(report.locale);
-  const byLead = [...scored].sort(
-    (left, right) => right.score - right.average - (left.score - left.average),
-  );
-  const good = byLead.slice(0, HIGHLIGHTS);
-  const watch = byLead.slice(HIGHLIGHTS).slice(-HIGHLIGHTS).reverse();
+  const { good, watch } = highlightGroups(scored);
   const block = (label: string, tone: string, iconHtml: string, items: readonly Scored[]) =>
     items.length === 0
       ? ''
@@ -342,12 +367,21 @@ function highlights(report: ReportData, scored: readonly Scored[]): string {
 
 function difference(locale: ReportLocale, item: Scored): string {
   const { t } = reportFormat(locale);
-  const delta = item.score - item.average;
+  const { percentile } = item.summary;
   if (isFlatDistribution(item.summary))
     return `<span class="dl same">${t('la fel în tot orașul', 'same across the city')}</span>`;
-  if (Math.abs(delta) < 2)
-    return `<span class="dl same">${t('la media orașului', 'at the city average')}</span>`;
-  return `<span class="dl ${delta > 0 ? 'up' : 'dn'}">${t('{0}{1} față de oraș', '{0}{1} compared with the city average', delta > 0 ? '+' : '−', String(Math.abs(delta)))}</span>`;
+  if (percentile === null) return '<span class="dl"></span>';
+  const position = percentileStanding(percentile);
+  const isUpper =
+    position.kind === 'best' ||
+    (position.kind === 'better' && position.percent >= GOOD_FROM_PERCENT);
+  const text =
+    position.kind === 'best'
+      ? t('printre cele mai bune', 'among the best')
+      : position.kind === 'worst'
+        ? t('printre cele mai slabe', 'among the weakest')
+        : t('mai bine decât {0}%', 'better than {0}%', String(position.percent));
+  return `<span class="dl ${isUpper ? 'up' : 'dn'}">${text}</span>`;
 }
 
 function allScores(report: ReportData, scored: readonly Scored[]): string {
@@ -470,10 +504,6 @@ function formation(report: ReportData, scored: readonly Scored[]): string {
   const { histogram, ownBin: own, binSize } = place;
   if (!histogram.length) return '';
   const isBuiltArea = place.unit === 'built_area_pct';
-  const average =
-    zone.city_avg === null
-      ? ''
-      : `<li><b>${score >= zone.city_avg ? '+' : '−'}${String(Math.abs(score - Math.round(zone.city_avg)))}</b>${t(' față de media orașului', ' compared with the city average')}</li>`;
   const builtAreaFacts =
     !isBuiltArea || !place.hasData
       ? ''
@@ -490,7 +520,7 @@ function formation(report: ReportData, scored: readonly Scored[]): string {
           `<li><b>${String(place.belowPercent)}%</b>${t(' din zone au un scor mai mic', ' of areas score lower')}</li>`,
           `<li>${t('doar ', 'only ')}<b>${formatNumber(place.atLeast)}</b>${t(' zone din {0} au {1}+', ' of {0} areas score {1}+', formatNumber(place.total), String(own * binSize))}</li>`,
         ].join('');
-  const facts = average + (isBuiltArea ? builtAreaFacts : cellFacts);
+  const facts = isBuiltArea ? builtAreaFacts : cellFacts;
   const hint = isBuiltArea
     ? t(
         'Fiecare coloană arată cât din oraș are scoruri apropiate. Zonele cu mai multe clădiri cântăresc mai mult.',

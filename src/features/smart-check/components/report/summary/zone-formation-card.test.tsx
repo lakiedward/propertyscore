@@ -36,11 +36,7 @@ describe('ZoneFormationCard', () => {
     it.each([
       {
         locale: 'ro',
-        facts: [
-          '−1 față de media orașului',
-          '41% din oraș are un scor mai mic',
-          'doar 65% din oraș are 45+',
-        ],
+        facts: ['41% din oraș are un scor mai mic', 'doar 65% din oraș are 45+'],
         label: 'Distribuția scorului în Timișoara, după suprafața construită',
         hint: 'Cât din oraș are fiecare scor. Zonele cu mai multe clădiri cântăresc mai mult.',
         bar: /din oraș, cu scor între/u,
@@ -52,11 +48,7 @@ describe('ZoneFormationCard', () => {
       },
       {
         locale: 'en',
-        facts: [
-          '−1 below the city average',
-          '41% of the city scores lower',
-          'only 65% of the city scores 45+',
-        ],
+        facts: ['41% of the city scores lower', 'only 65% of the city scores 45+'],
         label: 'Score distribution across Timișoara, by built-up area',
         hint: 'Share of the city at each score, by built-up area.',
         bar: /of the city scoring/u,
@@ -108,13 +100,14 @@ describe('ZoneFormationCard', () => {
       expect(view.facts).toContain('doar 60% din oraș are 45+');
     });
 
-    it('shows only the city average when the histogram is empty', async () => {
+    it('shows no facts when the histogram is empty', async () => {
       const view = await renderCard(
         buildZoneHistogramResult({ histogram: Array(20).fill(0) }),
         'ro',
       );
 
-      expect(view.facts).toEqual(['−1 față de media orașului']);
+      expect(view.card.getAllByRole('list')).toHaveLength(1);
+      expect(view.card.queryByText(/față de media/u)).not.toBeInTheDocument();
     });
 
     it.each([
@@ -216,8 +209,8 @@ describe('ZoneFormationCard', () => {
             buildZoneHistogramResult({ score: 87, percentile: 0.99, histogram, weights }),
             locale,
           );
-          expect(view.facts[1]?.startsWith(under)).toBe(true);
-          expect(view.facts[2]).toBe(
+          expect(view.facts[0]?.startsWith(under)).toBe(true);
+          expect(view.facts[1]).toBe(
             locale === 'ro'
               ? `doar ${expected} din oraș are 85+`
               : `only ${expected} of the city scores 85+`,
@@ -249,7 +242,7 @@ describe('ZoneFormationCard', () => {
     it('leaves out the lower share when the percentile is missing', async () => {
       const view = await renderCard(buildZoneHistogramResult({ percentile: null }), 'en');
 
-      expect(view.facts).toEqual(['−1 below the city average', 'only 65% of the city scores 45+']);
+      expect(view.facts).toEqual(['only 65% of the city scores 45+']);
     });
   });
 
@@ -261,7 +254,6 @@ describe('ZoneFormationCard', () => {
       const view = await renderCard(raw, 'ro');
 
       expect(view.facts).toEqual([
-        '−1 față de media orașului',
         '48% din zone au un scor mai mic',
         'doar 503 zone din 983 au 45+',
       ]);
@@ -279,11 +271,7 @@ describe('ZoneFormationCard', () => {
     it('keeps the English area counts', async () => {
       const view = await renderCard(FREIDORF_REPORT_RESULT, 'en');
 
-      expect(view.facts).toEqual([
-        '−1 below the city average',
-        '48% of areas score lower',
-        'only 503 of 983 areas score 45+',
-      ]);
+      expect(view.facts).toEqual(['48% of areas score lower', 'only 503 of 983 areas score 45+']);
       expect(view.bars(/areas scoring/u)[9]).toHaveTextContent('97 areas scoring 45 to 49');
     });
   });

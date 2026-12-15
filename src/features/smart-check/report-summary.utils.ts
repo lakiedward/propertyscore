@@ -37,8 +37,10 @@ export const CATEGORY_GROUPS = [
 
 const HIGHLIGHTS = 3;
 const WEAK_POINT_BELOW = 55;
-const AT_AVERAGE_WITHIN = 2;
-const FAR_ABOVE_PERCENTILE = 90;
+const GOOD_FROM_PERCENT = 50;
+const WATCH_BELOW_SCORE = 85;
+const TOP_FROM_PERCENT = 90;
+const BOTTOM_BELOW_PERCENT = 10;
 const DEFAULT_WALK_SPEED_KMH = 4.5;
 const WALK_MINUTES = 15;
 
@@ -115,10 +117,36 @@ export function weakPoint(result: ReportResult, scored: readonly ScoredCategory[
   };
 }
 
-function byLead(scored: readonly ScoredCategory[]): ScoredCategory[] {
-  return [...scored].sort(
-    (left, right) => right.score - right.average - (left.score - left.average),
+type Ranked = { item: ScoredCategory; percent: number };
+
+function ranked(scored: readonly ScoredCategory[]): Ranked[] {
+  return scored.flatMap((item) =>
+    item.isFlat || item.percentile === null ? [] : [{ item, percent: Math.round(item.percentile) }],
   );
+}
+
+export function highlights(scored: readonly ScoredCategory[]): {
+  good: ScoredCategory[];
+  watch: ScoredCategory[];
+} {
+  const candidates = ranked(scored);
+  return {
+    good: candidates
+      .filter(({ percent }) => percent >= GOOD_FROM_PERCENT)
+      .sort(
+        (left, right) =>
+          right.percent - left.percent ||
+          right.item.score - left.item.score ||
+          right.item.weight - left.item.weight,
+      )
+      .slice(0, HIGHLIGHTS)
+      .map(({ item }) => item),
+    watch: candidates
+      .filter(({ percent, item }) => percent < GOOD_FROM_PERCENT && item.score < WATCH_BELOW_SCORE)
+      .sort((left, right) => left.percent - right.percent || left.item.score - right.item.score)
+      .slice(0, HIGHLIGHTS)
+      .map(({ item }) => item),
+  };
 }
 
 export function strongestCategories(
@@ -128,31 +156,19 @@ export function strongestCategories(
   const excluded = new Set(
     [weakestCategory(scored), weakestCategory(scored, hasNearbyPark)].map((item) => item?.key),
   );
-  return byLead(scored)
-    .filter((item) => !excluded.has(item.key) && item.score > item.average)
+  return highlights(scored)
+    .good.filter((item) => !excluded.has(item.key))
     .slice(0, 2);
 }
 
-export function highlights(scored: readonly ScoredCategory[]): {
-  good: ScoredCategory[];
-  watch: ScoredCategory[];
-} {
-  const sorted = byLead(scored);
-  return {
-    good: sorted.slice(0, HIGHLIGHTS),
-    watch: sorted.slice(HIGHLIGHTS).slice(-HIGHLIGHTS).reverse(),
-  };
-}
+export type CardTitleKind = 'top' | 'upper' | 'lower' | 'bottom';
 
-export type CardTitleKind = 'flat' | 'farAbove' | 'above' | 'below' | 'atAverage';
-
-export function cardTitleKind(item: ScoredCategory): CardTitleKind {
-  if (item.isFlat) return 'flat';
-  if (item.score > item.average) {
-    return (item.percentile ?? 0) >= FAR_ABOVE_PERCENTILE ? 'farAbove' : 'above';
-  }
-  if (item.score < item.average) return 'below';
-  return 'atAverage';
+export function cardTitleKind(percentile: number): CardTitleKind {
+  const percent = Math.round(percentile);
+  if (percent >= TOP_FROM_PERCENT) return 'top';
+  if (percent >= GOOD_FROM_PERCENT) return 'upper';
+  if (percent >= BOTTOM_BELOW_PERCENT) return 'lower';
+  return 'bottom';
 }
 
 export type StandingKind =
@@ -168,14 +184,8 @@ export function standing(item: ScoredCategory): StandingKind {
   return percentileStanding(item.percentile);
 }
 
-export type CityDifference =
-  { kind: 'flat' } | { kind: 'atAverage' } | { kind: 'up' | 'down'; points: number };
-
-export function cityDifference(item: ScoredCategory): CityDifference {
-  const delta = item.score - item.average;
-  if (item.isFlat) return { kind: 'flat' };
-  if (Math.abs(delta) < AT_AVERAGE_WITHIN) return { kind: 'atAverage' };
-  return { kind: delta > 0 ? 'up' : 'down', points: Math.abs(delta) };
+export function isUpperHalf(place: StandingKind): boolean {
+  return place.kind === 'best' || (place.kind === 'better' && place.percent >= GOOD_FROM_PERCENT);
 }
 
 export type FormationPart = { key: ReportCategoryKey; points: number };
