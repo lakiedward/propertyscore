@@ -64,6 +64,21 @@ const accessibilityParamsSchema = z.object({
       'smoothing weights must add up to 1',
     ),
   matrix: z.object({ max_minutes: minutes }),
+  walk_link: z
+    .object({
+      snap_max_m: z.number().positive().max(500),
+      private_max_m: z.number().positive().max(500),
+      private_max_m_residential: z.number().positive().max(500),
+    })
+    .optional(),
+  origin_fallback: z
+    .object({
+      stop_within_m: z.number().positive().max(1000),
+      streets: z.number().int().min(1).max(10),
+      max_m: z.number().positive().max(500),
+      detour_factor: z.number().min(1).max(3),
+    })
+    .optional(),
 });
 
 export type AccessibilityParams = z.infer<typeof accessibilityParamsSchema>;

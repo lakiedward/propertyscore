@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 
 import { describe, expect, it } from 'vitest';
 
+import { closingChapter } from './chapters/closing.ts';
 import { fifteenMinuteChapter } from './chapters/fifteen-minute.ts';
 import { investmentChapter } from './chapters/investment.ts';
 import { safetyChapter } from './chapters/safety.ts';
@@ -99,6 +100,54 @@ describe('report contract with the site', () => {
     const english = safetyChapter({ ...report, locale: 'en' })?.html;
     expect(english).toContain('The address scores 82 by day and 47 at night.');
     expect(english).toContain('Neighbourhood adjustment');
+    expect(html).not.toContain('Întindere pe scara națională');
+  });
+
+  it('notes the recalibrated scale only in a version 5 PDF', async () => {
+    const input = await freidorfReport();
+    const withLabel = (label: string) =>
+      toReportData({
+        ...input,
+        result: { ...input.result, formula: { label, weights: {} } },
+      });
+    const v5 = closingChapter(withLabel('v5'))?.html;
+    expect(v5).toContain('Raportul tău păstrează scorul calculat azi.');
+    expect(v5).toContain('Scara recalibrată în decembrie 2026.');
+    expect(closingChapter({ ...withLabel('v5'), locale: 'en' })?.html).toContain(
+      'Scale recalibrated in December 2026.',
+    );
+    expect(closingChapter(withLabel('v4'))?.html).not.toContain('Scara recalibrată');
+    expect(closingChapter(toReportData(input))?.html).not.toContain('Aceeași adresă');
+  });
+
+  it('ends a version 5 Safety waterfall with the national scale step', async () => {
+    const input = await freidorfReport();
+    const baseSafety = input.result.safety as Record<string, unknown>;
+    const report = toReportData({
+      ...input,
+      result: {
+        ...input.result,
+        safety: {
+          ...baseSafety,
+          schema_version: 2,
+          address_day: 81,
+          address_night: 44,
+          scale_adjustment: { day: 23, night: 0 },
+        },
+      },
+    });
+    const html = safetyChapter(report)?.html;
+    expect(html).toContain('De ce are adresa 81 ziua');
+    expect(html).toContain('Ajustare după vecini</b> 56 + 2 = <b>58</b>');
+    expect(html).toContain('Întindere pe scara națională</b> 58 + 23 = <b>81</b>');
+    expect(html).not.toContain('Întindere pe scara națională</b> 44');
+    expect(html?.match(/Întindere pe scara națională/gu)).toHaveLength(1);
+    expect(html).toContain(
+      '<i style="flex:50;background:#D9DDC9"></i><i style="flex:31;background:',
+    );
+    expect(html).toContain('<i class="lost" style="flex:3"></i>');
+    const english = safetyChapter({ ...report, locale: 'en' })?.html;
+    expect(english).toContain('National scale adjustment</b> 58 + 23 = <b>81</b>');
   });
 
   it('explains nonzero special steps in the version 2 waterfall without place metadata', async () => {

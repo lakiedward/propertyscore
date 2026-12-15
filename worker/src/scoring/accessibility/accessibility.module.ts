@@ -22,6 +22,7 @@ import {
   listDestinationLabels,
   listFeedSources,
   listKeyDestinations,
+  residentialAreasGeoJson,
   saveRoutingBundle,
   transitBoundingBox,
   writeCityStats,
@@ -47,7 +48,14 @@ import {
   writeSyntheticGtfs,
 } from './osm-transit.ts';
 import { pickReferenceDate } from './reference-day.ts';
-import { readMatrixRows, routingSettings, runTransitRouting } from './routing.ts';
+import {
+  originLinkMaxM,
+  readMatrixRows,
+  routingSettings,
+  runTransitRouting,
+  servedStopRadii,
+  walkLinkSettings,
+} from './routing.ts';
 import {
   mergeNetworks,
   routeKeyResolver,
@@ -279,17 +287,34 @@ export const accessibilityModule: ScoreModule = {
       const links = stopRouteLinks(network);
       await insertNetwork(sql, snapshotId, city.id, network, links);
       const destinations = await listKeyDestinations(sql, city.id);
+      const services = stopServices(network, links);
+      const radii = params.origin_fallback ? servedStopRadii(services, params) : null;
       const routing = await runTransitRouting({
         osmPbf: clipped,
         gtfs: loaded.gtfs,
         date: loaded.referenceDate,
         ...routingSettings(params),
-        origins: cells.map((cell) => ({ id: cell.cellId, lng: cell.lng, lat: cell.lat })),
-        stops: network.stops.map((stop) => ({ id: stop.key, lng: stop.lng, lat: stop.lat })),
+        origins: cells.map((cell) => ({
+          id: cell.cellId,
+          lng: cell.lng,
+          lat: cell.lat,
+          linkMaxM: originLinkMaxM(params, cell.isResidential),
+        })),
+        stops: network.stops.map((stop) => ({
+          id: stop.key,
+          lng: stop.lng,
+          lat: stop.lat,
+          radiusM: radii ? (radii.get(stop.key) ?? 0) : undefined,
+        })),
         destinations: destinations.map((item) => ({ id: item.id, lng: item.lng, lat: item.lat })),
         withMatrix: true,
         withItineraries: false,
         workDir,
+        walkLink: walkLinkSettings(params),
+        residentialAreas: params.walk_link
+          ? await residentialAreasGeoJson(sql, snapshotId, city.id)
+          : undefined,
+        originFallback: params.origin_fallback,
       });
 
       await saveRoutingBundle(sql, snapshotId, city.id, {
@@ -301,7 +326,7 @@ export const accessibilityModule: ScoreModule = {
       const cityContext: CityTransitContext = {
         params,
         stops: new Map(network.stops.map((stop) => [stop.key, stop])),
-        services: stopServices(network, links),
+        services,
         patterns: network.patterns,
         modeOfRoute: new Map<string, TransitMode>(
           network.routes.map((route) => [route.key, route.mode]),

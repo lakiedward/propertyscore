@@ -9,6 +9,19 @@ export type CellCategory = {
   cityId: string;
 };
 
+export async function readCellIsResidential(
+  sql: SqlQueries,
+  snapshotId: string,
+  cellId: string,
+): Promise<boolean> {
+  const [row] = await sql<{ is_residential: boolean }[]>`
+    select coalesce(is_residential, false) as is_residential
+    from private.cell_scores
+    where snapshot_id = ${snapshotId} and cell_id = ${cellId}
+  `;
+  return row?.is_residential ?? false;
+}
+
 export async function readCellCategory(
   sql: SqlQueries,
   snapshotId: string,

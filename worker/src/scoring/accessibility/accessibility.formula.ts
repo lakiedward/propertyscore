@@ -176,7 +176,8 @@ export function smoothScore(
 ): number | null {
   if (raw === null) return null;
   const scored = neighbours.filter((value): value is number => value !== null);
-  if (scored.length === 0) return raw;
-  const mean = scored.reduce((sum, value) => sum + value, 0) / scored.length;
-  return Math.round(smoothing.cell * raw + smoothing.neighbours * mean);
+  const mean =
+    scored.length === 0 ? raw : scored.reduce((sum, value) => sum + value, 0) / scored.length;
+  const score = Math.round(smoothing.cell * raw + smoothing.neighbours * mean);
+  return Math.min(100, Math.max(0, score));
 }

@@ -232,4 +232,38 @@ describe('smoothScore', () => {
     expect(smoothScore(40, [null], TEST_PARAMS.smoothing)).toBe(40);
     expect(smoothScore(null, [80], TEST_PARAMS.smoothing)).toBeNull();
   });
+
+  it('never goes past 100 for a cell near the top, even with every service in reach', () => {
+    const services = Array.from({ length: 40 }, (_, index) => ({
+      stopKey: 'next-door',
+      routeKey: `r${index}`,
+      mode: 'subway' as const,
+      departuresPerHour: 60,
+    }));
+    const { index } = accessIndex(
+      [{ stopKey: 'next-door', walkMinutes: 0 }],
+      services,
+      TEST_PARAMS,
+    );
+    const raw = accessibilityScore(
+      {
+        access: accessPoints(index, TEST_PARAMS.access.ai_min, TEST_PARAMS.access.ai_max),
+        travel: travelPoints([{ kind: 'center', minutes: 0 }], TEST_PARAMS.travel),
+        coverage: coveragePoints(
+          { directions: 99, modes: ['bus', 'subway'] },
+          TEST_PARAMS.coverage,
+        ),
+      },
+      TEST_PARAMS.weights,
+    );
+    expect(raw).toBe(100);
+    expect(smoothScore(raw, [100, 100, 100], TEST_PARAMS.smoothing)).toBe(100);
+    expect(smoothScore(99, [100, 100], TEST_PARAMS.smoothing)).toBe(99);
+  });
+
+  it('clamps to 0–100 even if a raw score or a neighbour falls outside', () => {
+    expect(smoothScore(104, [130], TEST_PARAMS.smoothing)).toBe(100);
+    expect(smoothScore(120, [], TEST_PARAMS.smoothing)).toBe(100);
+    expect(smoothScore(-5, [-20], TEST_PARAMS.smoothing)).toBe(0);
+  });
 });

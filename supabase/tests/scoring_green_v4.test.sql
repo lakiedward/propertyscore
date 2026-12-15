@@ -6,9 +6,9 @@ select plan(8);
 
 select results_eq(
   $$ select label, (params #>> '{green,small_min_ha}')::numeric
-     from public.scoring_versions where kind = 'online' and is_active $$,
-  $$ values ('v4'::text, 0.2::numeric) $$,
-  'The active online formula v4 counts parks from 0.2 ha as small parks'
+     from public.scoring_versions where kind = 'online' and label in ('v4', 'v5') order by label $$,
+  $$ values ('v4'::text, 0.2::numeric), ('v5'::text, 0.2::numeric) $$,
+  'The formulas v4 and v5 count parks from 0.2 ha as small parks'
 );
 
 select results_eq(
@@ -40,8 +40,8 @@ select private.seed_cell_scores(:'snapshot_id', :'sibiu_id');
 
 select results_eq(
   format($$ select v.label from public.score_snapshots s join public.scoring_versions v on v.id = s.scoring_version_id where s.id = %L $$, :'snapshot_id'),
-  $$ values ('v4'::text) $$,
-  'A new snapshot is scored with v4'
+  $$ values ('v5'::text) $$,
+  'A new snapshot is scored with the active v5, which keeps the v4 park thresholds'
 );
 
 select (params #>> '{green,small_min_ha}')::numeric as v4_small_ha

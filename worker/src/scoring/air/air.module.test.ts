@@ -7,6 +7,7 @@ import { createLogger } from '../../lib/logger.ts';
 import { buildSnapshot } from '../../snapshot/build-snapshot.ts';
 import { hasOsmium, prepareSourcesDir } from '../../test/osm-fixture.ts';
 import { limitCoveredCities } from '../../test/coverage-fixture.ts';
+import { calibrate, parseCalibration } from '../calibration.ts';
 import type { ScoreModule } from '../score-module.ts';
 import { listStoredStations } from './air.db.ts';
 import { runAir } from './air.module.ts';
@@ -215,7 +216,15 @@ describe.skipIf(!databaseUrl || !hasOsmium())('air module against the local data
     expect(cells.every((cell) => cell.months === 12 && cell.spatial_method === 'eea_1km')).toBe(
       true,
     );
-    expect(cells.every((cell) => cell.category === cell.score_display)).toBe(true);
+    const [version] = await sql<{ params: unknown }[]>`
+      select v.params from public.score_snapshots s
+      join public.scoring_versions v on v.id = s.scoring_version_id
+      where s.id = ${snapshotId}
+    `;
+    const calibration = parseCalibration(version?.params);
+    expect(
+      cells.every((cell) => cell.category === calibrate('air', cell.score_display, calibration)),
+    ).toBe(true);
     const west = cells.filter((cell) => cell.west).map((cell) => Number(cell.pm25_annual));
     const east = cells.filter((cell) => !cell.west).map((cell) => Number(cell.pm25_annual));
     expect(west.length).toBeGreaterThan(0);

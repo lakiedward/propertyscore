@@ -6,7 +6,13 @@ import type { BoundingBox } from '../../sources/osm.ts';
 import type { StopRouteLink } from './transit-network.ts';
 import type { DestinationKind, KeyDestination, TransitNetwork } from './transit.types.ts';
 
-export type CityCell = { cellId: string; cellKey: string; lng: number; lat: number };
+export type CityCell = {
+  cellId: string;
+  cellKey: string;
+  lng: number;
+  lat: number;
+  isResidential: boolean;
+};
 
 export type FeedSource = {
   id: string;
@@ -61,12 +67,15 @@ export async function listCityCells(
   snapshotId: string,
   cityId: string,
 ): Promise<CityCell[]> {
-  const rows = await sql<{ cell_id: string; cell_key: string; lng: number; lat: number }[]>`
+  const rows = await sql<
+    { cell_id: string; cell_key: string; lng: number; lat: number; is_residential: boolean }[]
+  >`
     select
       g.id as cell_id,
       g.cell_key,
       extensions.st_x(g.center::extensions.geometry) as lng,
-      extensions.st_y(g.center::extensions.geometry) as lat
+      extensions.st_y(g.center::extensions.geometry) as lat,
+      coalesce(cs.is_residential, false) as is_residential
     from private.cell_scores cs
     join private.grid_cells g on g.id = cs.cell_id
     where cs.snapshot_id = ${snapshotId} and g.city_id = ${cityId}
@@ -77,7 +86,34 @@ export async function listCityCells(
     cellKey: row.cell_key,
     lng: row.lng,
     lat: row.lat,
+    isResidential: row.is_residential,
   }));
+}
+
+export async function residentialAreasGeoJson(
+  sql: Sql,
+  snapshotId: string,
+  cityId: string,
+  near?: { lng: number; lat: number; withinM: number },
+): Promise<string> {
+  const rows = await sql<{ geometry: string }[]>`
+    select extensions.st_asgeojson(geometry::extensions.geometry, 7) as geometry
+    from private.residential_areas
+    where snapshot_id = ${snapshotId} and city_id = ${cityId}
+      ${
+        near
+          ? sql`and extensions.st_dwithin(
+              geometry,
+              extensions.st_setsrid(extensions.st_makepoint(${near.lng}, ${near.lat}), 4326)::extensions.geography,
+              ${near.withinM}
+            )`
+          : sql``
+      }
+  `;
+  const features = rows.map(
+    (row) => `{"type":"Feature","properties":{},"geometry":${row.geometry}}`,
+  );
+  return `{"type":"FeatureCollection","features":[${features.join(',')}]}`;
 }
 
 export async function listCellNeighbours(

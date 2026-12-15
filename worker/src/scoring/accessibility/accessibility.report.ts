@@ -1,7 +1,11 @@
 import { z } from 'zod';
 
 import type { JsonObject, Sql } from '../../db/sql.ts';
-import { readCellCategory, sectionParams } from '../../report/cell-category.ts';
+import {
+  readCellCategory,
+  readCellIsResidential,
+  sectionParams,
+} from '../../report/cell-category.ts';
 import type { CategoryReportStatus, ReportSection } from '../../report/report-section.ts';
 import { routeFromAddress } from './accessibility.address.ts';
 import {
@@ -498,6 +502,9 @@ export const accessibilityReportSection: ReportSection = {
         lat: destination.latitude,
       })),
       params: accessibilityParams,
+      isResidential: accessibilityParams.walk_link
+        ? await readCellIsResidential(sql, snapshotId, cellId)
+        : false,
     });
     const carRoutes = routeByCar(
       router,

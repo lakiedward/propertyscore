@@ -127,14 +127,26 @@ function waterfall(locale: ReportLocale, safety: Safety, when: 'day' | 'night'):
   const score = safety.schema_version === 2 ? start + up - down : Math.round(moment.score);
   const displayed =
     safety.schema_version === 2 ? safety[when === 'day' ? 'address_day' : 'address_night'] : score;
-  const difference = displayed - score;
-  const adjustment =
+  const isScaled = safety.schema_version === 2 && safety.scale_adjustment !== undefined;
+  const stretchPoints =
+    safety.schema_version === 2 ? Math.round(safety.scale_adjustment?.[when] ?? 0) : 0;
+  const scale = stretchPoints === 0 ? null : stretchPoints;
+  const smoothed = displayed - stretchPoints;
+  const difference = smoothed - score;
+  const signed = (value: number) => `${value < 0 ? '−' : '+'} ${String(Math.abs(value))}`;
+  const neighbours =
     safety.schema_version === 2
-      ? `<p class="sfeq"><b>${t('Ajustare după vecini', 'Neighbourhood adjustment')}</b> ${String(score)} ${difference < 0 ? '−' : '+'} ${String(Math.abs(difference))} = <b>${String(displayed)}</b></p>`
+      ? `<p class="sfeq"><b>${t('Ajustare după vecini', 'Neighbourhood adjustment')}</b> ${String(score)} ${signed(difference)} = <b>${String(smoothed)}</b></p>`
       : '';
-  const kept = Math.max(0, score - start);
+  const stretch =
+    scale === null
+      ? ''
+      : `<p class="sfeq"><b>${t('Întindere pe scara națională', 'National scale adjustment')}</b> ${String(smoothed)} ${signed(scale)} = <b>${String(displayed)}</b></p>`;
+  const adjustment = neighbours + stretch;
+  const kept = Math.max(0, (isScaled ? displayed : score) - start);
+  const lost = Math.min(down, Math.max(0, 100 - start - kept));
   const color = CATEGORY_THEME.safety.color;
-  const bar = `<div class="sfwf"><i style="flex:${String(start)};background:#D9DDC9"></i><i style="flex:${String(kept)};background:${color}"></i><i class="lost" style="flex:${String(down)}"></i><i style="flex:${String(Math.max(0, 100 - start - kept - down))};background:transparent"></i></div>`;
+  const bar = `<div class="sfwf"><i style="flex:${String(start)};background:#D9DDC9"></i><i style="flex:${String(kept)};background:${color}"></i><i class="lost" style="flex:${String(lost)}"></i><i style="flex:${String(Math.max(0, 100 - start - kept - lost))};background:transparent"></i></div>`;
   const equation = `<p class="sfeq"><b>${String(start)}</b>${t(' punct de pornire ', ' starting score ')}<b class="u">+${String(up)}</b>${t(' ce ridică ', ' increases ')}<b class="d">−${String(down)}</b>${t(' ce coboară = ', ' decreases = ')}<b>${String(score)}</b></p>`;
   const column = (title: string, tone: string, items: readonly WaterfallRow[]) =>
     `<div><div class="sfh ${tone}">${icon('up')}${title}</div>${items.length === 0 ? `<p class="sfsrc">${t('Nimic din jur.', 'Nothing nearby.')}</p>` : items.map((item) => contributionRow(locale, item)).join('')}</div>`;

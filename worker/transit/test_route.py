@@ -1,4 +1,5 @@
 import datetime
+import json
 import math
 import pathlib
 import tempfile
@@ -285,6 +286,158 @@ class FirstSegmentTest(unittest.TestCase):
         self.assertNotIn("lane-2", graph["main"])
         exits = route.first_segment_exits(graph, (26.0031, 44.401))
         self.assertEqual([(item["lng"], item["lat"]) for item in exits], [(26.003, 44.4)])
+
+
+class PrivateLinkBudgetTest(unittest.TestCase):
+    def setUp(self):
+        entities, south = neighbourhood()
+        alley = joined(street("alley", {"highway": "service", "access": "private"}, [(26.005, 44.4), (26.005, 44.4016)]), 0, south["nodes"][5])
+        self.graph = route.build_street_graph([*entities, alley])
+        self.point = (26.0051, 44.4016)
+
+    def test_a_longer_budget_reaches_the_street_at_the_end_of_a_long_alley(self):
+        self.assertEqual(route.first_segment_exits(self.graph, self.point), [])
+        exits = route.first_segment_exits(self.graph, self.point, 250)
+        self.assertEqual([(item["lng"], item["lat"]) for item in exits], [(26.005, 44.4)])
+        self.assertAlmostEqual(exits[0]["link_m"], 185, delta=3)
+
+    def test_the_street_search_radius_does_not_grow_with_the_budget(self):
+        self.assertEqual(route.first_segment_exits(self.graph, (26.0051 + 0.0025, 44.4016), 250), [])
+
+    def areas(self, ring):
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "areas.geojson"
+            feature = {"type": "Feature", "properties": {}, "geometry": {"type": "Polygon", "coordinates": [ring]}}
+            path.write_text(json.dumps({"type": "FeatureCollection", "features": [feature]}), encoding="utf-8")
+            return route.read_areas(path)
+
+    def test_a_longer_alley_counts_only_inside_the_residential_areas(self):
+        points = [
+            {"id": "home", "lng": self.point[0], "lat": self.point[1], "link_max_m": 250.0},
+            {"id": "yard", "lng": self.point[0], "lat": self.point[1]},
+        ]
+        estate = self.areas([[26.004, 44.3995], [26.006, 44.3995], [26.006, 44.402], [26.004, 44.402], [26.004, 44.3995]])
+        self.assertEqual(list(route.link_points(self.graph, points, areas=estate)), ["home"])
+        self.assertEqual(list(route.link_points(self.graph, points)), [])
+
+    def test_a_longer_alley_leaving_the_residential_area_is_dropped(self):
+        point = [{"id": "home", "lng": self.point[0], "lat": self.point[1], "link_max_m": 250.0}]
+        half = self.areas([[26.004, 44.4008], [26.006, 44.4008], [26.006, 44.402], [26.004, 44.402], [26.004, 44.4008]])
+        self.assertEqual(route.link_points(self.graph, point, areas=half), {})
+
+    def test_a_short_alley_needs_no_residential_area(self):
+        entities, south = neighbourhood()
+        alley = joined(street("alley", {"highway": "service", "access": "private"}, [(26.005, 44.4), (26.005, 44.4008)]), 0, south["nodes"][5])
+        graph = route.build_street_graph([*entities, alley])
+        point = [{"id": "home", "lng": 26.0052, "lat": 44.4008, "link_max_m": 250.0}]
+        self.assertEqual(list(route.link_points(graph, point)), ["home"])
+
+
+class ReadPointsTest(unittest.TestCase):
+    def test_reads_the_optional_budget_and_radius_columns(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "points.csv"
+            path.write_text("id,lng,lat,link_max_m,radius_m\na,26.1,44.4,250,\nb,26.2,44.5,,400\n", encoding="utf-8")
+            self.assertEqual(
+                route.read_points(path),
+                [
+                    {"id": "a", "lng": 26.1, "lat": 44.4, "link_max_m": 250.0},
+                    {"id": "b", "lng": 26.2, "lat": 44.5, "radius_m": 400.0},
+                ],
+            )
+
+
+def railway(identifier, points, **tags):
+    return {
+        "kind": "w",
+        "id": identifier,
+        "tags": {"railway": "rail", **tags},
+        "nodes": [(f"{identifier}-{index}", lng, lat) for index, (lng, lat) in enumerate(points)],
+    }
+
+
+CELL = (26.005, 44.4009)
+
+
+class FallbackPointsTest(unittest.TestCase):
+    def test_projects_the_cell_on_its_nearest_streets(self):
+        entities, _ = neighbourhood()
+        graph = route.build_street_graph(entities)
+        found = route.fallback_points(graph, CELL, 3, 150)
+        self.assertEqual([item["street"] for item in found], ["way:south", "way:north"])
+        self.assertAlmostEqual(found[0]["lat"], 44.4, places=6)
+        self.assertAlmostEqual(found[0]["distance_m"], 99.5, delta=1)
+
+    def test_keeps_only_the_requested_number_of_streets(self):
+        entities, _ = neighbourhood()
+        graph = route.build_street_graph(entities)
+        self.assertEqual([item["street"] for item in route.fallback_points(graph, CELL, 1, 150)], ["way:south"])
+
+    def test_skips_a_street_behind_a_railway(self):
+        entities, _ = neighbourhood()
+        tracks = railway("tracks", [(25.99, 44.4004), (26.02, 44.4004)])
+        graph = route.build_street_graph([*entities, tracks])
+        self.assertEqual([item["street"] for item in route.fallback_points(graph, CELL, 3, 150)], ["way:north"])
+        self.assertFalse(any(a.startswith("tracks") for a, _, _, _ in graph["edges"]))
+
+    def test_skips_streets_behind_trunk_roads_and_rivers(self):
+        entities, _ = neighbourhood()
+        trunk = street("trunk", {"highway": "trunk"}, [(25.99, 44.4004), (26.02, 44.4004)])
+        river = {**railway("river", [(25.99, 44.4014), (26.02, 44.4014)]), "tags": {"waterway": "river"}}
+        graph = route.build_street_graph([*entities, trunk, river])
+        self.assertEqual(route.fallback_points(graph, CELL, 3, 150), [])
+
+    def test_a_railway_on_a_bridge_or_in_a_tunnel_is_no_barrier(self):
+        entities, _ = neighbourhood()
+        viaduct = railway("viaduct", [(25.99, 44.4006), (26.02, 44.4006)], bridge="yes")
+        tunnel = railway("tunnel", [(25.99, 44.4014), (26.02, 44.4014)], tunnel="yes")
+        graph = route.build_street_graph([*entities, viaduct, tunnel])
+        streets = [item["street"] for item in route.fallback_points(graph, CELL, 3, 150)]
+        self.assertEqual(streets, ["way:south", "way:north"])
+
+    def test_ignores_private_alleys_and_streets_beyond_the_limit(self):
+        entities, south = neighbourhood()
+        alley = joined(street("alley", {"highway": "service", "access": "private"}, [(26.005, 44.4), (26.005, 44.4012)]), 0, south["nodes"][5])
+        graph = route.build_street_graph([*entities, alley])
+        self.assertEqual([item["street"] for item in route.fallback_points(graph, CELL, 3, 110)], ["way:south"])
+
+    def test_streets_with_the_same_name_count_once(self):
+        entities, _ = neighbourhood()
+        named = [{**way, "tags": {**way["tags"], "name": "Strada Lungă"}} if way["id"] in ("south", "north") else way for way in entities]
+        graph = route.build_street_graph(named)
+        self.assertEqual([item["street"] for item in route.fallback_points(graph, CELL, 3, 150)], ["name:strada lungă"])
+
+
+class FallbackCandidatesTest(unittest.TestCase):
+    settings = {"stop_within_m": 200, "streets": 3, "max_m": 150, "detour_factor": 1.3}
+
+    def setUp(self):
+        entities, _ = neighbourhood()
+        self.graph = route.build_street_graph(entities)
+        self.cell = {"id": "c", "lng": CELL[0], "lat": CELL[1]}
+        self.stop = {"id": "s", "lng": 26.006, "lat": 44.4, "radius_m": 400.0}
+
+    def candidates(self, walk_rows, stops):
+        return route.fallback_candidates(self.graph, [self.cell], walk_rows, stops, self.settings, 4.5)
+
+    def test_a_cell_without_access_next_to_a_served_stop_starts_from_nearby_streets(self):
+        extra, owners, chosen = self.candidates([("c", "s", 6.0)], [self.stop])
+        self.assertEqual([item["id"] for item in extra], ["c#fallback1", "c#fallback2"])
+        owner, minutes = owners["c#fallback1"]
+        self.assertEqual(owner, "c")
+        self.assertAlmostEqual(minutes, 99.5 * 1.3 / 75, delta=0.02)
+        self.assertEqual([row[:3] for row in chosen], [("c", 1, "way:south"), ("c", 2, "way:north")])
+
+    def test_a_cell_that_already_reaches_a_served_stop_keeps_its_centre(self):
+        self.assertEqual(self.candidates([("c", "s", 5.0)], [self.stop])[0], [])
+
+    def test_a_stop_without_departures_neither_counts_nor_triggers(self):
+        silent = {**self.stop, "radius_m": 0.0}
+        self.assertEqual(self.candidates([("c", "s", 1.0)], [silent])[0], [])
+
+    def test_a_served_stop_farther_than_the_trigger_distance_does_not_trigger(self):
+        far = {**self.stop, "lng": 26.009, "lat": 44.4}
+        self.assertEqual(self.candidates([], [far])[0], [])
 
 
 class CandidatePointsTest(unittest.TestCase):
