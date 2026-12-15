@@ -5,7 +5,6 @@ import { icon, logo, type IconName } from '../icons.ts';
 import { SOURCE_LABELS } from '../labels.ts';
 
 const SITE_ORIGIN = 'https://propertyscore-app.netlify.app';
-/** Formula v5 is the first one scored on the national scale (December 2026). */
 const NATIONAL_SCALE_FROM = 5;
 const FORMULA_LABEL = /^v(\d+)$/;
 

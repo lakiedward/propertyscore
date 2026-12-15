@@ -147,7 +147,6 @@ describe.skipIf(!databaseUrl || !hasOsmium())('buildSnapshot against the local d
     expect(snapshot?.source_dates).toEqual({ osm: '2026-11-01' });
     expect(snapshot?.sibiu).toMatchObject({
       cells: result.cells,
-      // The active formula (v5) stretches green to the national scale: 80 is past its anchor of 77.
       categories: { green: { avg: 100, no_data: Math.floor(result.cells / 2) } },
     });
     const [raw] = await sql<{ raw: number }[]>`

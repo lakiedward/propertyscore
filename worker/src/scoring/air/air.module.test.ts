@@ -221,7 +221,6 @@ describe.skipIf(!databaseUrl || !hasOsmium())('air module against the local data
       join public.scoring_versions v on v.id = s.scoring_version_id
       where s.id = ${snapshotId}
     `;
-    // The category is the display score, stretched to the national scale under a calibrated formula.
     const calibration = parseCalibration(version?.params);
     expect(
       cells.every((cell) => cell.category === calibrate('air', cell.score_display, calibration)),

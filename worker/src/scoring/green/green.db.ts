@@ -69,7 +69,6 @@ export async function listParkWalkCandidates(
   return z.array(parkCellSchema).parse(rows);
 }
 
-/** Same candidates as green_park_walk_candidates, from one point (the report address). */
 export async function listParkCandidatesNear(
   sql: Sql,
   snapshotId: string,

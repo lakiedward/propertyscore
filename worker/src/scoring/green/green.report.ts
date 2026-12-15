@@ -204,10 +204,6 @@ export function addressWalks(
   };
 }
 
-/**
- * Under walk_candidates the address follows the cell rule: route parks in straight-line order until none
- * can beat the shortest walk, and score the shortest one. Parks already routed for the list are reused.
- */
 export async function addressRoutedWalks(
   input: {
     sql: Sql;

@@ -373,10 +373,6 @@ export function smoothedAddressScores(
   return { day, night, total: finalScore(day, night, params.moment_weights) };
 }
 
-/**
- * Under a calibrated formula the address scores move to the national scale like the cells do; the
- * stretch of each moment is kept apart, so the breakdown can show it as its own row.
- */
 export function calibratedAddressScores(
   scores: ReturnType<typeof smoothedAddressScores>,
   calibration: Calibration | null,

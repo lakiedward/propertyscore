@@ -15,12 +15,6 @@ function shortestWalk<T extends ParkCandidate>(routed: readonly RoutedPark<T>[])
   return shortest;
 }
 
-/**
- * Routes the parks of each size in straight-line order, in batches: first `first` of them, then, while
- * the shortest walk found is still past the full-points distance, the next ones that sit closer in a
- * straight line than that walk plus `margin_m` (a park farther than that cannot win), up to `max`.
- * Without a walk yet, every next park could still win. Candidates must come sorted by straight_m per size.
- */
 export async function routeParkCandidates<T extends ParkCandidate>(
   candidates: readonly T[],
   rules: readonly SizeRule[],

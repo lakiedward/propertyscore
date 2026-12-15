@@ -45,7 +45,6 @@ export type RoutingJob = {
   withItineraries: boolean;
   workDir: string;
   walkLink?: WalkLinkSettings;
-  /** GeoJSON FeatureCollection of the snapshot's residential areas; longer alley links must stay inside. */
   residentialAreas?: string;
   originFallback?: OriginFallbackSettings;
 };

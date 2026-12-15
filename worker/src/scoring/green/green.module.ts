@@ -178,7 +178,6 @@ export function parkSizeRules(params: GreenParams): SizeRule[] {
   ];
 }
 
-/** v3/v4 route the 5 nearest parks per size; with walk_candidates, routeParkCandidates decides. */
 export async function routeCityParks(
   sql: Sql,
   router: ValhallaClient,

@@ -18,7 +18,6 @@ const MONTH_FORMAT = { month: 'long', year: 'numeric' } as const;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_MONTH_RANGE = /^(\d{4})-(\d{2})\/(\d{4})-(\d{2})$/;
 
-/** Formula v5 is the first one scored on the national scale (December 2026). */
 const NATIONAL_SCALE_FROM = 5;
 const FORMULA_LABEL = /^v(\d+)$/;
 

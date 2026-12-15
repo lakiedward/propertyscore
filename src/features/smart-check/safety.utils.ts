@@ -70,7 +70,6 @@ export type SafetyBreakdown = {
   start: number;
   score: number;
   adjustment: number | null;
-  /** Stretch to the national scale (formula v5 on); null when the report has none. */
   scale: number | null;
   raises: SafetyRow[];
   lowers: SafetyRow[];

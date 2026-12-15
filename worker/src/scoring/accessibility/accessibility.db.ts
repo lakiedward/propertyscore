@@ -90,7 +90,6 @@ export async function listCityCells(
   }));
 }
 
-/** The snapshot's residential areas as a GeoJSON FeatureCollection, optionally only those near a point. */
 export async function residentialAreasGeoJson(
   sql: Sql,
   snapshotId: string,

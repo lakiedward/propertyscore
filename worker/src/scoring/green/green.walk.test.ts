@@ -23,7 +23,6 @@ function parks(key: 'small' | 'large', straight: readonly number[]): ParkCandida
   }));
 }
 
-/** Walks every park at its straight line times 1.4, except the ones given a fixed walk. */
 function walker(fixed: Record<string, number> = {}) {
   const calls: string[][] = [];
   const route = (batch: readonly ParkCandidate[]): Promise<(Leg | null)[]> => {
@@ -87,7 +86,6 @@ describe('routeParkCandidates', () => {
       SETTINGS,
       far.route,
     );
-    // the shortest walk is 420 m, so only parks closer than 520 m in a straight line could still win
     expect(far.calls).toHaveLength(1);
   });
 

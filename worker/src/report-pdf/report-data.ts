@@ -418,7 +418,6 @@ export type ReportData = {
   locale: ReportLocale;
   city: { slug: string; name: string };
   snapshot: { period: string; sourceDates: Record<string, string> };
-  /** Scoring formula label, such as `v5`; null for reports saved without one. */
   formulaLabel: string | null;
   zone: z.infer<typeof summarySchema>['zone'];
   categories: Record<CategoryKey, CategorySummary>;
