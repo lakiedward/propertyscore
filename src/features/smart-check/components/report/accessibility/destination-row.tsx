@@ -37,7 +37,6 @@ export function DestinationRow({ row, isPick = false, isSelected, onSelect }: De
   const mode = row.line
     ? t(`report.chapters.accessibility.modes.${transitModeKey(row.line.mode)}`)
     : null;
-  // The row button names itself, so its badge is not read on its own: the line goes into the row name.
   const lineLabel =
     row.line && mode !== null
       ? t('report.chapters.accessibility.lineLabel', { Mode: capitalize(mode), ref: row.line.ref })
@@ -106,7 +105,6 @@ export function DestinationRow({ row, isPick = false, isSelected, onSelect }: De
           ) : row.isWalkOnly ? (
             t('report.chapters.accessibility.walkFaster', { minutes: row.minutes })
           ) : (
-            // One inline run: on a phone the text wraps after the badge, not onto a line of its own.
             <span className="min-w-0 leading-5">
               {row.line ? (
                 <LineChip

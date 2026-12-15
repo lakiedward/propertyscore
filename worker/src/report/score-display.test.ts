@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cityPosition,
   histogramPinLayout,
   lowerShare,
   percentileStanding,
@@ -196,5 +197,45 @@ describe('histogramPinLayout', () => {
 
     expect(layout.barHeights[13]).toBe(BASE.maxBarHeight);
     expect(clearance(layout, 340)).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('cityPosition', () => {
+  const spread = [0, 0, 0, 0, 0, 0, 0, 5, 10, 20, 30, 20, 10, 5, 0, 0, 0, 0, 0, 0];
+  const zone = {
+    score: 61.4,
+    percentile: 72.4,
+    city_avg: 54.2,
+    city_min: 12,
+    city_max: 81,
+    histogram: spread,
+    histogram_unit: 'built_area_pct' as const,
+  };
+
+  it('reports the built-up share from the percentile only', () => {
+    expect(cityPosition(zone)).toEqual({
+      standing: { kind: 'better', percent: 72 },
+      countsAreas: false,
+    });
+    expect(cityPosition({ ...zone, score: 40 })?.standing).toEqual({
+      kind: 'better',
+      percent: 72,
+    });
+  });
+
+  it('uses the best and weakest wording from percentileStanding', () => {
+    expect(cityPosition({ ...zone, percentile: 99.2 })?.standing).toEqual({ kind: 'best' });
+    expect(cityPosition({ ...zone, percentile: 0.6 })?.standing).toEqual({ kind: 'worst' });
+  });
+
+  it('counts areas for reports saved before the built-up share', () => {
+    expect(cityPosition({ ...zone, histogram_unit: undefined })?.countsAreas).toBe(true);
+    expect(cityPosition({ ...zone, histogram_unit: 'cells' })?.countsAreas).toBe(true);
+  });
+
+  it('has no position without a score, without a percentile or in a flat city', () => {
+    expect(cityPosition({ ...zone, score: null })).toBeNull();
+    expect(cityPosition({ ...zone, percentile: null })).toBeNull();
+    expect(cityPosition({ ...zone, city_min: 40, city_max: 40 })).toBeNull();
   });
 });

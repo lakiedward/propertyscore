@@ -1249,6 +1249,12 @@
         "zoneScoreLabel": "Area score {{score}} out of 100",
         "zoneAverage": "City average {{average}}.",
         "zoneBest": "Best score {{best}}.",
+        "position": {
+          "better": "Better than {{percent}}% of {{city}}",
+          "betterAreas": "Better than {{percent}}% of the areas in {{city}}",
+          "best": "Among the best areas in {{city}}",
+          "worst": "Among the weakest areas in {{city}}"
+        },
         "noScore": "No data",
         "mapLabel": "Green space around the address · OpenStreetMap",
         "mapTitle": "Map of the green space around the address",

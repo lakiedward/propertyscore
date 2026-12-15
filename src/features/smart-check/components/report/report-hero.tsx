@@ -7,11 +7,13 @@ import { ReportMap } from '@/components/report/report-map';
 import { boundsAround, ringAround } from '@/components/report/report-map.utils';
 import { scoreBand } from '@/components/report/score-bands';
 import { ScoreValue } from '@/components/trust/score-value';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { formatDate, formatNumber } from '@/i18n/format';
 import { isParkWalkEstimated, parkWalkMinutes } from '../../green.utils';
 import { addressLabel, areaCollection, reportCenter } from '../../report-map.utils';
 import {
   analysisRadiusKm,
+  cityPosition,
   scoredCategories,
   strongestCategories,
   weakPoint,
@@ -22,6 +24,8 @@ import { useRegisterReportHero } from './report-hero-context';
 
 const HERO_MAP_RADIUS_M = 625;
 const HERO_RING_RADIUS_M = 500;
+const WIDE_HERO_QUERY = '(min-width: 561px)';
+const WIDE_HERO_MAP_PADDING = { top: 120, right: 0, bottom: 0, left: 0 };
 const DATE_FORMAT = { day: 'numeric', month: 'short', year: 'numeric' } as const;
 
 type ReportHeroProps = {
@@ -37,6 +41,20 @@ export function ReportHero({ report, shareToken }: ReportHeroProps) {
   const { weak, greenPark, hasNearbyPark } = weakPoint(result, scored);
   const [first, second] = strongestCategories(scored, hasNearbyPark);
   const zoneScore = result.zone.score === null ? null : Math.round(result.zone.score);
+  const isWideHero = useMediaQuery(WIDE_HERO_QUERY);
+  const position = cityPosition(result.zone);
+  const cityName = result.city.name;
+  const positionLine =
+    position === null
+      ? null
+      : position.standing.kind === 'better'
+        ? t(
+            position.countsAreas
+              ? 'report.frame.hero.position.betterAreas'
+              : 'report.frame.hero.position.better',
+            { percent: position.standing.percent, city: cityName },
+          )
+        : t(`report.frame.hero.position.${position.standing.kind}`, { city: cityName });
   const center = reportCenter(report);
   const green = result.sections.green;
 
@@ -150,7 +168,7 @@ export function ReportHero({ report, shareToken }: ReportHeroProps) {
               center={center}
               zoom={15}
               bounds={boundsAround(center, HERO_MAP_RADIUS_M)}
-              boundsPadding={0}
+              boundsPadding={isWideHero ? WIDE_HERO_MAP_PADDING : 0}
               overlays={overlays}
               markers={markers}
             />
@@ -182,6 +200,11 @@ export function ReportHero({ report, shareToken }: ReportHeroProps) {
                   <strong className="text-[20px] leading-[1.1] font-extrabold tracking-[-0.02em] w560:text-[24px]">
                     {t(`report.bands.${scoreBand(zoneScore)}`)}
                   </strong>
+                  {positionLine ? (
+                    <p className="text-[14px] leading-[1.3] font-bold text-foreground">
+                      {positionLine}
+                    </p>
+                  ) : null}
                   <small className="text-caption leading-[1.4] text-muted-foreground">
                     {result.zone.city_avg === null
                       ? null

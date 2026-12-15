@@ -1,4 +1,5 @@
 import {
+  cityPosition,
   histogramPinLayout,
   lowerShare,
   percentileStanding,
@@ -29,7 +30,7 @@ const PIN = { width: 88, height: 24 };
 const AVERAGE_LABEL_SPACE = 150;
 // The score card floats over the top-left of the hero map; the top padding moves the
 // address pin and its label below the card, clear of it by at least 12 px.
-const HERO_MAP_PADDING = { top: 150, right: 10, bottom: 6, left: 10 };
+const HERO_MAP_PADDING = { top: 170, right: 10, bottom: 6, left: 10 };
 
 export const WEAK_POINT_LABELS = {
   safety: ['siguranța', 'safety'],
@@ -156,6 +157,7 @@ function hero(report: ReportData, scored: readonly Scored[], map: MapSpec): stri
     zone.score === null
       ? t('Fără date', 'No data')
       : localize(report.locale, scoreBand(Math.round(zone.score)).label);
+  const positionLine = cityPositionLine(report);
   const average =
     zone.score === null || zone.city_avg === null
       ? ''
@@ -170,7 +172,27 @@ function hero(report: ReportData, scored: readonly Scored[], map: MapSpec): stri
       ? `<li>${t('{0}Fără detalii declarate', '{0}No declared details', icon('info'))}</li>`
       : `<li>${t('{0}Suprafață declarată: {1} m²', '{0}Declared floor area: {1} m²', icon('info'), formatNumber(area))}</li>`;
   const mapKey = `<div class="key"><b>${t('Pe hartă', 'On the map')}</b><span><i style="background:#103F32;border-radius:50%;width:10px;height:10px"></i>${t('Adresa', 'Address')}</span><span><i style="background:#8FB05A"></i>${t('Parcuri și grădini', 'Parks and gardens')}</span><span><i style="background:transparent;border:2px solid #3F6E1B;height:10px;width:10px;border-radius:50%"></i>${t('Raza de {0} m', '{0} m radius', String(NEAR_RING_M))}</span></div>`;
-  return `<section class="hD"><div class="wrap hd-in"><span class="brand">${logo('scoreDark', 'lg')}<span class="lk score"><span>Property</span><b>Score</b></span></span><span class="hbtn sc">${logo('smart', 'lg')}<span class="lk sc"><span>Smart</span><b>Check</b></span></span></div><div class="wrap hD-g"><div class="hD-txt"><span class="eb-l">${t('Smart Check · raport nr. {0} · generat pe {1}', 'Smart Check · report no. {0} · generated on {1}', String(report.number), esc(formatDate(report.generatedAt)))}</span><h1>${escKeepingRangesTogether(report.addressText)}</h1><p class="lead">${esc(heroLead(report.locale, scored, nearbyPark(report)))}</p><span class="meta-l">${t('{0}Calculat pe datele din {1} · rază de până la 1,2 km', '{0}Based on data from {1} · radius up to 1.2 km', icon('db'), esc(formatDate(report.snapshot.period)))}</span><ul class="facts"><li class="ok2">${t('{0}Raport gata', '{0}Report ready', icon('check'))}</li>${declared}</ul></div><div class="hD-vis"><div class="hD-off"></div><div class="hD-map">${mapHtml(report.locale, map, mapKey)}</div><div class="hD-float">${scoreRing(zone.score)}<div class="zt"><span class="eyebrow">${t('Scor de zonă', 'Area score')}</span><strong>${esc(band)}</strong><small>${esc(average + best)}</small></div></div><span class="hD-lab">${t('{0}Spații verzi în jurul adresei · OpenStreetMap', '{0}Green spaces around the address · OpenStreetMap', icon('layers'))}</span></div></div></section>`;
+  return `<section class="hD"><div class="wrap hd-in"><span class="brand">${logo('scoreDark', 'lg')}<span class="lk score"><span>Property</span><b>Score</b></span></span><span class="hbtn sc">${logo('smart', 'lg')}<span class="lk sc"><span>Smart</span><b>Check</b></span></span></div><div class="wrap hD-g"><div class="hD-txt"><span class="eb-l">${t('Smart Check · raport nr. {0} · generat pe {1}', 'Smart Check · report no. {0} · generated on {1}', String(report.number), esc(formatDate(report.generatedAt)))}</span><h1>${escKeepingRangesTogether(report.addressText)}</h1><p class="lead">${esc(heroLead(report.locale, scored, nearbyPark(report)))}</p><span class="meta-l">${t('{0}Calculat pe datele din {1} · rază de până la 1,2 km', '{0}Based on data from {1} · radius up to 1.2 km', icon('db'), esc(formatDate(report.snapshot.period)))}</span><ul class="facts"><li class="ok2">${t('{0}Raport gata', '{0}Report ready', icon('check'))}</li>${declared}</ul></div><div class="hD-vis"><div class="hD-off"></div><div class="hD-map">${mapHtml(report.locale, map, mapKey)}</div><div class="hD-float">${scoreRing(zone.score)}<div class="zt"><span class="eyebrow">${t('Scor de zonă', 'Area score')}</span><strong>${esc(band)}</strong>${positionLine ? `<span class="pos">${esc(positionLine)}</span>` : ''}<small>${esc(average + best)}</small></div></div><span class="hD-lab">${t('{0}Spații verzi în jurul adresei · OpenStreetMap', '{0}Green spaces around the address · OpenStreetMap', icon('layers'))}</span></div></div></section>`;
+}
+
+function cityPositionLine(report: ReportData): string {
+  const { t } = reportFormat(report.locale);
+  const position = cityPosition(report.zone);
+  if (!position) return '';
+  const city = report.city.name;
+  const { standing } = position;
+  if (standing.kind === 'best')
+    return t('Printre cele mai bune zone din {0}', 'Among the best areas in {0}', city);
+  if (standing.kind === 'worst')
+    return t('Printre cele mai slabe zone din {0}', 'Among the weakest areas in {0}', city);
+  return position.countsAreas
+    ? t(
+        'Mai bine decât {0}% din zonele din {1}',
+        'Better than {0}% of the areas in {1}',
+        String(standing.percent),
+        city,
+      )
+    : t('Mai bine decât {0}% din {1}', 'Better than {0}% of {1}', String(standing.percent), city);
 }
 
 function headline(report: ReportData, scored: readonly Scored[]): string {
@@ -197,21 +219,27 @@ function summaryHead(report: ReportData, scored: readonly Scored[]): string {
     report.sections.seismic ? t('riscul seismic', 'seismic risk') : '',
     report.sections.investment ? t('investiția', 'investment') : '',
   ].filter(Boolean);
+  const positionLine = cityPositionLine(report);
   const zoneLine =
     zone.score === null
       ? ''
-      : t(
-          ' Zona primește {0} din 100{1}.',
-          ' The area scores {0} out of 100{1}.',
-          String(Math.round(zone.score)),
-          zone.city_avg === null
-            ? ''
-            : t(
-                ', față de {0} media orașului',
-                ', compared with the city average of {0}',
-                String(Math.round(zone.city_avg)),
-              ),
-        );
+      : [
+          t(
+            ' Zona primește {0} din 100{1}.',
+            ' The area scores {0} out of 100{1}.',
+            String(Math.round(zone.score)),
+            zone.city_avg === null
+              ? ''
+              : t(
+                  ', față de {0} media orașului',
+                  ', compared with the city average of {0}',
+                  String(Math.round(zone.city_avg)),
+                ),
+          ),
+          positionLine ? `${positionLine}.` : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
   const contextLine = contexts.length
     ? t(
         'Raportul include {0} ca informații de context.',

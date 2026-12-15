@@ -9,6 +9,7 @@ import type { ReportCategoryKey, ReportResult } from './report.types';
 
 export { zoneStanding, displayPercent } from '../../../worker/src/report/zone-distribution.ts';
 export {
+  cityPosition,
   histogramPinLayout,
   lowerShare,
   percentileStanding,

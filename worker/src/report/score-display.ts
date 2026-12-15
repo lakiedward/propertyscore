@@ -1,3 +1,5 @@
+import { isFlatDistribution } from './zone-distribution.ts';
+
 export type PercentileStanding =
   { kind: 'best' } | { kind: 'worst' } | { kind: 'better'; percent: number };
 
@@ -153,5 +155,23 @@ export function histogramPinLayout(input: HistogramPinInput): HistogramPinLayout
     pillX,
     pillBottom,
     connector: tip < ownTop - (OWN_GAP - POINTER) - 0.5 ? { from: tip, to: ownTop } : null,
+  };
+}
+
+type ZoneDistribution = Parameters<typeof isFlatDistribution>[0] & {
+  score: number | null;
+  percentile: number | null;
+};
+
+export type CityPosition = {
+  standing: PercentileStanding;
+  countsAreas: boolean;
+};
+
+export function cityPosition(zone: ZoneDistribution): CityPosition | null {
+  if (zone.score === null || zone.percentile === null || isFlatDistribution(zone)) return null;
+  return {
+    standing: percentileStanding(zone.percentile),
+    countsAreas: zone.histogram_unit !== 'built_area_pct',
   };
 }
