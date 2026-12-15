@@ -9,6 +9,7 @@ import { z } from 'zod';
 
 import { WorkerError } from '../../lib/errors.ts';
 import { readCsvRecords } from './csv.ts';
+import type { StopService } from './accessibility.formula.ts';
 import type { AccessibilityParams } from './accessibility.params.ts';
 import { clockSeconds, nonEmpty } from './gtfs.ts';
 import type { LngLat } from './transit.types.ts';
@@ -20,7 +21,11 @@ const MEBIBYTE = 1024 ** 2;
 
 export const ROUTE_SCRIPT = fileURLToPath(new URL('../../../transit/route.py', import.meta.url));
 
-type RoutingPoint = LngLat & { id: string };
+type RoutingPoint = LngLat & { id: string; linkMaxM?: number; radiusM?: number };
+
+export type WalkLinkSettings = { snap_max_m: number; private_max_m: number };
+
+export type OriginFallbackSettings = NonNullable<AccessibilityParams['origin_fallback']>;
 
 export type RoutingJob = {
   osmPbf: string;
@@ -39,6 +44,8 @@ export type RoutingJob = {
   withMatrix: boolean;
   withItineraries: boolean;
   workDir: string;
+  walkLink?: WalkLinkSettings;
+  originFallback?: OriginFallbackSettings;
 };
 
 export type RoutingSettings = Pick<
@@ -64,6 +71,32 @@ export function routingSettings(params: AccessibilityParams): RoutingSettings {
     maxRides: params.travel.max_transfers + 1,
     stopWalkMaxMinutes: Math.ceil(maxRadius / ((params.walk_speed_kmh * 1000) / 60)) + 1,
   };
+}
+
+export function walkLinkSettings(params: AccessibilityParams): WalkLinkSettings | undefined {
+  const link = params.walk_link;
+  return link ? { snap_max_m: link.snap_max_m, private_max_m: link.private_max_m } : undefined;
+}
+
+export function originLinkMaxM(
+  params: AccessibilityParams,
+  isResidential: boolean,
+): number | undefined {
+  return params.walk_link && isResidential ? params.walk_link.private_max_m_residential : undefined;
+}
+
+export function servedStopRadii(
+  services: readonly StopService[],
+  params: Pick<AccessibilityParams, 'modes'>,
+): Map<string, number> {
+  const radii = new Map<string, number>();
+  for (const service of services) {
+    const mode = params.modes[service.mode];
+    const departures = service.departuresPerHour ?? mode.osm_departures_per_hour;
+    if (departures <= 0) continue;
+    radii.set(service.stopKey, Math.max(radii.get(service.stopKey) ?? 0, mode.radius_m));
+  }
+  return radii;
 }
 
 export type DestinationTiming = {
@@ -101,8 +134,25 @@ async function defaultRunner(command: string, args: readonly string[]): Promise<
   await run(command, [...args], { maxBuffer: 64 * 1024 * 1024 });
 }
 
+const EXTRA_COLUMNS = [
+  ['link_max_m', 'linkMaxM'],
+  ['radius_m', 'radiusM'],
+] as const;
+
 function pointsCsv(points: readonly RoutingPoint[]): string {
-  return `id,lng,lat\n${points.map((point) => `${point.id},${point.lng},${point.lat}`).join('\n')}\n`;
+  const extras = EXTRA_COLUMNS.filter(([, field]) =>
+    points.some((point) => point[field] !== undefined),
+  );
+  const header = ['id', 'lng', 'lat', ...extras.map(([column]) => column)].join(',');
+  const rows = points.map((point) =>
+    [
+      point.id,
+      point.lng,
+      point.lat,
+      ...extras.map(([, field]) => (point[field] === undefined ? '' : String(point[field]))),
+    ].join(','),
+  );
+  return `${header}\n${rows.join('\n')}\n`;
 }
 
 function optionalNumber(value: string | undefined): number | null {
@@ -240,6 +290,8 @@ export async function runTransitRouting(
       matrix: job.withMatrix,
       itineraries: job.withItineraries,
       output_dir: outputDir,
+      ...(job.walkLink ? { walk_link: job.walkLink } : {}),
+      ...(job.originFallback ? { origin_fallback: job.originFallback } : {}),
       r5py_arguments: ['--max-memory', r5MaxMemory(containerMemoryBytes())],
     }),
     'utf8',

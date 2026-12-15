@@ -10,8 +10,10 @@ import type { AccessibilityParams } from './accessibility.params.ts';
 import { exportEducationPlaces, type EducationPlace } from './education-places.ts';
 import { exportNeighbourhoodPlaces, type NeighbourhoodPlace } from './osm-transit.ts';
 import {
+  originLinkMaxM,
   routingSettings,
   runTransitRouting,
+  walkLinkSettings,
   type DestinationTiming,
   type Itinerary,
   type RoutingRunner,
@@ -29,6 +31,7 @@ export type AddressTripsInput = {
   address: LngLat;
   destinations: readonly (LngLat & { id: string })[];
   params: AccessibilityParams;
+  isResidential?: boolean;
   runner?: RoutingRunner;
   education?: (osmPbf: string, workDir: string) => Promise<EducationPlace[]>;
 };
@@ -103,12 +106,19 @@ async function planTrips(
         gtfs,
         date: bundle.referenceDate,
         ...routingSettings(input.params),
-        origins: [{ id: ADDRESS_ID, ...input.address }],
+        origins: [
+          {
+            id: ADDRESS_ID,
+            ...input.address,
+            linkMaxM: originLinkMaxM(input.params, input.isResidential ?? false),
+          },
+        ],
         stops: [],
         destinations: destinations.map(({ id, lng, lat }) => ({ id, lng, lat })),
         withMatrix: false,
         withItineraries: true,
         workDir,
+        walkLink: walkLinkSettings(input.params),
       },
       input.runner,
     );

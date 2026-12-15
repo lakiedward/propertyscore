@@ -18,6 +18,10 @@ DETAIL_THREADS = 1
 FIRST_SEGMENT_MAX_M = 150
 FIRST_SEGMENT_EXITS = 4
 EXIT_SEPARATOR = "#exit"
+FALLBACK_SEPARATOR = "#fallback"
+BARRIER_RAILWAYS = frozenset({"rail", "light_rail", "subway"})
+BARRIER_HIGHWAYS = frozenset({"motorway", "motorway_link", "trunk", "trunk_link"})
+BARRIER_WATERWAYS = frozenset({"river", "canal"})
 MATRIX_ORIGIN_BATCH = 1000
 GRID_STEP_DEGREES = 0.002
 WALKABLE_BARRIERS = frozenset({"block", "bollard", "planter", "jersey_barrier"})
@@ -36,11 +40,15 @@ OPL_WAY_NODE = re.compile(r"n(\d+)x(-?[\d.]+)y(-?[\d.]+)")
 
 
 def read_points(path):
+    points = []
     with open(path, newline="", encoding="utf-8") as handle:
-        return [
-            {"id": row["id"], "lng": float(row["lng"]), "lat": float(row["lat"])}
-            for row in csv.DictReader(handle)
-        ]
+        for row in csv.DictReader(handle):
+            point = {"id": row["id"], "lng": float(row["lng"]), "lat": float(row["lat"])}
+            for extra in ("link_max_m", "radius_m"):
+                if row.get(extra):
+                    point[extra] = float(row[extra])
+            points.append(point)
+    return points
 
 
 def departure_at(date, clock):
@@ -261,14 +269,38 @@ def grid_key(lng, lat):
     return (math.floor(lng / GRID_STEP_DEGREES), math.floor(lat / GRID_STEP_DEGREES))
 
 
+def is_level_crossing_free(tags):
+    return tags.get("bridge", "no") == "no" and tags.get("tunnel", "no") == "no"
+
+
+def is_walk_barrier(tags):
+    if not is_level_crossing_free(tags):
+        return False
+    return (
+        tags.get("railway") in BARRIER_RAILWAYS
+        or tags.get("highway") in BARRIER_HIGHWAYS
+        or tags.get("waterway") in BARRIER_WATERWAYS
+    )
+
+
+def street_key(entity):
+    name = entity["tags"].get("name", "").strip().lower()
+    return f"name:{name}" if name else f"way:{entity['id']}"
+
+
 def build_street_graph(entities):
     blocked = set()
     coordinates = {}
     edges = []
+    streets = []
+    barriers = []
     for entity in entities:
         if entity["kind"] == "n" and pedestrian_access(entity["tags"]) != "open":
             blocked.add(entity["id"])
         elif entity["kind"] == "w":
+            points = [tuple(node[1:]) for node in entity["nodes"]]
+            if is_walk_barrier(entity["tags"]):
+                barriers.extend(zip(points, points[1:]))
             access = way_access(entity["tags"])
             if access == "closed":
                 continue
@@ -276,6 +308,7 @@ def build_street_graph(entities):
                 coordinates[a] = tuple(a_point)
                 coordinates[b] = tuple(b_point)
                 edges.append((a, b, meters_between(a_point, b_point), access == "open"))
+                streets.append(street_key(entity))
     adjacency = {}
     for a, b, length, is_open in edges:
         adjacency.setdefault(a, []).append((b, length))
@@ -283,10 +316,13 @@ def build_street_graph(entities):
     return {
         "coordinates": coordinates,
         "edges": edges,
+        "streets": streets,
         "adjacency": adjacency,
         "blocked": blocked,
         "main": main_component(edges, blocked),
         "grid": edge_grid(edges, coordinates),
+        "barriers": barriers,
+        "barrier_grid": segment_grid(barriers),
     }
 
 
@@ -322,23 +358,88 @@ def edge_grid(edges, coordinates):
     return grid
 
 
-def nearest_edge(graph, point):
+def segment_grid(segments):
+    grid = {}
+    for index, (a, b) in enumerate(segments):
+        (ax, ay), (bx, by) = grid_key(*a), grid_key(*b)
+        for x in range(min(ax, bx), max(ax, bx) + 1):
+            for y in range(min(ay, by), max(ay, by) + 1):
+                grid.setdefault((x, y), []).append(index)
+    return grid
+
+
+def nearby_edges(graph, point):
     x, y = grid_key(*point)
-    best = None
+    seen = set()
     for dx in (-1, 0, 1):
         for dy in (-1, 0, 1):
             for index in graph["grid"].get((x + dx, y + dy), []):
-                a, b, _, _ = graph["edges"][index]
-                projected, distance = project_on_segment(
-                    point, graph["coordinates"][a], graph["coordinates"][b]
-                )
-                if distance <= FIRST_SEGMENT_MAX_M and (best is None or distance < best[2]):
-                    best = (index, projected, distance)
+                if index not in seen:
+                    seen.add(index)
+                    yield index
+
+
+def nearest_edge(graph, point, max_m=FIRST_SEGMENT_MAX_M):
+    best = None
+    for index in nearby_edges(graph, point):
+        a, b, _, _ = graph["edges"][index]
+        projected, distance = project_on_segment(
+            point, graph["coordinates"][a], graph["coordinates"][b]
+        )
+        if distance <= max_m and (best is None or distance < best[2]):
+            best = (index, projected, distance)
     return best
 
 
-def first_segment_exits(graph, point):
-    found = nearest_edge(graph, point)
+def orientation(p, q, r):
+    value = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+    return 0 if abs(value) < 1e-15 else (1 if value > 0 else -1)
+
+
+def segments_cross(p1, p2, q1, q2):
+    first = orientation(p1, p2, q1), orientation(p1, p2, q2)
+    second = orientation(q1, q2, p1), orientation(q1, q2, p2)
+    return 0 not in first and 0 not in second and first[0] != first[1] and second[0] != second[1]
+
+
+def crosses_barrier(graph, start, end):
+    (ax, ay), (bx, by) = grid_key(*start), grid_key(*end)
+    seen = set()
+    for x in range(min(ax, bx), max(ax, bx) + 1):
+        for y in range(min(ay, by), max(ay, by) + 1):
+            for index in graph["barrier_grid"].get((x, y), []):
+                if index in seen:
+                    continue
+                seen.add(index)
+                if segments_cross(start, end, *graph["barriers"][index]):
+                    return True
+    return False
+
+
+def fallback_points(graph, point, streets, max_m):
+    main = graph["main"]
+    coordinates = graph["coordinates"]
+    nearest = {}
+    for index in nearby_edges(graph, point):
+        a, b, _, is_open = graph["edges"][index]
+        if not is_open or (a not in main and b not in main):
+            continue
+        projected, distance = project_on_segment(point, coordinates[a], coordinates[b])
+        street = graph["streets"][index]
+        if distance > max_m or (street in nearest and nearest[street][1] <= distance):
+            continue
+        if crosses_barrier(graph, point, projected):
+            continue
+        nearest[street] = (projected, distance)
+    ranked = sorted(nearest.items(), key=lambda item: (item[1][1], item[0]))[:streets]
+    return [
+        {"street": street, "lng": projected[0], "lat": projected[1], "distance_m": round(distance, 1)}
+        for street, (projected, distance) in ranked
+    ]
+
+
+def first_segment_exits(graph, point, link_max_m=FIRST_SEGMENT_MAX_M, snap_max_m=FIRST_SEGMENT_MAX_M):
+    found = nearest_edge(graph, point, snap_max_m)
     if found is None:
         return []
     index, projected, snap_m = found
@@ -357,7 +458,7 @@ def first_segment_exits(graph, point):
     exits = []
     while queue and len(exits) < FIRST_SEGMENT_EXITS:
         walked, node = heapq.heappop(queue)
-        if walked > distance.get(node, math.inf) or walked > FIRST_SEGMENT_MAX_M:
+        if walked > distance.get(node, math.inf) or walked > link_max_m:
             continue
         if node in main:
             path = []
@@ -383,13 +484,71 @@ def first_segment_exits(graph, point):
     return exits
 
 
-def link_points(graph, points):
+def link_points(graph, points, snap_max_m=FIRST_SEGMENT_MAX_M, link_max_m=FIRST_SEGMENT_MAX_M):
     links = {}
     for point in points:
-        exits = first_segment_exits(graph, (point["lng"], point["lat"]))
+        exits = first_segment_exits(
+            graph,
+            (point["lng"], point["lat"]),
+            point.get("link_max_m", link_max_m),
+            snap_max_m,
+        )
         if exits:
             links[point["id"]] = exits
     return links
+
+
+def stop_grid(stops):
+    grid = {}
+    for stop in stops:
+        if stop.get("radius_m", 0) > 0:
+            grid.setdefault(grid_key(stop["lng"], stop["lat"]), []).append(stop)
+    return grid
+
+
+def has_served_stop_within(grid, point, within_m):
+    x, y = grid_key(point["lng"], point["lat"])
+    reach = max(1, math.ceil(within_m / 150))
+    origin = (point["lng"], point["lat"])
+    for dx in range(-reach, reach + 1):
+        for dy in range(-reach, reach + 1):
+            for stop in grid.get((x + dx, y + dy), []):
+                if meters_between(origin, (stop["lng"], stop["lat"])) <= within_m:
+                    return True
+    return False
+
+
+def reaches_served_stop(walks, radius_by_stop, per_minute):
+    return any(
+        minutes * per_minute <= radius_by_stop.get(stop, 0) for stop, minutes in walks
+    )
+
+
+def fallback_candidates(graph, cell_points, walk_rows, stops, settings, speed_kmh):
+    per_minute = speed_kmh * 1000 / 60
+    radius_by_stop = {stop["id"]: stop.get("radius_m", 0) for stop in stops}
+    walks = {}
+    for origin, stop, minutes in walk_rows:
+        walks.setdefault(origin, []).append((stop, minutes))
+    grid = stop_grid(stops)
+    candidates = []
+    owners = {}
+    chosen = []
+    for point in cell_points:
+        if reaches_served_stop(walks.get(point["id"], []), radius_by_stop, per_minute):
+            continue
+        if not has_served_stop_within(grid, point, settings["stop_within_m"]):
+            continue
+        found = fallback_points(
+            graph, (point["lng"], point["lat"]), settings["streets"], settings["max_m"]
+        )
+        for number, spot in enumerate(found, 1):
+            key = f"{point['id']}{FALLBACK_SEPARATOR}{number}"
+            offset_m = spot["distance_m"] * settings["detour_factor"]
+            candidates.append({"id": key, "lng": spot["lng"], "lat": spot["lat"]})
+            owners[key] = (point["id"], offset_m / per_minute)
+            chosen.append((point["id"], number, spot["street"], spot["distance_m"], round(offset_m, 1), spot["lng"], spot["lat"]))
+    return candidates, owners, chosen
 
 
 def candidate_points(points, links, speed_kmh):
@@ -482,7 +641,8 @@ def osm_change(nodes):
 def read_street_entities(osm_pbf, work_dir):
     streets = work_dir / "streets.osm.pbf"
     subprocess.run(
-        ["osmium", "tags-filter", str(osm_pbf), "w/highway", "n/barrier", "n/access", "n/foot",
+        ["osmium", "tags-filter", str(osm_pbf), "w/highway", "w/railway", "w/waterway",
+         "n/barrier", "n/access", "n/foot",
          "-o", str(streets), "--overwrite"],
         check=True,
         capture_output=True,
@@ -663,7 +823,13 @@ def run(job):
     network = r5py.TransportNetwork(walk_pbf, gtfs)
     speed = job["walk_speed_kmh"]
     cell_points = read_points(job["origins"])
-    links = link_points(street_graph, cell_points)
+    walk_link = job.get("walk_link") or {}
+    links = link_points(
+        street_graph,
+        cell_points,
+        walk_link.get("snap_max_m", FIRST_SEGMENT_MAX_M),
+        walk_link.get("private_max_m", FIRST_SEGMENT_MAX_M),
+    )
     origins, owners, exits = candidate_points(cell_points, links, speed)
     stops = read_points(job["stops"])
     destinations = read_points(job["destinations"])
@@ -675,10 +841,6 @@ def run(job):
             for key, point_exits in links.items()
             for number, exit in enumerate(point_exits, 1)
         ],
-    )
-    (output_dir / "walk_network.json").write_text(
-        json.dumps({"opened_barriers": opened_barriers, "linked_origins": len(links)}),
-        encoding="utf-8",
     )
     window_start = departure_at(job["date"], job["window_start"])
     window = datetime.timedelta(minutes=job["window_minutes"])
@@ -693,25 +855,54 @@ def run(job):
         "max_public_transport_rides": job["max_rides"],
     }
 
-    walk_rows = []
-    if stops:
+    def walk_to_stops(points):
         walk = r5py.TravelTimeMatrix(
             network,
-            origins=frame(origins),
+            origins=frame(points),
             destinations=frame(stops),
             transport_modes=[r5py.TransportMode.WALK],
             departure=window_start,
             max_time=datetime.timedelta(minutes=job["stop_walk_max_minutes"]),
             speed_walking=speed,
         )
-        walk_rows = [
+        return [(row.from_id, row.to_id, row.travel_time) for row in walk.itertuples()]
+
+    def nearest_stops(rows):
+        return [
             (origin, stop, round(minutes, 1))
-            for (origin, stop), (minutes, _) in fastest(
-                ((row.from_id, row.to_id, row.travel_time) for row in walk.itertuples()), owners
-            ).items()
+            for (origin, stop), (minutes, _) in fastest(rows, owners).items()
             if minutes <= job["stop_walk_max_minutes"]
         ]
+
+    walk_rows = []
+    fallback_rows = []
+    if stops:
+        raw_walks = walk_to_stops(origins)
+        walk_rows = nearest_stops(raw_walks)
+        if job.get("origin_fallback"):
+            extra, extra_owners, fallback_rows = fallback_candidates(
+                street_graph, cell_points, walk_rows, stops, job["origin_fallback"], speed
+            )
+            if extra:
+                owners.update(extra_owners)
+                origins = [*origins, *extra]
+                walk_rows = nearest_stops([*raw_walks, *walk_to_stops(extra)])
     write_rows(output_dir / "walk_stops.csv", ["origin_id", "stop_id", "minutes"], walk_rows)
+    write_rows(
+        output_dir / "walk_fallbacks.csv",
+        ["origin_id", "point", "street", "distance_m", "offset_m", "lng", "lat"],
+        fallback_rows,
+    )
+    (output_dir / "walk_network.json").write_text(
+        json.dumps(
+            {
+                "opened_barriers": opened_barriers,
+                "linked_origins": len(links),
+                "fallback_origins": len({row[0] for row in fallback_rows}),
+            }
+        ),
+        encoding="utf-8",
+    )
 
     destination_rows = []
     itinerary_rows = []

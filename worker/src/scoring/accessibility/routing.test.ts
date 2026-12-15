@@ -4,14 +4,25 @@ import { join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
+import type { AccessibilityParams } from './accessibility.params.ts';
 import {
   containerMemoryBytes,
+  originLinkMaxM,
   r5MaxMemory,
   readMatrixRows,
   ROUTE_SCRIPT,
   runTransitRouting,
+  servedStopRadii,
+  walkLinkSettings,
   type RoutingJob,
 } from './routing.ts';
+import { TEST_PARAMS } from './test-params.ts';
+
+const V5_PARAMS: AccessibilityParams = {
+  ...TEST_PARAMS,
+  walk_link: { snap_max_m: 150, private_max_m: 150, private_max_m_residential: 250 },
+  origin_fallback: { stop_within_m: 200, streets: 3, max_m: 150, detour_factor: 1.3 },
+};
 
 const directories: string[] = [];
 
@@ -137,5 +148,94 @@ describe('runTransitRouting', () => {
     const path = join(input.workDir, 'matrix.bin');
     await writeFile(path, Buffer.from([0, 0, 0]));
     await expect(readMatrixRows(path, 2)).rejects.toMatchObject({ code: 'transit_matrix_invalid' });
+  });
+
+  it('passes the v5 walking-link rules and the per-point columns to the script', async () => {
+    const input = await job();
+    await runTransitRouting(
+      {
+        ...input,
+        origins: [
+          { id: 'cell-a', lng: 24.15, lat: 45.79, linkMaxM: 250 },
+          { id: 'cell-b', lng: 24.16, lat: 45.8 },
+        ],
+        stops: [
+          { id: 'g0:A', lng: 24.151, lat: 45.791, radiusM: 400 },
+          { id: 'g0:B', lng: 24.152, lat: 45.792, radiusM: 0 },
+        ],
+        walkLink: V5_PARAMS.walk_link,
+        originFallback: V5_PARAMS.origin_fallback,
+      },
+      async (_command, args) => {
+        const config = JSON.parse(await readFile(args[1] ?? '', 'utf8')) as Record<string, unknown>;
+        expect(config).toMatchObject({
+          walk_link: { snap_max_m: 150, private_max_m: 150 },
+          origin_fallback: { stop_within_m: 200, streets: 3, max_m: 150, detour_factor: 1.3 },
+        });
+        expect(await readFile(String(config.origins), 'utf8')).toBe(
+          'id,lng,lat,link_max_m\ncell-a,24.15,45.79,250\ncell-b,24.16,45.8,\n',
+        );
+        expect(await readFile(String(config.stops), 'utf8')).toBe(
+          'id,lng,lat,radius_m\ng0:A,24.151,45.791,400\ng0:B,24.152,45.792,0\n',
+        );
+        const output = String(config.output_dir);
+        await writeFile(join(output, 'walk_stops.csv'), 'origin_id,stop_id,minutes\n');
+        await writeFile(
+          join(output, 'destinations.csv'),
+          'origin_id,destination_id,transit_minutes,walk_minutes\n',
+        );
+        await writeFile(
+          join(output, 'itineraries.csv'),
+          'origin_id,destination_id,walk_minutes,wait_minutes,ride_minutes,transfers,route_id\n',
+        );
+      },
+    );
+  });
+
+  it('leaves the v3 and v4 job without walking-link keys', async () => {
+    const input = await job();
+    await runTransitRouting(
+      { ...input, walkLink: walkLinkSettings(TEST_PARAMS) },
+      async (_command, args) => {
+        const config = JSON.parse(await readFile(args[1] ?? '', 'utf8')) as Record<string, unknown>;
+        expect(config).not.toHaveProperty('walk_link');
+        expect(config).not.toHaveProperty('origin_fallback');
+        const output = String(config.output_dir);
+        await writeFile(join(output, 'walk_stops.csv'), 'origin_id,stop_id,minutes\n');
+        await writeFile(
+          join(output, 'destinations.csv'),
+          'origin_id,destination_id,transit_minutes,walk_minutes\n',
+        );
+        await writeFile(
+          join(output, 'itineraries.csv'),
+          'origin_id,destination_id,walk_minutes,wait_minutes,ride_minutes,transfers,route_id\n',
+        );
+      },
+    );
+  });
+});
+
+describe('walking-link settings', () => {
+  it('gives the longer private-alley budget only to residential points under v5', () => {
+    expect(originLinkMaxM(V5_PARAMS, true)).toBe(250);
+    expect(originLinkMaxM(V5_PARAMS, false)).toBeUndefined();
+    expect(originLinkMaxM(TEST_PARAMS, true)).toBeUndefined();
+    expect(walkLinkSettings(V5_PARAMS)).toEqual({ snap_max_m: 150, private_max_m: 150 });
+  });
+
+  it('keeps for each stop the widest radius among the lines that run', () => {
+    const radii = servedStopRadii(
+      [
+        { stopKey: 'a', routeKey: 'r1', mode: 'bus', departuresPerHour: 6 },
+        { stopKey: 'a', routeKey: 'r2', mode: 'subway', departuresPerHour: 12 },
+        { stopKey: 'b', routeKey: 'r3', mode: 'tram', departuresPerHour: 0 },
+        { stopKey: 'c', routeKey: 'r4', mode: 'bus', departuresPerHour: null },
+      ],
+      TEST_PARAMS,
+    );
+    expect([...radii]).toEqual([
+      ['a', 800],
+      ['c', 400],
+    ]);
   });
 });

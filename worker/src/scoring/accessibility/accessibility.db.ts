@@ -6,7 +6,13 @@ import type { BoundingBox } from '../../sources/osm.ts';
 import type { StopRouteLink } from './transit-network.ts';
 import type { DestinationKind, KeyDestination, TransitNetwork } from './transit.types.ts';
 
-export type CityCell = { cellId: string; cellKey: string; lng: number; lat: number };
+export type CityCell = {
+  cellId: string;
+  cellKey: string;
+  lng: number;
+  lat: number;
+  isResidential: boolean;
+};
 
 export type FeedSource = {
   id: string;
@@ -61,12 +67,15 @@ export async function listCityCells(
   snapshotId: string,
   cityId: string,
 ): Promise<CityCell[]> {
-  const rows = await sql<{ cell_id: string; cell_key: string; lng: number; lat: number }[]>`
+  const rows = await sql<
+    { cell_id: string; cell_key: string; lng: number; lat: number; is_residential: boolean }[]
+  >`
     select
       g.id as cell_id,
       g.cell_key,
       extensions.st_x(g.center::extensions.geometry) as lng,
-      extensions.st_y(g.center::extensions.geometry) as lat
+      extensions.st_y(g.center::extensions.geometry) as lat,
+      coalesce(cs.is_residential, false) as is_residential
     from private.cell_scores cs
     join private.grid_cells g on g.id = cs.cell_id
     where cs.snapshot_id = ${snapshotId} and g.city_id = ${cityId}
@@ -77,6 +86,7 @@ export async function listCityCells(
     cellKey: row.cell_key,
     lng: row.lng,
     lat: row.lat,
+    isResidential: row.is_residential,
   }));
 }
 
