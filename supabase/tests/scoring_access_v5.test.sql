@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(4);
+select plan(5);
 
 select results_eq(
   $$ select label from public.scoring_versions where kind = 'online' and is_active $$,
@@ -20,13 +20,14 @@ select results_eq(
 select results_eq(
   $$ select
        v5.weights = v4.weights,
-       (v5.params - 'accessibility') = (v4.params - 'accessibility'),
-       (v5.params -> 'accessibility') - 'walk_link' - 'origin_fallback' = (v4.params -> 'accessibility')
+       (v5.params - 'accessibility' - 'green') = (v4.params - 'accessibility' - 'green'),
+       (v5.params -> 'accessibility') - 'walk_link' - 'origin_fallback' = (v4.params -> 'accessibility'),
+       (v5.params -> 'green') - 'walk_candidates' = (v4.params -> 'green')
      from public.scoring_versions v5
      join public.scoring_versions v4 on v4.kind = v5.kind and v4.label = 'v4'
      where v5.kind = 'online' and v5.label = 'v5' $$,
-  $$ values (true, true, true) $$,
-  'v5 only adds the walking-link rules and keeps every other weight and parameter of v4'
+  $$ values (true, true, true, true) $$,
+  'v5 only adds the walking-link and park-candidate rules and keeps every other weight and parameter of v4'
 );
 
 select results_eq(
@@ -39,6 +40,15 @@ select results_eq(
        '{"stop_within_m": 200, "streets": 3, "max_m": 150, "detour_factor": 1.3}'::jsonb
      ) $$,
   'v5 links residential cells through 250 m of private alleys and gives zero-access cells three fallback streets'
+);
+
+select results_eq(
+  $$ select v4.params -> 'green' ? 'walk_candidates', v5.params #> '{green,walk_candidates}'
+     from public.scoring_versions v5
+     join public.scoring_versions v4 on v4.kind = v5.kind and v4.label = 'v4'
+     where v5.kind = 'online' and v5.label = 'v5' $$,
+  $$ values (false, '{"first": 5, "margin_m": 100, "max": 25}'::jsonb) $$,
+  'v5 routes parks until none can beat the shortest walk (5 first, 100 m margin, 25 at most); v4 keeps 5'
 );
 
 select * from finish();

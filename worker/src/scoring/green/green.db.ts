@@ -69,6 +69,40 @@ export async function listParkWalkCandidates(
   return z.array(parkCellSchema).parse(rows);
 }
 
+/** Same candidates as green_park_walk_candidates, from one point (the report address). */
+export async function listParkCandidatesNear(
+  sql: Sql,
+  snapshotId: string,
+  cityId: string,
+  point: { lng: number; lat: number },
+  targets: readonly ParkWalkTarget[],
+): Promise<ParkCandidate[]> {
+  const candidates: ParkCandidate[] = [];
+  for (const target of targets) {
+    const rows = await sql`
+      with origin as (
+        select extensions.st_point(${point.lng}, ${point.lat}, 4326) as point
+      )
+      select
+        ${target.key}::text as key,
+        ga.id::text as poi_id,
+        extensions.st_x(extensions.st_closestpoint(ga.geometry::extensions.geometry, origin.point)) as lng,
+        extensions.st_y(extensions.st_closestpoint(ga.geometry::extensions.geometry, origin.point)) as lat,
+        round(extensions.st_distance(ga.geometry, origin.point::extensions.geography))::float8 as straight_m
+      from origin
+      join private.green_areas ga
+        on ga.snapshot_id = ${snapshotId}
+        and ga.city_id = ${cityId}
+        and ga.area_ha >= ${target.minHa}
+        and extensions.st_dwithin(ga.geometry, origin.point::extensions.geography, ${target.searchRadiusM})
+      order by extensions.st_distance(ga.geometry, origin.point::extensions.geography)
+      limit ${target.maxCandidates}
+    `;
+    candidates.push(...z.array(parkCandidateSchema).parse(rows));
+  }
+  return candidates;
+}
+
 export async function saveGreenSources(
   sql: Sql,
   snapshotId: string,

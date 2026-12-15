@@ -3,7 +3,10 @@
 --              (150 m elsewhere; the street search radius stays 150 m).
 --   origin_fallback: a cell with access 0 and a served stop within 200 m in a straight line also starts
 --              from its 3 nearest streets within 150 m, paying 1.3 x the straight-line distance on foot.
--- Snapshots on v3/v4 keep routing exactly as before because their params lack both keys.
+--   green.walk_candidates (item 53): a cell or an address routes its 5 nearest parks per size, then, while
+--              the shortest walk is past full points (300 m small, 1000 m large), the next parks closer in a
+--              straight line than that walk + 100 m, up to 25 per size. The address scores the shortest walk.
+-- Snapshots on v3/v4 keep routing exactly as before because their params lack these keys.
 update public.scoring_versions
 set is_active = false
 where kind = 'online' and label = 'v4' and is_active;
@@ -15,7 +18,11 @@ select
   v.weights,
   jsonb_set(
     jsonb_set(
-      v.params,
+      jsonb_set(
+        v.params,
+        '{green,walk_candidates}',
+        '{"first": 5, "margin_m": 100, "max": 25}'::jsonb
+      ),
       '{accessibility,walk_link}',
       '{"snap_max_m": 150, "private_max_m": 150, "private_max_m_residential": 250}'::jsonb
     ),

@@ -9,13 +9,17 @@ import {
   type DistanceMethod,
   walkCellCandidates,
 } from '../../routing/walk-access.ts';
-import type { GreenCellMeasure } from './green.db.ts';
+import { listParkCandidatesNear, type GreenCellMeasure } from './green.db.ts';
 import {
+  parkSizeRules,
+  parkWalkTargets,
   parseGreenParams,
+  routedWalks,
   scoreGreenCell,
   type GreenCellWalks,
   type GreenParams,
 } from './green.module.ts';
+import { routeParkCandidates } from './green.walk.ts';
 
 const PARKS_RADIUS_M = 1500;
 const PARK_LIMIT = 6;
@@ -199,6 +203,52 @@ export function addressWalks(
   };
 }
 
+/**
+ * Under walk_candidates the address follows the cell rule: route parks in straight-line order until none
+ * can beat the shortest walk, and score the shortest one. Parks already routed for the list are reused.
+ */
+export async function addressRoutedWalks(
+  input: {
+    sql: Sql;
+    router: ValhallaClient;
+    snapshotId: string;
+    cityId: string;
+    position: Position;
+    params: GreenParams;
+  },
+  known: ReadonlyMap<string, Leg | null>,
+): Promise<GreenCellWalks> {
+  const { router, position, params } = input;
+  const settings = params.walk_candidates;
+  if (!settings) throw new Error('addressRoutedWalks needs params.walk_candidates');
+  const origin = { lng: position.longitude, lat: position.latitude };
+  const candidates = await listParkCandidatesNear(
+    input.sql,
+    input.snapshotId,
+    input.cityId,
+    origin,
+    parkWalkTargets(params),
+  );
+  const routed = await routeParkCandidates(
+    candidates,
+    parkSizeRules(params),
+    settings,
+    async (batch) => {
+      const missing = batch.filter((park) => !known.has(park.poi_id));
+      const [row] =
+        missing.length === 0
+          ? [[]]
+          : await router.matrix({ costing: 'pedestrian', sources: [origin], targets: missing });
+      const fresh = new Map(missing.map((park, index) => [park.poi_id, row?.[index] ?? null]));
+      return batch.map(
+        (park) =>
+          (known.has(park.poi_id) ? known.get(park.poi_id) : fresh.get(park.poi_id)) ?? null,
+      );
+    },
+  );
+  return routedWalks({ cellId: 'address', routed });
+}
+
 export function walkedParks(
   parks: readonly SurroundingPark[],
   legs: ReadonlyMap<string, Leg | null>,
@@ -300,7 +350,12 @@ export const greenReportSection: ReportSection = {
     const address = scoreGreenCell(
       measure,
       greenParams,
-      addressWalks(measure, scoreLegs, greenParams.walk_detour_factor),
+      router && greenParams.walk_candidates
+        ? await addressRoutedWalks(
+            { sql, router, snapshotId, cityId: cell.city_id, position, params: greenParams },
+            new Map([...scoreLegs, ...additionalLegs]),
+          )
+        : addressWalks(measure, scoreLegs, greenParams.walk_detour_factor),
     );
     const parks = walkedParks(
       surroundings.parks,

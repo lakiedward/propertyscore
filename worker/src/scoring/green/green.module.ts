@@ -2,7 +2,8 @@ import { join } from 'node:path';
 
 import { z } from 'zod';
 
-import type { JsonObject } from '../../db/sql.ts';
+import type { JsonObject, Sql } from '../../db/sql.ts';
+import { mapWithConcurrency } from '../../lib/concurrency.ts';
 import { WorkerError } from '../../lib/errors.ts';
 import type { ValhallaClient } from '../../routing/valhalla.ts';
 import {
@@ -26,6 +27,7 @@ import {
   mergeGreenAreas,
   type ParkCandidate,
   type ParkSize,
+  type ParkWalkTarget,
   saveGreenAmenities,
   saveGreenSources,
   writeGreenCityStats,
@@ -35,6 +37,7 @@ import {
 } from './green.db.ts';
 import { scoreGreen, type GreenFormulaParams } from './green.formula.ts';
 import { classifyGreenFeature, GREEN_OSM_FILTERS } from './green.osm.ts';
+import { routeParkCandidates, type SizeRule } from './green.walk.ts';
 
 const weight = z.number().min(0);
 
@@ -53,6 +56,14 @@ const greenParamsSchema = z.object({
   min_polygon_ha: z.number().min(0),
   walk_detour_factor: z.number().min(1),
   weights: z.object({ c1: weight, c2: weight, c3: weight, c4: weight, c5: weight }),
+  walk_candidates: z
+    .object({
+      first: z.number().int().positive(),
+      margin_m: z.number().min(0),
+      max: z.number().int().positive(),
+    })
+    .refine((settings) => settings.max >= settings.first, 'max must be at least first')
+    .optional(),
 });
 
 export type GreenParams = z.infer<typeof greenParamsSchema>;
@@ -138,22 +149,58 @@ async function walkToParks(
   cityId: string,
   params: GreenParams,
 ): Promise<Map<string, GreenCellWalks>> {
-  const cells = await listParkWalkCandidates(context.sql, context.snapshotId, cityId, [
+  const routed = await routeCityParks(context.sql, router, context.snapshotId, cityId, params);
+  return new Map(routed.map((cell) => [cell.cellId, routedWalks(cell)]));
+}
+
+export function parkWalkTargets(params: GreenParams): ParkWalkTarget[] {
+  const maxCandidates = params.walk_candidates?.max ?? PARK_WALK_CANDIDATES;
+  return [
     {
       key: 'small',
       minHa: params.small_min_ha,
       searchRadiusM: params.small_zero_m,
-      maxCandidates: PARK_WALK_CANDIDATES,
+      maxCandidates,
     },
     {
       key: 'large',
       minHa: params.large_min_ha,
       searchRadiusM: params.large_zero_m,
-      maxCandidates: PARK_WALK_CANDIDATES,
+      maxCandidates,
     },
-  ]);
-  const routed = await walkCellCandidates(router, cells);
-  return new Map(routed.map((cell) => [cell.cellId, routedWalks(cell)]));
+  ];
+}
+
+export function parkSizeRules(params: GreenParams): SizeRule[] {
+  return [
+    { key: 'small', fullM: params.small_full_m },
+    { key: 'large', fullM: params.large_full_m },
+  ];
+}
+
+/** v3/v4 route the 5 nearest parks per size; with walk_candidates, routeParkCandidates decides. */
+export async function routeCityParks(
+  sql: Sql,
+  router: ValhallaClient,
+  snapshotId: string,
+  cityId: string,
+  params: GreenParams,
+): Promise<RoutedCell<ParkCandidate>[]> {
+  const cells = await listParkWalkCandidates(sql, snapshotId, cityId, parkWalkTargets(params));
+  const settings = params.walk_candidates;
+  if (!settings) return walkCellCandidates(router, cells);
+  const rules = parkSizeRules(params);
+  return mapWithConcurrency(cells, 4, async (cell) => ({
+    cellId: cell.cell_id,
+    routed: await routeParkCandidates(cell.candidates, rules, settings, async (batch) => {
+      const [row] = await router.matrix({
+        costing: 'pedestrian',
+        sources: [{ lng: cell.lng, lat: cell.lat }],
+        targets: batch,
+      });
+      return row ?? [];
+    }),
+  }));
 }
 
 export function scoreGreenCell(
