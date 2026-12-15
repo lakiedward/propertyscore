@@ -76,6 +76,7 @@ export type SafetyBreakdown = {
   up: number;
   down: number;
   kept: number;
+  lost: number;
   farTypes: { type: string; distanceM: number | null }[];
   hasFarStep: boolean;
 };
@@ -133,8 +134,12 @@ export function safetyBreakdown(safety: Safety, when: SafetyWhen): SafetyBreakdo
   const up = waterfall
     ? raises.reduce((sum, row) => sum + row.points, 0)
     : Math.max(0, Math.round(moment.score) - start + down);
-  const scale = isV2 && safety.scale_adjustment ? Math.round(safety.scale_adjustment[when]) : null;
-  const adjustment = isV2 ? score - (scale ?? 0) - (start + up - down) : null;
+  const isScaled = isV2 && safety.scale_adjustment !== undefined;
+  const stretch = isScaled ? Math.round(safety.scale_adjustment?.[when] ?? 0) : 0;
+  const scale = stretch === 0 ? null : stretch;
+  const adjustment = isV2 ? score - stretch - (start + up - down) : null;
+  const barEnd = isScaled || !isV2 ? score : start + up - down;
+  const kept = Math.max(0, barEnd - start);
   const farTypes = moment.far_types.map((type) => ({
     type,
     distanceM: nearestLandmark(safety.landmarks, type)?.distance_m ?? null,
@@ -148,7 +153,8 @@ export function safetyBreakdown(safety: Safety, when: SafetyWhen): SafetyBreakdo
     lowers,
     up,
     down,
-    kept: Math.max(0, isV2 ? up - down : score - start),
+    kept,
+    lost: Math.min(down, Math.max(0, 100 - start - kept)),
     farTypes,
     hasFarStep: rows.some((row) => row.type === 'far_types'),
   };

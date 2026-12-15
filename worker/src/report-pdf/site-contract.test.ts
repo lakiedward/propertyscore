@@ -140,7 +140,12 @@ describe('report contract with the site', () => {
     expect(html).toContain('De ce are adresa 81 ziua');
     expect(html).toContain('Ajustare după vecini</b> 56 + 2 = <b>58</b>');
     expect(html).toContain('Întindere pe scara națională</b> 58 + 23 = <b>81</b>');
-    expect(html).toContain('Întindere pe scara națională</b> 44 + 0 = <b>44</b>');
+    expect(html).not.toContain('Întindere pe scara națională</b> 44');
+    expect(html?.match(/Întindere pe scara națională/gu)).toHaveLength(1);
+    expect(html).toContain(
+      '<i style="flex:50;background:#D9DDC9"></i><i style="flex:31;background:',
+    );
+    expect(html).toContain('<i class="lost" style="flex:3"></i>');
     const english = safetyChapter({ ...report, locale: 'en' })?.html;
     expect(english).toContain('National scale adjustment</b> 58 + 23 = <b>81</b>');
   });

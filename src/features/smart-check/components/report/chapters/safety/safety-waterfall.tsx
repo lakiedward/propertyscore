@@ -126,8 +126,20 @@ export function SafetyWaterfall({
   onFocusType,
 }: SafetyWaterfallProps) {
   const { t } = useTranslation('smartCheck');
-  const { start, score, adjustment, scale, raises, lowers, up, down, kept, farTypes, hasFarStep } =
-    breakdown;
+  const {
+    start,
+    score,
+    adjustment,
+    scale,
+    raises,
+    lowers,
+    up,
+    down,
+    kept,
+    lost,
+    farTypes,
+    hasFarStep,
+  } = breakdown;
   const equationKey =
     adjustment === null
       ? 'report.chapters.safety.waterfall.equation'
@@ -143,7 +155,7 @@ export function SafetyWaterfall({
       <span className="text-[15px] font-extrabold tabular-nums">{rowSigned(points)}</span>
     </p>
   );
-  const remainder = Math.max(0, 100 - start - kept - down);
+  const remainder = Math.max(0, 100 - start - kept - lost);
   const farList = farTypes
     .map(({ type, distanceM }) => {
       const label = t(`report.chapters.safety.types.${type}`, {
@@ -205,7 +217,7 @@ export function SafetyWaterfall({
         <i style={{ flex: start }} className="block min-w-0 bg-(--ps-band-mid)" />
         <i style={{ flex: kept }} className="block min-w-0 bg-report-safety" />
         <i
-          style={{ flex: down }}
+          style={{ flex: lost }}
           className="block min-w-0 bg-[repeating-linear-gradient(135deg,var(--ps-coral-300)_0_5px,var(--ps-coral-100)_5px_10px)]"
         />
         <i style={{ flex: remainder }} className="block min-w-0" />

@@ -94,7 +94,7 @@ describe('SafetyChapter', { timeout: 20_000 }, () => {
   );
 
   it('ends a v5 day with the national scale step after the neighbourhood adjustment', async () => {
-    await renderWithProviders(
+    const { user } = await renderWithProviders(
       <SafetyChapter
         report={readyReport({ ...smoothedSafety(81, 44), scale_adjustment: { day: 23, night: 0 } })}
         onOpenChapter={vi.fn()}
@@ -107,5 +107,12 @@ describe('SafetyChapter', { timeout: 20_000 }, () => {
     expect(screen.getByText(copy.waterfall.adjustment.label)).toBeVisible();
     expect(screen.getByText(copy.waterfall.scale.label)).toBeVisible();
     expect(screen.getAllByText('+23')).toHaveLength(2);
+
+    await user.click(momentBadge(copy.map.night));
+    expect(
+      await screen.findByText(copy.waterfall.titleNight.replace('{{score}}', '44')),
+    ).toBeVisible();
+    expect(screen.getByText(copy.waterfall.adjustment.label)).toBeVisible();
+    expect(screen.queryByText(copy.waterfall.scale.label)).not.toBeInTheDocument();
   });
 });
