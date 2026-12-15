@@ -5,7 +5,8 @@ import { cn } from '@/lib/utils';
 import { CATEGORY_META, type ReportTab } from '../../../report-chapter-meta';
 import {
   CATEGORY_GROUPS,
-  cityDifference,
+  isUpperHalf,
+  standing,
   type ScoredCategory,
 } from '../../../report-summary.utils';
 
@@ -112,7 +113,7 @@ function ScoreRow({ item, onOpen }: ScoreRowProps) {
   const meta = CATEGORY_META[item.key];
   const hue = REPORT_HUES[meta.hue];
   const name = t(`report.categories.${item.key}.name`);
-  const difference = cityDifference(item);
+  const place = standing(item);
 
   return (
     <button
@@ -142,7 +143,7 @@ function ScoreRow({ item, onOpen }: ScoreRowProps) {
           style={{ width: `${item.score}%` }}
           className={cn('absolute top-2.25 left-0 h-3 rounded-full', hue.surface)}
         />
-        {difference.kind === 'flat' ? null : (
+        {place.kind === 'flat' ? null : (
           <span
             style={{ left: `${item.average}%` }}
             className="absolute inset-y-1 -ml-px w-0.5 rounded-[2px] bg-foreground opacity-70"
@@ -161,17 +162,18 @@ function ScoreRow({ item, onOpen }: ScoreRowProps) {
       <span
         className={cn(
           'col-start-2 row-start-1 text-right text-[12.5px] font-bold w760:col-start-auto w760:row-start-auto',
-          difference.kind === 'up' && 'text-success',
-          difference.kind === 'down' && 'text-warning',
-          (difference.kind === 'flat' || difference.kind === 'atAverage') &&
-            'text-muted-foreground',
+          place.kind === 'flat'
+            ? 'text-muted-foreground'
+            : isUpperHalf(place)
+              ? 'text-success'
+              : 'text-warning',
         )}
       >
-        {difference.kind === 'up' || difference.kind === 'down'
-          ? t(`report.chapters.summary.scores.difference.${difference.kind}`, {
-              points: difference.points,
-            })
-          : t(`report.chapters.summary.scores.difference.${difference.kind}`)}
+        {place.kind === 'none'
+          ? null
+          : place.kind === 'better'
+            ? t('report.chapters.summary.scores.difference.better', { percent: place.percent })
+            : t(`report.chapters.summary.scores.difference.${place.kind}`)}
       </span>
     </button>
   );

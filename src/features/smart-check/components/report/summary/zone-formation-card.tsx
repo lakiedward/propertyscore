@@ -34,7 +34,6 @@ export function ZoneFormationCard({ result, scored, onOpenChapter }: ZoneFormati
   const place = zoneStanding(zone, score);
   const builtArea = place.unit === 'built_area_pct';
   const { parts, lost } = formation(scored, score);
-  const difference = average === null ? null : score - average;
   const from = Math.round(place.ownBin * place.binSize);
   const atLeastPercent = place.atLeast;
   const lower = place.belowPercent === null ? null : lowerShare(place.belowPercent);
@@ -67,71 +66,59 @@ export function ZoneFormationCard({ result, scored, onOpenChapter }: ZoneFormati
           <p className="mt-3 inline-block rounded-full bg-on-inverse/12 px-3 py-1.25 text-caption font-extrabold">
             {t(`report.bands.${scoreBand(score)}`)}
           </p>
-          <ul className="mt-5 grid gap-2.5 text-small leading-[1.35] text-on-info-muted [&_b]:text-[17px] [&_b]:text-on-inverse">
-            {difference === null ? null : (
-              <li>
-                <Trans
-                  t={t}
-                  i18nKey={
-                    difference >= 0
-                      ? 'report.chapters.summary.formation.aboveAverage'
-                      : 'report.chapters.summary.formation.belowAverage'
-                  }
-                  values={{ points: Math.abs(difference) }}
-                  components={{ b: <b /> }}
-                />
-              </li>
-            )}
-            {builtArea ? null : (
-              <li>
-                <Trans
-                  t={t}
-                  i18nKey="report.chapters.summary.formation.cells.lowerShare"
-                  values={{ percent: place.belowPercent }}
-                  components={{ b: <b /> }}
-                />
-              </li>
-            )}
-            {showBuiltFacts && lower !== null ? (
-              <li>
-                <Trans
-                  t={t}
-                  i18nKey={
-                    lower.kind === 'under1'
-                      ? 'report.chapters.summary.formation.lowerShareUnder'
-                      : lower.kind === 'over99'
-                        ? 'report.chapters.summary.formation.lowerShareOver'
-                        : 'report.chapters.summary.formation.lowerShare'
-                  }
-                  values={{ percent: lower.kind === 'percent' ? lower.percent : null }}
-                  components={{ b: <b /> }}
-                />
-              </li>
-            ) : null}
-            {builtArea && !showBuiltFacts ? null : (
-              <li>
-                {builtArea ? (
+          {builtArea && !showBuiltFacts ? null : (
+            <ul className="mt-5 grid gap-2.5 text-small leading-[1.35] text-on-info-muted [&_b]:text-[17px] [&_b]:text-on-inverse">
+              {builtArea ? null : (
+                <li>
+                  <Trans
+                    t={t}
+                    i18nKey="report.chapters.summary.formation.cells.lowerShare"
+                    values={{ percent: place.belowPercent }}
+                    components={{ b: <b /> }}
+                  />
+                </li>
+              )}
+              {showBuiltFacts && lower !== null ? (
+                <li>
                   <Trans
                     t={t}
                     i18nKey={
-                      atLeastPercent === null
-                        ? 'report.chapters.summary.formation.atLeastUnder'
-                        : 'report.chapters.summary.formation.atLeast'
+                      lower.kind === 'under1'
+                        ? 'report.chapters.summary.formation.lowerShareUnder'
+                        : lower.kind === 'over99'
+                          ? 'report.chapters.summary.formation.lowerShareOver'
+                          : 'report.chapters.summary.formation.lowerShare'
                     }
-                    values={{ percent: atLeastPercent, from }}
+                    values={{ percent: lower.kind === 'percent' ? lower.percent : null }}
                     components={{ b: <b /> }}
                   />
-                ) : (
-                  <Trans
-                    t={t}
-                    i18nKey="report.chapters.summary.formation.cells.atLeast"
-                    values={{ count: place.atLeast, total: formatNumber(place.total), from }}
-                    components={{ b: <b /> }}
-                  />
-                )}
-              </li>
-            )}
-          </ul>
+                </li>
+              ) : null}
+              {builtArea && !showBuiltFacts ? null : (
+                <li>
+                  {builtArea ? (
+                    <Trans
+                      t={t}
+                      i18nKey={
+                        atLeastPercent === null
+                          ? 'report.chapters.summary.formation.atLeastUnder'
+                          : 'report.chapters.summary.formation.atLeast'
+                      }
+                      values={{ percent: atLeastPercent, from }}
+                      components={{ b: <b /> }}
+                    />
+                  ) : (
+                    <Trans
+                      t={t}
+                      i18nKey="report.chapters.summary.formation.cells.atLeast"
+                      values={{ count: place.atLeast, total: formatNumber(place.total), from }}
+                      components={{ b: <b /> }}
+                    />
+                  )}
+                </li>
+              )}
+            </ul>
+          )}
         </div>
         <div className="px-4 py-5 w760:px-7 w760:py-6">
           <h3

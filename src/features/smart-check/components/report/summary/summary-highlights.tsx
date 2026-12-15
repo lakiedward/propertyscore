@@ -79,16 +79,16 @@ function HighlightCard({ item, cityName, onOpen }: HighlightCardProps) {
   const meta = CATEGORY_META[item.key];
   const place = standing(item);
   const standingText =
-    place.kind === 'none'
-      ? null
-      : place.kind === 'better'
-        ? t(
-            item.isBuiltArea
-              ? 'report.chapters.summary.standing.better'
-              : 'report.chapters.summary.standing.betterAreas',
-            { percent: place.percent, city: cityName },
-          )
-        : t(`report.chapters.summary.standing.${place.kind}`);
+    place.kind === 'better'
+      ? t(
+          item.isBuiltArea
+            ? 'report.chapters.summary.standing.better'
+            : 'report.chapters.summary.standing.betterAreas',
+          { percent: place.percent, city: cityName },
+        )
+      : place.kind === 'best' || place.kind === 'worst'
+        ? t(`report.chapters.summary.standing.${place.kind}`)
+        : null;
 
   return (
     <button
@@ -111,13 +111,11 @@ function HighlightCard({ item, cityName, onOpen }: HighlightCardProps) {
         </span>
       </span>
       <b className="text-[17px] leading-[1.3]">
-        {t(`report.chapters.summary.cardTitle.${cardTitleKind(item)}`, {
+        {t(`report.chapters.summary.cardTitle.${cardTitleKind(item.percentile ?? 0)}`, {
           topic: t(`report.categories.${item.key}.topic`),
         })}
       </b>
-      <span className="text-small leading-compact text-muted-foreground">
-        {standingText} {t('report.chapters.summary.cardAverage', { average: item.average })}
-      </span>
+      <span className="text-small leading-compact text-muted-foreground">{standingText}</span>
       <span className="mt-auto inline-flex items-center gap-1.5 text-[13.5px] font-extrabold text-brand">
         {t('report.chapters.summary.openChapter')}
         <ArrowRightIcon

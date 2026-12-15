@@ -260,32 +260,29 @@
         "position": {
           "unknown": "The area of the address, in {{city}}",
           "top": "One of the best areas in {{city}}",
-          "above": "An area above the {{city}} average",
-          "average": "An area around the {{city}} average",
-          "below": "An area below the {{city}} average"
+          "above": "An area better than most of {{city}}",
+          "average": "A mid-ranking area in {{city}}",
+          "below": "An area weaker than most of {{city}}"
         },
         "headlineWeak": "{{position}}, with a single weak point: <mark>{{weak}}</mark>",
         "headlineNoScores": "Scores are unavailable for this address",
         "leadContextOnly": "The report includes {{contexts}} as context.",
-        "leadZone": "The area gets {{score}} out of 100, against a city average of {{average}}.",
+        "leadZone": "The area gets {{score}} out of 100.",
         "leadEnd": "Each score has its own chapter.",
         "good": "What is good",
         "watch": "What to watch",
         "cardTitle": {
-          "flat": "{{topic}}: the same across the city",
-          "farAbove": "{{topic}} well above the city",
-          "above": "{{topic}} above the city average",
-          "below": "{{topic}} below the city average",
-          "atAverage": "{{topic}} at the city average"
+          "top": "{{topic}}: among the top 10% of the city",
+          "upper": "{{topic}}: in the better half of the city",
+          "lower": "{{topic}}: in the weaker half of the city",
+          "bottom": "{{topic}}: among the weakest 10% of the city"
         },
         "standing": {
-          "flat": "A city-level estimate, the same for every area.",
           "best": "Among the best areas in the city.",
           "worst": "Among the weakest areas in the city.",
           "betterAreas": "Better than {{percent}}% of the areas in {{city}}.",
           "better": "Better than {{percent}}% of {{city}}."
         },
-        "cardAverage": "City average: {{average}}.",
         "openChapter": "Open the chapter",
         "mapBand": {
           "eyebrow": "Area map",
@@ -311,9 +308,9 @@
           "weight": "{{weight}}%",
           "difference": {
             "flat": "the same across the city",
-            "atAverage": "at the city average",
-            "up": "+{{points}} vs the city",
-            "down": "−{{points}} vs the city"
+            "better": "better than {{percent}}%",
+            "best": "among the best",
+            "worst": "among the weakest"
           },
           "rowLabel": "{{name}}: {{score}} out of 100, city average {{average}}. Open the chapter.",
           "note_one": "The area score ({{score}}) is the weighted mean of the {{count}} score. Seismic risk and investment are context and do not count in the score.",
@@ -321,8 +318,6 @@
         },
         "formation": {
           "eyebrow": "Area score",
-          "aboveAverage": "<b>+{{points}}</b> above the city average",
-          "belowAverage": "<b>−{{points}}</b> below the city average",
           "lowerShare": "<b>{{percent}}%</b> of the city scores lower",
           "atLeast": "only <b>{{percent}}%</b> of the city scores {{from}}+",
           "lowerShareUnder": "<b>under 1%</b> of the city scores lower",
