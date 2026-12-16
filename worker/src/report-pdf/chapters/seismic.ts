@@ -1,3 +1,12 @@
+import {
+  isLatestVranceaEvent,
+  kmRange,
+  listedVranceaEvents,
+  pointTowardsVrancea,
+  roundedKm,
+  vranceaBearingDegrees,
+  vranceaSpan,
+} from '../../report/vrancea-display.ts';
 import type { ChapterBuilder } from '../chapter.ts';
 import { chapter, chapterHead, footnote } from '../components.ts';
 import { esc, reportFormat, type Copy, labelFor, localize } from '../format.ts';
@@ -9,9 +18,14 @@ import { CONTEXT_THEME } from '../theme.ts';
 
 type Seismic = NonNullable<ReportData['sections']['seismic']>;
 type Earthquakes = NonNullable<Seismic['earthquakes']>;
+type Vrancea = NonNullable<Seismic['vrancea']>;
 
 const COLOR = CONTEXT_THEME.seismic.color;
 const LISTED_EARTHQUAKES = 6;
+const VRANCEA_POINTER_KM = 42;
+const VRANCEA_BUBBLE_PX = 44;
+const VRANCEA_HEADLINE_LEVELS = new Set(['high', 'very_high']);
+const VRANCEA_CENTER = { longitude: 26.6, latitude: 45.7 };
 const SCALE_MIN_G = 0.05;
 const SCALE_SPAN_G = 0.3;
 const LEVEL_FILLS: Record<string, string> = {
@@ -44,15 +58,15 @@ const CONCLUSIONS: Record<string, { title: Copy; body: Copy }> = {
   high: {
     title: ['Pe scurt: risc ridicat', 'In brief: high risk'],
     body: [
-      'Zona e în partea de sus a scalei din codul seismic. Cere anul construcției, expertiza tehnică și dacă blocul a fost consolidat.',
-      "The area is near the top of the seismic code's scale. Ask for the year of construction, the structural assessment and whether the building has been strengthened.",
+      'Zona e în partea de sus a scalei din codul seismic, din cauza cutremurelor mari din Vrancea, aflată la circa {0} km. Cere anul construcției, expertiza tehnică și dacă blocul a fost consolidat.',
+      "The area is near the top of the seismic code's scale because of the major earthquakes from Vrancea, about {0} km away. Ask for the year of construction, the structural assessment and whether the building has been strengthened.",
     ],
   },
   very_high: {
     title: ['Pe scurt: risc foarte ridicat', 'In brief: very high risk'],
     body: [
-      'Zona are cea mai mare accelerație de proiectare din codul seismic. Cere anul construcției, expertiza tehnică, clasa de risc seismic și dacă blocul a fost consolidat.',
-      'The area has the highest design ground acceleration in the seismic code. Ask for the year of construction, the structural assessment, the seismic risk class and whether the building has been strengthened.',
+      'Zona are cea mai mare accelerație de proiectare din codul seismic, din cauza cutremurelor mari din Vrancea, aflată la circa {0} km. Cere anul construcției, expertiza tehnică, clasa de risc seismic și dacă blocul a fost consolidat.',
+      'The area has the highest design ground acceleration in the seismic code because of the major earthquakes from Vrancea, about {0} km away. Ask for the year of construction, the structural assessment, the seismic risk class and whether the building has been strengthened.',
     ],
   },
 };
@@ -135,24 +149,124 @@ function sourceLinks(locale: ReportLocale, earthquakes: Earthquakes): string {
     .join(' · ');
 }
 
+function localDetails(locale: ReportLocale, event: Earthquake): string {
+  const { t } = reportFormat(locale);
+  const details = [
+    event.place ? t('lângă {0}', 'near {0}', event.place) : null,
+    depthText(locale, event.depth_km),
+  ].filter((detail) => detail !== null);
+  return details.length > 0 ? `<small>${esc(details.join(' · '))}</small>` : '';
+}
+
 function strongest(earthquakes: Earthquakes): Earthquakes['events'] {
   return [...earthquakes.events]
     .sort((left, right) => right.magnitude - left.magnitude || left.distance_km - right.distance_km)
     .slice(0, LISTED_EARTHQUAKES);
 }
 
-function conclusionBox(
+function vranceaDistance(report: ReportData, seismic: Seismic): number {
+  if (seismic.vrancea) return roundedKm(seismic.vrancea.distance_km);
+  const toRadians = Math.PI / 180;
+  const dLat = (VRANCEA_CENTER.latitude - report.latitude) * toRadians;
+  const dLon = (VRANCEA_CENTER.longitude - report.longitude) * toRadians;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(report.latitude * toRadians) *
+      Math.cos(VRANCEA_CENTER.latitude * toRadians) *
+      Math.sin(dLon / 2) ** 2;
+  return roundedKm(2 * 6371 * Math.asin(Math.sqrt(a)));
+}
+
+function depthText(locale: ReportLocale, depthKm: number | null): string | null {
+  const { t, formatNumber } = reportFormat(locale);
+  return depthKm === null
+    ? null
+    : t('la {0} km adâncime', '{0} km deep', formatNumber(Math.round(depthKm)));
+}
+
+function vranceaList(locale: ReportLocale, vrancea: Vrancea): string {
+  const { t, formatNumber, longDate } = reportFormat(locale);
+  const events = listedVranceaEvents(vrancea.events, vrancea.latest);
+  const items = events
+    .map((event, index) => {
+      const details = [
+        isLatestVranceaEvent(event, vrancea.latest, index)
+          ? t('cel mai recent', 'the latest')
+          : null,
+        depthText(locale, event.depth_km),
+      ].filter((detail) => detail !== null);
+      return `<li><span class="se-mb" style="--s:${String(Math.min(VRANCEA_BUBBLE_PX, Math.round(26 + (event.magnitude - 4) * 10)))}px">${formatNumber(event.magnitude, 1)}</span><span class="zg-src-t"><b>${esc(longDate(event.date))}</b>${details.length > 0 ? `<small>${esc(details.join(' · '))}</small>` : ''}</span><span class="zg-src-m"><b>${formatNumber(Math.round(event.distance_km))}</b> km</span></li>`;
+    })
+    .join('');
+  return `<div class="eyebrow" style="color:${COLOR}">${t('Din {0} încoace', 'Since {0}', String(vrancea.since_year))}</div><h3>${t('Cutremurele mari din Vrancea', 'The major earthquakes from Vrancea')}</h3><ul class="zg-src se-ql-list se-vl">${items}</ul>`;
+}
+
+function vranceaFootnote(locale: ReportLocale, vrancea: Vrancea): string {
+  const { t, formatNumber } = reportFormat(locale);
+  return footnote(
+    t(
+      'Vrancea: catalogul USGS, din {0} încoace, magnitudine de cel puțin {1}, focar la cel puțin {2} km adâncime.',
+      'Vrancea: the USGS catalogue, since {0}, magnitude {1} or higher, focus at least {2} km deep.',
+      String(vrancea.since_year),
+      formatNumber(vrancea.min_magnitude),
+      formatNumber(vrancea.min_depth_km),
+    ),
+  );
+}
+
+function vranceaHead(
   locale: ReportLocale,
-  level: string | null,
-  building: Seismic['building'],
-): string {
+  vrancea: Vrancea,
+): { title: string; lead: string } | null {
+  const { t, formatNumber, longDate } = reportFormat(locale);
+  const { strongest: strongestEvent, latest } = vrancea;
+  const spread = vranceaSpan(listedVranceaEvents(vrancea.events, latest));
+  if (!spread) return null;
+  const last = t(
+    'Ultimul de cel puțin {0}: {1}, pe {2}.',
+    'The latest of {0} or higher: {1}, on {2}.',
+    formatNumber(vrancea.min_magnitude),
+    formatNumber(latest.magnitude, 1),
+    longDate(latest.date),
+  );
+  return {
+    title: t(
+      'Cel mai puternic cutremur resimțit aici: {0}, în {1}, din Vrancea, la circa {2} km',
+      'Strongest earthquake felt here: {0}, in {1}, from Vrancea, about {2} km away',
+      formatNumber(strongestEvent.magnitude, 1),
+      strongestEvent.date.slice(0, 4),
+      String(roundedKm(strongestEvent.distance_km)),
+    ),
+    lead: `${
+      spread.depthKm
+        ? t(
+            'Cutremurele mari vin din Vrancea, de la {0} km distanță și de la {1} km adâncime.',
+            'The major earthquakes come from Vrancea, {0} km away and {1} km deep.',
+            kmRange(spread.distanceKm),
+            kmRange(spread.depthKm),
+          )
+        : t(
+            'Cutremurele mari vin din Vrancea, de la {0} km distanță.',
+            'The major earthquakes come from Vrancea, {0} km away.',
+            kmRange(spread.distanceKm),
+          )
+    } ${last}`,
+  };
+}
+
+function conclusionBox(report: ReportData, seismic: Seismic): string {
+  const locale = report.locale;
+  const { level, building } = seismic;
   const { t } = reportFormat(locale);
   const conclusion = level === null ? undefined : CONCLUSIONS[level];
   const year = building
     ? `<p>${t('Anul declarat al construcției: {0}. Întreabă după ce normativ a fost proiectat blocul și dacă are expertiză tehnică.', 'Declared year of construction: {0}. Ask which code the building was designed to and whether it has a structural assessment.', String(building.construction_year))}</p>`
     : '';
   if (!conclusion && !year) return '';
-  return `<div class="se-concl">${conclusion ? `<b>${esc(localize(locale, conclusion.title))}</b><p>${esc(localize(locale, conclusion.body))}</p>` : ''}${year}</div>`;
+  const body = conclusion
+    ? localize(locale, conclusion.body).replace('{0}', String(vranceaDistance(report, seismic)))
+    : '';
+  return `<div class="se-concl">${conclusion ? `<b>${esc(localize(locale, conclusion.title))}</b><p>${esc(body)}</p>` : ''}${year}</div>`;
 }
 
 function scaleCard(seismic: Seismic, report: ReportData): string {
@@ -214,24 +328,48 @@ function earthquakeBlock(
       position: event.location,
       html: markerHtml(event, labels.get(event)),
     }));
+  const { vrancea } = seismic;
+  const pointer = vrancea
+    ? pointTowardsVrancea(report.longitude, report.latitude, VRANCEA_POINTER_KM)
+    : null;
+  const pointerMarkers: MapMarker[] =
+    vrancea && pointer
+      ? [
+          {
+            position: pointer,
+            anchor:
+              vranceaBearingDegrees(report.longitude, report.latitude) < 180
+                ? ('right' as const)
+                : ('left' as const),
+            html: `<span class="se-vr"><i style="transform:rotate(${String(Math.round(vranceaBearingDegrees(report.longitude, report.latitude)))}deg)">↑</i>${t('Vrancea, {0} km', 'Vrancea, {0} km', String(roundedKm(vrancea.distance_km)))}</span>`,
+          },
+        ]
+      : [];
   const map: MapSpec = {
     id: 'map-seismic',
     center,
-    fit: [center, ...earthquakes.events.map((event) => event.location)],
+    fit: [
+      center,
+      ...earthquakes.events.map((event) => event.location),
+      ...(pointer ? [pointer] : []),
+    ],
     padding: 36,
     layers: [],
-    markers: [...markers, addressDot(center)],
+    markers: [...markers, ...pointerMarkers, addressDot(center)],
   };
   const key = `<div class="gz-key"><span><i class="se-k1"></i>${t('cutremur, cu cât mai mare cercul, cu atât mai puternic', 'earthquake; larger circles indicate greater magnitude')}</span><span><i class="se-k2"></i>${t('cele mai puternice {0}, cu numărul din listă', 'the {0} strongest, numbered as in the list', String(top.length))}</span></div>`;
   const list = top
     .map(
       (event, index) =>
-        `<li><span class="se-n">${String(index + 1)}</span><span class="se-mb" style="--s:${String(Math.round(26 + (event.magnitude - 4) * 10))}px">${formatNumber(event.magnitude, 1)}</span><span class="zg-src-t"><b>${esc(longDate(event.date))}</b>${event.place ? `<small>${t('lângă {0}', 'near {0}', esc(event.place))}</small>` : ''}</span><span class="zg-src-m"><b>${formatNumber(event.distance_km)}</b> km</span></li>`,
+        `<li><span class="se-n">${String(index + 1)}</span><span class="se-mb" style="--s:${String(Math.round(26 + (event.magnitude - 4) * 10))}px">${formatNumber(event.magnitude, 1)}</span><span class="zg-src-t"><b>${esc(longDate(event.date))}</b>${localDetails(report.locale, event)}</span><span class="zg-src-m"><b>${formatNumber(event.distance_km)}</b> km</span></li>`,
     )
     .join('');
+  const localHead = vrancea
+    ? `<h3 class="se-sub">${t('În jur, sub {0} km', 'Nearby, within {0} km', formatNumber(earthquakes.radius_km))}</h3>`
+    : `<div class="eyebrow" style="color:${COLOR}">${t('Din {0} încoace', 'Since {0}', String(earthquakes.since_year))}</div><h3>${t('Cele mai puternice cutremure la mai puțin de {0} km', 'Strongest earthquakes within {0} km', formatNumber(earthquakes.radius_km))}</h3>`;
   return {
     map,
-    html: `<section class="gzA seA"><div class="gzA-m">${mapHtml(report.locale, map)}${key}</div><aside class="gzA-p"><div class="eyebrow" style="color:${COLOR}">${t('Din {0} încoace', 'Since {0}', String(earthquakes.since_year))}</div><h3>${t('Cele mai puternice cutremure la mai puțin de {0} km', 'Strongest earthquakes within {0} km', formatNumber(earthquakes.radius_km))}</h3><ul class="zg-src se-ql-list">${list}</ul>${conclusionBox(report.locale, seismic.level, seismic.building)}</aside></section>${footnote(t('Cutremure: {0}, din {1} încoace, magnitudine de cel puțin {2}{3}. Hartă: OpenStreetMap.', 'Earthquakes: {0}, since {1}, magnitude {2} or higher{3}. Map: OpenStreetMap.', catalogueCredit(report.locale, earthquakes), String(earthquakes.since_year), formatNumber(earthquakes.min_magnitude, 1), earthquakes.retrieved_on ? t(', citite pe {0}', ', retrieved on {0}', longDate(earthquakes.retrieved_on)) : ''))}`,
+    html: `<section class="gzA seA"><div class="gzA-m">${mapHtml(report.locale, map)}${key}</div><aside class="gzA-p">${vrancea ? vranceaList(report.locale, vrancea) : ''}${localHead}<ul class="zg-src se-ql-list">${list}</ul>${conclusionBox(report, seismic)}</aside></section>${footnote(t('Cutremure: {0}, din {1} încoace, magnitudine de cel puțin {2}{3}. Hartă: OpenStreetMap.', 'Earthquakes: {0}, since {1}, magnitude {2} or higher{3}. Map: OpenStreetMap.', catalogueCredit(report.locale, earthquakes), String(earthquakes.since_year), formatNumber(earthquakes.min_magnitude, 1), earthquakes.retrieved_on ? t(', citite pe {0}', ', retrieved on {0}', longDate(earthquakes.retrieved_on)) : ''))}${vrancea ? vranceaFootnote(report.locale, vrancea) : ''}`,
   };
 }
 
@@ -268,8 +406,13 @@ export const seismicChapter: ChapterBuilder = (report) => {
   const biggest = earthquakes ? strongest(earthquakes)[0] : undefined;
   const levelLabel =
     seismic.level === null ? null : labelFor(report.locale, SEISMIC_LEVELS, seismic.level);
-  const head =
-    earthquakes && biggest
+  const vranceaCopy =
+    seismic.vrancea && seismic.level !== null && VRANCEA_HEADLINE_LEVELS.has(seismic.level)
+      ? vranceaHead(report.locale, seismic.vrancea)
+      : null;
+  const head = vranceaCopy
+    ? chapterHead(report.locale, { eyebrow, color: COLOR, precision, ...vranceaCopy })
+    : earthquakes && biggest
       ? chapterHead(report.locale, {
           eyebrow,
           color: COLOR,
@@ -313,7 +456,7 @@ export const seismicChapter: ChapterBuilder = (report) => {
   const block = earthquakes ? earthquakeBlock(earthquakes, seismic, report) : null;
   return {
     html: chapter(
-      `${head}${block ? block.html : conclusionBox(report.locale, seismic.level, seismic.building)}<div class="sfB-rest se-rest">${scaleCard(seismic, report)}<div class="how"><div class="how-t">${t('{0}Surse și date', '{0}Sources and data', icon('info'))}</div><div class="in"><p><b>${t('Surse:', 'Sources:')}</b>${t(' Cod seismic {0}{1}', ' Seismic code {0}{1}', esc(seismic.code), earthquakes ? ` · ${sourceLinks(report.locale, earthquakes)}` : '')}</p><p><b>${t('Pondere în scorul de zonă:', 'Weight in the area score:')}</b>${t(' nu intră în scor. E context.', ' none. This is context only.')}</p></div></div></div>`,
+      `${head}${block ? block.html : seismic.vrancea ? `<section class="card se-vcard">${vranceaList(report.locale, seismic.vrancea)}${conclusionBox(report, seismic)}</section>${vranceaFootnote(report.locale, seismic.vrancea)}` : conclusionBox(report, seismic)}<div class="sfB-rest se-rest">${scaleCard(seismic, report)}<div class="how"><div class="how-t">${t('{0}Surse și date', '{0}Sources and data', icon('info'))}</div><div class="in"><p><b>${t('Surse:', 'Sources:')}</b>${t(' Cod seismic {0}{1}', ' Seismic code {0}{1}', esc(seismic.code), earthquakes ? ` · ${sourceLinks(report.locale, earthquakes)}` : '')}</p><p><b>${t('Pondere în scorul de zonă:', 'Weight in the area score:')}</b>${t(' nu intră în scor. E context.', ' none. This is context only.')}</p></div></div></div>`,
     ),
     maps: block ? [block.map] : [],
   };

@@ -313,6 +313,14 @@ const healthSchema = z.object({
   ),
 });
 
+const vranceaEventSchema = z.object({
+  date: z.string(),
+  magnitude: z.number(),
+  depth_km: z.number().nullable().default(null),
+  distance_km: z.number(),
+  location: position,
+});
+
 const seismicSchema = z.object({
   status: z.literal('context'),
   code: z.string(),
@@ -347,11 +355,25 @@ const seismicSchema = z.object({
           distance_km: z.number(),
           place: z.string().nullable(),
           location: position,
+          depth_km: z.number().nullable().default(null),
         }),
       ),
     })
     .nullable()
     .default(null),
+  vrancea: z
+    .object({
+      distance_km: z.number(),
+      since_year: z.number(),
+      min_magnitude: z.number(),
+      min_depth_km: z.number(),
+      strongest: vranceaEventSchema,
+      latest: vranceaEventSchema,
+      events: z.array(vranceaEventSchema).min(1),
+    })
+    .nullable()
+    .default(null)
+    .catch(null),
 });
 
 const SECTION_SCHEMAS = {

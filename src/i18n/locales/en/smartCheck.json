@@ -993,13 +993,16 @@
         "headline": {
           "withQuakes": "Strongest nearby earthquake: {{magnitude}}, in {{year}}",
           "withoutQuakes": "Design acceleration is {{value}} g: {{level}} level",
-          "nearModerate": "Earthquakes around here are close, but moderate"
+          "nearModerate": "Earthquakes around here are close, but moderate",
+          "vrancea": "Strongest earthquake felt here: {{magnitude}}, in {{year}}, from Vrancea, about {{km}} km away"
         },
         "lead": {
           "withQuakes_one": "Since {{since}}, {{count}} earthquake of at least {{min}} within {{radius}} km of {{city}}.",
           "withQuakes_other": "Since {{since}}, {{count}} earthquakes of at least {{min}} within {{radius}} km of {{city}}.",
           "withoutQuakes": "The value comes from the {{code}} seismic code and shows which earthquake buildings in {{city}} are designed for.",
-          "nearModerate": "{{city}} has its own earthquakes, {{min}}–{{max}} km away, rarely above {{floor}}. Strongest: {{magnitude}}, in {{year}}."
+          "nearModerate": "{{city}} has its own earthquakes, {{min}}–{{max}} km away, rarely above {{floor}}. Strongest: {{magnitude}}, in {{year}}.",
+          "vrancea": "The big earthquakes come from Vrancea, {{distance}} km away and {{depth}} km deep. The latest of at least {{floor}}: {{magnitude}}, on {{date}}.",
+          "vranceaNoDepth": "The big earthquakes come from Vrancea, {{distance}} km away. The latest of at least {{floor}}: {{magnitude}}, on {{date}}."
         },
         "noData": "We do not have the seismic code value for this address.",
         "levels": {
@@ -1021,7 +1024,18 @@
           "label": "The strongest earthquakes",
           "near": "near {{place}}",
           "distance": "{{km}} <unit>km</unit>",
-          "rank": "{{rank}}"
+          "rank": "{{rank}}",
+          "nearbyTitle": "Nearby, within {{radius}} km",
+          "depth": "{{km}} km deep"
+        },
+        "vrancea": {
+          "eyebrow": "Since {{since}}",
+          "title": "The big earthquakes from Vrancea",
+          "label": "The big earthquakes from Vrancea",
+          "latest": "the latest",
+          "pointer": "Vrancea, {{km}} km",
+          "pointerLabel": "Towards Vrancea, about {{km}} km away",
+          "source": "Vrancea: the USGS catalogue, since {{since}}, magnitude of at least {{min}}, focus at least {{depth}} km deep."
         },
         "conclusion": {
           "low": {
@@ -1035,11 +1049,11 @@
           },
           "high": {
             "title": "In short: high risk",
-            "body": "The area is in the upper part of the seismic code scale. Ask for the year of construction, the technical expertise and whether the building was strengthened."
+            "body": "The area is in the upper part of the seismic code scale because of the big earthquakes from Vrancea, about {{vrancea}} km away. Ask for the year of construction, the technical expertise and whether the building was strengthened."
           },
           "very_high": {
             "title": "In short: very high risk",
-            "body": "The area has the highest design acceleration in the seismic code. Ask for the year of construction, the technical expertise, the seismic risk class and whether the building was strengthened."
+            "body": "The area has the highest design acceleration in the seismic code because of the big earthquakes from Vrancea, about {{vrancea}} km away. Ask for the year of construction, the technical expertise, the seismic risk class and whether the building was strengthened."
           },
           "year": "Declared year of construction: {{year}}. Ask which code the building was designed to and whether it has a technical expertise.",
           "yearCodes": "Declared year of construction: {{year}}. Buildings from this period were designed to {{codes}}. Ask whether it has a technical expertise.",

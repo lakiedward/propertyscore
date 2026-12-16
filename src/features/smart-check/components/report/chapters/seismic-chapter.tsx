@@ -2,19 +2,58 @@ import type { TFunction } from 'i18next';
 import { Trans, useTranslation } from 'react-i18next';
 import { ChapterSources } from '@/components/report/chapter-sources';
 import { ReportChapterHead } from '@/components/report/report-chapter-head';
-import { formatNumber } from '@/i18n/format';
+import { formatDate, formatNumber } from '@/i18n/format';
 import {
   earthquakeCatalogue,
   earthquakeSpread,
+  kmRange,
+  listedVranceaEvents,
+  roundedKm,
   strongestEarthquakes,
+  vranceaSpan,
   type SeismicEarthquakes,
+  type SeismicVrancea,
 } from '../../../seismic.utils';
 import type { ReportChapterProps } from '../report-chapter-props';
 import { SeismicConclusion } from './seismic/seismic-conclusion';
-import { SeismicMapBlock } from './seismic/seismic-map-block';
+import { SeismicMapBlock, SeismicVranceaCard } from './seismic/seismic-map-block';
 import { SeismicScaleCard } from './seismic/seismic-scale-card';
 
 const SEISMIC_TITLE_ID = 'report-chapter-seismic';
+const DATE_FORMAT = { day: 'numeric', month: 'long', year: 'numeric' } as const;
+const VRANCEA_HEADLINE_LEVELS = new Set(['high', 'very_high']);
+
+function magnitude(value: number): string {
+  return formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+function vranceaHead(
+  vrancea: SeismicVrancea,
+  t: TFunction<'smartCheck'>,
+): { title: string; lead: string } | null {
+  const { strongest, latest } = vrancea;
+  const spread = vranceaSpan(listedVranceaEvents(vrancea.events, latest));
+  if (!spread) return null;
+  const leadValues = {
+    distance: kmRange(spread.distanceKm),
+    floor: formatNumber(vrancea.min_magnitude),
+    magnitude: magnitude(latest.magnitude),
+    date: formatDate(latest.date, DATE_FORMAT),
+  };
+  return {
+    title: t('report.chapters.seismic.headline.vrancea', {
+      magnitude: magnitude(strongest.magnitude),
+      year: strongest.date.slice(0, 4),
+      km: roundedKm(strongest.distance_km),
+    }),
+    lead: spread.depthKm
+      ? t('report.chapters.seismic.lead.vrancea', {
+          ...leadValues,
+          depth: kmRange(spread.depthKm),
+        })
+      : t('report.chapters.seismic.lead.vranceaNoDepth', leadValues),
+  };
+}
 
 function catalogueSources(
   earthquakes: SeismicEarthquakes | null,
@@ -56,6 +95,7 @@ export function SeismicChapter({ report }: ReportChapterProps) {
 
   const earthquakes =
     seismic.earthquakes && seismic.earthquakes.events.length > 0 ? seismic.earthquakes : null;
+  const { vrancea } = seismic;
   const biggest = earthquakes ? strongestEarthquakes(earthquakes, 1)[0] : undefined;
   const levelLabel = seismic.level
     ? t(`report.chapters.seismic.levels.${seismic.level}`, { defaultValue: seismic.level })
@@ -99,6 +139,14 @@ export function SeismicChapter({ report }: ReportChapterProps) {
           city: cityName,
         });
   }
+  const vranceaCopy =
+    vrancea && seismic.level && VRANCEA_HEADLINE_LEVELS.has(seismic.level)
+      ? vranceaHead(vrancea, t)
+      : null;
+  if (vranceaCopy) {
+    title = vranceaCopy.title;
+    lead = vranceaCopy.lead;
+  }
 
   return (
     <section aria-labelledby={SEISMIC_TITLE_ID} className="grid min-w-0 gap-4">
@@ -112,6 +160,8 @@ export function SeismicChapter({ report }: ReportChapterProps) {
       />
       {earthquakes ? (
         <SeismicMapBlock report={report} seismic={seismic} earthquakes={earthquakes} />
+      ) : vrancea ? (
+        <SeismicVranceaCard report={report} seismic={seismic} vrancea={vrancea} />
       ) : (
         <SeismicConclusion report={report} seismic={seismic} earthquakes={null} />
       )}

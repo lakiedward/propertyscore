@@ -1,3 +1,4 @@
+import { ArrowUpIcon } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MapMarkerItem, MapOverlay } from '@/components/map/map-canvas';
@@ -16,14 +17,39 @@ import {
   SEISMIC_RING_KM,
   markerLabels,
   ringLabelPosition,
+  roundedKm,
   strongestEarthquakes,
+  vranceaBearingDegrees,
+  vranceaPointerPosition,
   type SeismicEarthquakes,
 } from '../../../../seismic.utils';
 
+type Seismic = NonNullable<ReadyReport['result']['sections']['seismic']>;
+
 type SeismicMapProps = {
   report: ReadyReport;
+  seismic: Seismic;
   earthquakes: SeismicEarthquakes;
 };
+
+function VranceaPointer({ bearing, km, label }: { bearing: number; km: number; label: string }) {
+  const { t } = useTranslation('smartCheck');
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      style={{ '--seismic-dark': SEISMIC_COLOR_DARK } as CSSProperties}
+      className="pointer-events-none flex items-center gap-1 rounded-full border-[1.5px] border-(--seismic-dark) bg-card px-2 py-0.5 text-[11.5px] font-extrabold whitespace-nowrap text-(--seismic-dark) shadow-sm"
+    >
+      <ArrowUpIcon
+        aria-hidden
+        className="size-3.5 flex-none"
+        style={{ transform: `rotate(${String(Math.round(bearing))}deg)` }}
+      />
+      {t('report.chapters.seismic.vrancea.pointer', { km })}
+    </span>
+  );
+}
 
 function QuakeDot({
   size,
@@ -64,7 +90,7 @@ function QuakeDot({
   );
 }
 
-export function SeismicMap({ report, earthquakes }: SeismicMapProps) {
+export function SeismicMap({ report, seismic, earthquakes }: SeismicMapProps) {
   const { t } = useTranslation('smartCheck');
   const center = reportCenter(report);
   const [longitude, latitude] = center;
@@ -116,6 +142,25 @@ export function SeismicMap({ report, earthquakes }: SeismicMapProps) {
         </span>
       ),
     })),
+    ...(seismic.vrancea
+      ? [
+          {
+            id: 'vrancea-pointer',
+            position: vranceaPointerPosition(center),
+            anchor: 'center' as const,
+            isRaised: true,
+            node: (
+              <VranceaPointer
+                bearing={vranceaBearingDegrees(longitude, latitude)}
+                km={roundedKm(seismic.vrancea.distance_km)}
+                label={t('report.chapters.seismic.vrancea.pointerLabel', {
+                  km: roundedKm(seismic.vrancea.distance_km),
+                })}
+              />
+            ),
+          },
+        ]
+      : []),
     {
       id: 'address',
       position: center,

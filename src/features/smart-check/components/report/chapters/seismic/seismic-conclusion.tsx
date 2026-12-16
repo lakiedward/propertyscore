@@ -6,7 +6,7 @@ import {
   SEISMIC_TINT,
   buildingPeriodCodes,
   earthquakeSpread,
-  vranceaDistanceKm,
+  vranceaDistance,
   type SeismicEarthquakes,
 } from '../../../../seismic.utils';
 import { reportCenter } from '../../../../report-map.utils';
@@ -64,9 +64,11 @@ export function SeismicConclusion({ report, seismic, earthquakes }: SeismicConcl
                   max: formatNumber(earthquakeSpread(earthquakes).maxMagnitude, {
                     minimumFractionDigits: 1,
                   }),
-                  vrancea: vranceaDistanceKm(reportCenter(report)),
+                  vrancea: vranceaDistance(seismic, reportCenter(report)),
                 })
-              : t(`report.chapters.seismic.conclusion.${level}.body`)}
+              : t(`report.chapters.seismic.conclusion.${level}.body`, {
+                  vrancea: vranceaDistance(seismic, reportCenter(report)),
+                })}
           </p>
         </>
       ) : null}

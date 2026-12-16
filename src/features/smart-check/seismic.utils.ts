@@ -1,9 +1,21 @@
 import type { LngLat } from '@/components/map/map.config';
+import { pointTowardsVrancea, roundedKm } from '../../../worker/src/report/vrancea-display.ts';
+
+export {
+  kmRange,
+  isLatestVranceaEvent,
+  listedVranceaEvents,
+  roundedKm,
+  vranceaBearingDegrees,
+  vranceaSpan,
+} from '../../../worker/src/report/vrancea-display.ts';
 import type { ReportResult } from './report.types';
 
 type Seismic = NonNullable<ReportResult['sections']['seismic']>;
 export type SeismicEarthquakes = NonNullable<Seismic['earthquakes']>;
 export type SeismicEarthquake = SeismicEarthquakes['events'][number];
+export type SeismicVrancea = NonNullable<Seismic['vrancea']>;
+export type SeismicVranceaEvent = SeismicVrancea['events'][number];
 export type EarthquakeCatalogue = 'both' | 'usgs' | 'emsc';
 
 export function earthquakeCatalogue(earthquakes: SeismicEarthquakes): EarthquakeCatalogue {
@@ -140,6 +152,16 @@ export function vranceaDistanceKm(center: LngLat): number {
       Math.sin(dLon / 2) ** 2;
   const km = 2 * 6371 * Math.asin(Math.sqrt(a));
   return Math.round(km / VRANCEA_DISTANCE_STEP_KM) * VRANCEA_DISTANCE_STEP_KM;
+}
+
+export function vranceaDistance(seismic: Seismic, center: LngLat): number {
+  return seismic.vrancea ? roundedKm(seismic.vrancea.distance_km) : vranceaDistanceKm(center);
+}
+
+const VRANCEA_POINTER_KM = 42;
+
+export function vranceaPointerPosition(center: LngLat): LngLat {
+  return pointTowardsVrancea(center[0], center[1], VRANCEA_POINTER_KM);
 }
 
 export function earthquakeSpread(earthquakes: SeismicEarthquakes) {

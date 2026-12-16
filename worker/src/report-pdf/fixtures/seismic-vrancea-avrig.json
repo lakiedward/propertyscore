@@ -1,0 +1,462 @@
+{
+  "address_text": "Strada Avrig 62, București",
+  "latitude": 44.4431611,
+  "longitude": 26.1326644,
+  "city": {
+    "name": "București",
+    "slug": "bucuresti"
+  },
+  "ag_g": 0.3,
+  "level": "high",
+  "earthquakes": {
+    "catalogue": "catalogul USGS și EMSC",
+    "since_year": 1900,
+    "radius_km": 60,
+    "min_magnitude": 3.5,
+    "retrieved_on": "2026-12-16",
+    "sources": [
+      {
+        "key": "usgs",
+        "name": "U.S. Geological Survey, catalogul ComCat",
+        "license": "domeniu public",
+        "url": "https://earthquake.usgs.gov/fdsnws/event/1/"
+      },
+      {
+        "key": "emsc",
+        "name": "EMSC (European-Mediterranean Seismological Centre)",
+        "license": "CC BY 4.0",
+        "url": "https://www.seismicportal.eu/fdsn-wsevent.html"
+      }
+    ],
+    "events": [
+      {
+        "date": "2003-03-10",
+        "magnitude": 3.5,
+        "magnitude_type": "md",
+        "depth_km": 2,
+        "distance_km": 42,
+        "place": null,
+        "location": [26.4954, 44.1733],
+        "catalogue": "emsc"
+      },
+      {
+        "date": "2005-02-12",
+        "magnitude": 3.6,
+        "magnitude_type": "ml",
+        "depth_km": 0,
+        "distance_km": 59,
+        "place": null,
+        "location": [26.877, 44.41],
+        "catalogue": "usgs"
+      },
+      {
+        "date": "2005-09-27",
+        "magnitude": 3.6,
+        "magnitude_type": "md",
+        "depth_km": 10,
+        "distance_km": 30,
+        "place": "Urziceanca",
+        "location": [25.847, 44.616],
+        "catalogue": "usgs"
+      },
+      {
+        "date": "2007-04-24",
+        "magnitude": 3.9,
+        "magnitude_type": "md",
+        "depth_km": 8,
+        "distance_km": 31,
+        "place": null,
+        "location": [26.2736, 44.7006],
+        "catalogue": "emsc"
+      },
+      {
+        "date": "2008-01-26",
+        "magnitude": 3.8,
+        "magnitude_type": "md",
+        "depth_km": 5,
+        "distance_km": 39,
+        "place": null,
+        "location": [25.7309, 44.6389],
+        "catalogue": "emsc"
+      },
+      {
+        "date": "2008-08-02",
+        "magnitude": 3.5,
+        "magnitude_type": "md",
+        "depth_km": 24,
+        "distance_km": 18,
+        "place": null,
+        "location": [26.2218, 44.5944],
+        "catalogue": "emsc"
+      },
+      {
+        "date": "2009-06-20",
+        "magnitude": 3.9,
+        "magnitude_type": "md",
+        "depth_km": 12,
+        "distance_km": 45,
+        "place": null,
+        "location": [25.7021, 44.1858],
+        "catalogue": "emsc"
+      },
+      {
+        "date": "2009-10-19",
+        "magnitude": 3.7,
+        "magnitude_type": "md",
+        "depth_km": 20,
+        "distance_km": 47,
+        "place": null,
+        "location": [26.6487, 44.6508],
+        "catalogue": "emsc"
+      },
+      {
+        "date": "2011-02-14",
+        "magnitude": 3.8,
+        "magnitude_type": "md",
+        "depth_km": 24,
+        "distance_km": 15,
+        "place": null,
+        "location": [26.1911, 44.5686],
+        "catalogue": "emsc"
+      },
+      {
+        "date": "2013-08-29",
+        "magnitude": 4,
+        "magnitude_type": "ml",
+        "depth_km": 9,
+        "distance_km": 58,
+        "place": null,
+        "location": [25.88, 43.95],
+        "catalogue": "emsc"
+      }
+    ]
+  },
+  "vrancea": {
+    "distance_km": 144,
+    "since_year": 1900,
+    "min_magnitude": 5,
+    "min_depth_km": 60,
+    "count": 37,
+    "retrieved_on": "2026-12-16",
+    "source": {
+      "key": "usgs",
+      "name": "U.S. Geological Survey, catalogul ComCat",
+      "license": "domeniu public",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/"
+    },
+    "strongest": {
+      "date": "1940-11-10",
+      "magnitude": 7.7,
+      "magnitude_type": "mw",
+      "depth_km": 150,
+      "distance_km": 144,
+      "location": [26.426, 45.72]
+    },
+    "latest": {
+      "date": "2026-11-18",
+      "magnitude": 5.3,
+      "magnitude_type": "mww",
+      "depth_km": 127,
+      "distance_km": 141,
+      "location": [26.4608, 45.693]
+    },
+    "events": [
+      {
+        "date": "1908-10-06",
+        "magnitude": 6.6,
+        "magnitude_type": "ms",
+        "depth_km": 130,
+        "distance_km": 167,
+        "location": [26.379, 45.931]
+      },
+      {
+        "date": "1929-11-01",
+        "magnitude": 5.8,
+        "magnitude_type": "mw",
+        "depth_km": 155,
+        "distance_km": 157,
+        "location": [26.585, 45.815]
+      },
+      {
+        "date": "1934-03-29",
+        "magnitude": 6.7,
+        "magnitude_type": "mw",
+        "depth_km": 105,
+        "distance_km": 162,
+        "location": [26.624, 45.861]
+      },
+      {
+        "date": "1940-10-22",
+        "magnitude": 6.6,
+        "magnitude_type": "mw",
+        "depth_km": 130,
+        "distance_km": 129,
+        "location": [26.383, 45.59]
+      },
+      {
+        "date": "1940-11-10",
+        "magnitude": 7.7,
+        "magnitude_type": "mw",
+        "depth_km": 150,
+        "distance_km": 144,
+        "location": [26.426, 45.72]
+      },
+      {
+        "date": "1945-09-07",
+        "magnitude": 6.7,
+        "magnitude_type": "mw",
+        "depth_km": 86,
+        "distance_km": 148,
+        "location": [26.606, 45.734]
+      },
+      {
+        "date": "1973-08-20",
+        "magnitude": 5.6,
+        "magnitude_type": "mb",
+        "depth_km": 73,
+        "distance_km": 146,
+        "location": [26.477, 45.735]
+      },
+      {
+        "date": "1974-07-17",
+        "magnitude": 5.1,
+        "magnitude_type": "mb",
+        "depth_km": 145,
+        "distance_km": 149,
+        "location": [26.531, 45.75]
+      },
+      {
+        "date": "1976-10-01",
+        "magnitude": 5.2,
+        "magnitude_type": "mb",
+        "depth_km": 146,
+        "distance_km": 141,
+        "location": [26.492, 45.681]
+      },
+      {
+        "date": "1977-03-04",
+        "magnitude": 7.5,
+        "magnitude_type": "mwc",
+        "depth_km": 94,
+        "distance_km": 156,
+        "location": [26.761, 45.772]
+      },
+      {
+        "date": "1978-10-02",
+        "magnitude": 5,
+        "magnitude_type": "mb",
+        "depth_km": 164,
+        "distance_km": 145,
+        "location": [26.479, 45.725]
+      },
+      {
+        "date": "1979-05-31",
+        "magnitude": 5.1,
+        "magnitude_type": "mb",
+        "depth_km": 120,
+        "distance_km": 124,
+        "location": [26.327, 45.552]
+      },
+      {
+        "date": "1979-09-11",
+        "magnitude": 5.1,
+        "magnitude_type": "mb",
+        "depth_km": 154,
+        "distance_km": 125,
+        "location": [26.298, 45.56]
+      },
+      {
+        "date": "1981-07-18",
+        "magnitude": 5,
+        "magnitude_type": "mb",
+        "depth_km": 152,
+        "distance_km": 132,
+        "location": [26.339, 45.618]
+      },
+      {
+        "date": "1985-08-01",
+        "magnitude": 5.2,
+        "magnitude_type": "mw",
+        "depth_km": 107,
+        "distance_km": 144,
+        "location": [26.506, 45.711]
+      },
+      {
+        "date": "1986-08-30",
+        "magnitude": 7.2,
+        "magnitude_type": "mw",
+        "depth_km": 132,
+        "distance_km": 124,
+        "location": [26.316, 45.547]
+      },
+      {
+        "date": "1990-05-30",
+        "magnitude": 7,
+        "magnitude_type": "mw",
+        "depth_km": 89,
+        "distance_km": 161,
+        "location": [26.668, 45.841]
+      },
+      {
+        "date": "1990-05-31",
+        "magnitude": 6.3,
+        "magnitude_type": "mw",
+        "depth_km": 88,
+        "distance_km": 160,
+        "location": [26.769, 45.811]
+      },
+      {
+        "date": "1992-11-21",
+        "magnitude": 5.2,
+        "magnitude_type": "mb",
+        "depth_km": 137,
+        "distance_km": 143,
+        "location": [26.656, 45.671]
+      },
+      {
+        "date": "1993-08-26",
+        "magnitude": 5,
+        "magnitude_type": "mb",
+        "depth_km": 136,
+        "distance_km": 147,
+        "location": [26.565, 45.727]
+      },
+      {
+        "date": "1998-03-13",
+        "magnitude": 5.2,
+        "magnitude_type": "mwc",
+        "depth_km": 154,
+        "distance_km": 131,
+        "location": [26.299, 45.612]
+      },
+      {
+        "date": "1999-04-28",
+        "magnitude": 5.4,
+        "magnitude_type": "mwc",
+        "depth_km": 156,
+        "distance_km": 114,
+        "location": [26.183, 45.464]
+      },
+      {
+        "date": "2000-04-06",
+        "magnitude": 5.2,
+        "magnitude_type": "mwc",
+        "depth_km": 133,
+        "distance_km": 149,
+        "location": [26.58, 45.743]
+      },
+      {
+        "date": "2001-05-24",
+        "magnitude": 5.2,
+        "magnitude_type": "mwc",
+        "depth_km": 142,
+        "distance_km": 140,
+        "location": [26.416, 45.688]
+      },
+      {
+        "date": "2001-07-20",
+        "magnitude": 5.3,
+        "magnitude_type": "mwc",
+        "depth_km": 129,
+        "distance_km": 153,
+        "location": [26.734, 45.749]
+      },
+      {
+        "date": "2002-11-30",
+        "magnitude": 5,
+        "magnitude_type": "mb",
+        "depth_km": 163,
+        "distance_km": 147,
+        "location": [26.568, 45.726]
+      },
+      {
+        "date": "2004-10-27",
+        "magnitude": 5.9,
+        "magnitude_type": "mwb",
+        "depth_km": 96,
+        "distance_km": 154,
+        "location": [26.622, 45.787]
+      },
+      {
+        "date": "2005-05-14",
+        "magnitude": 5.2,
+        "magnitude_type": "mwc",
+        "depth_km": 149,
+        "distance_km": 140,
+        "location": [26.437, 45.684]
+      },
+      {
+        "date": "2005-06-18",
+        "magnitude": 5,
+        "magnitude_type": "mwc",
+        "depth_km": 139,
+        "distance_km": 148,
+        "location": [26.695, 45.714]
+      },
+      {
+        "date": "2009-04-25",
+        "magnitude": 5.2,
+        "magnitude_type": "mwb",
+        "depth_km": 101,
+        "distance_km": 140,
+        "location": [26.606, 45.654]
+      },
+      {
+        "date": "2013-10-06",
+        "magnitude": 5.3,
+        "magnitude_type": "mww",
+        "depth_km": 127,
+        "distance_km": 144,
+        "location": [26.5781, 45.7013]
+      },
+      {
+        "date": "2016-09-23",
+        "magnitude": 5.6,
+        "magnitude_type": "mww",
+        "depth_km": 92,
+        "distance_km": 148,
+        "location": [26.6097, 45.7275]
+      },
+      {
+        "date": "2016-12-27",
+        "magnitude": 5.6,
+        "magnitude_type": "mww",
+        "depth_km": 97,
+        "distance_km": 145,
+        "location": [26.5283, 45.7144]
+      },
+      {
+        "date": "2018-10-28",
+        "magnitude": 5.5,
+        "magnitude_type": "mww",
+        "depth_km": 151,
+        "distance_km": 137,
+        "location": [26.3972, 45.6575]
+      },
+      {
+        "date": "2022-11-03",
+        "magnitude": 5.1,
+        "magnitude_type": "mww",
+        "depth_km": 153,
+        "distance_km": 122,
+        "location": [26.4901, 45.5117]
+      },
+      {
+        "date": "2024-09-16",
+        "magnitude": 5.2,
+        "magnitude_type": "mww",
+        "depth_km": 133,
+        "distance_km": 125,
+        "location": [26.2679, 45.5663]
+      },
+      {
+        "date": "2026-11-18",
+        "magnitude": 5.3,
+        "magnitude_type": "mww",
+        "depth_km": 127,
+        "distance_km": 141,
+        "location": [26.4608, 45.693]
+      }
+    ]
+  }
+}

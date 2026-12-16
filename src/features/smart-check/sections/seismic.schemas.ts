@@ -1,6 +1,14 @@
 import { z } from 'zod';
 import { httpsUrlSchema, positionSchema } from './shared.schemas';
 
+const vranceaEventSchema = z.object({
+  date: z.string(),
+  magnitude: z.number(),
+  depth_km: z.number().nullable().default(null),
+  distance_km: z.number(),
+  location: positionSchema,
+});
+
 export const seismicSectionSchema = z.object({
   status: z.literal('context'),
   code: z.string(),
@@ -33,9 +41,23 @@ export const seismicSectionSchema = z.object({
           distance_km: z.number(),
           place: z.string().nullable(),
           location: positionSchema,
+          depth_km: z.number().nullable().default(null),
         }),
       ),
     })
     .nullable()
     .default(null),
+  vrancea: z
+    .object({
+      distance_km: z.number(),
+      since_year: z.number(),
+      min_magnitude: z.number(),
+      min_depth_km: z.number(),
+      strongest: vranceaEventSchema,
+      latest: vranceaEventSchema,
+      events: z.array(vranceaEventSchema).min(1),
+    })
+    .nullable()
+    .default(null)
+    .catch(null),
 });
