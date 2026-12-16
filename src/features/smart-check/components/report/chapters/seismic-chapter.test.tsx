@@ -93,7 +93,7 @@ describe('SeismicChapter', { timeout: 20_000 }, () => {
     expect(screen.getByText(/din 1900 încoace, magnitudine de cel puțin 3,5/)).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Vrancea: catalogul USGS, din 1900 încoace, magnitudine de cel puțin 5, focar la cel puțin 60 km adâncime.',
+        'Vrancea: catalogul USGS, din 1900 încoace, magnitudine de cel puțin 5, focar la cel puțin 60 km adâncime, citite pe 16 decembrie 2026.',
       ),
     ).toBeInTheDocument();
     expect(
@@ -118,6 +118,8 @@ describe('SeismicChapter', { timeout: 20_000 }, () => {
       screen.getByRole('heading', { level: 3, name: /Cele mai puternice cutremure/ }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: /Spre Vrancea/ })).not.toBeInTheDocument();
+    expect(screen.getByText(copy.conclusion.high.body)).toBeInTheDocument();
+    expect(screen.queryByText(/din cauza cutremurelor mari din Vrancea/)).not.toBeInTheDocument();
   });
 
   it('has every Vrancea text in English too', () => {

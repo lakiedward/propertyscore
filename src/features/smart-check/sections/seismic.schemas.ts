@@ -53,6 +53,7 @@ export const seismicSectionSchema = z.object({
       since_year: z.number(),
       min_magnitude: z.number(),
       min_depth_km: z.number(),
+      retrieved_on: z.string().nullable().default(null),
       strongest: vranceaEventSchema,
       latest: vranceaEventSchema,
       events: z.array(vranceaEventSchema).min(1),

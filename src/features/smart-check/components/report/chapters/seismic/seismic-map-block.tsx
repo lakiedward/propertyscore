@@ -29,6 +29,11 @@ function VranceaSource({ vrancea }: { vrancea: SeismicVrancea }) {
           since: vrancea.since_year,
           min: formatNumber(vrancea.min_magnitude),
           depth: formatNumber(vrancea.min_depth_km),
+          retrieved: vrancea.retrieved_on
+            ? t('report.chapters.seismic.retrieved', {
+                date: formatDate(vrancea.retrieved_on, DATE_FORMAT),
+              })
+            : '',
         })}
       </span>
     </p>

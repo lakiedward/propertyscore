@@ -1,5 +1,5 @@
 import type { LngLat } from '@/components/map/map.config';
-import { pointTowardsVrancea, roundedKm } from '../../../worker/src/report/vrancea-display.ts';
+import { pointTowardsVrancea } from '../../../worker/src/report/vrancea-display.ts';
 
 export {
   kmRange,
@@ -153,10 +153,6 @@ export function vranceaDistanceKm(center: LngLat): number {
       Math.sin(dLon / 2) ** 2;
   const km = 2 * 6371 * Math.asin(Math.sqrt(a));
   return Math.round(km / VRANCEA_DISTANCE_STEP_KM) * VRANCEA_DISTANCE_STEP_KM;
-}
-
-export function vranceaDistance(seismic: Seismic, center: LngLat): number {
-  return seismic.vrancea ? roundedKm(seismic.vrancea.distance_km) : vranceaDistanceKm(center);
 }
 
 const VRANCEA_POINTER_KM = 42;

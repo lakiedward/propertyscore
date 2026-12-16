@@ -26,7 +26,6 @@ const LISTED_EARTHQUAKES = 6;
 const VRANCEA_POINTER_KM = 42;
 const VRANCEA_BUBBLE_PX = 44;
 const VRANCEA_HEADLINE_LEVELS = new Set(['high', 'very_high']);
-const VRANCEA_CENTER = { longitude: 26.6, latitude: 45.7 };
 const SCALE_MIN_G = 0.05;
 const SCALE_SPAN_G = 0.3;
 const LEVEL_FILLS: Record<string, string> = {
@@ -41,7 +40,7 @@ const SCALE_BANDS = [
   { from: 50, to: 83.33, level: 'high' },
   { from: 83.33, to: 100, level: 'very_high' },
 ];
-const CONCLUSIONS: Record<string, { title: Copy; body: Copy }> = {
+const CONCLUSIONS: Record<string, { title: Copy; body: Copy; bodyVrancea?: Copy }> = {
   low: {
     title: ['Pe scurt: risc scăzut', 'In brief: low risk'],
     body: [
@@ -59,6 +58,10 @@ const CONCLUSIONS: Record<string, { title: Copy; body: Copy }> = {
   high: {
     title: ['Pe scurt: risc ridicat', 'In brief: high risk'],
     body: [
+      'Zona e în partea de sus a scalei din codul seismic. Cere anul construcției, expertiza tehnică și dacă blocul a fost consolidat.',
+      "The area is near the top of the seismic code's scale. Ask for the year of construction, the structural assessment and whether the building has been strengthened.",
+    ],
+    bodyVrancea: [
       'Zona e în partea de sus a scalei din codul seismic, din cauza cutremurelor mari din Vrancea, aflată la circa {0} km. Cere anul construcției, expertiza tehnică și dacă blocul a fost consolidat.',
       "The area is near the top of the seismic code's scale because of the major earthquakes from Vrancea, about {0} km away. Ask for the year of construction, the structural assessment and whether the building has been strengthened.",
     ],
@@ -66,6 +69,10 @@ const CONCLUSIONS: Record<string, { title: Copy; body: Copy }> = {
   very_high: {
     title: ['Pe scurt: risc foarte ridicat', 'In brief: very high risk'],
     body: [
+      'Zona are cea mai mare accelerație de proiectare din codul seismic. Cere anul construcției, expertiza tehnică, clasa de risc seismic și dacă blocul a fost consolidat.',
+      'The area has the highest design ground acceleration in the seismic code. Ask for the year of construction, the structural assessment, the seismic risk class and whether the building has been strengthened.',
+    ],
+    bodyVrancea: [
       'Zona are cea mai mare accelerație de proiectare din codul seismic, din cauza cutremurelor mari din Vrancea, aflată la circa {0} km. Cere anul construcției, expertiza tehnică, clasa de risc seismic și dacă blocul a fost consolidat.',
       'The area has the highest design ground acceleration in the seismic code because of the major earthquakes from Vrancea, about {0} km away. Ask for the year of construction, the structural assessment, the seismic risk class and whether the building has been strengthened.',
     ],
@@ -165,19 +172,6 @@ function strongest(earthquakes: Earthquakes): Earthquakes['events'] {
     .slice(0, LISTED_EARTHQUAKES);
 }
 
-function vranceaDistance(report: ReportData, seismic: Seismic): number {
-  if (seismic.vrancea) return roundedKm(seismic.vrancea.distance_km);
-  const toRadians = Math.PI / 180;
-  const dLat = (VRANCEA_CENTER.latitude - report.latitude) * toRadians;
-  const dLon = (VRANCEA_CENTER.longitude - report.longitude) * toRadians;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(report.latitude * toRadians) *
-      Math.cos(VRANCEA_CENTER.latitude * toRadians) *
-      Math.sin(dLon / 2) ** 2;
-  return roundedKm(2 * 6371 * Math.asin(Math.sqrt(a)));
-}
-
 function depthText(locale: ReportLocale, depthKm: number | null): string | null {
   const { t, formatNumber } = reportFormat(locale);
   return depthKm === null
@@ -203,14 +197,17 @@ function vranceaList(locale: ReportLocale, vrancea: Vrancea): string {
 }
 
 function vranceaFootnote(locale: ReportLocale, vrancea: Vrancea): string {
-  const { t, formatNumber } = reportFormat(locale);
+  const { t, formatNumber, longDate } = reportFormat(locale);
   return footnote(
     t(
-      'Vrancea: catalogul USGS, din {0} încoace, magnitudine de cel puțin {1}, focar la cel puțin {2} km adâncime.',
-      'Vrancea: the USGS catalogue, since {0}, magnitude {1} or higher, focus at least {2} km deep.',
+      'Vrancea: catalogul USGS, din {0} încoace, magnitudine de cel puțin {1}, focar la cel puțin {2} km adâncime{3}.',
+      'Vrancea: the USGS catalogue, since {0}, magnitude {1} or higher, focus at least {2} km deep{3}.',
       String(vrancea.since_year),
       formatNumber(vrancea.min_magnitude),
       formatNumber(vrancea.min_depth_km),
+      vrancea.retrieved_on
+        ? t(', citite pe {0}', ', retrieved on {0}', longDate(vrancea.retrieved_on))
+        : '',
     ),
   );
 }
@@ -264,9 +261,14 @@ function conclusionBox(report: ReportData, seismic: Seismic): string {
     ? `<p>${t('Anul declarat al construcției: {0}. Întreabă după ce normativ a fost proiectat blocul și dacă are expertiză tehnică.', 'Declared year of construction: {0}. Ask which code the building was designed to and whether it has a structural assessment.', String(building.construction_year))}</p>`
     : '';
   if (!conclusion && !year) return '';
-  const body = conclusion
-    ? localize(locale, conclusion.body).replace('{0}', String(vranceaDistance(report, seismic)))
-    : '';
+  const body = !conclusion
+    ? ''
+    : conclusion.bodyVrancea && seismic.vrancea
+      ? localize(locale, conclusion.bodyVrancea).replace(
+          '{0}',
+          String(roundedKm(seismic.vrancea.distance_km)),
+        )
+      : localize(locale, conclusion.body);
   return `<div class="se-concl">${conclusion ? `<b>${esc(localize(locale, conclusion.title))}</b><p>${esc(body)}</p>` : ''}${year}</div>`;
 }
 

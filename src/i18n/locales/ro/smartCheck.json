@@ -1050,7 +1050,7 @@
           "latest": "cel mai recent",
           "pointer": "Vrancea, {{km}} km",
           "pointerLabel": "Spre Vrancea, la circa {{km}} km",
-          "source": "Vrancea: catalogul USGS, din {{since}} încoace, magnitudine de cel puțin {{min}}, focar la cel puțin {{depth}} km adâncime."
+          "source": "Vrancea: catalogul USGS, din {{since}} încoace, magnitudine de cel puțin {{min}}, focar la cel puțin {{depth}} km adâncime{{retrieved}}."
         },
         "conclusion": {
           "low": {
@@ -1064,11 +1064,13 @@
           },
           "high": {
             "title": "Pe scurt: risc ridicat",
-            "body": "Zona e în partea de sus a scalei din codul seismic, din cauza cutremurelor mari din Vrancea, aflată la circa {{vrancea}} km. Cere anul construcției, expertiza tehnică și dacă blocul a fost consolidat."
+            "body": "Zona e în partea de sus a scalei din codul seismic. Cere anul construcției, expertiza tehnică și dacă blocul a fost consolidat.",
+            "bodyVrancea": "Zona e în partea de sus a scalei din codul seismic, din cauza cutremurelor mari din Vrancea, aflată la circa {{vrancea}} km. Cere anul construcției, expertiza tehnică și dacă blocul a fost consolidat."
           },
           "very_high": {
             "title": "Pe scurt: risc foarte ridicat",
-            "body": "Zona are cea mai mare accelerație de proiectare din codul seismic, din cauza cutremurelor mari din Vrancea, aflată la circa {{vrancea}} km. Cere anul construcției, expertiza tehnică, clasa de risc seismic și dacă blocul a fost consolidat."
+            "body": "Zona are cea mai mare accelerație de proiectare din codul seismic. Cere anul construcției, expertiza tehnică, clasa de risc seismic și dacă blocul a fost consolidat.",
+            "bodyVrancea": "Zona are cea mai mare accelerație de proiectare din codul seismic, din cauza cutremurelor mari din Vrancea, aflată la circa {{vrancea}} km. Cere anul construcției, expertiza tehnică, clasa de risc seismic și dacă blocul a fost consolidat."
           },
           "year": "Anul declarat al construcției: {{year}}. Întreabă după ce normativ a fost proiectat blocul și dacă are expertiză tehnică.",
           "yearCodes": "Anul declarat al construcției: {{year}}. Blocurile din această perioadă au fost proiectate după {{codes}}. Întreabă dacă are expertiză tehnică.",

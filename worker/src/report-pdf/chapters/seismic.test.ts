@@ -41,8 +41,21 @@ async function avrigReport(locale: ReportLocale, withVrancea = true) {
 function text(html: string): string {
   return html
     .replace(/<[^>]+>/g, ' ')
+    .replace(/&#39;/g, "'")
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+async function siteCopy(locale: ReportLocale) {
+  const file = new URL(`../../../../src/i18n/locales/${locale}/smartCheck.json`, import.meta.url);
+  const messages = JSON.parse(await readFile(file, 'utf8')) as {
+    report: { chapters: { seismic: Record<string, Record<string, unknown>> } };
+  };
+  return messages.report.chapters.seismic;
+}
+
+function fill(template: unknown, values: Record<string, string>): string {
+  return String(template).replace(/\{\{(\w+)\}\}/g, (_, key: string) => values[key] ?? '');
 }
 
 describe('seismic chapter, Vrancea block', () => {
@@ -61,7 +74,7 @@ describe('seismic chapter, Vrancea block', () => {
     expect(html).toContain('26 ianuarie 2008 39 km');
     expect(html).toContain('din 1900 încoace, magnitudine de cel puțin 3,5');
     expect(html).toContain(
-      'Vrancea: catalogul USGS, din 1900 încoace, magnitudine de cel puțin 5, focar la cel puțin 60 km adâncime.',
+      'Vrancea: catalogul USGS, din 1900 încoace, magnitudine de cel puțin 5, focar la cel puțin 60 km adâncime, citite pe 16 decembrie 2026.',
     );
     expect(html).toContain('din cauza cutremurelor mari din Vrancea, aflată la circa 140 km.');
     const pointer = chapter?.maps[0]?.markers.find((marker) => marker.html.includes('se-vr'));
@@ -75,6 +88,36 @@ describe('seismic chapter, Vrancea block', () => {
     expect(html).toContain('Nearby, within 60 km');
     expect(html).toContain('The major earthquakes from Vrancea');
     expect(html).toContain('about 140 km away. Ask for the year of construction');
+    expect(html).toContain(
+      'Vrancea: the USGS catalogue, since 1900, magnitude 5 or higher, focus at least 60 km deep, retrieved on 16 December 2026.',
+    );
+  });
+
+  it('uses the same Vrancea texts as the site in both languages', async () => {
+    for (const locale of ['ro', 'en'] as const) {
+      const html = text(seismicChapter(await avrigReport(locale))?.html ?? '');
+      const copy = await siteCopy(locale);
+      const isRo = locale === 'ro';
+      const conclusion = copy.conclusion as Record<string, Record<string, unknown>>;
+      expect(html).toContain(
+        fill(copy.headline?.vrancea, {
+          magnitude: isRo ? '7,7' : '7.7',
+          year: '1940',
+          km: '140',
+        }),
+      );
+      expect(html).toContain(
+        fill(copy.lead?.vrancea, {
+          distance: '120–160',
+          depth: '90–150',
+          floor: '5',
+          magnitude: isRo ? '5,3' : '5.3',
+          date: isRo ? '18 noiembrie 2026' : '18 November 2026',
+        }),
+      );
+      expect(html).toContain(String(copy.vrancea?.title));
+      expect(html).toContain(fill(conclusion.high?.bodyVrancea, { vrancea: '140' }));
+    }
   });
 
   it('keeps the nearby headline and list of an older report without the Vrancea block', async () => {
@@ -84,7 +127,10 @@ describe('seismic chapter, Vrancea block', () => {
     expect(html).toContain('Cele mai puternice cutremure la mai puțin de 60 km');
     expect(html).not.toContain('Cutremurele mari din Vrancea');
     expect(chapter?.maps[0]?.markers.some((marker) => marker.html.includes('se-vr'))).toBe(false);
-    expect(html).toContain('din cauza cutremurelor mari din Vrancea, aflată la circa 140 km.');
+    expect(html).toContain(
+      'Zona e în partea de sus a scalei din codul seismic. Cere anul construcției, expertiza tehnică și dacă blocul a fost consolidat.',
+    );
+    expect(html).not.toContain('din cauza cutremurelor mari din Vrancea');
   });
 
   it('shows the Vrancea list without a map when no earthquake was found nearby', async () => {
