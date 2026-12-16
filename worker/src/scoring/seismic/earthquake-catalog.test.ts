@@ -82,4 +82,59 @@ describe('createEarthquakeCatalog', () => {
       code: 'earthquake_catalogue_failed',
     });
   });
+
+  it('asks USGS for the deep Vrancea earthquakes once a day', async () => {
+    const urls: string[] = [];
+    let now = new Date('2026-12-16T08:00:00Z');
+    const catalog = createEarthquakeCatalog(
+      (input) => {
+        urls.push(
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+        );
+        return Promise.resolve(
+          jsonResponse({
+            features: [
+              {
+                properties: {
+                  mag: 7.5,
+                  magType: 'mwc',
+                  place: '4 km SE of Vrâncioaia, Romania',
+                  time: Date.parse('1977-03-04T19:21:54Z'),
+                  type: 'earthquake',
+                },
+                geometry: { coordinates: [26.761, 45.772, 94] },
+              },
+            ],
+          }),
+        );
+      },
+      () => now,
+    );
+    const first = await catalog.vrancea();
+    expect(first.events[0]).toMatchObject({ magnitude: 7.5, depthKm: 94, magnitudeType: 'mwc' });
+    expect(first.retrievedAt.toISOString()).toBe('2026-12-16T08:00:00.000Z');
+    const url = new URL(urls[0] ?? '');
+    expect(url.host).toBe('earthquake.usgs.gov');
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+      minlatitude: '45.2',
+      maxlatitude: '46.1',
+      minlongitude: '25.9',
+      maxlongitude: '27.2',
+      mindepth: '60',
+      minmagnitude: '5',
+      starttime: '1900-01-01',
+    });
+    now = new Date('2026-12-16T20:00:00Z');
+    await catalog.vrancea();
+    expect(urls).toHaveLength(1);
+    now = new Date('2026-12-17T09:00:00Z');
+    const later = await catalog.vrancea();
+    expect(urls).toHaveLength(2);
+    expect(later.retrievedAt.toISOString()).toBe('2026-12-17T09:00:00.000Z');
+  });
+
+  it('fails with a code when USGS does not answer the Vrancea query', async () => {
+    const catalog = createEarthquakeCatalog(() => Promise.resolve(jsonResponse({}, 503)));
+    await expect(catalog.vrancea()).rejects.toMatchObject({ code: 'earthquake_catalogue_failed' });
+  });
 });

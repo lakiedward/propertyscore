@@ -8,9 +8,22 @@ export const EARTHQUAKE_QUERY = {
   startYear: 1900,
 } as const;
 
+export const VRANCEA_QUERY = {
+  minLatitude: 45.2,
+  maxLatitude: 46.1,
+  minLongitude: 25.9,
+  maxLongitude: 27.2,
+  minDepthKm: 60,
+  minMagnitude: 5,
+  startYear: 1900,
+  centre: { longitude: 26.6, latitude: 45.7 },
+  maxDistanceKm: 300,
+  listedCount: 6,
+} as const;
+
 const SAME_EVENT_SECONDS = 90;
 const SAME_EVENT_KM = 100;
-const EMSC_EARTHQUAKE_TYPES = new Set(['ke', 'se']);
+const EMSC_EARTHQUAKE_TYPES = new Set(['ke']);
 const USGS_PLACE = /^\d+\s*km\s+[NSEW]{1,3}\s+of\s+(.+?),\s*[^,]+$/;
 
 type CatalogueKey = 'usgs' | 'emsc';
@@ -19,6 +32,8 @@ export type CatalogueEvent = {
   catalogue: CatalogueKey;
   time: string;
   magnitude: number;
+  magnitudeType: string | null;
+  depthKm: number | null;
   longitude: number;
   latitude: number;
   place: string | null;
@@ -56,6 +71,8 @@ export type EarthquakeReport = {
   events: {
     date: string;
     magnitude: number;
+    magnitude_type: string | null;
+    depth_km: number | null;
     distance_km: number;
     place: string | null;
     location: [number, number];
@@ -63,16 +80,39 @@ export type EarthquakeReport = {
   }[];
 };
 
+export type VranceaEvent = {
+  date: string;
+  magnitude: number;
+  magnitude_type: string | null;
+  depth_km: number | null;
+  distance_km: number;
+  location: [number, number];
+};
+
+export type VranceaReport = {
+  distance_km: number;
+  since_year: number;
+  min_magnitude: number;
+  min_depth_km: number;
+  count: number;
+  retrieved_on: string;
+  source: EarthquakeSource;
+  strongest: VranceaEvent;
+  latest: VranceaEvent;
+  events: VranceaEvent[];
+};
+
 const usgsSchema = z.object({
   features: z.array(
     z.object({
       properties: z.object({
         mag: z.number().nullable(),
+        magType: z.string().nullable().optional(),
         place: z.string().nullable(),
         time: z.number(),
         type: z.string(),
       }),
-      geometry: z.object({ coordinates: z.array(z.number()).min(2) }),
+      geometry: z.object({ coordinates: z.array(z.number().nullable()).min(2) }),
     }),
   ),
 });
@@ -82,6 +122,8 @@ const emscSchema = z.object({
     z.object({
       properties: z.object({
         mag: z.number().nullable(),
+        magtype: z.string().nullable().optional(),
+        depth: z.number().nullable().optional(),
         time: z.string(),
         lat: z.number(),
         lon: z.number(),
@@ -97,17 +139,31 @@ export function usgsPlace(place: string | null): string | null {
   return name;
 }
 
+function magnitudeType(value: string | null | undefined): string | null {
+  const type = value?.trim().toLowerCase();
+  return type === undefined || type === '' ? null : type;
+}
+
 export function parseUsgsEvents(body: unknown): CatalogueEvent[] {
   return usgsSchema.parse(body).features.flatMap((feature) => {
-    const { mag, place, time, type } = feature.properties;
-    const [longitude, latitude] = feature.geometry.coordinates;
-    if (mag === null || type !== 'earthquake' || longitude === undefined || latitude === undefined)
+    const { mag, magType, place, time, type } = feature.properties;
+    const [longitude, latitude, depth] = feature.geometry.coordinates;
+    if (
+      mag === null ||
+      type !== 'earthquake' ||
+      longitude === undefined ||
+      longitude === null ||
+      latitude === undefined ||
+      latitude === null
+    )
       return [];
     return [
       {
         catalogue: 'usgs' as const,
         time: new Date(time).toISOString(),
         magnitude: mag,
+        magnitudeType: magnitudeType(magType),
+        depthKm: depth ?? null,
         longitude,
         latitude,
         place: usgsPlace(place),
@@ -118,13 +174,15 @@ export function parseUsgsEvents(body: unknown): CatalogueEvent[] {
 
 export function parseEmscEvents(body: unknown): CatalogueEvent[] {
   return emscSchema.parse(body).features.flatMap((feature) => {
-    const { mag, time, lat, lon, evtype } = feature.properties;
+    const { mag, magtype, depth, time, lat, lon, evtype } = feature.properties;
     if (mag === null || (evtype != null && !EMSC_EARTHQUAKE_TYPES.has(evtype))) return [];
     return [
       {
         catalogue: 'emsc' as const,
         time: new Date(time).toISOString(),
         magnitude: mag,
+        magnitudeType: magnitudeType(magtype),
+        depthKm: depth ?? null,
         longitude: lon,
         latitude: lat,
         place: null,
@@ -133,7 +191,10 @@ export function parseEmscEvents(body: unknown): CatalogueEvent[] {
   });
 }
 
-function kilometres(from: { longitude: number; latitude: number }, to: CatalogueEvent): number {
+function kilometres(
+  from: { longitude: number; latitude: number },
+  to: { longitude: number; latitude: number },
+): number {
   return (
     distanceMeters(
       { lng: from.longitude, lat: from.latitude },
@@ -160,6 +221,14 @@ function roundTo(value: number, digits: number): number {
   return Math.round(value * factor) / factor;
 }
 
+function roundedDepth(event: CatalogueEvent): number | null {
+  return event.depthKm === null ? null : Math.round(event.depthKm);
+}
+
+function location(event: CatalogueEvent): [number, number] {
+  return [roundTo(event.longitude, 4), roundTo(event.latitude, 4)];
+}
+
 export function buildEarthquakeReport(input: {
   longitude: number;
   latitude: number;
@@ -176,26 +245,81 @@ export function buildEarthquakeReport(input: {
     .map(({ event, distanceKm }) => ({
       date: event.time.slice(0, 10),
       magnitude: roundTo(event.magnitude, 1),
+      magnitude_type: event.magnitudeType,
+      depth_km: roundedDepth(event),
       distance_km: Math.round(distanceKm),
       place: event.place,
-      location: [roundTo(event.longitude, 4), roundTo(event.latitude, 4)] as [number, number],
+      location: location(event),
       catalogue: event.catalogue,
     }));
   const used = new Set(events.map((event) => event.catalogue));
   const sources = (['usgs', 'emsc'] as const)
     .filter((key) => used.has(key))
     .map((key) => EARTHQUAKE_SOURCES[key]);
-  const firstYear = events[0] === undefined ? null : Number(events[0].date.slice(0, 4));
   return {
     catalogue:
       sources.length === 0
         ? 'catalogul USGS și EMSC'
         : `catalogul ${sources.map((source) => source.key.toUpperCase()).join(' și ')}`,
-    since_year: firstYear ?? EARTHQUAKE_QUERY.startYear,
+    since_year: EARTHQUAKE_QUERY.startYear,
     radius_km: EARTHQUAKE_QUERY.radiusKm,
     min_magnitude: EARTHQUAKE_QUERY.minMagnitude,
     retrieved_on: input.retrievedOn,
     sources,
     events,
+  };
+}
+
+export function vranceaDistanceKm(address: { longitude: number; latitude: number }): number {
+  return kilometres(address, VRANCEA_QUERY.centre);
+}
+
+function isVranceaEvent(event: CatalogueEvent): boolean {
+  return (
+    event.latitude >= VRANCEA_QUERY.minLatitude &&
+    event.latitude <= VRANCEA_QUERY.maxLatitude &&
+    event.longitude >= VRANCEA_QUERY.minLongitude &&
+    event.longitude <= VRANCEA_QUERY.maxLongitude &&
+    event.depthKm !== null &&
+    event.depthKm >= VRANCEA_QUERY.minDepthKm &&
+    event.magnitude >= VRANCEA_QUERY.minMagnitude &&
+    Number(event.time.slice(0, 4)) >= VRANCEA_QUERY.startYear
+  );
+}
+
+function strongerFirst(left: CatalogueEvent, right: CatalogueEvent): number {
+  return right.magnitude - left.magnitude || left.time.localeCompare(right.time);
+}
+
+export function buildVranceaReport(input: {
+  longitude: number;
+  latitude: number;
+  events: readonly CatalogueEvent[];
+  retrievedOn: string;
+}): VranceaReport | null {
+  const events = input.events.filter(isVranceaEvent);
+  const byStrength = [...events].sort(strongerFirst);
+  const latest = [...events].sort((left, right) => right.time.localeCompare(left.time))[0];
+  const strongest = byStrength[0];
+  if (strongest === undefined || latest === undefined) return null;
+  const toReport = (event: CatalogueEvent): VranceaEvent => ({
+    date: event.time.slice(0, 10),
+    magnitude: roundTo(event.magnitude, 1),
+    magnitude_type: event.magnitudeType,
+    depth_km: roundedDepth(event),
+    distance_km: Math.round(kilometres(input, event)),
+    location: location(event),
+  });
+  return {
+    distance_km: Math.round(vranceaDistanceKm(input)),
+    since_year: VRANCEA_QUERY.startYear,
+    min_magnitude: VRANCEA_QUERY.minMagnitude,
+    min_depth_km: VRANCEA_QUERY.minDepthKm,
+    count: events.length,
+    retrieved_on: input.retrievedOn,
+    source: EARTHQUAKE_SOURCES.usgs,
+    strongest: toReport(strongest),
+    latest: toReport(latest),
+    events: byStrength.slice(0, VRANCEA_QUERY.listedCount).map(toReport),
   };
 }

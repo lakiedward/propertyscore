@@ -1,6 +1,7 @@
 import { WorkerError } from '../../lib/errors.ts';
 import {
   EARTHQUAKE_QUERY,
+  VRANCEA_QUERY,
   parseEmscEvents,
   parseUsgsEvents,
   type CatalogueEvent,
@@ -12,6 +13,7 @@ const RESPONSE_TIMEOUT_MS = 30_000;
 const KM_PER_DEGREE = 111.195;
 const QUERY_MARGIN_KM = 5;
 const USER_AGENT = 'PropertyScore/1.0 (+https://propertyscore.ro)';
+const VRANCEA_CACHE_MS = 24 * 60 * 60 * 1000;
 
 type Fetch = typeof fetch;
 
@@ -25,6 +27,7 @@ export type EarthquakeCatalog = {
     emsc: CatalogueEvent[];
     failed: { catalogue: CatalogueKey; error: unknown }[];
   }>;
+  vrancea: () => Promise<{ events: CatalogueEvent[]; retrievedAt: Date }>;
 };
 
 const COORDINATE_DECIMALS = 3;
@@ -59,6 +62,22 @@ function emscUrl({ longitude, latitude }: EarthquakeQuery): string {
     orderby: 'time-asc',
   });
   return `${EMSC_QUERY_URL}?${params.toString()}`;
+}
+
+function vranceaUrl(): string {
+  const params = new URLSearchParams({
+    format: 'geojson',
+    minlatitude: String(VRANCEA_QUERY.minLatitude),
+    maxlatitude: String(VRANCEA_QUERY.maxLatitude),
+    minlongitude: String(VRANCEA_QUERY.minLongitude),
+    maxlongitude: String(VRANCEA_QUERY.maxLongitude),
+    mindepth: String(VRANCEA_QUERY.minDepthKm),
+    minmagnitude: String(VRANCEA_QUERY.minMagnitude),
+    starttime: `${String(VRANCEA_QUERY.startYear)}-01-01`,
+    eventtype: 'earthquake',
+    orderby: 'time-asc',
+  });
+  return `${USGS_QUERY_URL}?${params.toString()}`;
 }
 
 async function readJson(
@@ -99,8 +118,23 @@ async function readJson(
   }
 }
 
-export function createEarthquakeCatalog(fetchImpl: Fetch = fetch): EarthquakeCatalog {
+export function createEarthquakeCatalog(
+  fetchImpl: Fetch = fetch,
+  now: () => Date = () => new Date(),
+): EarthquakeCatalog {
+  let vranceaCache: { events: CatalogueEvent[]; retrievedAt: Date } | null = null;
   return {
+    vrancea: async () => {
+      const at = now();
+      if (
+        vranceaCache !== null &&
+        at.getTime() - vranceaCache.retrievedAt.getTime() < VRANCEA_CACHE_MS
+      )
+        return vranceaCache;
+      const events = parseUsgsEvents(await readJson(fetchImpl, vranceaUrl(), null));
+      vranceaCache = { events, retrievedAt: at };
+      return vranceaCache;
+    },
     near: async (query) => {
       const [usgs, emsc] = await Promise.allSettled([
         readJson(fetchImpl, usgsUrl(query), null).then(parseUsgsEvents),
