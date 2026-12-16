@@ -79,8 +79,10 @@ describe('SeismicChapter', { timeout: 20_000 }, () => {
     const vrancea = within(screen.getByRole('list', { name: copy.vrancea.label }));
     const rows = vrancea.getAllByRole('listitem').map((row) => row.textContent);
     expect(rows).toHaveLength(5);
-    expect(rows[1]).toMatch(/4 martie 1977.*la 94 km adâncime.*156/);
-    expect(rows[4]).toMatch(/18 noiembrie 2026.*cel mai recent · la 127 km adâncime/);
+    expect(rows[1]).toMatch(/4 martie 1977.*lângă Spulber · la 94 km adâncime.*156/);
+    expect(rows[4]).toMatch(
+      /18 noiembrie 2026.*cel mai recent · lângă Comandău · la 127 km adâncime/,
+    );
     expect(
       screen.getByRole('heading', { level: 3, name: 'În jur, sub 60 km' }),
     ).toBeInTheDocument();
@@ -100,7 +102,7 @@ describe('SeismicChapter', { timeout: 20_000 }, () => {
       screen.getByText(/din cauza cutremurelor mari din Vrancea, aflată la circa 140 km\./),
     ).toBeInTheDocument();
     expect(
-      await screen.findByRole('img', { name: 'Spre Vrancea, la circa 140 km' }),
+      await screen.findByRole('img', { name: 'Cutremur de magnitudine 3,8, în 2011' }),
     ).toBeInTheDocument();
   });
 

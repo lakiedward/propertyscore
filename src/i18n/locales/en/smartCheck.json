@@ -1016,7 +1016,8 @@
           "keyQuake": "earthquake, the bigger the circle, the stronger it was",
           "keyTop": "the {{count}} strongest, numbered as in the list",
           "quakeLabel": "Earthquake of magnitude {{magnitude}}",
-          "ring": "{{km}} km"
+          "ring": "{{km}} km",
+          "quakeYearLabel": "Magnitude {{magnitude}} earthquake, in {{year}}"
         },
         "list": {
           "eyebrow": "Since {{since}}",
@@ -1033,9 +1034,8 @@
           "title": "The major earthquakes from Vrancea",
           "label": "The major earthquakes from Vrancea",
           "latest": "the latest",
-          "pointer": "Vrancea, {{km}} km",
-          "pointerLabel": "Towards Vrancea, about {{km}} km away",
-          "source": "Vrancea: the USGS catalogue, since {{since}}, magnitude {{min}} or higher, focus at least {{depth}} km deep{{retrieved}}."
+          "source": "Vrancea: the USGS catalogue, since {{since}}, magnitude {{min}} or higher, focus at least {{depth}} km deep{{retrieved}}.",
+          "mapLabel": "Map of the earthquakes nearby and in Vrancea, around the address"
         },
         "conclusion": {
           "low": {

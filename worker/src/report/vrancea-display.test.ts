@@ -6,9 +6,7 @@ import {
   kmRange,
   listedVranceaEvents,
   nearbyDepthKm,
-  pointTowardsVrancea,
   roundedKm,
-  vranceaBearingDegrees,
   vranceaSpan,
 } from './vrancea-display.ts';
 
@@ -81,22 +79,5 @@ describe('nearbyDepthKm', () => {
     expect(nearbyDepthKm(null)).toBeNull();
     expect(nearbyDepthKm(9)).toBe(9);
     expect(nearbyDepthKm(24)).toBe(24);
-  });
-});
-
-describe('Vrancea direction', () => {
-  it('points north-east from București and south-west from Iași', () => {
-    expect(vranceaBearingDegrees(26.1327, 44.4432)).toBeGreaterThan(0);
-    expect(vranceaBearingDegrees(26.1327, 44.4432)).toBeLessThan(45);
-    expect(vranceaBearingDegrees(27.5183, 47.1845)).toBeGreaterThan(180);
-    expect(vranceaBearingDegrees(27.5183, 47.1845)).toBeLessThan(270);
-  });
-
-  it('places the pointer the given distance from the address, towards Vrancea', () => {
-    const [longitude, latitude] = pointTowardsVrancea(26.1327, 44.4432, 42);
-    const kmNorth = (latitude - 44.4432) * 111.2;
-    const kmEast = (longitude - 26.1327) * 111.2 * Math.cos((44.4432 * Math.PI) / 180);
-    expect(Math.hypot(kmNorth, kmEast)).toBeCloseTo(42, 0);
-    expect(kmNorth).toBeGreaterThan(kmEast);
   });
 });

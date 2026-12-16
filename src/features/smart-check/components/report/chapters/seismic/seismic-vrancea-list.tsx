@@ -39,6 +39,7 @@ export function SeismicVranceaList({ vrancea }: SeismicVranceaListProps) {
             isLatestVranceaEvent(event, vrancea.latest, index)
               ? t('report.chapters.seismic.vrancea.latest')
               : null,
+            event.place ? t('report.chapters.seismic.list.near', { place: event.place }) : null,
             event.depth_km === null
               ? null
               : t('report.chapters.seismic.list.depth', {

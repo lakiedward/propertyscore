@@ -67,18 +67,34 @@ describe('seismic chapter, Vrancea block', () => {
       'Cutremurele mari vin din Vrancea, de la 120–160 km distanță și de la 90–150 km adâncime. Ultimul de cel puțin 5: 5,3, pe 18 noiembrie 2026.',
     );
     expect(html).toContain('Cutremurele mari din Vrancea');
-    expect(html).toContain('4 martie 1977 la 94 km adâncime 156 km');
-    expect(html).toContain('18 noiembrie 2026 cel mai recent · la 127 km adâncime 141 km');
+    expect(html).toContain('4 martie 1977 lângă Spulber · la 94 km adâncime 156 km');
+    expect(html).toContain(
+      '18 noiembrie 2026 cel mai recent · lângă Comandău · la 127 km adâncime 141 km',
+    );
     expect(html).toContain('În jur, sub 60 km');
-    expect(html).toContain('29 august 2013 la 9 km adâncime 58 km');
-    expect(html).toContain('26 ianuarie 2008 39 km');
+    expect(html).toContain('29 august 2013 lângă Cetatea · la 9 km adâncime 58 km');
+    expect(html).toContain('26 ianuarie 2008 lângă Răcari 39 km');
     expect(html).toContain('din 1900 încoace, magnitudine de cel puțin 3,5');
     expect(html).toContain(
       'Vrancea: catalogul USGS, din 1900 încoace, magnitudine de cel puțin 5, focar la cel puțin 60 km adâncime, citite pe 16 decembrie 2026.',
     );
     expect(html).toContain('din cauza cutremurelor mari din Vrancea, aflată la circa 140 km.');
-    const pointer = chapter?.maps[0]?.markers.find((marker) => marker.html.includes('se-vr'));
-    expect(pointer?.html).toContain('Vrancea, 140 km');
+    expect(chapter?.maps).toHaveLength(1);
+    const map = chapter?.maps[0];
+    const tags = map?.markers.map((marker) => text(marker.html)).filter(Boolean) ?? [];
+    expect(tags).toEqual(
+      expect.arrayContaining([
+        '1940',
+        '1977',
+        '1986',
+        '2011',
+        'Ploiești',
+        '25 km',
+        '50 km',
+        'Strada Avrig 62',
+      ]),
+    );
+    expect(map?.layers).toHaveLength(2);
   });
 
   it('writes the same block in English', async () => {
@@ -126,7 +142,8 @@ describe('seismic chapter, Vrancea block', () => {
     expect(html).toContain('Cel mai puternic cutremur din jur: 4,0, în 2013');
     expect(html).toContain('Cele mai puternice cutremure la mai puțin de 60 km');
     expect(html).not.toContain('Cutremurele mari din Vrancea');
-    expect(chapter?.maps[0]?.markers.some((marker) => marker.html.includes('se-vr'))).toBe(false);
+    expect(chapter?.maps).toHaveLength(1);
+    expect(chapter?.maps[0]?.markers.some((marker) => marker.html.includes('se-lb'))).toBe(false);
     expect(html).toContain(
       'Zona e în partea de sus a scalei din codul seismic. Cere anul construcției, expertiza tehnică și dacă blocul a fost consolidat.',
     );
@@ -144,7 +161,7 @@ describe('seismic chapter, Vrancea block', () => {
         seismic: { ...seismic, earthquakes: { ...seismic.earthquakes, events: [] } },
       },
     });
-    expect(chapter?.maps).toEqual([]);
+    expect(chapter?.maps.map((map) => map.id)).toEqual(['map-seismic']);
     expect(text(chapter?.html ?? '')).toContain('Cutremurele mari din Vrancea');
   });
 

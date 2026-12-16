@@ -1031,7 +1031,8 @@
           "keyQuake": "cutremur, cu cât mai mare cercul, cu atât mai puternic",
           "keyTop": "cele mai puternice {{count}}, cu numărul din listă",
           "quakeLabel": "Cutremur de magnitudine {{magnitude}}",
-          "ring": "{{km}} km"
+          "ring": "{{km}} km",
+          "quakeYearLabel": "Cutremur de magnitudine {{magnitude}}, în {{year}}"
         },
         "list": {
           "eyebrow": "Din {{since}} încoace",
@@ -1048,9 +1049,8 @@
           "title": "Cutremurele mari din Vrancea",
           "label": "Cutremurele mari din Vrancea",
           "latest": "cel mai recent",
-          "pointer": "Vrancea, {{km}} km",
-          "pointerLabel": "Spre Vrancea, la circa {{km}} km",
-          "source": "Vrancea: catalogul USGS, din {{since}} încoace, magnitudine de cel puțin {{min}}, focar la cel puțin {{depth}} km adâncime{{retrieved}}."
+          "source": "Vrancea: catalogul USGS, din {{since}} încoace, magnitudine de cel puțin {{min}}, focar la cel puțin {{depth}} km adâncime{{retrieved}}.",
+          "mapLabel": "Harta cutremurelor din jur și din Vrancea, față de adresă"
         },
         "conclusion": {
           "low": {

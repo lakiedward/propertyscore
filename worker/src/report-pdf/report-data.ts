@@ -318,6 +318,7 @@ const vranceaEventSchema = z.object({
   magnitude: z.number(),
   depth_km: z.number().nullable().default(null),
   distance_km: z.number(),
+  place: z.string().nullable().default(null),
   location: position,
 });
 

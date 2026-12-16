@@ -35,7 +35,7 @@
         "magnitude_type": "md",
         "depth_km": 2,
         "distance_km": 42,
-        "place": null,
+        "place": "Radovanu",
         "location": [26.4954, 44.1733],
         "catalogue": "emsc"
       },
@@ -45,7 +45,7 @@
         "magnitude_type": "ml",
         "depth_km": 0,
         "distance_km": 59,
-        "place": null,
+        "place": "Răzvani",
         "location": [26.877, 44.41],
         "catalogue": "usgs"
       },
@@ -65,7 +65,7 @@
         "magnitude_type": "md",
         "depth_km": 8,
         "distance_km": 31,
-        "place": null,
+        "place": "Lipia",
         "location": [26.2736, 44.7006],
         "catalogue": "emsc"
       },
@@ -75,7 +75,7 @@
         "magnitude_type": "md",
         "depth_km": 5,
         "distance_km": 39,
-        "place": null,
+        "place": "Răcari",
         "location": [25.7309, 44.6389],
         "catalogue": "emsc"
       },
@@ -85,7 +85,7 @@
         "magnitude_type": "md",
         "depth_km": 24,
         "distance_km": 18,
-        "place": null,
+        "place": "Dascălu",
         "location": [26.2218, 44.5944],
         "catalogue": "emsc"
       },
@@ -95,7 +95,7 @@
         "magnitude_type": "md",
         "depth_km": 12,
         "distance_km": 45,
-        "place": null,
+        "place": "Letca Veche",
         "location": [25.7021, 44.1858],
         "catalogue": "emsc"
       },
@@ -105,7 +105,7 @@
         "magnitude_type": "md",
         "depth_km": 20,
         "distance_km": 47,
-        "place": null,
+        "place": "Bărcănești",
         "location": [26.6487, 44.6508],
         "catalogue": "emsc"
       },
@@ -115,7 +115,7 @@
         "magnitude_type": "md",
         "depth_km": 24,
         "distance_km": 15,
-        "place": null,
+        "place": "Tunari",
         "location": [26.1911, 44.5686],
         "catalogue": "emsc"
       },
@@ -125,7 +125,7 @@
         "magnitude_type": "ml",
         "depth_km": 9,
         "distance_km": 58,
-        "place": null,
+        "place": "Cetatea",
         "location": [25.88, 43.95],
         "catalogue": "emsc"
       }
@@ -150,6 +150,7 @@
       "magnitude_type": "mw",
       "depth_km": 150,
       "distance_km": 144,
+      "place": "Comandău",
       "location": [26.426, 45.72]
     },
     "latest": {
@@ -158,6 +159,7 @@
       "magnitude_type": "mww",
       "depth_km": 127,
       "distance_km": 141,
+      "place": "Comandău",
       "location": [26.4608, 45.693]
     },
     "events": [
@@ -167,6 +169,7 @@
         "magnitude_type": "ms",
         "depth_km": 130,
         "distance_km": 167,
+        "place": "Ghelința",
         "location": [26.379, 45.931]
       },
       {
@@ -175,6 +178,7 @@
         "magnitude_type": "mw",
         "depth_km": 155,
         "distance_km": 157,
+        "place": "Paltin",
         "location": [26.585, 45.815]
       },
       {
@@ -183,6 +187,7 @@
         "magnitude_type": "mw",
         "depth_km": 105,
         "distance_km": 162,
+        "place": "Păulești",
         "location": [26.624, 45.861]
       },
       {
@@ -191,6 +196,7 @@
         "magnitude_type": "mw",
         "depth_km": 130,
         "distance_km": 129,
+        "place": "Gura Teghii",
         "location": [26.383, 45.59]
       },
       {
@@ -199,6 +205,7 @@
         "magnitude_type": "mw",
         "depth_km": 150,
         "distance_km": 144,
+        "place": "Comandău",
         "location": [26.426, 45.72]
       },
       {
@@ -207,6 +214,7 @@
         "magnitude_type": "mw",
         "depth_km": 86,
         "distance_km": 148,
+        "place": "Nereju Mic",
         "location": [26.606, 45.734]
       },
       {
@@ -215,6 +223,7 @@
         "magnitude_type": "mb",
         "depth_km": 73,
         "distance_km": 146,
+        "place": "Comandău",
         "location": [26.477, 45.735]
       },
       {
@@ -223,6 +232,7 @@
         "magnitude_type": "mb",
         "depth_km": 145,
         "distance_km": 149,
+        "place": "Nereju Mic",
         "location": [26.531, 45.75]
       },
       {
@@ -231,6 +241,7 @@
         "magnitude_type": "mb",
         "depth_km": 146,
         "distance_km": 141,
+        "place": "Nereju Mic",
         "location": [26.492, 45.681]
       },
       {
@@ -239,6 +250,7 @@
         "magnitude_type": "mwc",
         "depth_km": 94,
         "distance_km": 156,
+        "place": "Spulber",
         "location": [26.761, 45.772]
       },
       {
@@ -247,6 +259,7 @@
         "magnitude_type": "mb",
         "depth_km": 164,
         "distance_km": 145,
+        "place": "Nereju Mic",
         "location": [26.479, 45.725]
       },
       {
@@ -255,6 +268,7 @@
         "magnitude_type": "mb",
         "depth_km": 120,
         "distance_km": 124,
+        "place": "Cașoca",
         "location": [26.327, 45.552]
       },
       {
@@ -263,6 +277,7 @@
         "magnitude_type": "mb",
         "depth_km": 154,
         "distance_km": 125,
+        "place": "Cașoca",
         "location": [26.298, 45.56]
       },
       {
@@ -271,6 +286,7 @@
         "magnitude_type": "mb",
         "depth_km": 152,
         "distance_km": 132,
+        "place": "Cașoca",
         "location": [26.339, 45.618]
       },
       {
@@ -279,6 +295,7 @@
         "magnitude_type": "mw",
         "depth_km": 107,
         "distance_km": 144,
+        "place": "Nereju Mic",
         "location": [26.506, 45.711]
       },
       {
@@ -287,6 +304,7 @@
         "magnitude_type": "mw",
         "depth_km": 132,
         "distance_km": 124,
+        "place": "Cașoca",
         "location": [26.316, 45.547]
       },
       {
@@ -295,6 +313,7 @@
         "magnitude_type": "mw",
         "depth_km": 89,
         "distance_km": 161,
+        "place": "Nistorești",
         "location": [26.668, 45.841]
       },
       {
@@ -303,6 +322,7 @@
         "magnitude_type": "mw",
         "depth_km": 88,
         "distance_km": 160,
+        "place": "Năruja",
         "location": [26.769, 45.811]
       },
       {
@@ -311,6 +331,7 @@
         "magnitude_type": "mb",
         "depth_km": 137,
         "distance_km": 143,
+        "place": "Nereju Mic",
         "location": [26.656, 45.671]
       },
       {
@@ -319,6 +340,7 @@
         "magnitude_type": "mb",
         "depth_km": 136,
         "distance_km": 147,
+        "place": "Nereju Mic",
         "location": [26.565, 45.727]
       },
       {
@@ -327,6 +349,7 @@
         "magnitude_type": "mwc",
         "depth_km": 154,
         "distance_km": 131,
+        "place": "Cașoca",
         "location": [26.299, 45.612]
       },
       {
@@ -335,6 +358,7 @@
         "magnitude_type": "mwc",
         "depth_km": 156,
         "distance_km": 114,
+        "place": "Lunca Jariștei",
         "location": [26.183, 45.464]
       },
       {
@@ -343,6 +367,7 @@
         "magnitude_type": "mwc",
         "depth_km": 133,
         "distance_km": 149,
+        "place": "Nereju Mic",
         "location": [26.58, 45.743]
       },
       {
@@ -351,6 +376,7 @@
         "magnitude_type": "mwc",
         "depth_km": 142,
         "distance_km": 140,
+        "place": "Comandău",
         "location": [26.416, 45.688]
       },
       {
@@ -359,6 +385,7 @@
         "magnitude_type": "mwc",
         "depth_km": 129,
         "distance_km": 153,
+        "place": "Spulber",
         "location": [26.734, 45.749]
       },
       {
@@ -367,6 +394,7 @@
         "magnitude_type": "mb",
         "depth_km": 163,
         "distance_km": 147,
+        "place": "Nereju Mic",
         "location": [26.568, 45.726]
       },
       {
@@ -375,6 +403,7 @@
         "magnitude_type": "mwb",
         "depth_km": 96,
         "distance_km": 154,
+        "place": "Paltin",
         "location": [26.622, 45.787]
       },
       {
@@ -383,6 +412,7 @@
         "magnitude_type": "mwc",
         "depth_km": 149,
         "distance_km": 140,
+        "place": "Comandău",
         "location": [26.437, 45.684]
       },
       {
@@ -391,6 +421,7 @@
         "magnitude_type": "mwc",
         "depth_km": 139,
         "distance_km": 148,
+        "place": "Nereju Mic",
         "location": [26.695, 45.714]
       },
       {
@@ -399,6 +430,7 @@
         "magnitude_type": "mwb",
         "depth_km": 101,
         "distance_km": 140,
+        "place": "Nereju Mic",
         "location": [26.606, 45.654]
       },
       {
@@ -407,6 +439,7 @@
         "magnitude_type": "mww",
         "depth_km": 127,
         "distance_km": 144,
+        "place": "Nereju Mic",
         "location": [26.5781, 45.7013]
       },
       {
@@ -415,6 +448,7 @@
         "magnitude_type": "mww",
         "depth_km": 92,
         "distance_km": 148,
+        "place": "Nereju Mic",
         "location": [26.6097, 45.7275]
       },
       {
@@ -423,6 +457,7 @@
         "magnitude_type": "mww",
         "depth_km": 97,
         "distance_km": 145,
+        "place": "Nereju Mic",
         "location": [26.5283, 45.7144]
       },
       {
@@ -431,6 +466,7 @@
         "magnitude_type": "mww",
         "depth_km": 151,
         "distance_km": 137,
+        "place": "Comandău",
         "location": [26.3972, 45.6575]
       },
       {
@@ -439,6 +475,7 @@
         "magnitude_type": "mww",
         "depth_km": 153,
         "distance_km": 122,
+        "place": "Gura Teghii",
         "location": [26.4901, 45.5117]
       },
       {
@@ -447,6 +484,7 @@
         "magnitude_type": "mww",
         "depth_km": 133,
         "distance_km": 125,
+        "place": "Cașoca",
         "location": [26.2679, 45.5663]
       },
       {
@@ -455,6 +493,7 @@
         "magnitude_type": "mww",
         "depth_km": 127,
         "distance_km": 141,
+        "place": "Comandău",
         "location": [26.4608, 45.693]
       }
     ]

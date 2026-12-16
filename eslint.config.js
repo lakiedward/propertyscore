@@ -125,7 +125,7 @@ export default defineConfig([
           patterns: [
             {
               regex:
-                '(?:^|/)worker/src/(?!report/zone-distribution\\.ts$|report/score-display\\.ts$|report/vrancea-display\\.ts$|report-pdf/fixtures/(?:example-report|report-140-scores|seismic-vrancea-avrig)\\.json$)',
+                '(?:^|/)worker/src/(?!report/zone-distribution\\.ts$|report/score-display\\.ts$|report/vrancea-display\\.ts$|report/seismic-map-layout\\.ts$|report-pdf/fixtures/(?:example-report|report-140-scores|seismic-vrancea-avrig)\\.json$)',
               message: 'Keep frontend runtime modules independent of the worker.',
             },
           ],

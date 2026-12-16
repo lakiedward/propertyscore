@@ -16,7 +16,8 @@ import {
 } from '../../../seismic.utils';
 import type { ReportChapterProps } from '../report-chapter-props';
 import { SeismicConclusion } from './seismic/seismic-conclusion';
-import { SeismicMapBlock, SeismicVranceaCard } from './seismic/seismic-map-block';
+import { SeismicMapBlock } from './seismic/seismic-map-block';
+import { SeismicVranceaSection } from './seismic/seismic-vrancea-section';
 import { SeismicScaleCard } from './seismic/seismic-scale-card';
 
 const SEISMIC_TITLE_ID = 'report-chapter-seismic';
@@ -158,10 +159,15 @@ export function SeismicChapter({ report }: ReportChapterProps) {
         title={title}
         lead={lead}
       />
-      {earthquakes ? (
+      {vrancea ? (
+        <SeismicVranceaSection
+          report={report}
+          seismic={seismic}
+          vrancea={vrancea}
+          earthquakes={earthquakes}
+        />
+      ) : earthquakes ? (
         <SeismicMapBlock report={report} seismic={seismic} earthquakes={earthquakes} />
-      ) : vrancea ? (
-        <SeismicVranceaCard report={report} seismic={seismic} vrancea={vrancea} />
       ) : (
         <SeismicConclusion report={report} seismic={seismic} earthquakes={null} />
       )}
