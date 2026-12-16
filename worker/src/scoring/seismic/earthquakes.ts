@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { listedVranceaEvents } from '../../report/vrancea-display.ts';
 import { distanceMeters } from '../accessibility/geo.ts';
 
 export const EARTHQUAKE_QUERY = {
@@ -20,6 +21,7 @@ export const VRANCEA_QUERY = {
   maxDistanceKm: 300,
 } as const;
 
+export const LISTED_NEARBY = 6;
 const SAME_EVENT_SECONDS = 90;
 const SAME_EVENT_KM = 100;
 const EMSC_EARTHQUAKE_TYPES = new Set(['ke']);
@@ -283,29 +285,49 @@ function location(event: CatalogueEvent): [number, number] {
   return [roundTo(event.longitude, 4), roundTo(event.latitude, 4)];
 }
 
-export function buildEarthquakeReport(input: {
+type NearbyInput = {
   longitude: number;
   latitude: number;
   usgs: readonly CatalogueEvent[];
   emsc: readonly CatalogueEvent[];
-  retrievedOn: string;
-}): EarthquakeReport {
-  const events = mergeCatalogues(input.usgs, input.emsc)
+};
+
+function nearbyEvents(input: NearbyInput): { event: CatalogueEvent; distanceKm: number }[] {
+  return mergeCatalogues(input.usgs, input.emsc)
     .map((event) => ({ event, distanceKm: kilometres(input, event) }))
     .filter(
       ({ event, distanceKm }) =>
         distanceKm <= EARTHQUAKE_QUERY.radiusKm && event.magnitude >= EARTHQUAKE_QUERY.minMagnitude,
-    )
+    );
+}
+
+export function listedNearby(input: NearbyInput): CatalogueEvent[] {
+  return nearbyEvents(input)
     .map(({ event, distanceKm }) => ({
-      date: event.time.slice(0, 10),
+      event,
       magnitude: roundTo(event.magnitude, 1),
-      magnitude_type: event.magnitudeType,
-      depth_km: roundedDepth(event),
-      distance_km: Math.round(distanceKm),
-      place: knownPlace(event.place),
-      location: location(event),
-      catalogue: event.catalogue,
-    }));
+      distanceKm: Math.round(distanceKm),
+    }))
+    .toSorted(
+      (left, right) => right.magnitude - left.magnitude || left.distanceKm - right.distanceKm,
+    )
+    .slice(0, LISTED_NEARBY)
+    .map(({ event }) => event);
+}
+
+export function buildEarthquakeReport(
+  input: NearbyInput & { retrievedOn: string },
+): EarthquakeReport {
+  const events = nearbyEvents(input).map(({ event, distanceKm }) => ({
+    date: event.time.slice(0, 10),
+    magnitude: roundTo(event.magnitude, 1),
+    magnitude_type: event.magnitudeType,
+    depth_km: roundedDepth(event),
+    distance_km: Math.round(distanceKm),
+    place: knownPlace(event.place),
+    location: location(event),
+    catalogue: event.catalogue,
+  }));
   const used = new Set(events.map((event) => event.catalogue));
   const sources = (['usgs', 'emsc'] as const)
     .filter((key) => used.has(key))
@@ -343,6 +365,26 @@ function isVranceaEvent(event: CatalogueEvent): boolean {
 
 function strongerFirst(left: CatalogueEvent, right: CatalogueEvent): number {
   return right.magnitude - left.magnitude || left.time.localeCompare(right.time);
+}
+
+export function listedVrancea(events: readonly CatalogueEvent[]): CatalogueEvent[] {
+  const qualifying = events
+    .filter(isVranceaEvent)
+    .toSorted((left, right) => left.time.localeCompare(right.time));
+  const strongest = qualifying.toSorted(strongerFirst)[0];
+  const latest = qualifying.at(-1);
+  if (strongest === undefined || latest === undefined) return [];
+  const shaped = (event: CatalogueEvent) => ({
+    event,
+    date: event.time.slice(0, 10),
+    magnitude: roundTo(event.magnitude, 1),
+    depth_km: roundedDepth(event),
+    distance_km: 0,
+  });
+  const listed = listedVranceaEvents(qualifying.map(shaped), shaped(latest)).map(
+    ({ event }) => event,
+  );
+  return listed.includes(strongest) ? listed : [...listed, strongest];
 }
 
 export function buildVranceaReport(input: {

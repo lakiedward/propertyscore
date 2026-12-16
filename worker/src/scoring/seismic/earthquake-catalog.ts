@@ -4,7 +4,8 @@ import type { Logger } from '../../lib/logger.ts';
 import {
   EARTHQUAKE_QUERY,
   VRANCEA_QUERY,
-  mergeCatalogues,
+  listedNearby,
+  listedVrancea,
   nearestLocality,
   needsLocality,
   parseEmscEvents,
@@ -18,7 +19,7 @@ const USGS_PLACES_URL = 'https://earthquake.usgs.gov/ws/geoserve/places.json';
 const LOCALITY_RADIUS_KM = 50;
 const LOCALITY_CANDIDATES = 5;
 const LOCALITY_CONCURRENCY = 4;
-const LOCALITY_TIMEOUT_MS = 3_000;
+const LOCALITY_BUDGET_MS = 3_000;
 const LOCALITY_PAUSE_MS = 10 * 60 * 1000;
 const RESPONSE_TIMEOUT_MS = 30_000;
 const KM_PER_DEGREE = 111.195;
@@ -112,16 +113,16 @@ async function readJson(
   fetchImpl: Fetch,
   url: string,
   emptyStatus: number | null,
-  timeoutMs = RESPONSE_TIMEOUT_MS,
+  budget?: AbortSignal,
 ): Promise<unknown> {
   const controller = new AbortController();
   const timer = setTimeout(() => {
     controller.abort();
-  }, timeoutMs);
+  }, RESPONSE_TIMEOUT_MS);
   try {
     const response = await fetchImpl(url, {
       headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
-      signal: controller.signal,
+      signal: budget ? AbortSignal.any([controller.signal, budget]) : controller.signal,
     });
     if (emptyStatus !== null && response.status === emptyStatus) {
       await response.body?.cancel();
@@ -164,13 +165,13 @@ export function createEarthquakeCatalog({
     localitiesPausedUntil = now().getTime() + LOCALITY_PAUSE_MS;
   }
 
-  async function locality(event: CatalogueEvent): Promise<string | null> {
+  async function locality(event: CatalogueEvent, budget: AbortSignal): Promise<string | null> {
     const url = placesUrl(event);
     const known = localities.get(url);
     if (known !== undefined) return known;
-    if (localitiesPaused()) return null;
+    if (budget.aborted || localitiesPaused()) return null;
     try {
-      const body = await readJson(fetchImpl, url, null, LOCALITY_TIMEOUT_MS);
+      const body = await readJson(fetchImpl, url, null, budget);
       const name = nearestLocality(body, event.place);
       localities.set(url, name);
       return name;
@@ -197,11 +198,21 @@ export function createEarthquakeCatalog({
 
   async function locate(
     events: CatalogueEvent[],
-    shouldLocate: (event: CatalogueEvent) => boolean = needsLocality,
+    listed: readonly CatalogueEvent[],
   ): Promise<CatalogueEvent[]> {
-    return mapWithConcurrency(events, LOCALITY_CONCURRENCY, async (event) =>
-      shouldLocate(event) ? { ...event, place: await locality(event) } : event,
-    );
+    const shown = new Set(listed.filter(needsLocality));
+    if (shown.size === 0) return events;
+    const budget = new AbortController();
+    const timer = setTimeout(() => {
+      budget.abort();
+    }, LOCALITY_BUDGET_MS);
+    try {
+      return await mapWithConcurrency(events, LOCALITY_CONCURRENCY, async (event) =>
+        shown.has(event) ? { ...event, place: await locality(event, budget.signal) } : event,
+      );
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   return {
@@ -212,7 +223,8 @@ export function createEarthquakeCatalog({
         at.getTime() - vranceaCache.retrievedAt.getTime() >= VRANCEA_CACHE_MS
       )
         vranceaCache = { events: await usgsCatalogue(vranceaUrl()), retrievedAt: at };
-      return { events: await locate(vranceaCache.events), retrievedAt: vranceaCache.retrievedAt };
+      const { events, retrievedAt } = vranceaCache;
+      return { events: await locate(events, listedVrancea(events)), retrievedAt };
     },
     near: async (query) => {
       const [usgs, emsc] = await Promise.allSettled([
@@ -230,10 +242,11 @@ export function createEarthquakeCatalog({
       ];
       const usgsEvents = usgs.status === 'fulfilled' ? usgs.value : [];
       const emscEvents = emsc.status === 'fulfilled' ? emsc.value : [];
-      const kept = new Set(mergeCatalogues(usgsEvents, emscEvents));
+      const listed = listedNearby({ ...query, usgs: usgsEvents, emsc: emscEvents });
+      const located = await locate([...usgsEvents, ...emscEvents], listed);
       return {
-        usgs: await locate(usgsEvents),
-        emsc: await locate(emscEvents, (event) => kept.has(event) && needsLocality(event)),
+        usgs: located.slice(0, usgsEvents.length),
+        emsc: located.slice(usgsEvents.length),
         failed,
       };
     },

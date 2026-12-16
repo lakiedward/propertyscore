@@ -31,7 +31,7 @@ function emscEvents(count: number): unknown {
   return {
     features: Array.from({ length: count }, (_, index) => ({
       properties: {
-        mag: 3.8,
+        mag: 3.6 + index / 10,
         time: `2024-01-${String(10 + index)}T09:08:27Z`,
         lat: 45.4 + index / 100,
         lon: 21.3,
@@ -55,6 +55,34 @@ function vranceaEvents(): unknown {
         geometry: { coordinates: [26.426, 45.72, 150] },
       },
     ],
+  };
+}
+
+function answerAfter(ms: number, body: unknown, init: RequestInit | undefined): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      resolve(jsonResponse(body));
+    }, ms);
+    init?.signal?.addEventListener('abort', () => {
+      clearTimeout(timer);
+      reject(new Error('aborted'));
+    });
+  });
+}
+
+const VRANCEA_MAGNITUDES = [7.7, 6.0, 7.4, 5.5, 6.9, 5.2, 5.0];
+
+function damagedVranceaEvents(): unknown {
+  return {
+    features: VRANCEA_MAGNITUDES.map((mag, index) => ({
+      properties: {
+        mag,
+        place: '13 km ESE of Comand?u, Romania',
+        time: Date.parse(`${String(1940 + index * 10)}-11-10T01:39:07Z`),
+        type: 'earthquake',
+      },
+      geometry: { coordinates: [26.4 + index / 100, 45.72, 150] },
+    })),
   };
 }
 
@@ -434,5 +462,80 @@ describe('createEarthquakeCatalog', () => {
     await catalog.vrancea();
     expect(places).toBe(2);
     expect(readings).toBe(1);
+  });
+
+  it('asks geoserve only for the six nearby earthquakes the report lists', async () => {
+    const places: string[] = [];
+    const catalog = createEarthquakeCatalog({
+      fetch: (input) => {
+        const url = urlOf(input);
+        if (url.includes('geoserve')) {
+          places.push(new URL(url).searchParams.get('latitude') ?? '');
+          return Promise.resolve(jsonResponse(COMANDAU));
+        }
+        if (url.includes('usgs.gov')) return Promise.resolve(jsonResponse({ features: [] }));
+        return Promise.resolve(jsonResponse(emscEvents(10)));
+      },
+    });
+    const { emsc } = await catalog.near(QUERY);
+    expect(places.toSorted()).toEqual(['45.440', '45.450', '45.460', '45.470', '45.480', '45.490']);
+    expect(emsc.map((event) => event.place)).toEqual([
+      ...Array.from({ length: 4 }, () => null),
+      ...Array.from({ length: 6 }, () => 'Comandău'),
+    ]);
+  });
+
+  it('asks geoserve only for the strongest and the latest Vrancea earthquakes', async () => {
+    let places = 0;
+    const catalog = createEarthquakeCatalog({
+      fetch: (input) => {
+        if (urlOf(input).includes('geoserve')) {
+          places += 1;
+          return Promise.resolve(jsonResponse(COMANDAU));
+        }
+        return Promise.resolve(jsonResponse(damagedVranceaEvents()));
+      },
+    });
+    const { events } = await catalog.vrancea();
+    expect(places).toBe(5);
+    expect(events.map((event) => event.place)).toEqual([
+      'Comandău',
+      'Comandău',
+      'Comandău',
+      'Comand?u',
+      'Comandău',
+      'Comand?u',
+      'Comandău',
+    ]);
+  });
+
+  it('gives the localities of a report three seconds in all', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let places = 0;
+    const { logger, lines } = warnings();
+    const catalog = createEarthquakeCatalog({
+      logger,
+      now: () => new Date('2026-12-16T08:00:00Z'),
+      fetch: (input, init) => {
+        const url = urlOf(input);
+        if (url.includes('geoserve')) {
+          places += 1;
+          return answerAfter(2_000, COMANDAU, init);
+        }
+        if (url.includes('usgs.gov')) return Promise.resolve(jsonResponse({ features: [] }));
+        return Promise.resolve(jsonResponse(emscEvents(6)));
+      },
+    });
+    let settled = false;
+    const pending = catalog.near(QUERY).then((result) => {
+      settled = true;
+      return result;
+    });
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(settled).toBe(true);
+    const { emsc } = await pending;
+    expect(emsc.filter((event) => event.place === 'Comandău')).toHaveLength(4);
+    expect(places).toBe(6);
+    expect(lines).toHaveLength(1);
   });
 });
