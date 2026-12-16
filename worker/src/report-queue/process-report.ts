@@ -30,6 +30,15 @@ export type ProcessReportOptions = ReportClaim & {
   leaseRenewalMs?: number;
 };
 
+type ReportQueueOptions = Omit<ProcessReportOptions, keyof ReportClaim>;
+
+export function reportQueueProcess(
+  options: ReportQueueOptions,
+  run: (options: ProcessReportOptions) => Promise<void> = processReport,
+): (claim: ReportClaim) => Promise<void> {
+  return (claim) => run({ ...options, ...claim });
+}
+
 export class ReportAttemptError extends WorkerError {
   readonly outcome: ReportFailureOutcome;
 
