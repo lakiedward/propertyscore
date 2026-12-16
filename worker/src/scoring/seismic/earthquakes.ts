@@ -18,7 +18,6 @@ export const VRANCEA_QUERY = {
   startYear: 1900,
   centre: { longitude: 26.6, latitude: 45.7 },
   maxDistanceKm: 300,
-  listedCount: 6,
 } as const;
 
 const SAME_EVENT_SECONDS = 90;
@@ -320,6 +319,6 @@ export function buildVranceaReport(input: {
     source: EARTHQUAKE_SOURCES.usgs,
     strongest: toReport(strongest),
     latest: toReport(latest),
-    events: byStrength.slice(0, VRANCEA_QUERY.listedCount).map(toReport),
+    events: [...events].sort((left, right) => left.time.localeCompare(right.time)).map(toReport),
   };
 }

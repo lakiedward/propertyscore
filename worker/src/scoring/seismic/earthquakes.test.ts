@@ -345,14 +345,16 @@ describe('buildVranceaReport', () => {
       location: [26.426, 45.72],
     });
     expect(report?.events.map((item) => item.date)).toEqual([
+      '1934-03-29',
       '1940-11-10',
+      '1945-09-07',
       '1977-03-04',
       '1986-08-30',
       '1990-05-30',
-      '1934-03-29',
-      '1945-09-07',
+      '1990-05-31',
+      '2026-11-18',
     ]);
-    expect(report?.events[1]).toMatchObject({
+    expect(report?.events[3]).toMatchObject({
       magnitude_type: 'mwc',
       depth_km: 94,
       distance_km: 156,
