@@ -75,8 +75,8 @@ export function SeismicMapBlock({ report, seismic, earthquakes }: SeismicMapBloc
         aria-label={t('report.chapters.seismic.map.label', { since: earthquakes.since_year })}
         className="grid min-w-0 overflow-hidden rounded-icon border border-border bg-card w1059:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"
       >
-        <div className="min-w-0 bg-report-map-land">
-          <div className="relative h-[360px] w560:h-[460px] w1059:h-[600px]">
+        <div className="flex min-w-0 flex-col bg-report-map-land">
+          <div className="relative h-[360px] w560:h-[460px] w1059:h-auto w1059:min-h-[600px] w1059:flex-1">
             <SeismicMap report={report} seismic={seismic} earthquakes={earthquakes} />
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-border-subtle bg-card px-3 py-2.5 text-[12px] font-semibold text-muted-foreground w560:px-4 w560:py-3 w560:text-[13px]">
