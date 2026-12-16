@@ -1,7 +1,11 @@
+import { mapWithConcurrency } from '../../lib/concurrency.ts';
 import { WorkerError } from '../../lib/errors.ts';
 import {
   EARTHQUAKE_QUERY,
   VRANCEA_QUERY,
+  mergeCatalogues,
+  nearestLocality,
+  needsLocality,
   parseEmscEvents,
   parseUsgsEvents,
   type CatalogueEvent,
@@ -9,6 +13,10 @@ import {
 
 const USGS_QUERY_URL = 'https://earthquake.usgs.gov/fdsnws/event/1/query';
 const EMSC_QUERY_URL = 'https://www.seismicportal.eu/fdsnws/event/1/query';
+const USGS_PLACES_URL = 'https://earthquake.usgs.gov/ws/geoserve/places.json';
+const LOCALITY_RADIUS_KM = 50;
+const LOCALITY_CANDIDATES = 5;
+const LOCALITY_CONCURRENCY = 4;
 const RESPONSE_TIMEOUT_MS = 30_000;
 const KM_PER_DEGREE = 111.195;
 const QUERY_MARGIN_KM = 5;
@@ -80,6 +88,17 @@ function vranceaUrl(): string {
   return `${USGS_QUERY_URL}?${params.toString()}`;
 }
 
+function placesUrl({ longitude, latitude }: EarthquakeQuery): string {
+  const params = new URLSearchParams({
+    latitude: coordinate(latitude),
+    longitude: coordinate(longitude),
+    type: 'geonames',
+    limit: String(LOCALITY_CANDIDATES),
+    maxradiuskm: String(LOCALITY_RADIUS_KM),
+  });
+  return `${USGS_PLACES_URL}?${params.toString()}`;
+}
+
 async function readJson(
   fetchImpl: Fetch,
   url: string,
@@ -123,6 +142,30 @@ export function createEarthquakeCatalog(
   now: () => Date = () => new Date(),
 ): EarthquakeCatalog {
   let vranceaCache: { events: CatalogueEvent[]; retrievedAt: Date } | null = null;
+  const localities = new Map<string, string | null>();
+
+  async function locality(event: CatalogueEvent): Promise<string | null> {
+    const url = placesUrl(event);
+    const known = localities.get(url);
+    if (known !== undefined) return known;
+    try {
+      const name = nearestLocality(await readJson(fetchImpl, url, null), event.place);
+      localities.set(url, name);
+      return name;
+    } catch {
+      return null;
+    }
+  }
+
+  async function locate(
+    events: CatalogueEvent[],
+    shouldLocate: (event: CatalogueEvent) => boolean = needsLocality,
+  ): Promise<CatalogueEvent[]> {
+    return mapWithConcurrency(events, LOCALITY_CONCURRENCY, async (event) =>
+      shouldLocate(event) ? { ...event, place: await locality(event) } : event,
+    );
+  }
+
   return {
     vrancea: async () => {
       const at = now();
@@ -131,7 +174,7 @@ export function createEarthquakeCatalog(
         at.getTime() - vranceaCache.retrievedAt.getTime() < VRANCEA_CACHE_MS
       )
         return vranceaCache;
-      const events = parseUsgsEvents(await readJson(fetchImpl, vranceaUrl(), null));
+      const events = await locate(parseUsgsEvents(await readJson(fetchImpl, vranceaUrl(), null)));
       vranceaCache = { events, retrievedAt: at };
       return vranceaCache;
     },
@@ -149,9 +192,12 @@ export function createEarthquakeCatalog(
           ? [{ catalogue: 'emsc' as const, error: emsc.reason as unknown }]
           : []),
       ];
+      const usgsEvents = usgs.status === 'fulfilled' ? usgs.value : [];
+      const emscEvents = emsc.status === 'fulfilled' ? emsc.value : [];
+      const kept = new Set(mergeCatalogues(usgsEvents, emscEvents));
       return {
-        usgs: usgs.status === 'fulfilled' ? usgs.value : [],
-        emsc: emsc.status === 'fulfilled' ? emsc.value : [],
+        usgs: await locate(usgsEvents),
+        emsc: await locate(emscEvents, (event) => kept.has(event) && needsLocality(event)),
         failed,
       };
     },

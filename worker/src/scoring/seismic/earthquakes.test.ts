@@ -4,6 +4,7 @@ import {
   buildEarthquakeReport,
   buildVranceaReport,
   mergeCatalogues,
+  nearestLocality,
   parseEmscEvents,
   parseUsgsEvents,
   usgsPlace,
@@ -79,6 +80,37 @@ describe('usgsPlace', () => {
     expect(usgsPlace('4 km S of Giulv?z, Romania')).toBeNull();
     expect(usgsPlace('Serbia-Romania border region')).toBeNull();
     expect(usgsPlace(null)).toBeNull();
+  });
+
+  it('writes the Romanian letters with a comma below', () => {
+    expect(usgsPlace('3 km N of Boroşneu Mare, Romania')).toBe('Boroșneu Mare');
+    expect(usgsPlace('5 km E of Ghelinţa, Romania')).toBe('Ghelința');
+  });
+});
+
+describe('nearestLocality', () => {
+  const places = (...names: [string, number][]) => ({
+    geonames: {
+      features: names.map(([name, distance]) => ({ properties: { name, distance } })),
+    },
+  });
+
+  it('takes the nearest populated place', () => {
+    expect(nearestLocality(places(['Nereju Mic', 9.3], ['Paltin', 7.7]), null)).toBe('Paltin');
+  });
+
+  it('restores the name USGS lost the diacritics of from the nearby places', () => {
+    expect(nearestLocality(places(['Paltin', 7.7], ['Comandău', 14.4]), 'Comand?u')).toBe(
+      'Comandău',
+    );
+    expect(nearestLocality(places(['Nistoreşti', 2.1], ['Valea Sarii', 4]), 'Nistore?ti')).toBe(
+      'Nistorești',
+    );
+  });
+
+  it('falls back to the nearest place when none matches and to null when none is near', () => {
+    expect(nearestLocality(places(['Paltin', 7.7]), 'Comand?u')).toBe('Paltin');
+    expect(nearestLocality(places(), null)).toBeNull();
   });
 });
 
@@ -291,6 +323,7 @@ describe('buildVranceaReport', () => {
       depthKm: 150,
       longitude: 26.426,
       latitude: 45.72,
+      place: 'Comandău',
     }),
     vrancea({
       time: '1977-03-04T19:21:54.000Z',
@@ -299,10 +332,12 @@ describe('buildVranceaReport', () => {
       depthKm: 94,
       longitude: 26.761,
       latitude: 45.772,
+      place: 'Vrâncioaia',
     }),
     vrancea({
       time: '1986-08-30T21:28:37.000Z',
       magnitude: 7.2,
+      place: 'Ca?oca',
       depthKm: 132.3,
       longitude: 26.316,
       latitude: 45.547,
@@ -339,6 +374,7 @@ describe('buildVranceaReport', () => {
     expect(report?.strongest).toEqual({
       date: '1940-11-10',
       magnitude: 7.7,
+      place: 'Comandău',
       magnitude_type: 'mw',
       depth_km: 150,
       distance_km: 144,
@@ -355,10 +391,12 @@ describe('buildVranceaReport', () => {
       '2026-11-18',
     ]);
     expect(report?.events[3]).toMatchObject({
+      place: 'Vrâncioaia',
       magnitude_type: 'mwc',
       depth_km: 94,
       distance_km: 156,
     });
+    expect(report?.events[4]?.place).toBeNull();
     expect(report?.latest).toMatchObject({
       date: '2026-11-18',
       magnitude: 5.3,

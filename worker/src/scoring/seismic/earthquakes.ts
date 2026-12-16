@@ -24,6 +24,13 @@ const SAME_EVENT_SECONDS = 90;
 const SAME_EVENT_KM = 100;
 const EMSC_EARTHQUAKE_TYPES = new Set(['ke']);
 const USGS_PLACE = /^\d+\s*km\s+[NSEW]{1,3}\s+of\s+(.+?),\s*[^,]+$/;
+const LOST_LETTER = '?';
+const CEDILLA_LETTERS: Record<string, string> = {
+  '\u015e': '\u0218',
+  '\u015f': '\u0219',
+  '\u0162': '\u021a',
+  '\u0163': '\u021b',
+};
 
 type CatalogueKey = 'usgs' | 'emsc';
 
@@ -81,6 +88,7 @@ export type EarthquakeReport = {
 
 export type VranceaEvent = {
   date: string;
+  place: string | null;
   magnitude: number;
   magnitude_type: string | null;
   depth_km: number | null;
@@ -132,10 +140,57 @@ const emscSchema = z.object({
   ),
 });
 
-export function usgsPlace(place: string | null): string | null {
+const geonamesSchema = z.object({
+  geonames: z.object({
+    features: z.array(
+      z.object({
+        properties: z.object({ name: z.string(), distance: z.number() }),
+      }),
+    ),
+  }),
+});
+
+export function localityName(name: string): string {
+  return name
+    .trim()
+    .replace(/[\u015e\u015f\u0162\u0163]/g, (letter) => CEDILLA_LETTERS[letter] ?? letter);
+}
+
+function usgsPlaceName(place: string | null): string | null {
   const name = place === null ? undefined : USGS_PLACE.exec(place.trim())?.[1];
-  if (name === undefined || name.includes('?')) return null;
-  return name;
+  return name === undefined ? null : localityName(name);
+}
+
+export function knownPlace(place: string | null): string | null {
+  return place === null || place.includes(LOST_LETTER) ? null : place;
+}
+
+export function usgsPlace(place: string | null): string | null {
+  return knownPlace(usgsPlaceName(place));
+}
+
+export function needsLocality(event: CatalogueEvent): boolean {
+  return knownPlace(event.place) === null;
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+^${}()|[\]\\]/g, '\\$&');
+}
+
+export function nearestLocality(body: unknown, hint: string | null): string | null {
+  const names = geonamesSchema
+    .parse(body)
+    .geonames.features.toSorted(
+      (left, right) => left.properties.distance - right.properties.distance,
+    )
+    .map((feature) => localityName(feature.properties.name))
+    .filter((name) => name !== '' && !name.includes(LOST_LETTER));
+  if (hint?.includes(LOST_LETTER)) {
+    const pattern = new RegExp(`^${hint.split(LOST_LETTER).map(escapeRegExp).join('.')}$`, 'iu');
+    const match = names.find((name) => pattern.test(name));
+    if (match !== undefined) return match;
+  }
+  return names[0] ?? null;
 }
 
 function magnitudeType(value: string | null | undefined): string | null {
@@ -165,7 +220,7 @@ export function parseUsgsEvents(body: unknown): CatalogueEvent[] {
         depthKm: depth ?? null,
         longitude,
         latitude,
-        place: usgsPlace(place),
+        place: usgsPlaceName(place),
       },
     ];
   });
@@ -247,7 +302,7 @@ export function buildEarthquakeReport(input: {
       magnitude_type: event.magnitudeType,
       depth_km: roundedDepth(event),
       distance_km: Math.round(distanceKm),
-      place: event.place,
+      place: knownPlace(event.place),
       location: location(event),
       catalogue: event.catalogue,
     }));
@@ -303,6 +358,7 @@ export function buildVranceaReport(input: {
   if (strongest === undefined || latest === undefined) return null;
   const toReport = (event: CatalogueEvent): VranceaEvent => ({
     date: event.time.slice(0, 10),
+    place: knownPlace(event.place),
     magnitude: roundTo(event.magnitude, 1),
     magnitude_type: event.magnitudeType,
     depth_km: roundedDepth(event),
