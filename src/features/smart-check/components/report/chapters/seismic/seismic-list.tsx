@@ -3,6 +3,7 @@ import { formatDate, formatNumber } from '@/i18n/format';
 import {
   SEISMIC_COLOR,
   listedMagnitudeSize,
+  nearbyDepthKm,
   type SeismicEarthquake,
 } from '../../../../seismic.utils';
 
@@ -41,12 +42,13 @@ export function SeismicList({ events, since, radiusKm, isNearby = false }: Seism
       <ol aria-label={t('report.chapters.seismic.list.label')} className="mt-3 grid list-none p-0">
         {events.map((event, index) => {
           const size = listedMagnitudeSize(event.magnitude);
+          const depthKm = nearbyDepthKm(event.depth_km);
           const details = [
             event.place ? t('report.chapters.seismic.list.near', { place: event.place }) : null,
-            event.depth_km === null
+            depthKm === null
               ? null
               : t('report.chapters.seismic.list.depth', {
-                  km: formatNumber(Math.round(event.depth_km)),
+                  km: formatNumber(Math.round(depthKm)),
                 }),
           ].filter((detail) => detail !== null);
           return (

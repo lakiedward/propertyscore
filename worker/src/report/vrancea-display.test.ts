@@ -5,6 +5,7 @@ import {
   isLatestVranceaEvent,
   kmRange,
   listedVranceaEvents,
+  nearbyDepthKm,
   pointTowardsVrancea,
   roundedKm,
   vranceaBearingDegrees,
@@ -70,6 +71,16 @@ describe('kmRange', () => {
     expect(kmRange({ min: 120, max: 160 })).toBe('120–160');
     expect(kmRange({ min: 140, max: 140 })).toBe('140');
     expect(roundedKm(144)).toBe(140);
+  });
+});
+
+describe('nearbyDepthKm', () => {
+  it('leaves out the 5 and 10 km depths that catalogues fix by default', () => {
+    expect(nearbyDepthKm(5)).toBeNull();
+    expect(nearbyDepthKm(10)).toBeNull();
+    expect(nearbyDepthKm(null)).toBeNull();
+    expect(nearbyDepthKm(9)).toBe(9);
+    expect(nearbyDepthKm(24)).toBe(24);
   });
 });
 

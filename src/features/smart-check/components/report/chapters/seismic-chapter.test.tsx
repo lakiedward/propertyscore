@@ -68,7 +68,7 @@ describe('SeismicChapter', { timeout: 20_000 }, () => {
     expect(
       await screen.findByRole('heading', {
         level: 2,
-        name: 'Cel mai puternic cutremur resimțit aici: 7,7, în 1940, din Vrancea, la circa 140 km',
+        name: 'Cel mai puternic cutremur din Vrancea: 7,7, în 1940, la circa 140 km',
       }),
     ).toBeInTheDocument();
     expect(
@@ -85,6 +85,8 @@ describe('SeismicChapter', { timeout: 20_000 }, () => {
       screen.getByRole('heading', { level: 3, name: 'În jur, sub 60 km' }),
     ).toBeInTheDocument();
     const nearby = within(screen.getByRole('list', { name: copy.list.label }));
+    const nearbyRows = nearby.getAllByRole('listitem').map((row) => row.textContent);
+    expect(nearbyRows.find((row) => row.includes('26 ianuarie 2008'))).not.toMatch(/adâncime/);
     expect(nearby.getAllByRole('listitem')[0]?.textContent).toMatch(
       /29 august 2013.*la 9 km adâncime/,
     );
@@ -120,5 +122,6 @@ describe('SeismicChapter', { timeout: 20_000 }, () => {
 
   it('has every Vrancea text in English too', () => {
     expect(Object.keys(en.report.chapters.seismic.vrancea)).toEqual(Object.keys(copy.vrancea));
+    expect(en.report.chapters.seismic.vrancea.title).toBe('The major earthquakes from Vrancea');
   });
 });

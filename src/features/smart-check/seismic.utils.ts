@@ -5,6 +5,7 @@ export {
   kmRange,
   isLatestVranceaEvent,
   listedVranceaEvents,
+  nearbyDepthKm,
   roundedKm,
   vranceaBearingDegrees,
   vranceaSpan,

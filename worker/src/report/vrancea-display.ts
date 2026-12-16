@@ -13,6 +13,12 @@ export type VranceaSpan = {
   depthKm: { min: number; max: number } | null;
 };
 
+const FIXED_CATALOGUE_DEPTHS_KM = new Set([5, 10]);
+
+export function nearbyDepthKm(depthKm: number | null): number | null {
+  return depthKm === null || FIXED_CATALOGUE_DEPTHS_KM.has(Math.round(depthKm)) ? null : depthKm;
+}
+
 export function roundedKm(km: number): number {
   return Math.round(km / DISTANCE_STEP_KM) * DISTANCE_STEP_KM;
 }

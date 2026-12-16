@@ -49,9 +49,7 @@ describe('seismic chapter, Vrancea block', () => {
   it('leads with the strongest Vrancea earthquake for Strada Avrig 62', async () => {
     const chapter = seismicChapter(await avrigReport('ro'));
     const html = text(chapter?.html ?? '');
-    expect(html).toContain(
-      'Cel mai puternic cutremur resimțit aici: 7,7, în 1940, din Vrancea, la circa 140 km',
-    );
+    expect(html).toContain('Cel mai puternic cutremur din Vrancea: 7,7, în 1940, la circa 140 km');
     expect(html).toContain(
       'Cutremurele mari vin din Vrancea, de la 120–160 km distanță și de la 90–150 km adâncime. Ultimul de cel puțin 5: 5,3, pe 18 noiembrie 2026.',
     );
@@ -60,6 +58,7 @@ describe('seismic chapter, Vrancea block', () => {
     expect(html).toContain('18 noiembrie 2026 cel mai recent · la 127 km adâncime 141 km');
     expect(html).toContain('În jur, sub 60 km');
     expect(html).toContain('29 august 2013 la 9 km adâncime 58 km');
+    expect(html).toContain('26 ianuarie 2008 39 km');
     expect(html).toContain('din 1900 încoace, magnitudine de cel puțin 3,5');
     expect(html).toContain(
       'Vrancea: catalogul USGS, din 1900 încoace, magnitudine de cel puțin 5, focar la cel puțin 60 km adâncime.',
@@ -71,11 +70,10 @@ describe('seismic chapter, Vrancea block', () => {
 
   it('writes the same block in English', async () => {
     const html = text(seismicChapter(await avrigReport('en'))?.html ?? '');
-    expect(html).toContain(
-      'Strongest earthquake felt here: 7.7, in 1940, from Vrancea, about 140 km away',
-    );
+    expect(html).toContain('Strongest Vrancea earthquake: 7.7, in 1940, about 140 km away');
     expect(html).toContain('The latest of 5 or higher: 5.3, on 18 November 2026.');
     expect(html).toContain('Nearby, within 60 km');
+    expect(html).toContain('The major earthquakes from Vrancea');
     expect(html).toContain('about 140 km away. Ask for the year of construction');
   });
 

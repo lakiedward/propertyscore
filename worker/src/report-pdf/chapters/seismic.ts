@@ -2,6 +2,7 @@ import {
   isLatestVranceaEvent,
   kmRange,
   listedVranceaEvents,
+  nearbyDepthKm,
   pointTowardsVrancea,
   roundedKm,
   vranceaBearingDegrees,
@@ -153,7 +154,7 @@ function localDetails(locale: ReportLocale, event: Earthquake): string {
   const { t } = reportFormat(locale);
   const details = [
     event.place ? t('lângă {0}', 'near {0}', event.place) : null,
-    depthText(locale, event.depth_km),
+    depthText(locale, nearbyDepthKm(event.depth_km)),
   ].filter((detail) => detail !== null);
   return details.length > 0 ? `<small>${esc(details.join(' · '))}</small>` : '';
 }
@@ -231,8 +232,8 @@ function vranceaHead(
   );
   return {
     title: t(
-      'Cel mai puternic cutremur resimțit aici: {0}, în {1}, din Vrancea, la circa {2} km',
-      'Strongest earthquake felt here: {0}, in {1}, from Vrancea, about {2} km away',
+      'Cel mai puternic cutremur din Vrancea: {0}, în {1}, la circa {2} km',
+      'Strongest Vrancea earthquake: {0}, in {1}, about {2} km away',
       formatNumber(strongestEvent.magnitude, 1),
       strongestEvent.date.slice(0, 4),
       String(roundedKm(strongestEvent.distance_km)),

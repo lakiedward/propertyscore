@@ -1008,7 +1008,7 @@
           "withQuakes": "Cel mai puternic cutremur din jur: {{magnitude}}, în {{year}}",
           "withoutQuakes": "Accelerația de proiectare e {{value}} g: nivel {{level}}",
           "nearModerate": "Cutremurele din zonă sunt aproape, dar moderate",
-          "vrancea": "Cel mai puternic cutremur resimțit aici: {{magnitude}}, în {{year}}, din Vrancea, la circa {{km}} km"
+          "vrancea": "Cel mai puternic cutremur din Vrancea: {{magnitude}}, în {{year}}, la circa {{km}} km"
         },
         "lead": {
           "withQuakes_one": "Din {{since}} încoace, {{count}} cutremur de cel puțin {{min}} la mai puțin de {{radius}} km de {{city}}.",
