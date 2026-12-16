@@ -1007,14 +1007,17 @@
         "headline": {
           "withQuakes": "Cel mai puternic cutremur din jur: {{magnitude}}, în {{year}}",
           "withoutQuakes": "Accelerația de proiectare e {{value}} g: nivel {{level}}",
-          "nearModerate": "Cutremurele din zonă sunt aproape, dar moderate"
+          "nearModerate": "Cutremurele din zonă sunt aproape, dar moderate",
+          "vrancea": "Cel mai puternic cutremur din Vrancea: {{magnitude}}, în {{year}}, la circa {{km}} km"
         },
         "lead": {
           "withQuakes_one": "Din {{since}} încoace, {{count}} cutremur de cel puțin {{min}} la mai puțin de {{radius}} km de {{city}}.",
           "withQuakes_few": "Din {{since}} încoace, {{count}} cutremure de cel puțin {{min}} la mai puțin de {{radius}} km de {{city}}.",
           "withQuakes_other": "Din {{since}} încoace, {{count}} de cutremure de cel puțin {{min}} la mai puțin de {{radius}} km de {{city}}.",
           "withoutQuakes": "Valoarea vine din codul seismic {{code}} și arată pentru ce cutremur se proiectează clădirile din {{city}}.",
-          "nearModerate": "{{city}} are cutremurele ei, la {{min}}–{{max}} km, rar peste {{floor}}. Cel mai puternic: {{magnitude}}, în {{year}}."
+          "nearModerate": "{{city}} are cutremurele ei, la {{min}}–{{max}} km, rar peste {{floor}}. Cel mai puternic: {{magnitude}}, în {{year}}.",
+          "vrancea": "Cutremurele mari vin din Vrancea, de la {{distance}} km distanță și de la {{depth}} km adâncime. Ultimul de cel puțin {{floor}}: {{magnitude}}, pe {{date}}.",
+          "vranceaNoDepth": "Cutremurele mari vin din Vrancea, de la {{distance}} km distanță. Ultimul de cel puțin {{floor}}: {{magnitude}}, pe {{date}}."
         },
         "noData": "Nu avem valoarea din codul seismic pentru această adresă.",
         "levels": {
@@ -1028,7 +1031,8 @@
           "keyQuake": "cutremur, cu cât mai mare cercul, cu atât mai puternic",
           "keyTop": "cele mai puternice {{count}}, cu numărul din listă",
           "quakeLabel": "Cutremur de magnitudine {{magnitude}}",
-          "ring": "{{km}} km"
+          "ring": "{{km}} km",
+          "quakeYearLabel": "Cutremur de magnitudine {{magnitude}}, în {{year}}"
         },
         "list": {
           "eyebrow": "Din {{since}} încoace",
@@ -1036,7 +1040,17 @@
           "label": "Cele mai puternice cutremure",
           "near": "lângă {{place}}",
           "distance": "{{km}} <unit>km</unit>",
-          "rank": "{{rank}}"
+          "rank": "{{rank}}",
+          "nearbyTitle": "În jur, sub {{radius}} km",
+          "depth": "la {{km}} km adâncime"
+        },
+        "vrancea": {
+          "eyebrow": "Din {{since}} încoace",
+          "title": "Cutremurele mari din Vrancea",
+          "label": "Cutremurele mari din Vrancea",
+          "latest": "cel mai recent",
+          "source": "Vrancea: catalogul USGS, din {{since}} încoace, magnitudine de cel puțin {{min}}, focar la cel puțin {{depth}} km adâncime{{retrieved}}.",
+          "mapLabel": "Harta cutremurelor din jur și din Vrancea, față de adresă"
         },
         "conclusion": {
           "low": {
@@ -1050,11 +1064,13 @@
           },
           "high": {
             "title": "Pe scurt: risc ridicat",
-            "body": "Zona e în partea de sus a scalei din codul seismic. Cere anul construcției, expertiza tehnică și dacă blocul a fost consolidat."
+            "body": "Zona e în partea de sus a scalei din codul seismic. Cere anul construcției, expertiza tehnică și dacă blocul a fost consolidat.",
+            "bodyVrancea": "Zona e în partea de sus a scalei din codul seismic, din cauza cutremurelor mari din Vrancea, aflată la circa {{vrancea}} km. Cere anul construcției, expertiza tehnică și dacă blocul a fost consolidat."
           },
           "very_high": {
             "title": "Pe scurt: risc foarte ridicat",
-            "body": "Zona are cea mai mare accelerație de proiectare din codul seismic. Cere anul construcției, expertiza tehnică, clasa de risc seismic și dacă blocul a fost consolidat."
+            "body": "Zona are cea mai mare accelerație de proiectare din codul seismic. Cere anul construcției, expertiza tehnică, clasa de risc seismic și dacă blocul a fost consolidat.",
+            "bodyVrancea": "Zona are cea mai mare accelerație de proiectare din codul seismic, din cauza cutremurelor mari din Vrancea, aflată la circa {{vrancea}} km. Cere anul construcției, expertiza tehnică, clasa de risc seismic și dacă blocul a fost consolidat."
           },
           "year": "Anul declarat al construcției: {{year}}. Întreabă după ce normativ a fost proiectat blocul și dacă are expertiză tehnică.",
           "yearCodes": "Anul declarat al construcției: {{year}}. Blocurile din această perioadă au fost proiectate după {{codes}}. Întreabă dacă are expertiză tehnică.",

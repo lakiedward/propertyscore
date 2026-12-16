@@ -4,7 +4,12 @@ import { createLogger } from '../../lib/logger.ts';
 
 import type { CityHazard } from './seismic.db.ts';
 import { parseSeismicParams } from './seismic.params.ts';
-import { nearbyEarthquakes, seismicReportFromHazards } from './seismic.report.ts';
+import type { CatalogueEvent } from './earthquakes.ts';
+import {
+  nearbyEarthquakes,
+  seismicReportFromHazards,
+  vranceaEarthquakes,
+} from './seismic.report.ts';
 
 const RAW_PARAMS = {
   code: 'P100-1/2013',
@@ -160,6 +165,7 @@ describe('seismicReportFromHazards', () => {
       question_codes: ['consolidation_and_expertise'],
       building: null,
       earthquakes: null,
+      vrancea: null,
       source: { dataset: 'p100_1_2013_ag_zoning', digitized_by: 'ccers_utcb' },
     });
   });
@@ -244,6 +250,8 @@ describe('nearbyEarthquakes', () => {
                 catalogue: 'usgs',
                 time: '1991-12-02T08:49:40.000Z',
                 magnitude: 5.5,
+                magnitudeType: 'mw',
+                depthKm: 10,
                 longitude: 21.28,
                 latitude: 45.5,
                 place: 'Ciacova',
@@ -252,6 +260,7 @@ describe('nearbyEarthquakes', () => {
             emsc: [],
             failed: [],
           }),
+        vrancea: () => Promise.reject(new Error('unused')),
       },
     });
     expect(report?.retrieved_on).toBe('2026-11-19');
@@ -262,8 +271,58 @@ describe('nearbyEarthquakes', () => {
     const lines: string[] = [];
     const logger = createLogger('warn', (line) => lines.push(line));
     const near = vi.fn(() => Promise.reject(new Error('down')));
-    await expect(nearbyEarthquakes({ ...location, catalog: { near }, logger })).resolves.toBeNull();
+    const vrancea = vi.fn(() => Promise.reject(new Error('unused')));
+    await expect(
+      nearbyEarthquakes({ ...location, catalog: { near, vrancea }, logger }),
+    ).resolves.toBeNull();
     expect(near).toHaveBeenCalledOnce();
     expect(lines.join('')).toContain('earthquake catalogue skipped');
+  });
+});
+
+describe('vranceaEarthquakes', () => {
+  const bucuresti = { longitude: 26.1327, latitude: 44.4432 };
+  const timisoara = { longitude: 21.18007, latitude: 45.72912 };
+  const quake1977: CatalogueEvent = {
+    catalogue: 'usgs',
+    time: '1977-03-04T19:21:54.000Z',
+    magnitude: 7.5,
+    magnitudeType: 'mwc',
+    depthKm: 94,
+    longitude: 26.761,
+    latitude: 45.772,
+    place: null,
+  };
+  const retrievedAt = new Date('2026-12-16T08:00:00Z');
+
+  it('writes the Vrancea block for an address within reach', async () => {
+    const logger = createLogger('error', () => undefined);
+    const vrancea = vi.fn(() => Promise.resolve({ events: [quake1977], retrievedAt }));
+    const near = vi.fn(() => Promise.reject(new Error('unused')));
+    const report = await vranceaEarthquakes({ ...bucuresti, logger, catalog: { near, vrancea } });
+    expect(report?.strongest).toMatchObject({ date: '1977-03-04', magnitude: 7.5, depth_km: 94 });
+    expect(report?.retrieved_on).toBe('2026-12-16');
+    expect(vrancea).toHaveBeenCalledOnce();
+  });
+
+  it('asks nothing for an address more than 300 km from Vrancea', async () => {
+    const logger = createLogger('error', () => undefined);
+    const vrancea = vi.fn(() => Promise.resolve({ events: [quake1977], retrievedAt }));
+    const near = vi.fn(() => Promise.reject(new Error('unused')));
+    await expect(
+      vranceaEarthquakes({ ...timisoara, logger, catalog: { near, vrancea } }),
+    ).resolves.toBeNull();
+    expect(vrancea).not.toHaveBeenCalled();
+  });
+
+  it('leaves the block out and logs the code when USGS fails', async () => {
+    const lines: string[] = [];
+    const logger = createLogger('warn', (line) => lines.push(line));
+    const vrancea = vi.fn(() => Promise.reject(new Error('down')));
+    const near = vi.fn(() => Promise.reject(new Error('unused')));
+    await expect(
+      vranceaEarthquakes({ ...bucuresti, logger, catalog: { near, vrancea } }),
+    ).resolves.toBeNull();
+    expect(lines.join('')).toContain('vrancea catalogue skipped');
   });
 });

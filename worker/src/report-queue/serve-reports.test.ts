@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { WorkerError } from '../lib/errors.ts';
 import { createLogger } from '../lib/logger.ts';
-import { ReportAttemptError } from './process-report.ts';
+import type { Sql } from '../db/sql.ts';
+import { createEarthquakeCatalog } from '../scoring/seismic/earthquake-catalog.ts';
+import { vranceaEarthquakes } from '../scoring/seismic/seismic.report.ts';
+import { ReportAttemptError, reportQueueProcess } from './process-report.ts';
 import type { ReportClaim } from './report-queue.db.ts';
 import { serveReports } from './serve-reports.ts';
 import { createWorkSignal } from './work-signal.ts';
@@ -239,5 +242,48 @@ describe('createWorkSignal', () => {
     const waiting = work.wait(60_000, stop.signal);
     stop.abort();
     await expect(waiting).resolves.toBeUndefined();
+  });
+
+  it('reads the Vrancea earthquakes from USGS once for two reports in a row', async () => {
+    const controller = new AbortController();
+    const claim = queueOf(['report-a', 'report-b'], controller);
+    const fetchVrancea = vi.fn(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ features: [] }), {
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    );
+    const { logger } = recordingLogger();
+    const process = reportQueueProcess(
+      {
+        sql: {} as Sql,
+        sections: [],
+        earthquakes: createEarthquakeCatalog({ fetch: fetchVrancea }),
+        renderReport: () => Promise.reject(new Error('unused')),
+        storage: { upload: () => Promise.reject(new Error('unused')) },
+        logger,
+      },
+      async (options) => {
+        await vranceaEarthquakes({
+          catalog: options.earthquakes ?? null,
+          longitude: 26.1327,
+          latitude: 44.4432,
+          logger: options.logger,
+        });
+      },
+    );
+
+    const result = await serveReports({
+      claim,
+      process,
+      processPdfVariant: () => Promise.resolve(false),
+      waitForWork: () => Promise.resolve(),
+      stop: controller.signal,
+      logger,
+    });
+
+    expect(result).toEqual({ completed: 2, failed: 0 });
+    expect(fetchVrancea).toHaveBeenCalledOnce();
   });
 });

@@ -13,7 +13,7 @@ import {
   renderReportDocument,
   renderReportPdf,
 } from './report-pdf/render-report-pdf.ts';
-import { processReport } from './report-queue/process-report.ts';
+import { reportQueueProcess } from './report-queue/process-report.ts';
 import { createReportPdfStorage } from './report-queue/report-pdf-storage.ts';
 import {
   processNextReportPdfVariant,
@@ -92,17 +92,15 @@ async function runReportService(sql: Sql, env: Env, logger: Logger): Promise<voi
   try {
     const result = await serveReports({
       claim: () => claimNextReport(sql),
-      process: (claim) =>
-        processReport({
-          sql,
-          ...claim,
-          sections: REPORT_SECTIONS,
-          router,
-          earthquakes: createEarthquakeCatalog(),
-          renderReport,
-          storage,
-          logger,
-        }),
+      process: reportQueueProcess({
+        sql,
+        sections: REPORT_SECTIONS,
+        router,
+        earthquakes: createEarthquakeCatalog({ logger }),
+        renderReport,
+        storage,
+        logger,
+      }),
       processPdfVariant: () => processNextReportPdfVariant(sql, renderReport, storage, logger),
       waitForWork: work.wait,
       stop,
@@ -174,7 +172,7 @@ async function runCommand(
         reportId: command.reportId,
         sections: REPORT_SECTIONS,
         router: reportRouter(env),
-        earthquakes: createEarthquakeCatalog(),
+        earthquakes: createEarthquakeCatalog({ logger }),
         logger,
       });
       return;
@@ -206,7 +204,7 @@ async function runCommand(
         reportId,
         sections: REPORT_SECTIONS,
         router: reportRouter(env),
-        earthquakes: createEarthquakeCatalog(),
+        earthquakes: createEarthquakeCatalog({ logger }),
         logger,
       });
       return;

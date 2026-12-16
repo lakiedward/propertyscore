@@ -3,6 +3,7 @@ import { formatDate, formatNumber } from '@/i18n/format';
 import {
   SEISMIC_COLOR,
   listedMagnitudeSize,
+  nearbyDepthKm,
   type SeismicEarthquake,
 } from '../../../../seismic.utils';
 
@@ -12,24 +13,44 @@ type SeismicListProps = {
   events: readonly SeismicEarthquake[];
   since: number;
   radiusKm: number;
+  isNearby?: boolean;
 };
 
-export function SeismicList({ events, since, radiusKm }: SeismicListProps) {
+export function SeismicList({ events, since, radiusKm, isNearby = false }: SeismicListProps) {
   const { t } = useTranslation('smartCheck');
   return (
     <>
-      <p
-        className="text-[12px] font-extrabold tracking-label uppercase"
-        style={{ color: SEISMIC_COLOR }}
+      {isNearby ? null : (
+        <p
+          className="text-[12px] font-extrabold tracking-label uppercase"
+          style={{ color: SEISMIC_COLOR }}
+        >
+          {t('report.chapters.seismic.list.eyebrow', { since })}
+        </p>
+      )}
+      <h3
+        className={
+          isNearby
+            ? 'mt-6 text-[17px] leading-tight font-extrabold tracking-[-0.01em]'
+            : 'mt-1 text-[21px] leading-tight font-extrabold tracking-[-0.02em]'
+        }
       >
-        {t('report.chapters.seismic.list.eyebrow', { since })}
-      </p>
-      <h3 className="mt-1 text-[21px] leading-tight font-extrabold tracking-[-0.02em]">
-        {t('report.chapters.seismic.list.title', { radius: formatNumber(radiusKm) })}
+        {isNearby
+          ? t('report.chapters.seismic.list.nearbyTitle', { radius: formatNumber(radiusKm) })
+          : t('report.chapters.seismic.list.title', { radius: formatNumber(radiusKm) })}
       </h3>
       <ol aria-label={t('report.chapters.seismic.list.label')} className="mt-3 grid list-none p-0">
         {events.map((event, index) => {
           const size = listedMagnitudeSize(event.magnitude);
+          const depthKm = nearbyDepthKm(event.depth_km);
+          const details = [
+            event.place ? t('report.chapters.seismic.list.near', { place: event.place }) : null,
+            depthKm === null
+              ? null
+              : t('report.chapters.seismic.list.depth', {
+                  km: formatNumber(Math.round(depthKm)),
+                }),
+          ].filter((detail) => detail !== null);
           return (
             <li
               key={`${event.date}-${String(index)}`}
@@ -52,9 +73,9 @@ export function SeismicList({ events, since, radiusKm }: SeismicListProps) {
                   </span>
                   {formatDate(event.date, DATE_FORMAT)}
                 </b>
-                {event.place ? (
+                {details.length > 0 ? (
                   <small className="text-[12.5px] text-muted-foreground">
-                    {t('report.chapters.seismic.list.near', { place: event.place })}
+                    {details.join(' · ')}
                   </small>
                 ) : null}
               </span>

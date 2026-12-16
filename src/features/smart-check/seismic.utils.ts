@@ -1,9 +1,31 @@
 import type { LngLat } from '@/components/map/map.config';
 import type { ReportResult } from './report.types';
 
+export {
+  kmRange,
+  isLatestVranceaEvent,
+  listedVranceaEvents,
+  nearbyDepthKm,
+  roundedKm,
+  vranceaSpan,
+} from '../../../worker/src/report/vrancea-display.ts';
+export {
+  SEISMIC_MAP_PADDING,
+  SEISMIC_MAP_RINGS_KM,
+  boundsOf,
+  drawOrder,
+  ringTagPosition,
+  seismicMapLayout,
+  seismicMapQuakes,
+  type AddressSide,
+  type LabelSide,
+} from '../../../worker/src/report/seismic-map-layout.ts';
+
 type Seismic = NonNullable<ReportResult['sections']['seismic']>;
 export type SeismicEarthquakes = NonNullable<Seismic['earthquakes']>;
 export type SeismicEarthquake = SeismicEarthquakes['events'][number];
+export type SeismicVrancea = NonNullable<Seismic['vrancea']>;
+export type SeismicVranceaEvent = SeismicVrancea['events'][number];
 export type EarthquakeCatalogue = 'both' | 'usgs' | 'emsc';
 
 export function earthquakeCatalogue(earthquakes: SeismicEarthquakes): EarthquakeCatalogue {

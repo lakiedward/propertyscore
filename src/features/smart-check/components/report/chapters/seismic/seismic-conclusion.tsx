@@ -6,6 +6,7 @@ import {
   SEISMIC_TINT,
   buildingPeriodCodes,
   earthquakeSpread,
+  roundedKm,
   vranceaDistanceKm,
   type SeismicEarthquakes,
 } from '../../../../seismic.utils';
@@ -66,7 +67,11 @@ export function SeismicConclusion({ report, seismic, earthquakes }: SeismicConcl
                   }),
                   vrancea: vranceaDistanceKm(reportCenter(report)),
                 })
-              : t(`report.chapters.seismic.conclusion.${level}.body`)}
+              : (level === 'high' || level === 'very_high') && seismic.vrancea
+                ? t(`report.chapters.seismic.conclusion.${level}.bodyVrancea`, {
+                    vrancea: roundedKm(seismic.vrancea.distance_km),
+                  })
+                : t(`report.chapters.seismic.conclusion.${level}.body`)}
           </p>
         </>
       ) : null}

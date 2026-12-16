@@ -13,7 +13,14 @@ function earthquake(
   distance: number,
   location: [number, number] = [21, 45.7],
 ): SeismicEarthquakes['events'][number] {
-  return { date: '2000-01-01', magnitude, distance_km: distance, place: null, location };
+  return {
+    date: '2000-01-01',
+    magnitude,
+    distance_km: distance,
+    place: null,
+    location,
+    depth_km: null,
+  };
 }
 
 const EARTHQUAKES: SeismicEarthquakes = {

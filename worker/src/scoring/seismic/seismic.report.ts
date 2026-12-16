@@ -5,7 +5,14 @@ import { sectionParams } from '../../report/cell-category.ts';
 import { readDeclaredDetails } from '../../report/declared.ts';
 import type { ReportSection } from '../../report/report-section.ts';
 import type { EarthquakeCatalog } from './earthquake-catalog.ts';
-import { buildEarthquakeReport, type EarthquakeReport } from './earthquakes.ts';
+import {
+  buildEarthquakeReport,
+  buildVranceaReport,
+  VRANCEA_QUERY,
+  vranceaDistanceKm,
+  type EarthquakeReport,
+  type VranceaReport,
+} from './earthquakes.ts';
 import { cityHazards, hazardAt, type AddressHazard, type CityHazard } from './seismic.db.ts';
 import { buildingPeriod, hazardLevel, roundAcceleration } from './seismic.formula.ts';
 import { parseSeismicParams, type HazardLevel, type SeismicParams } from './seismic.params.ts';
@@ -32,6 +39,7 @@ export type SeismicReport = {
     codes: string[];
   } | null;
   earthquakes: EarthquakeReport | null;
+  vrancea: VranceaReport | null;
   source: SeismicParams['source'];
 };
 
@@ -42,6 +50,7 @@ export function seismicReportFromHazards(input: {
   params: SeismicParams;
   constructionYear?: number | null;
   earthquakes?: EarthquakeReport | null;
+  vrancea?: VranceaReport | null;
 }): SeismicReport {
   const { params } = input;
   const year = input.constructionYear ?? null;
@@ -83,6 +92,7 @@ export function seismicReportFromHazards(input: {
     question_codes: questionCodes,
     building,
     earthquakes: input.earthquakes ?? null,
+    vrancea: input.vrancea ?? null,
     source: params.source,
   };
 }
@@ -116,17 +126,41 @@ export async function nearbyEarthquakes(input: {
   }
 }
 
+export async function vranceaEarthquakes(input: {
+  catalog: EarthquakeCatalog | null;
+  longitude: number;
+  latitude: number;
+  logger: Logger;
+}): Promise<VranceaReport | null> {
+  if (input.catalog === null) return null;
+  if (vranceaDistanceKm(input) > VRANCEA_QUERY.maxDistanceKm) return null;
+  try {
+    const { events, retrievedAt } = await input.catalog.vrancea();
+    return buildVranceaReport({
+      longitude: input.longitude,
+      latitude: input.latitude,
+      events,
+      retrievedOn: retrievedAt.toISOString().slice(0, 10),
+    });
+  } catch (error) {
+    input.logger.warn('vrancea catalogue skipped', { code: errorCode(error) });
+    return null;
+  }
+}
+
 export const seismicReportSection: ReportSection = {
   key: 'seismic',
   build: async ({ sql, reportId, citySlug, latitude, longitude, params, logger, earthquakes }) => {
     const raw = sectionParams(params, 'seismic');
     if (raw === undefined) return null;
     const seismic = parseSeismicParams(raw);
-    const [address, cities, declared, nearby] = await Promise.all([
+    const catalog = earthquakes ?? null;
+    const [address, cities, declared, nearby, vrancea] = await Promise.all([
       hazardAt(sql, { longitude, latitude, code: seismic.code, snapM: seismic.snap_m }),
       cityHazards(sql, seismic.code),
       readDeclaredDetails(sql, reportId),
-      nearbyEarthquakes({ catalog: earthquakes ?? null, longitude, latitude, logger }),
+      nearbyEarthquakes({ catalog, longitude, latitude, logger }),
+      vranceaEarthquakes({ catalog, longitude, latitude, logger }),
     ]);
     const section: JsonObject = seismicReportFromHazards({
       citySlug,
@@ -135,6 +169,7 @@ export const seismicReportSection: ReportSection = {
       params: seismic,
       constructionYear: declared.constructionYear,
       earthquakes: nearby,
+      vrancea,
     });
     return section;
   },
