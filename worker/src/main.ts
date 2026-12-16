@@ -96,7 +96,7 @@ async function runReportService(sql: Sql, env: Env, logger: Logger): Promise<voi
         sql,
         sections: REPORT_SECTIONS,
         router,
-        earthquakes: createEarthquakeCatalog(),
+        earthquakes: createEarthquakeCatalog({ logger }),
         renderReport,
         storage,
         logger,
@@ -172,7 +172,7 @@ async function runCommand(
         reportId: command.reportId,
         sections: REPORT_SECTIONS,
         router: reportRouter(env),
-        earthquakes: createEarthquakeCatalog(),
+        earthquakes: createEarthquakeCatalog({ logger }),
         logger,
       });
       return;
@@ -204,7 +204,7 @@ async function runCommand(
         reportId,
         sections: REPORT_SECTIONS,
         router: reportRouter(env),
-        earthquakes: createEarthquakeCatalog(),
+        earthquakes: createEarthquakeCatalog({ logger }),
         logger,
       });
       return;

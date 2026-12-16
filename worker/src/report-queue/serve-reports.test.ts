@@ -259,7 +259,7 @@ describe('createWorkSignal', () => {
       {
         sql: {} as Sql,
         sections: [],
-        earthquakes: createEarthquakeCatalog(fetchVrancea),
+        earthquakes: createEarthquakeCatalog({ fetch: fetchVrancea }),
         renderReport: () => Promise.reject(new Error('unused')),
         storage: { upload: () => Promise.reject(new Error('unused')) },
         logger,

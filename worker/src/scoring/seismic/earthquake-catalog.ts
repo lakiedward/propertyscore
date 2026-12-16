@@ -1,5 +1,6 @@
 import { mapWithConcurrency } from '../../lib/concurrency.ts';
-import { WorkerError } from '../../lib/errors.ts';
+import { WorkerError, errorCode } from '../../lib/errors.ts';
+import type { Logger } from '../../lib/logger.ts';
 import {
   EARTHQUAKE_QUERY,
   VRANCEA_QUERY,
@@ -17,6 +18,8 @@ const USGS_PLACES_URL = 'https://earthquake.usgs.gov/ws/geoserve/places.json';
 const LOCALITY_RADIUS_KM = 50;
 const LOCALITY_CANDIDATES = 5;
 const LOCALITY_CONCURRENCY = 4;
+const LOCALITY_TIMEOUT_MS = 3_000;
+const LOCALITY_PAUSE_MS = 10 * 60 * 1000;
 const RESPONSE_TIMEOUT_MS = 30_000;
 const KM_PER_DEGREE = 111.195;
 const QUERY_MARGIN_KM = 5;
@@ -28,6 +31,12 @@ type Fetch = typeof fetch;
 type EarthquakeQuery = { longitude: number; latitude: number };
 
 type CatalogueKey = CatalogueEvent['catalogue'];
+
+export type EarthquakeCatalogOptions = {
+  fetch?: Fetch;
+  now?: () => Date;
+  logger?: Logger;
+};
 
 export type EarthquakeCatalog = {
   near: (query: EarthquakeQuery) => Promise<{
@@ -103,11 +112,12 @@ async function readJson(
   fetchImpl: Fetch,
   url: string,
   emptyStatus: number | null,
+  timeoutMs = RESPONSE_TIMEOUT_MS,
 ): Promise<unknown> {
   const controller = new AbortController();
   const timer = setTimeout(() => {
     controller.abort();
-  }, RESPONSE_TIMEOUT_MS);
+  }, timeoutMs);
   try {
     const response = await fetchImpl(url, {
       headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
@@ -137,23 +147,51 @@ async function readJson(
   }
 }
 
-export function createEarthquakeCatalog(
-  fetchImpl: Fetch = fetch,
-  now: () => Date = () => new Date(),
-): EarthquakeCatalog {
+export function createEarthquakeCatalog({
+  fetch: fetchImpl = fetch,
+  now = () => new Date(),
+  logger,
+}: EarthquakeCatalogOptions = {}): EarthquakeCatalog {
   let vranceaCache: { events: CatalogueEvent[]; retrievedAt: Date } | null = null;
   const localities = new Map<string, string | null>();
+  let localitiesPausedUntil = 0;
+
+  function localitiesPaused(): boolean {
+    return now().getTime() < localitiesPausedUntil;
+  }
+
+  function pauseLocalities(): void {
+    localitiesPausedUntil = now().getTime() + LOCALITY_PAUSE_MS;
+  }
 
   async function locality(event: CatalogueEvent): Promise<string | null> {
     const url = placesUrl(event);
     const known = localities.get(url);
     if (known !== undefined) return known;
+    if (localitiesPaused()) return null;
     try {
-      const name = nearestLocality(await readJson(fetchImpl, url, null), event.place);
+      const body = await readJson(fetchImpl, url, null, LOCALITY_TIMEOUT_MS);
+      const name = nearestLocality(body, event.place);
       localities.set(url, name);
       return name;
-    } catch {
+    } catch (error) {
+      if (!localitiesPaused()) {
+        pauseLocalities();
+        logger?.warn('earthquake locality lookup paused', {
+          code: errorCode(error),
+          pause_s: LOCALITY_PAUSE_MS / 1000,
+        });
+      }
       return null;
+    }
+  }
+
+  async function usgsCatalogue(url: string): Promise<CatalogueEvent[]> {
+    try {
+      return parseUsgsEvents(await readJson(fetchImpl, url, null));
+    } catch (error) {
+      pauseLocalities();
+      throw error;
     }
   }
 
@@ -170,17 +208,15 @@ export function createEarthquakeCatalog(
     vrancea: async () => {
       const at = now();
       if (
-        vranceaCache !== null &&
-        at.getTime() - vranceaCache.retrievedAt.getTime() < VRANCEA_CACHE_MS
+        vranceaCache === null ||
+        at.getTime() - vranceaCache.retrievedAt.getTime() >= VRANCEA_CACHE_MS
       )
-        return vranceaCache;
-      const events = await locate(parseUsgsEvents(await readJson(fetchImpl, vranceaUrl(), null)));
-      vranceaCache = { events, retrievedAt: at };
-      return vranceaCache;
+        vranceaCache = { events: await usgsCatalogue(vranceaUrl()), retrievedAt: at };
+      return { events: await locate(vranceaCache.events), retrievedAt: vranceaCache.retrievedAt };
     },
     near: async (query) => {
       const [usgs, emsc] = await Promise.allSettled([
-        readJson(fetchImpl, usgsUrl(query), null).then(parseUsgsEvents),
+        usgsCatalogue(usgsUrl(query)),
         readJson(fetchImpl, emscUrl(query), 204).then(parseEmscEvents),
       ]);
       if (usgs.status === 'rejected' && emsc.status === 'rejected') throw usgs.reason;

@@ -1,8 +1,70 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { LogFields, Logger } from '../../lib/logger.ts';
 import { createEarthquakeCatalog } from './earthquake-catalog.ts';
 
 const QUERY = { longitude: 21.18007, latitude: 45.72912 };
+const MINUTE_MS = 60_000;
+
+function urlOf(input: Parameters<typeof fetch>[0]): string {
+  return typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+}
+
+function hang(init: RequestInit | undefined): Promise<Response> {
+  return new Promise((_resolve, reject) => {
+    init?.signal?.addEventListener('abort', () => {
+      reject(new Error('aborted'));
+    });
+  });
+}
+
+function warnings(): { logger: Logger; lines: unknown[] } {
+  const lines: unknown[] = [];
+  const write = (message: string, fields?: LogFields): void => {
+    lines.push([message, fields]);
+  };
+  const ignore = (): void => undefined;
+  return { logger: { debug: ignore, info: ignore, warn: write, error: ignore }, lines };
+}
+
+function emscEvents(count: number): unknown {
+  return {
+    features: Array.from({ length: count }, (_, index) => ({
+      properties: {
+        mag: 3.8,
+        time: `2024-01-${String(10 + index)}T09:08:27Z`,
+        lat: 45.4 + index / 100,
+        lon: 21.3,
+        evtype: 'ke',
+      },
+    })),
+  };
+}
+
+function vranceaEvents(): unknown {
+  return {
+    features: [
+      {
+        properties: {
+          mag: 7.74,
+          magType: 'mw',
+          place: '13 km ESE of Comand?u, Romania',
+          time: Date.parse('1940-11-10T01:39:07Z'),
+          type: 'earthquake',
+        },
+        geometry: { coordinates: [26.426, 45.72, 150] },
+      },
+    ],
+  };
+}
+
+const COMANDAU = {
+  geonames: { features: [{ properties: { name: 'Comandău', distance: 14.4 } }] },
+};
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -14,27 +76,30 @@ function jsonResponse(body: unknown, status = 200): Response {
 describe('createEarthquakeCatalog', () => {
   it('asks both catalogues around the address and parses their events', async () => {
     const urls: string[] = [];
-    const catalog = createEarthquakeCatalog((input) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-      urls.push(url);
-      if (url.includes('usgs.gov')) {
-        return Promise.resolve(
-          jsonResponse({
-            features: [
-              {
-                properties: {
-                  mag: 5.5,
-                  place: '1 km SW of Ciacova, Romania',
-                  time: 691656580000,
-                  type: 'earthquake',
+    const catalog = createEarthquakeCatalog({
+      fetch: (input) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        urls.push(url);
+        if (url.includes('usgs.gov')) {
+          return Promise.resolve(
+            jsonResponse({
+              features: [
+                {
+                  properties: {
+                    mag: 5.5,
+                    place: '1 km SW of Ciacova, Romania',
+                    time: 691656580000,
+                    type: 'earthquake',
+                  },
+                  geometry: { coordinates: [21.12, 45.5, 10] },
                 },
-                geometry: { coordinates: [21.12, 45.5, 10] },
-              },
-            ],
-          }),
-        );
-      }
-      return Promise.resolve(new Response(null, { status: 204 }));
+              ],
+            }),
+          );
+        }
+        return Promise.resolve(new Response(null, { status: 204 }));
+      },
     });
     const result = await catalog.near(QUERY);
     expect(result.usgs).toHaveLength(1);
@@ -50,24 +115,27 @@ describe('createEarthquakeCatalog', () => {
   });
 
   it('keeps the catalogue that answered when the other fails', async () => {
-    const catalog = createEarthquakeCatalog((input) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-      if (url.includes('usgs.gov')) return Promise.resolve(jsonResponse({}, 503));
-      return Promise.resolve(
-        jsonResponse({
-          features: [
-            {
-              properties: {
-                mag: 3.8,
-                time: '2024-01-13T09:08:27.97Z',
-                lat: 45.4378,
-                lon: 21.2947,
-                evtype: 'ke',
+    const catalog = createEarthquakeCatalog({
+      fetch: (input) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        if (url.includes('usgs.gov')) return Promise.resolve(jsonResponse({}, 503));
+        return Promise.resolve(
+          jsonResponse({
+            features: [
+              {
+                properties: {
+                  mag: 3.8,
+                  time: '2024-01-13T09:08:27.97Z',
+                  lat: 45.4378,
+                  lon: 21.2947,
+                  evtype: 'ke',
+                },
               },
-            },
-          ],
-        }),
-      );
+            ],
+          }),
+        );
+      },
     });
     const result = await catalog.near(QUERY);
     expect(result.usgs).toEqual([]);
@@ -77,7 +145,9 @@ describe('createEarthquakeCatalog', () => {
   });
 
   it('fails with a code when both catalogues answer an error', async () => {
-    const catalog = createEarthquakeCatalog(() => Promise.resolve(jsonResponse({}, 503)));
+    const catalog = createEarthquakeCatalog({
+      fetch: () => Promise.resolve(jsonResponse({}, 503)),
+    });
     await expect(catalog.near(QUERY)).rejects.toMatchObject({
       code: 'earthquake_catalogue_failed',
     });
@@ -86,8 +156,8 @@ describe('createEarthquakeCatalog', () => {
   it('asks USGS for the deep Vrancea earthquakes once a day', async () => {
     const urls: string[] = [];
     let now = new Date('2026-12-16T08:00:00Z');
-    const catalog = createEarthquakeCatalog(
-      (input) => {
+    const catalog = createEarthquakeCatalog({
+      fetch: (input) => {
         urls.push(
           typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
         );
@@ -108,8 +178,8 @@ describe('createEarthquakeCatalog', () => {
           }),
         );
       },
-      () => now,
-    );
+      now: () => now,
+    });
     const first = await catalog.vrancea();
     expect(first.events[0]).toMatchObject({ magnitude: 7.5, depthKm: 94, magnitudeType: 'mwc' });
     expect(first.retrievedAt.toISOString()).toBe('2026-12-16T08:00:00.000Z');
@@ -134,53 +204,58 @@ describe('createEarthquakeCatalog', () => {
   });
 
   it('fails with a code when USGS does not answer the Vrancea query', async () => {
-    const catalog = createEarthquakeCatalog(() => Promise.resolve(jsonResponse({}, 503)));
+    const catalog = createEarthquakeCatalog({
+      fetch: () => Promise.resolve(jsonResponse({}, 503)),
+    });
     await expect(catalog.vrancea()).rejects.toMatchObject({ code: 'earthquake_catalogue_failed' });
   });
 
   it('names the nearest locality of the Vrancea earthquakes USGS lost the diacritics of', async () => {
     const urls: string[] = [];
-    const catalog = createEarthquakeCatalog((input) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-      urls.push(url);
-      if (url.includes('geoserve')) {
+    const catalog = createEarthquakeCatalog({
+      fetch: (input) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        urls.push(url);
+        if (url.includes('geoserve')) {
+          return Promise.resolve(
+            jsonResponse({
+              geonames: {
+                features: [
+                  { properties: { name: 'Paltin', distance: 7.7 } },
+                  { properties: { name: 'Comandău', distance: 14.4 } },
+                ],
+              },
+            }),
+          );
+        }
         return Promise.resolve(
           jsonResponse({
-            geonames: {
-              features: [
-                { properties: { name: 'Paltin', distance: 7.7 } },
-                { properties: { name: 'Comandău', distance: 14.4 } },
-              ],
-            },
+            features: [
+              {
+                properties: {
+                  mag: 7.74,
+                  magType: 'mw',
+                  place: '13 km ESE of Comand?u, Romania',
+                  time: Date.parse('1940-11-10T01:39:07Z'),
+                  type: 'earthquake',
+                },
+                geometry: { coordinates: [26.426, 45.72, 150] },
+              },
+              {
+                properties: {
+                  mag: 7.5,
+                  magType: 'mwc',
+                  place: '2 km N of Spulber, Romania',
+                  time: Date.parse('1977-03-04T19:21:54Z'),
+                  type: 'earthquake',
+                },
+                geometry: { coordinates: [26.761, 45.772, 94] },
+              },
+            ],
           }),
         );
-      }
-      return Promise.resolve(
-        jsonResponse({
-          features: [
-            {
-              properties: {
-                mag: 7.74,
-                magType: 'mw',
-                place: '13 km ESE of Comand?u, Romania',
-                time: Date.parse('1940-11-10T01:39:07Z'),
-                type: 'earthquake',
-              },
-              geometry: { coordinates: [26.426, 45.72, 150] },
-            },
-            {
-              properties: {
-                mag: 7.5,
-                magType: 'mwc',
-                place: '2 km N of Spulber, Romania',
-                time: Date.parse('1977-03-04T19:21:54Z'),
-                type: 'earthquake',
-              },
-              geometry: { coordinates: [26.761, 45.772, 94] },
-            },
-          ],
-        }),
-      );
+      },
     });
     const { events } = await catalog.vrancea();
     expect(events.map((event) => event.place)).toEqual(['Comandău', 'Spulber']);
@@ -197,66 +272,167 @@ describe('createEarthquakeCatalog', () => {
   it('names the locality of the EMSC earthquakes that USGS does not list', async () => {
     const places: string[] = [];
     let placesAnswer = 503;
-    const catalog = createEarthquakeCatalog((input) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-      if (url.includes('geoserve')) {
-        places.push(url);
-        return Promise.resolve(
-          jsonResponse(
-            { geonames: { features: [{ properties: { name: 'Ciacova', distance: 3.2 } }] } },
-            placesAnswer,
-          ),
-        );
-      }
-      if (url.includes('usgs.gov')) {
+    let now = new Date('2026-12-16T08:00:00Z');
+    const catalog = createEarthquakeCatalog({
+      now: () => now,
+      fetch: (input) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        if (url.includes('geoserve')) {
+          places.push(url);
+          return Promise.resolve(
+            jsonResponse(
+              { geonames: { features: [{ properties: { name: 'Ciacova', distance: 3.2 } }] } },
+              placesAnswer,
+            ),
+          );
+        }
+        if (url.includes('usgs.gov')) {
+          return Promise.resolve(
+            jsonResponse({
+              features: [
+                {
+                  properties: {
+                    mag: 5.5,
+                    place: '1 km SW of Ciacova, Romania',
+                    time: Date.parse('1991-12-02T08:49:40Z'),
+                    type: 'earthquake',
+                  },
+                  geometry: { coordinates: [21.12, 45.5, 10] },
+                },
+              ],
+            }),
+          );
+        }
         return Promise.resolve(
           jsonResponse({
             features: [
               {
                 properties: {
-                  mag: 5.5,
-                  place: '1 km SW of Ciacova, Romania',
-                  time: Date.parse('1991-12-02T08:49:40Z'),
-                  type: 'earthquake',
+                  mag: 5.4,
+                  time: '1991-12-02T08:49:50Z',
+                  lat: 45.51,
+                  lon: 21.13,
+                  evtype: 'ke',
                 },
-                geometry: { coordinates: [21.12, 45.5, 10] },
+              },
+              {
+                properties: {
+                  mag: 3.8,
+                  time: '2024-01-13T09:08:27.97Z',
+                  lat: 45.4378,
+                  lon: 21.2947,
+                  evtype: 'ke',
+                },
               },
             ],
           }),
         );
-      }
-      return Promise.resolve(
-        jsonResponse({
-          features: [
-            {
-              properties: {
-                mag: 5.4,
-                time: '1991-12-02T08:49:50Z',
-                lat: 45.51,
-                lon: 21.13,
-                evtype: 'ke',
-              },
-            },
-            {
-              properties: {
-                mag: 3.8,
-                time: '2024-01-13T09:08:27.97Z',
-                lat: 45.4378,
-                lon: 21.2947,
-                evtype: 'ke',
-              },
-            },
-          ],
-        }),
-      );
+      },
     });
     const failed = await catalog.near(QUERY);
     expect(failed.emsc.map((event) => event.place)).toEqual([null, null]);
     placesAnswer = 200;
+    const paused = await catalog.near(QUERY);
+    expect(paused.emsc.map((event) => event.place)).toEqual([null, null]);
+    expect(places).toHaveLength(1);
+    now = new Date(now.getTime() + 11 * MINUTE_MS);
     const result = await catalog.near(QUERY);
     expect(result.usgs.map((event) => event.place)).toEqual(['Ciacova']);
     expect(result.emsc.map((event) => event.place)).toEqual([null, 'Ciacova']);
     expect(places).toHaveLength(2);
     expect(new URL(places[1] ?? '').searchParams.get('latitude')).toBe('45.438');
+  });
+
+  it('stops asking geoserve for ten minutes after it hangs, without holding the report', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let now = new Date('2026-12-16T08:00:00Z');
+    let places = 0;
+    const { logger, lines } = warnings();
+    const catalog = createEarthquakeCatalog({
+      logger,
+      now: () => now,
+      fetch: (input, init) => {
+        const url = urlOf(input);
+        if (url.includes('geoserve')) {
+          places += 1;
+          return hang(init);
+        }
+        if (url.includes('usgs.gov')) return Promise.resolve(jsonResponse({ features: [] }));
+        return Promise.resolve(jsonResponse(emscEvents(6)));
+      },
+    });
+    const pending = catalog.near(QUERY);
+    await vi.advanceTimersByTimeAsync(3_000);
+    const first = await pending;
+    expect(first.emsc.map((event) => event.place)).toEqual(Array.from({ length: 6 }, () => null));
+    expect(places).toBe(4);
+    expect(lines).toEqual([
+      ['earthquake locality lookup paused', { code: 'earthquake_catalogue_failed', pause_s: 600 }],
+    ]);
+    const second = await catalog.near(QUERY);
+    expect(second.emsc).toHaveLength(6);
+    expect(places).toBe(4);
+    now = new Date(now.getTime() + 10 * MINUTE_MS);
+    const retry = catalog.near(QUERY);
+    await vi.advanceTimersByTimeAsync(3_000);
+    await retry;
+    expect(places).toBe(8);
+    expect(lines).toHaveLength(2);
+  });
+
+  it('adds no locality wait when USGS hangs altogether', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let places = 0;
+    const catalog = createEarthquakeCatalog({
+      now: () => new Date('2026-12-16T08:00:00Z'),
+      fetch: (input, init) => {
+        const url = urlOf(input);
+        if (url.includes('geoserve')) places += 1;
+        if (url.includes('usgs.gov')) return hang(init);
+        return Promise.resolve(jsonResponse(emscEvents(2)));
+      },
+    });
+    const pending = Promise.allSettled([catalog.near(QUERY), catalog.vrancea()]);
+    await vi.advanceTimersByTimeAsync(30_000);
+    const [near, vrancea] = await pending;
+    expect(near.status).toBe('fulfilled');
+    if (near.status === 'fulfilled') {
+      expect(near.value.failed.map((failure) => failure.catalogue)).toEqual(['usgs']);
+      expect(near.value.emsc.map((event) => event.place)).toEqual([null, null]);
+    }
+    expect(vrancea.status).toBe('rejected');
+    expect(places).toBe(0);
+  });
+
+  it('keeps the Vrancea reading for the day but asks again for the localities it missed', async () => {
+    let now = new Date('2026-12-16T08:00:00Z');
+    let placesAnswer = 503;
+    let places = 0;
+    let readings = 0;
+    const catalog = createEarthquakeCatalog({
+      now: () => now,
+      fetch: (input) => {
+        if (urlOf(input).includes('geoserve')) {
+          places += 1;
+          return Promise.resolve(jsonResponse(COMANDAU, placesAnswer));
+        }
+        readings += 1;
+        return Promise.resolve(jsonResponse(vranceaEvents()));
+      },
+    });
+    const first = await catalog.vrancea();
+    expect(first.events.map((event) => event.place)).toEqual([null]);
+    placesAnswer = 200;
+    const paused = await catalog.vrancea();
+    expect(paused.events.map((event) => event.place)).toEqual([null]);
+    expect(places).toBe(1);
+    now = new Date(now.getTime() + 11 * MINUTE_MS);
+    const located = await catalog.vrancea();
+    expect(located.events.map((event) => event.place)).toEqual(['Comandău']);
+    expect(located.retrievedAt.toISOString()).toBe('2026-12-16T08:00:00.000Z');
+    await catalog.vrancea();
+    expect(places).toBe(2);
+    expect(readings).toBe(1);
   });
 });
