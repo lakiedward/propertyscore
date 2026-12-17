@@ -64,5 +64,33 @@ describe('BottomSheet', () => {
     await dragDown(user, 12);
 
     expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByTestId('bottom-sheet-panel')).toHaveStyle({
+      transform: 'translateY(0px)',
+    });
+  });
+
+  it('does not start a drag from its close button', async () => {
+    const onOpenChange = vi.fn();
+    const { user } = await renderSheet(onOpenChange);
+    const closeButton = screen.getByRole('button', { name: roCommon.actions.close });
+
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: closeButton, coords: { clientX: 100, clientY: 100 } },
+      { target: closeButton, coords: { clientX: 100, clientY: 300 } },
+    ]);
+
+    expect(screen.getByTestId('bottom-sheet-panel')).toHaveStyle({
+      transform: 'translateY(0px)',
+    });
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('closes on Escape', async () => {
+    const onOpenChange = vi.fn();
+    const { user } = await renderSheet(onOpenChange);
+
+    await user.keyboard('{Escape}');
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

@@ -1,23 +1,16 @@
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@/i18n/format';
-import { bucharestDay } from '@/lib/bucharest-time';
 import { fromDateKey, shiftDateKey } from '@/lib/date-keys';
 import { cn } from '@/lib/utils';
 import type { AdminInspection } from '../../inspection.types';
-import {
-  dayStart,
-  GRID_HOURS,
-  GRID_START_HOUR,
-  gridPosition,
-  HOUR_HEIGHT,
-} from '../../schedule.utils';
+import { dayStart, gridPosition, groupByBucharestDay } from '../../schedule.utils';
+import { HOUR_GRID_STYLE, HOUR_LINES_CLASS } from './schedule-hour-grid';
+import { ScheduleHourLabels } from './schedule-hour-labels';
 import { scheduleItemVariants } from './schedule-item-look';
 
 const WEEK_DAYS = 7;
 
-const COLUMNS = '40px repeat(7, minmax(0, 1fr))';
-
-const HOURS = Array.from({ length: GRID_HOURS }, (_, index) => GRID_START_HOUR + index);
+const COLUMNS_CLASS = 'grid grid-cols-[40px_repeat(7,minmax(0,1fr))]';
 
 const TIME = { hour: '2-digit', minute: '2-digit' } as const;
 
@@ -38,19 +31,11 @@ export function SchedulePhoneWeek({
 }: SchedulePhoneWeekProps) {
   const { t } = useTranslation('inspections');
   const days = Array.from({ length: WEEK_DAYS }, (_, index) => shiftDateKey(weekKey, index));
-  const byDay = new Map<string, AdminInspection[]>();
-  for (const item of inspections) {
-    const key = bucharestDay(new Date(item.starts_at));
-    byDay.set(key, [...(byDay.get(key) ?? []), item]);
-  }
-  const firstHour = fromDateKey(weekKey);
+  const byDay = groupByBucharestDay(inspections);
 
   return (
     <div role="group" aria-label={t('schedule.phone.weekGrid')} className="flex flex-col">
-      <div
-        className="grid border-b border-border-subtle bg-card"
-        style={{ gridTemplateColumns: COLUMNS }}
-      >
+      <div className={cn(COLUMNS_CLASS, 'border-b border-border-subtle bg-card')}>
         <span />
         {days.map((key) => {
           const day = fromDateKey(key);
@@ -67,7 +52,7 @@ export function SchedulePhoneWeek({
                 onSelectDay(key);
               }}
               className={cn(
-                'flex min-h-14 flex-col items-center justify-center gap-0.5 outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset',
+                'touch-target flex min-h-14 flex-col items-center justify-center gap-0.5 outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset',
                 isToday ? 'bg-surface-highlight text-brand' : 'text-foreground hover:bg-secondary',
               )}
             >
@@ -79,26 +64,15 @@ export function SchedulePhoneWeek({
               >
                 {formatDate(day, { weekday: 'narrow' })}
               </span>
-              <strong className="text-small tabular-nums">{day.getDate()}</strong>
+              <strong className="text-small tabular-nums">
+                {formatDate(day, { day: 'numeric' })}
+              </strong>
             </button>
           );
         })}
       </div>
-      <div className="grid" style={{ gridTemplateColumns: COLUMNS }}>
-        <div className="flex flex-col">
-          {HOURS.map((hour) => (
-            <span
-              key={hour}
-              className="box-border border-t border-border-subtle pt-1 pr-1.5 text-right text-meta text-muted-foreground tabular-nums"
-              style={{ height: HOUR_HEIGHT }}
-            >
-              {formatDate(
-                new Date(firstHour.getFullYear(), firstHour.getMonth(), firstHour.getDate(), hour),
-                TIME,
-              )}
-            </span>
-          ))}
-        </div>
+      <div className={COLUMNS_CLASS}>
+        <ScheduleHourLabels day={fromDateKey(weekKey)} labelClassName="pr-1.5" />
         {days.map((key) => (
           <DayColumn
             key={key}
@@ -128,16 +102,16 @@ function DayColumn({ dayKey, isToday, inspections, onOpen }: DayColumnProps) {
   return (
     <div
       className={cn(
-        'relative border-l border-border-subtle bg-[repeating-linear-gradient(to_bottom,var(--color-border-subtle)_0_1px,transparent_1px_56px)]',
+        'relative border-l border-border-subtle',
+        HOUR_LINES_CLASS,
         isToday && 'bg-surface-highlight',
       )}
-      style={{ height: GRID_HOURS * HOUR_HEIGHT }}
+      style={HOUR_GRID_STYLE}
     >
       {inspections.map((item) => {
         const position = gridPosition(item, day);
         const { lane, laneCount } = placed.get(item.id) ?? { lane: 0, laneCount: 1 };
         const time = formatDate(item.starts_at, TIME);
-        const hasInspector = item.inspector_id !== null;
         return (
           <button
             key={item.id}
@@ -145,7 +119,7 @@ function DayColumn({ dayKey, isToday, inspections, onOpen }: DayColumnProps) {
             aria-label={t('schedule.phone.visitLabel', {
               time,
               address: item.address_text,
-              inspector: hasInspector ? item.inspector_name : t('schedule.phone.noInspector'),
+              inspector: item.inspector_name ?? t('schedule.phone.noInspector'),
             })}
             onClick={() => {
               onOpen(item.id);
@@ -166,12 +140,6 @@ function DayColumn({ dayKey, isToday, inspections, onOpen }: DayColumnProps) {
                 {time}
               </span>
             ) : null}
-            {hasInspector ? null : (
-              <span
-                aria-hidden
-                className="absolute bottom-1.5 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-warning-fill"
-              />
-            )}
           </button>
         );
       })}

@@ -1,18 +1,30 @@
+import { cva } from 'class-variance-authority';
 import type { ReactNode } from 'react';
-import { cn } from '@/lib/utils';
+
+const descriptionVariants = cva('min-w-0 text-small text-muted-foreground', {
+  variants: {
+    compactBelow: { none: '', md: 'max-md:hidden', lg: 'max-lg:hidden' },
+  },
+  defaultVariants: { compactBelow: 'none' },
+});
+
+const actionsVariants = cva('ml-auto flex max-w-full min-w-0 items-center gap-2', {
+  variants: {
+    compactBelow: { none: '', md: 'max-md:ml-0 max-md:w-full', lg: 'max-lg:ml-0 max-lg:w-full' },
+  },
+  defaultVariants: { compactBelow: 'none' },
+});
 
 type PanelPageHeaderProps = {
   description?: string;
   actions?: ReactNode;
-  isCompactOnPhones?: boolean;
-  isCompactOnTablets?: boolean;
+  compactBelow?: 'none' | 'md' | 'lg';
 };
 
 export function PanelPageHeader({
   description,
   actions,
-  isCompactOnPhones = false,
-  isCompactOnTablets = false,
+  compactBelow = 'none',
 }: PanelPageHeaderProps) {
   if (!description && !actions) {
     return null;
@@ -20,28 +32,8 @@ export function PanelPageHeader({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">
-      {description ? (
-        <p
-          className={cn(
-            'min-w-0 text-small text-muted-foreground',
-            isCompactOnPhones && 'max-md:hidden',
-            isCompactOnTablets && 'md:max-lg:hidden',
-          )}
-        >
-          {description}
-        </p>
-      ) : null}
-      {actions ? (
-        <div
-          className={cn(
-            'ml-auto flex max-w-full min-w-0 items-center gap-2',
-            isCompactOnPhones && 'max-md:ml-0 max-md:w-full',
-            isCompactOnTablets && 'md:max-lg:ml-0 md:max-lg:w-full',
-          )}
-        >
-          {actions}
-        </div>
-      ) : null}
+      {description ? <p className={descriptionVariants({ compactBelow })}>{description}</p> : null}
+      {actions ? <div className={actionsVariants({ compactBelow })}>{actions}</div> : null}
     </div>
   );
 }

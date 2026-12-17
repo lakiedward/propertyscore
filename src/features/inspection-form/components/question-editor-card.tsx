@@ -2,7 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
-  ChevronDownIcon,
   EllipsisIcon,
   FolderInputIcon,
   Trash2Icon,
@@ -15,7 +14,9 @@ import { localizedText } from '@/i18n/localized';
 import { ConfirmDialog } from '@/components/feedback/confirm-dialog';
 import { BottomSheet } from '@/components/layout/bottom-sheet';
 import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { CollapsibleSection } from '@/components/layout/collapsible-section';
+import { CollapsibleSectionTrigger } from '@/components/layout/collapsible-section-trigger';
+import { CollapsibleContent } from '@/components/ui/collapsible';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,7 +37,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useValidationMessage } from '@/i18n/validation';
-import { BELOW_LG_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import {
   useMoveFormQuestion,
@@ -52,6 +52,7 @@ import {
   type QuestionPatch,
 } from '../inspection-form.types';
 import { moveItem } from '../inspection-form.utils';
+import { CARD_PLAIN_BELOW_LG } from './card-classes';
 import { GrowingTextInput } from './growing-text-input';
 import { WeightInput } from './weight-input';
 
@@ -63,6 +64,7 @@ type QuestionEditorCardProps = {
   index: number;
   categories: readonly FormCategory[];
   isEditable: boolean;
+  isNarrow: boolean;
 };
 
 export function QuestionEditorCard({
@@ -71,6 +73,7 @@ export function QuestionEditorCard({
   index,
   categories,
   isEditable,
+  isNarrow,
 }: QuestionEditorCardProps) {
   const { t, i18n } = useTranslation('inspectionForm');
   const validationMessage = useValidationMessage();
@@ -78,7 +81,6 @@ export function QuestionEditorCard({
   const [isRemoveOpen, setIsRemoveOpen] = useState(false);
   const [isMoveOpen, setIsMoveOpen] = useState(false);
   const [isOpen, setIsOpen] = useState(true);
-  const isNarrow = useMediaQuery(BELOW_LG_QUERY);
   const updateQuestion = useUpdateFormQuestion();
   const reorderQuestions = useReorderFormQuestions();
   const moveQuestion = useMoveFormQuestion();
@@ -124,28 +126,21 @@ export function QuestionEditorCard({
   );
 
   return (
-    <Collapsible asChild open={!isNarrow || isOpen} onOpenChange={setIsOpen}>
+    <CollapsibleSection asChild isCollapsible={isNarrow} isOpen={isOpen} onOpenChange={setIsOpen}>
       <article
         aria-labelledby={`${baseId}-number`}
-        className="flex flex-col gap-2.5 rounded-lg border border-card bg-card px-4.5 py-4 shadow-card-soft max-lg:rounded-none max-lg:border-0 max-lg:p-0 max-lg:shadow-none"
+        className={cn('flex flex-col gap-2.5 px-4.5 py-4 max-lg:p-0', CARD_PLAIN_BELOW_LG)}
       >
         <div className="flex items-center justify-between gap-2">
           {isNarrow ? (
-            <CollapsibleTrigger className="flex min-h-touch min-w-0 flex-1 items-center gap-2 rounded-md text-left focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none">
+            <CollapsibleSectionTrigger className="min-w-0 flex-1 gap-2">
               <span className="flex min-w-0 flex-1 flex-col">
                 {number}
                 {isOpen ? null : (
                   <span className="truncate text-small text-foreground">{textRo}</span>
                 )}
               </span>
-              <ChevronDownIcon
-                aria-hidden
-                className={cn(
-                  'size-5 shrink-0 text-brand transition-transform duration-(--duration-fast)',
-                  isOpen && 'rotate-180',
-                )}
-              />
-            </CollapsibleTrigger>
+            </CollapsibleSectionTrigger>
           ) : (
             number
           )}
@@ -167,6 +162,7 @@ export function QuestionEditorCard({
                     type="button"
                     variant="ghost"
                     size="icon-sm"
+                    className="touch-target"
                     aria-label={t('form.question.actions', { number: question.number })}
                   >
                     <EllipsisIcon aria-hidden />
@@ -350,7 +346,10 @@ export function QuestionEditorCard({
                 <li key={category.id}>
                   <button
                     type="button"
-                    className={cn(MENU_ITEM_CLASS, 'text-left hover:bg-accent')}
+                    className={cn(
+                      MENU_ITEM_CLASS,
+                      'text-left hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring',
+                    )}
                     onClick={() => {
                       setIsMoveOpen(false);
                       move(category.id);
@@ -383,6 +382,6 @@ export function QuestionEditorCard({
           />
         ) : null}
       </article>
-    </Collapsible>
+    </CollapsibleSection>
   );
 }

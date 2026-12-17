@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { localizedText } from '@/i18n/localized';
 import { EmptyState } from '@/components/layout/empty-state';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { BELOW_LG_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { groupQuestionsByCategory } from '@/lib/question-numbering';
 import {
   inspectionFormQueries,
@@ -39,6 +40,7 @@ export function FormEditor() {
   const viewedId = search.tab === 'form' ? (search.version ?? null) : null;
   const { data: editor } = useSuspenseQuery(inspectionFormQueries.editor(viewedId));
   const createDraft = useCreateFormDraft();
+  const isNarrow = useMediaQuery(BELOW_LG_QUERY);
   const history = useVersionHistory({
     editor,
     label: (version) => t('versions.label', { version }),
@@ -85,10 +87,28 @@ export function FormEditor() {
       questionTotals[category.id] !== undefined && questionTotals[category.id] !== WEIGHT_TOTAL,
   );
   const { isViewing } = history;
+  const sideBlocks = [
+    <CategoryList
+      key="categories"
+      versionId={editor.shown.id}
+      categories={editor.categories}
+      selectedId={selected?.category.id}
+      control={weightsForm.control}
+      questionTotals={questionTotals}
+      isEditable={isDraft}
+      isNarrow={isNarrow}
+    />,
+    <AnswerPointsCard
+      key={`points-${editor.shown.id}`}
+      version={editor.shown}
+      isEditable={isDraft}
+    />,
+    <VersionList key="versions" {...history.list} isNarrow={isNarrow} />,
+  ];
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-4 max-lg:-order-3">
+      <div className="flex flex-col gap-4">
         {history.banner ? (
           <VersionBanner {...history.banner} />
         ) : (
@@ -125,23 +145,8 @@ export function FormEditor() {
           </Alert>
         )}
       </div>
-      <div className="grid grid-cols-1 items-start gap-4 max-lg:contents xl:grid-cols-[280px_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4 max-lg:contents">
-          <CategoryList
-            versionId={editor.shown.id}
-            categories={editor.categories}
-            selectedId={selected?.category.id}
-            control={weightsForm.control}
-            questionTotals={questionTotals}
-            isEditable={isDraft}
-          />
-          <div className="max-lg:-order-1">
-            <AnswerPointsCard key={editor.shown.id} version={editor.shown} isEditable={isDraft} />
-          </div>
-          <div className="max-lg:-order-2">
-            <VersionList {...history.list} />
-          </div>
-        </div>
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
+        <div className="flex flex-col gap-4">{isNarrow ? sideBlocks.toReversed() : sideBlocks}</div>
         {selected ? (
           <CategoryPanel
             versionId={editor.shown.id}
@@ -149,6 +154,7 @@ export function FormEditor() {
             categories={editor.categories}
             questionWeightSum={questionTotals[selected.category.id] ?? 0}
             isEditable={isDraft}
+            isNarrow={isNarrow}
           />
         ) : (
           <EmptyState title={t('form.empty.title')} description={t('form.empty.description')} />

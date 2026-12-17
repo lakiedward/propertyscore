@@ -10,7 +10,6 @@ import {
   type UniqueIdentifier,
 } from '@dnd-kit/core';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { getRouteApi } from '@tanstack/react-router';
 import { InboxIcon, PanelLeftOpenIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -31,6 +30,7 @@ import {
   useAssignInspector,
   useUnassignInspector,
 } from '../../api/inspections.queries';
+import { useScheduleSearch } from '../../hooks/use-schedule-search';
 import type { AdminInspection, ScheduleView } from '../../inspection.types';
 import { dayStart, scheduleRange, shiftScheduleDate } from '../../schedule.utils';
 import { AdminAppointmentDrawer } from './admin-appointment-drawer';
@@ -40,8 +40,6 @@ import { ScheduleDateNav } from './schedule-date-nav';
 import { ScheduleFilters } from './schedule-filters';
 import { SchedulePhoneCalendar } from './schedule-phone-calendar';
 import { ScheduleWeekBoard } from './schedule-week-board';
-
-const route = getRouteApi('/_authenticated/admin/appointments');
 
 const DRAG_DISTANCE = 6;
 
@@ -56,11 +54,16 @@ type Notice =
 export function ScheduleCalendar() {
   const { t } = useTranslation('inspections');
   const errorMessage = useErrorMessage();
-  const search = route.useSearch();
-  const navigate = route.useNavigate();
+  const scheduleSearch = useScheduleSearch();
+  const { search, update } = scheduleSearch;
   const isPhone = useMediaQuery(BELOW_MD_QUERY);
   const isTablet = useMediaQuery(TABLET_QUERY);
   const [isQueueSheetOpen, setIsQueueSheetOpen] = useState(false);
+  const [wasTablet, setWasTablet] = useState(isTablet);
+  if (wasTablet !== isTablet) {
+    setWasTablet(isTablet);
+    setIsQueueSheetOpen(false);
+  }
   const [today] = useState(() => bucharestDay(new Date()));
   const date = search.date ?? today;
   const view: ScheduleView = search.view;
@@ -78,10 +81,11 @@ export function ScheduleCalendar() {
       inspector.is_active && (!search.inspector || inspector.user_id === search.inspector),
   );
   const ids = (inspectors.data ?? []).map((inspector) => inspector.user_id);
-  const ranges = useQuery(inspectionQueries.workingRanges(ids));
+  const ranges = useQuery({ ...inspectionQueries.workingRanges(ids), enabled: !isPhone });
   const blocks = useQuery({
     ...inspectionQueries.blocks(ids, from.toISOString(), to.toISOString()),
     placeholderData: keepPreviousData,
+    enabled: !isPhone,
   });
   const assign = useAssignInspector();
   const unassign = useUnassignInspector();
@@ -158,27 +162,18 @@ export function ScheduleCalendar() {
     onDragCancel: ({ active }) => t('schedule.dnd.cancel', { number: inspectionNumber(active.id) }),
   };
 
-  const openSheet = (inspectionId: string) => {
-    void navigate({
-      search: (previous) => ({ ...previous, sheet: inspectionId, mode: undefined }),
-    });
-  };
-
   const handlePick = (inspection: AdminInspection) => {
     setNotice(null);
     if (inspection.id === search.pick) {
-      void navigate({ search: (previous) => ({ ...previous, pick: undefined }) });
+      update({ pick: undefined });
       return;
     }
-    void navigate({
-      search: (previous) => ({
-        ...previous,
-        view: 'day',
-        date: bucharestDay(new Date(inspection.starts_at)),
-        city: inspection.city_id,
-        inspector: undefined,
-        pick: inspection.id,
-      }),
+    update({
+      view: 'day',
+      date: bucharestDay(new Date(inspection.starts_at)),
+      city: inspection.city_id,
+      inspector: undefined,
+      pick: inspection.id,
     });
   };
 
@@ -196,7 +191,7 @@ export function ScheduleCalendar() {
             text: t('schedule.assigned', { number: inspection.number, name }),
           });
           if (inspection.id === search.pick) {
-            void navigate({ search: (previous) => ({ ...previous, pick: undefined }) });
+            update({ pick: undefined });
           }
         },
         onError: (error) => {
@@ -221,6 +216,17 @@ export function ScheduleCalendar() {
   };
 
   const isLoading = schedule.isPending || inspectors.isPending || unassigned.isPending;
+  const queueLabel = unassigned.isSuccess
+    ? t('schedule.queue.show', { count: queue.length })
+    : t('schedule.queue.heading');
+  const queueProps = {
+    inspections: queue,
+    cityId: search.queueCity,
+    day: search.queueDate,
+    onCityChange: scheduleSearch.changeQueueCity,
+    onDayChange: scheduleSearch.changeQueueDay,
+    onOpen: scheduleSearch.openSheet,
+  };
   const boardTitle = (
     <span className="flex flex-wrap items-center gap-2">
       {queuePanel.isOn && !isTablet ? (
@@ -232,28 +238,18 @@ export function ScheduleCalendar() {
           onClick={queuePanel.toggle}
         >
           <PanelLeftOpenIcon aria-hidden />
-          {t('schedule.queue.show', { count: queue.length })}
+          {queueLabel}
         </Button>
       ) : null}
       <ScheduleDateNav
         date={date}
         label={dateLabel}
-        onDateChange={(next) => {
-          void navigate({ search: (previous) => ({ ...previous, date: next, pick: undefined }) });
-        }}
+        onDateChange={scheduleSearch.changeDate}
         onShift={(direction) => {
-          void navigate({
-            search: (previous) => ({
-              ...previous,
-              date: shiftScheduleDate(date, view, direction),
-              pick: undefined,
-            }),
-          });
+          scheduleSearch.changeDate(shiftScheduleDate(date, view, direction));
         }}
         onToday={() => {
-          void navigate({
-            search: (previous) => ({ ...previous, date: undefined, pick: undefined }),
-          });
+          scheduleSearch.changeDate(undefined);
         }}
       />
     </span>
@@ -269,7 +265,7 @@ export function ScheduleCalendar() {
       }}
     >
       <InboxIcon aria-hidden />
-      {t('schedule.queue.show', { count: queue.length })}
+      {queueLabel}
     </Button>
   ) : undefined;
   const boardToolbar = (
@@ -279,27 +275,10 @@ export function ScheduleCalendar() {
       cities={cities}
       inspectorId={search.inspector}
       cityId={search.city}
-      onViewChange={(next) => {
-        void navigate({ search: (previous) => ({ ...previous, view: next, pick: undefined }) });
-      }}
-      onInspectorChange={(inspector) => {
-        void navigate({ search: (previous) => ({ ...previous, inspector, pick: undefined }) });
-      }}
-      onCityChange={(city) => {
-        void navigate({
-          search: (previous) => ({ ...previous, city, inspector: undefined, pick: undefined }),
-        });
-      }}
-      onReset={() => {
-        void navigate({
-          search: (previous) => ({
-            ...previous,
-            city: undefined,
-            inspector: undefined,
-            pick: undefined,
-          }),
-        });
-      }}
+      onViewChange={scheduleSearch.changeView}
+      onInspectorChange={scheduleSearch.changeInspector}
+      onCityChange={scheduleSearch.changeCity}
+      onReset={scheduleSearch.resetFilters}
     />
   );
 
@@ -333,56 +312,15 @@ export function ScheduleCalendar() {
       ) : null}
       {isPhone ? (
         <SchedulePhoneCalendar
-          view={view}
-          date={date}
           today={today}
           inspections={items}
           queue={queue}
           inspectors={inspectors.data ?? []}
           cities={cities}
-          cityId={search.city}
-          inspectorId={search.inspector}
-          queueCityId={search.queueCity}
-          queueDay={search.queueDate}
-          isLoading={schedule.isPending}
-          onViewChange={(next) => {
-            void navigate({ search: (previous) => ({ ...previous, view: next, pick: undefined }) });
-          }}
-          onOpenDay={(day) => {
-            void navigate({
-              search: (previous) => ({ ...previous, view: 'day', date: day, pick: undefined }),
-            });
-          }}
-          onDateChange={(next) => {
-            void navigate({ search: (previous) => ({ ...previous, date: next, pick: undefined }) });
-          }}
-          onCityChange={(city) => {
-            void navigate({
-              search: (previous) => ({ ...previous, city, inspector: undefined, pick: undefined }),
-            });
-          }}
-          onInspectorChange={(inspector) => {
-            void navigate({ search: (previous) => ({ ...previous, inspector, pick: undefined }) });
-          }}
-          onReset={() => {
-            void navigate({
-              search: (previous) => ({
-                ...previous,
-                city: undefined,
-                inspector: undefined,
-                pick: undefined,
-              }),
-            });
-          }}
-          onQueueCityChange={(queueCity) => {
-            void navigate({
-              search: (previous) => ({ ...previous, queueCity, queueDate: undefined }),
-            });
-          }}
-          onQueueDayChange={(queueDate) => {
-            void navigate({ search: (previous) => ({ ...previous, queueDate }) });
-          }}
-          onOpen={openSheet}
+          isLoading={schedule.isPending || inspectors.isPending}
+          isError={(schedule.isError && !schedule.data) || (inspectors.isError && !inspectors.data)}
+          isQueueLoading={unassigned.isPending}
+          isQueueError={unassigned.isError && !unassigned.data}
         />
       ) : (
         <DndContext
@@ -414,21 +352,10 @@ export function ScheduleCalendar() {
                     <Skeleton className="h-60 rounded-lg" />
                   ) : (
                     <ScheduleQueue
-                      inspections={queue}
-                      cityId={search.queueCity}
-                      day={search.queueDate}
-                      onCityChange={(queueCity) => {
-                        void navigate({
-                          search: (previous) => ({ ...previous, queueCity, queueDate: undefined }),
-                        });
-                      }}
-                      onDayChange={(queueDate) => {
-                        void navigate({ search: (previous) => ({ ...previous, queueDate }) });
-                      }}
+                      {...queueProps}
                       pickedId={search.pick}
                       draggableDay={view === 'day' ? date : undefined}
                       onPick={handlePick}
-                      onOpen={openSheet}
                       onHide={queuePanel.toggle}
                     />
                   )}
@@ -451,7 +378,7 @@ export function ScheduleCalendar() {
                 picked={draggedId === null ? pickedOnBoard : undefined}
                 isAssigning={assign.isPending}
                 onAssign={assignTo}
-                onOpen={openSheet}
+                onOpen={scheduleSearch.openSheet}
               />
             ) : (
               <ScheduleWeekBoard
@@ -468,7 +395,7 @@ export function ScheduleCalendar() {
                 inspections={items}
                 ranges={ranges.data ?? []}
                 today={today}
-                onOpen={openSheet}
+                onOpen={scheduleSearch.openSheet}
               />
             )}
           </div>
@@ -485,25 +412,14 @@ export function ScheduleCalendar() {
           description={t('schedule.queue.count', { count: queue.length })}
         >
           <ScheduleQueue
+            {...queueProps}
             layout="sheet"
-            inspections={queue}
-            cityId={search.queueCity}
-            day={search.queueDate}
-            onCityChange={(queueCity) => {
-              void navigate({
-                search: (previous) => ({ ...previous, queueCity, queueDate: undefined }),
-              });
-            }}
-            onDayChange={(queueDate) => {
-              void navigate({ search: (previous) => ({ ...previous, queueDate }) });
-            }}
             pickedId={search.pick}
             draggableDay={undefined}
             onPick={(inspection) => {
               setIsQueueSheetOpen(false);
               handlePick(inspection);
             }}
-            onOpen={openSheet}
           />
         </BottomSheet>
       ) : null}
@@ -513,12 +429,10 @@ export function ScheduleCalendar() {
           inspection={selected}
           mode={search.mode}
           onModeChange={(mode) => {
-            void navigate({ search: (previous) => ({ ...previous, mode }), replace: true });
+            update({ mode }, { replace: true });
           }}
           onClose={() => {
-            void navigate({
-              search: (previous) => ({ ...previous, sheet: undefined, mode: undefined }),
-            });
+            update({ sheet: undefined, mode: undefined });
           }}
         />
       ) : null}

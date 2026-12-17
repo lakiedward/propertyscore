@@ -17,7 +17,7 @@ type GrowingTextInputProps = {
 };
 
 function keepOnOneLine(event: KeyboardEvent<HTMLTextAreaElement>) {
-  if (event.key === 'Enter') {
+  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
     event.preventDefault();
   }
 }
@@ -29,9 +29,17 @@ export function GrowingTextInput(props: GrowingTextInputProps) {
     return <Input {...props} />;
   }
 
+  const handleChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
+    if (/[\r\n]/.test(event.target.value)) {
+      event.target.value = event.target.value.replace(/[\r\n]+/g, ' ');
+    }
+    props.onChange(event);
+  };
+
   return (
     <Textarea
       {...props}
+      onChange={handleChange}
       rows={1}
       enterKeyHint="done"
       onKeyDown={keepOnOneLine}

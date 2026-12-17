@@ -90,7 +90,7 @@ export function AdminAvailability() {
         <AvailabilityEditor
           key={selected.user_id}
           inspectorId={selected.user_id}
-          isCompactOnPhones
+          isCompact
           description={
             <Trans
               t={t}

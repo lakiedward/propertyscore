@@ -551,6 +551,14 @@
       "noInspectors": {
         "title": "Niciun inspector în acest oraș",
         "text": "Alege alt oraș ca să vezi săptămâna unui inspector."
+      },
+      "calendarError": {
+        "title": "Nu am putut încărca programările",
+        "text": "Verifică conexiunea și reîncarcă pagina."
+      },
+      "queueError": {
+        "title": "Nu am putut încărca programările de alocat",
+        "text": "Verifică conexiunea și reîncarcă pagina."
       }
     }
   }

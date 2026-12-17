@@ -74,7 +74,7 @@ function BottomSheetPanel({ title, description, children, onDismiss }: BottomShe
   const [isDragging, setIsDragging] = useState(false);
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 || (event.target as Element).closest('button')) {
+    if (event.button !== 0 || (event.target instanceof Element && event.target.closest('button'))) {
       return;
     }
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -113,9 +113,19 @@ function BottomSheetPanel({ title, description, children, onDismiss }: BottomShe
     setOffset(0);
   };
 
+  const handlePointerCancel = (event: PointerEvent<HTMLDivElement>) => {
+    if (dragRef.current?.pointerId !== event.pointerId) {
+      return;
+    }
+    dragRef.current = null;
+    setIsDragging(false);
+    setOffset(0);
+  };
+
   return (
     <div
       ref={panelRef}
+      data-testid="bottom-sheet-panel"
       className={cn(
         'flex max-h-[90svh] flex-col rounded-t-xl bg-popover shadow-lg',
         !isDragging && 'transition-transform duration-(--duration-base) ease-standard',
@@ -128,7 +138,8 @@ function BottomSheetPanel({ title, description, children, onDismiss }: BottomShe
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
-        onPointerCancel={handlePointerEnd}
+        onPointerCancel={handlePointerCancel}
+        onLostPointerCapture={handlePointerCancel}
       >
         <span aria-hidden className="mx-auto mt-2 block h-1 w-10 rounded-full bg-border-strong" />
         <SheetHeader className="px-4 pt-2 pr-14 pb-3.5">

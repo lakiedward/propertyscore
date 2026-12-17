@@ -72,6 +72,7 @@
       "removeConfirm": "Șterge categoria",
       "removing": "Se șterge…",
       "weightShare": "{{weight}}% din notă",
+      "subtitle": "{{name}} · {{weight}}",
       "dialog": {
         "addTitle": "Categorie nouă",
         "editTitle": "Editează categoria",

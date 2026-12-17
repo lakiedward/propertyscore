@@ -12,9 +12,9 @@ import { EmptyState } from '@/components/layout/empty-state';
 import { DashboardPanel } from '@/components/report/dashboard-panel';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/i18n/format';
-import { bucharestDay } from '@/lib/bucharest-time';
 import { cn } from '@/lib/utils';
 import type { AdminInspection } from '../../inspection.types';
+import { groupByBucharestDay } from '../../schedule.utils';
 import { CityFilterSelect } from './city-filter-select';
 import { ScheduleFilterField } from './schedule-filter-field';
 
@@ -108,7 +108,7 @@ export function ScheduleQueue({
       <div className="p-2.5">
         {isFiltered ? (
           <EmptyState
-            isPlainOnPhones
+            plainBelow="md"
             title={t('schedule.queue.noMatch.title')}
             description={t('schedule.queue.noMatch.text')}
             action={
@@ -127,7 +127,7 @@ export function ScheduleQueue({
           />
         ) : (
           <EmptyState
-            isPlainOnPhones
+            plainBelow="md"
             title={t('schedule.queue.empty.title')}
             description={t('schedule.queue.empty.text')}
           />
@@ -197,12 +197,7 @@ export function ScheduleQueue({
 }
 
 function groupByDay(inspections: readonly AdminInspection[]) {
-  const days = new Map<string, AdminInspection[]>();
-  for (const inspection of inspections) {
-    const key = bucharestDay(new Date(inspection.starts_at));
-    days.set(key, [...(days.get(key) ?? []), inspection]);
-  }
-  return Array.from(days, ([key, items]) => ({
+  return Array.from(groupByBucharestDay(inspections), ([key, items]) => ({
     key,
     label: formatDate(items[0]?.starts_at ?? key, DAY),
     items,

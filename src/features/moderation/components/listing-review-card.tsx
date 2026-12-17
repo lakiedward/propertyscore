@@ -1,10 +1,12 @@
-import { ChevronDownIcon, MapPinIcon } from 'lucide-react';
+import { MapPinIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CollapsibleSection } from '@/components/layout/collapsible-section';
+import { CollapsibleSectionTrigger } from '@/components/layout/collapsible-section-trigger';
 import { LazyMapCanvas } from '@/components/map/lazy-map-canvas';
 import { ListingSummary } from '@/components/property/listing-summary';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { CollapsibleContent } from '@/components/ui/collapsible';
 import { BELOW_LG_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import { useListingPhotoSummary } from '@/features/listings';
@@ -32,7 +34,7 @@ export function ListingReviewCard({ listing }: ListingReviewCardProps) {
   const position: [number, number] = [listing.longitude, listing.latitude];
 
   return (
-    <Collapsible asChild open={!isNarrow || isOpen} onOpenChange={setIsOpen}>
+    <CollapsibleSection asChild isCollapsible={isNarrow} isOpen={isOpen} onOpenChange={setIsOpen}>
       <article
         className={cn(
           'overflow-hidden rounded-lg border border-card bg-card pb-5.5 shadow-card-soft',
@@ -40,18 +42,11 @@ export function ListingReviewCard({ listing }: ListingReviewCardProps) {
         )}
       >
         {isNarrow ? (
-          <CollapsibleTrigger className="flex min-h-touch w-full items-center justify-between gap-3 px-3.5 py-2 text-left focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset data-[state=open]:border-b data-[state=open]:border-border-subtle">
+          <CollapsibleSectionTrigger look="bar">
             <span className="min-w-0 truncate text-body-sm font-bold text-foreground">
               {listing.title}
             </span>
-            <ChevronDownIcon
-              aria-hidden
-              className={cn(
-                'size-5 shrink-0 text-brand transition-transform duration-(--duration-fast)',
-                isOpen && 'rotate-180',
-              )}
-            />
-          </CollapsibleTrigger>
+          </CollapsibleSectionTrigger>
         ) : null}
         <CollapsibleContent>
           {changes ? (
@@ -125,6 +120,6 @@ export function ListingReviewCard({ listing }: ListingReviewCardProps) {
           </div>
         </CollapsibleContent>
       </article>
-    </Collapsible>
+    </CollapsibleSection>
   );
 }

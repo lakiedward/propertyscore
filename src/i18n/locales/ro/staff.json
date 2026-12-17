@@ -49,6 +49,7 @@
       "blocked": "Blocat"
     },
     "noPhone": "—",
+    "cardMeta": "{{phone}} · {{created}}",
     "actions": {
       "menu": "Acțiuni pentru {{name}}",
       "makeInspector": "Inspector",

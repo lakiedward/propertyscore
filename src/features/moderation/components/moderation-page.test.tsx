@@ -8,6 +8,8 @@ import { server } from '@/test/msw/server';
 import { supabaseUrl } from '@/test/msw/supabase-url';
 import { buildReviewListing, toQueueListing } from '@/test/factories/moderation';
 import { renderAppRoute } from '@/test/render';
+import { BELOW_LG_QUERY } from '@/hooks/use-media-query';
+import { matchesQueries, stubMatchMedia } from '@/test/mocks/match-media';
 import { QUEUE_PAGE_SIZE } from '../api/moderation.api';
 import { QUEUE_HIDDEN_STORAGE_KEY } from '../moderation-status';
 
@@ -260,5 +262,28 @@ describe('ModerationPage', { timeout: 20_000 }, () => {
       expect(within(queue).getAllByRole('link')).toHaveLength(QUEUE_PAGE_SIZE + 1);
     });
     expect(within(queue).queryByRole('button', { name: ro.queue.more })).not.toBeInTheDocument();
+  });
+
+  it('folds the queue below the desktop width and closes it after a listing is picked', async () => {
+    stubMatchMedia(matchesQueries(BELOW_LG_QUERY));
+    window.HTMLElement.prototype.scrollIntoView = vi.fn();
+    const [, secondListing] = SEEDED_REVIEW_LISTINGS;
+    const { user } = await openModeration();
+    const queue = screen.getByRole('navigation', { name: ro.queue.label });
+    const trigger = within(queue).getByRole('button', { expanded: false });
+
+    expect(within(queue).queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: ro.queue.hide })).not.toBeInTheDocument();
+
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await user.click(
+      within(queue).getByRole('link', { name: new RegExp(secondListing?.title ?? '') }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: secondListing?.title }),
+    ).toBeInTheDocument();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 });

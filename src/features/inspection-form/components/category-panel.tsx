@@ -2,7 +2,6 @@ import { getRouteApi } from '@tanstack/react-router';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
-  ChevronDownIcon,
   PencilIcon,
   PlusIcon,
   ScaleIcon,
@@ -16,8 +15,9 @@ import { CategoryIcon } from '@/components/inspection/category-icon';
 import { EmptyState } from '@/components/layout/empty-state';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { BELOW_LG_QUERY, useMediaQuery } from '@/hooks/use-media-query';
+import { CollapsibleSection } from '@/components/layout/collapsible-section';
+import { CollapsibleSectionTrigger } from '@/components/layout/collapsible-section-trigger';
+import { CollapsibleContent } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
 import {
   useAddFormQuestion,
@@ -28,6 +28,7 @@ import {
 import type { FormCategory, FormQuestion } from '../inspection-form.types';
 import { moveItem, WEIGHT_TOTAL } from '../inspection-form.utils';
 import { CategoryDialog } from './category-dialog';
+import { CARD_PLAIN_BELOW_LG } from './card-classes';
 import { CATEGORY_PANEL_ID } from './category-panel-anchor';
 import { QuestionEditorCard } from './question-editor-card';
 
@@ -39,6 +40,7 @@ type CategoryPanelProps = {
   categories: readonly FormCategory[];
   questionWeightSum: number;
   isEditable: boolean;
+  isNarrow: boolean;
 };
 
 export function CategoryPanel({
@@ -47,6 +49,7 @@ export function CategoryPanel({
   categories,
   questionWeightSum,
   isEditable,
+  isNarrow,
 }: CategoryPanelProps) {
   const { t, i18n } = useTranslation('inspectionForm');
   const titleId = useId();
@@ -57,7 +60,6 @@ export function CategoryPanel({
   const splitWeights = useSplitQuestionWeights();
   const addQuestion = useAddFormQuestion();
   const { category, questions } = group;
-  const isNarrow = useMediaQuery(BELOW_LG_QUERY);
   const [isOpen, setIsOpen] = useState(true);
   const [openedForId, setOpenedForId] = useState(category.id);
   if (openedForId !== category.id) {
@@ -69,22 +71,20 @@ export function CategoryPanel({
   const otherName = i18n.language === 'en' ? category.name_ro : category.name_en;
   const isQuestionWeightValid = questionWeightSum === WEIGHT_TOTAL;
 
-  const heading = (
-    <>
-      <span className="grid size-10 shrink-0 place-items-center rounded-thumb bg-surface-alt text-brand">
-        <CategoryIcon icon={category.icon} className="size-5" />
-      </span>
-      <span className="flex min-w-0 flex-[1_1_200px] flex-col">
-        <span id={titleId} role="heading" aria-level={2} className="text-base font-extrabold">
-          {name}
-        </span>
-        <span className="text-small text-muted-foreground">
-          {[otherName, t('form.category.weightShare', { weight: category.weight })]
-            .filter(Boolean)
-            .join(' · ')}
-        </span>
-      </span>
-    </>
+  const icon = (
+    <span className="grid size-10 shrink-0 place-items-center rounded-thumb bg-surface-alt text-brand">
+      <CategoryIcon icon={category.icon} className="size-5" />
+    </span>
+  );
+  const subtitle = (
+    <span className="text-small text-muted-foreground">
+      {otherName
+        ? t('form.category.subtitle', {
+            name: otherName,
+            weight: t('form.category.weightShare', { weight: category.weight }),
+          })
+        : t('form.category.weightShare', { weight: category.weight })}
+    </span>
   );
 
   const move = (offset: -1 | 1) => {
@@ -95,26 +95,40 @@ export function CategoryPanel({
   };
 
   return (
-    <Collapsible asChild open={!isNarrow || isOpen} onOpenChange={setIsOpen}>
+    <CollapsibleSection asChild isCollapsible={isNarrow} isOpen={isOpen} onOpenChange={setIsOpen}>
       <section
         id={CATEGORY_PANEL_ID}
         aria-labelledby={titleId}
         className="flex min-w-0 flex-col gap-3 max-lg:scroll-mt-24 max-lg:gap-0 max-lg:overflow-hidden max-lg:rounded-lg max-lg:border max-lg:border-card max-lg:bg-card max-lg:shadow-card-soft"
       >
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-card bg-card px-4 py-3.5 shadow-card-soft max-lg:rounded-none max-lg:border-0 max-lg:px-3 max-lg:shadow-none">
+        <div
+          className={cn(
+            'flex flex-wrap items-center gap-3 px-4 py-3.5 max-lg:px-3',
+            CARD_PLAIN_BELOW_LG,
+          )}
+        >
           {isNarrow ? (
-            <CollapsibleTrigger className="flex min-h-touch min-w-0 flex-[1_1_200px] items-center gap-3 rounded-md text-left focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none">
-              {heading}
-              <ChevronDownIcon
-                aria-hidden
-                className={cn(
-                  'size-5 shrink-0 text-brand transition-transform duration-(--duration-fast)',
-                  isOpen && 'rotate-180',
-                )}
-              />
-            </CollapsibleTrigger>
+            <h2 className="flex min-w-0 flex-[1_1_200px]">
+              <CollapsibleSectionTrigger className="min-w-0 flex-1">
+                {icon}
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span id={titleId} className="text-base font-extrabold">
+                    {name}
+                  </span>
+                  {subtitle}
+                </span>
+              </CollapsibleSectionTrigger>
+            </h2>
           ) : (
-            heading
+            <>
+              {icon}
+              <div className="flex min-w-0 flex-[1_1_200px] flex-col">
+                <h2 id={titleId} className="text-base font-extrabold">
+                  {name}
+                </h2>
+                {subtitle}
+              </div>
+            </>
           )}
           {isEditable ? (
             <div className="flex flex-wrap items-center gap-1 max-lg:grid max-lg:basis-full max-lg:grid-cols-2 max-lg:gap-2">
@@ -216,6 +230,7 @@ export function CategoryPanel({
                     index={questionIndex}
                     categories={categories}
                     isEditable={isEditable}
+                    isNarrow={isNarrow}
                   />
                 </li>
               ))}
@@ -273,6 +288,6 @@ export function CategoryPanel({
           </>
         ) : null}
       </section>
-    </Collapsible>
+    </CollapsibleSection>
   );
 }

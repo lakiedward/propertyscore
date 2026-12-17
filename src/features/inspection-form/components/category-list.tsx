@@ -11,16 +11,17 @@ import {
   type UniqueIdentifier,
 } from '@dnd-kit/core';
 import { getRouteApi } from '@tanstack/react-router';
-import { ChevronDownIcon, GripVerticalIcon, PlusIcon, TriangleAlertIcon } from 'lucide-react';
+import { GripVerticalIcon, PlusIcon, TriangleAlertIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Controller, type Control } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { CategoryIcon } from '@/components/inspection/category-icon';
 import { localizedText } from '@/i18n/localized';
 import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { BELOW_LG_QUERY, useMediaQuery } from '@/hooks/use-media-query';
-import { preferredScrollBehavior } from '@/lib/scroll';
+import { CollapsibleSection } from '@/components/layout/collapsible-section';
+import { CollapsibleSectionTrigger } from '@/components/layout/collapsible-section-trigger';
+import { CollapsibleContent } from '@/components/ui/collapsible';
+import { scrollToElementById } from '@/lib/scroll';
 import { cn } from '@/lib/utils';
 import { useReorderFormCategories, useUpdateFormCategory } from '../api/inspection-form.queries';
 import type { FormCategory } from '../inspection-form.types';
@@ -47,6 +48,7 @@ type CategoryListProps = {
   control: Control<WeightValues>;
   questionTotals: Readonly<Record<string, number>>;
   isEditable: boolean;
+  isNarrow: boolean;
 };
 
 export function CategoryList({
@@ -56,6 +58,7 @@ export function CategoryList({
   control,
   questionTotals,
   isEditable,
+  isNarrow,
 }: CategoryListProps) {
   const { t, i18n } = useTranslation('inspectionForm');
   const navigate = route.useNavigate();
@@ -69,7 +72,6 @@ export function CategoryList({
   if (pendingOrder && isSameOrder(categories, pendingOrder)) {
     setPendingOrder(null);
   }
-  const isNarrow = useMediaQuery(BELOW_LG_QUERY);
   const [isListOpen, setIsListOpen] = useState(false);
   const shown = pendingOrder ? orderByIds(categories, pendingOrder) : [...categories];
   const draggedIndex = shown.findIndex((category) => category.id === draggedId);
@@ -127,13 +129,18 @@ export function CategoryList({
   const selected = shown.find((category) => category.id === selectedId);
 
   return (
-    <Collapsible asChild open={!isNarrow || isListOpen} onOpenChange={setIsListOpen}>
+    <CollapsibleSection
+      asChild
+      isCollapsible={isNarrow}
+      isOpen={isListOpen}
+      onOpenChange={setIsListOpen}
+    >
       <nav
         aria-label={t('form.categories.label')}
         className="flex flex-col gap-0.5 rounded-lg border border-card bg-card p-2 shadow-card-soft"
       >
         {isNarrow ? (
-          <CollapsibleTrigger className="flex min-h-touch w-full items-center gap-3 rounded-md px-1.5 py-1 text-left focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none">
+          <CollapsibleSectionTrigger className="w-full px-1.5 py-1">
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-body-sm font-bold">{t('form.categories.label')}</span>
               {selected ? (
@@ -142,14 +149,7 @@ export function CategoryList({
                 </span>
               ) : null}
             </span>
-            <ChevronDownIcon
-              aria-hidden
-              className={cn(
-                'size-5 shrink-0 text-brand transition-transform duration-(--duration-fast)',
-                isListOpen && 'rotate-180',
-              )}
-            />
-          </CollapsibleTrigger>
+          </CollapsibleSectionTrigger>
         ) : null}
         <CollapsibleContent className="flex flex-col gap-0.5">
           <DndContext
@@ -193,10 +193,7 @@ export function CategoryList({
                       replace: true,
                     }).then(() => {
                       if (isNarrow) {
-                        document.getElementById(CATEGORY_PANEL_ID)?.scrollIntoView({
-                          behavior: preferredScrollBehavior(),
-                          block: 'start',
-                        });
+                        scrollToElementById(CATEGORY_PANEL_ID);
                       }
                     });
                   }}
@@ -247,7 +244,7 @@ export function CategoryList({
           ) : null}
         </CollapsibleContent>
       </nav>
-    </Collapsible>
+    </CollapsibleSection>
   );
 }
 

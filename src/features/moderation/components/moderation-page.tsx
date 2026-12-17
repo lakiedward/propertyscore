@@ -1,18 +1,20 @@
 import { useSuspenseInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { ChevronDownIcon, PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { InlineToast } from '@/components/feedback/inline-toast';
+import { CollapsibleSection } from '@/components/layout/collapsible-section';
+import { CollapsibleSectionTrigger } from '@/components/layout/collapsible-section-trigger';
 import { EmptyState } from '@/components/layout/empty-state';
 import { LoadMoreButton } from '@/components/layout/load-more-button';
 import { PanelPageHeader } from '@/components/layout/panel-page-header';
 import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { CollapsibleContent } from '@/components/ui/collapsible';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { BELOW_LG_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { useStoredFlag } from '@/hooks/use-stored-flag';
-import { preferredScrollBehavior } from '@/lib/scroll';
+import { scrollToElementById } from '@/lib/scroll';
 import { cn } from '@/lib/utils';
 import { moderationQueries } from '../api/moderation.queries';
 import { MODERATION_STATUSES, QUEUE_HIDDEN_STORAGE_KEY } from '../moderation-status';
@@ -23,6 +25,8 @@ import { ReviewPanel } from './review-panel';
 import { StatusTabs } from './status-tabs';
 
 const route = getRouteApi('/_authenticated/admin/listings');
+
+const SELECTED_LISTING_ID = 'moderation-selected-listing';
 
 function isModerationStatus(value: string): value is ModerationStatus {
   return MODERATION_STATUSES.some((status) => status === value);
@@ -63,8 +67,7 @@ export function ModerationPage() {
       className="gap-5"
     >
       <PanelPageHeader
-        isCompactOnPhones
-        isCompactOnTablets
+        compactBelow="lg"
         description={t('head.description')}
         actions={<StatusTabs counts={counts} />}
       />
@@ -78,13 +81,18 @@ export function ModerationPage() {
             )}
           >
             {isQueueHidden ? null : (
-              <Collapsible asChild open={!isNarrow || isQueueOpen} onOpenChange={setIsQueueOpen}>
+              <CollapsibleSection
+                asChild
+                isCollapsible={isNarrow}
+                isOpen={isQueueOpen}
+                onOpenChange={setIsQueueOpen}
+              >
                 <nav
                   aria-label={t('queue.label')}
                   className="overflow-hidden rounded-lg border border-card bg-card shadow-card-soft lg:sticky lg:top-[calc(var(--header-height)+16px)]"
                 >
                   {isNarrow ? (
-                    <CollapsibleTrigger className="flex min-h-touch w-full items-center justify-between gap-3 px-3.5 py-2 text-left focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset data-[state=open]:border-b data-[state=open]:border-border-subtle">
+                    <CollapsibleSectionTrigger look="bar">
                       <span className="flex min-w-0 flex-col">
                         <span className="text-body-sm font-bold text-foreground">
                           {t('queue.heading', { count: queueTotal })}
@@ -95,14 +103,7 @@ export function ModerationPage() {
                           </span>
                         )}
                       </span>
-                      <ChevronDownIcon
-                        aria-hidden
-                        className={cn(
-                          'size-5 shrink-0 text-brand transition-transform duration-(--duration-fast)',
-                          isQueueOpen && 'rotate-180',
-                        )}
-                      />
-                    </CollapsibleTrigger>
+                    </CollapsibleSectionTrigger>
                   ) : (
                     <div className="flex items-center justify-between gap-2 border-b border-border-subtle py-2 pr-2 pl-4">
                       <p className="text-small font-bold text-foreground">
@@ -130,9 +131,7 @@ export function ModerationPage() {
                             onSelect={() => {
                               setToastMessage(null);
                               setIsQueueOpen(false);
-                              if (isNarrow) {
-                                setScrollTargetId(item.id);
-                              }
+                              setScrollTargetId(isNarrow ? item.id : null);
                             }}
                           />
                         </li>
@@ -152,7 +151,7 @@ export function ModerationPage() {
                     </ul>
                   </CollapsibleContent>
                 </nav>
-              </Collapsible>
+              </CollapsibleSection>
             )}
             <div className="flex min-w-0 flex-col gap-4">
               {isQueueHidden ? (
@@ -208,18 +207,17 @@ function SelectedListing({
   onDecided,
 }: SelectedListingProps) {
   const { data: listing } = useSuspenseQuery(moderationQueries.detail(listingId));
-  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isScrollRequested) {
       return;
     }
-    panelRef.current?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'start' });
+    scrollToElementById(SELECTED_LISTING_ID);
     onScrolled();
   }, [isScrollRequested, onScrolled]);
 
   return (
-    <div ref={panelRef} className="scroll-mt-24">
+    <div id={SELECTED_LISTING_ID} className="scroll-mt-24">
       <ReviewPanel
         key={listing.id}
         listing={listing}

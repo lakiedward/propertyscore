@@ -14,6 +14,17 @@ export type GridBlock = { key: string; top: number; height: number };
 
 const WEEK_DAYS = 7;
 
+export function groupByBucharestDay<T extends { starts_at: string }>(
+  items: readonly T[],
+): Map<string, T[]> {
+  const days = new Map<string, T[]>();
+  for (const item of items) {
+    const key = bucharestDay(new Date(item.starts_at));
+    days.set(key, [...(days.get(key) ?? []), item]);
+  }
+  return days;
+}
+
 export function dayStart(key: string): Date {
   return bucharestInstant(key);
 }

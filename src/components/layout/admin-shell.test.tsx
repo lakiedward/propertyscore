@@ -1,6 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import roCommon from '@/i18n/locales/ro/common.json';
+import { SIDEBAR_COLLAPSED_STORAGE_KEY, TABLET_SIDEBAR_EXPANDED_STORAGE_KEY } from './panel-paths';
+import { TABLET_QUERY } from '@/hooks/use-media-query';
 import { signedInAs, signedOut } from '@/test/factories/auth';
+import { matchesQueries, stubMatchMedia } from '@/test/mocks/match-media';
 import { renderAppRoute } from '@/test/render';
 
 const NAV = roCommon.panel.admin;
@@ -145,6 +148,20 @@ describe('AdminShell', { timeout: 20_000 }, () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/field/settings');
     });
+  });
+
+  it('starts with the sidebar collapsed on tablets and keeps its own tablet state', async () => {
+    stubMatchMedia(matchesQueries(TABLET_QUERY));
+    const { user } = await renderAppRoute('/admin', { auth: signedInAs('admin') });
+
+    const expand = await screen.findByRole('button', { name: roCommon.panel.expandMenu });
+    await user.click(expand);
+
+    expect(
+      await screen.findByRole('button', { name: roCommon.panel.collapseMenu }),
+    ).toBeInTheDocument();
+    expect(localStorage.getItem(TABLET_SIDEBAR_EXPANDED_STORAGE_KEY)).toBe('1');
+    expect(localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY)).toBeNull();
   });
 
   it('sends a signed-out visitor to sign in first', async () => {

@@ -1,8 +1,9 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import roCommon from '@/i18n/locales/ro/common.json';
 import ro from '@/i18n/locales/ro/inspectionForm.json';
+import { BELOW_LG_QUERY, BELOW_MD_QUERY } from '@/hooks/use-media-query';
 import { signedInAs } from '@/test/factories/auth';
 import { buildConsentSection, buildFormQuestion } from '@/test/factories/inspection-form';
 import {
@@ -13,6 +14,7 @@ import {
   formVersionsResponse,
   publishedFormVersion,
 } from '@/test/msw/handlers/inspection-form';
+import { matchesQueries, stubMatchMedia } from '@/test/mocks/match-media';
 import { postgrestErrorResponse } from '@/test/msw/postgrest-error';
 import { server } from '@/test/msw/server';
 import { supabaseUrl } from '@/test/msw/supabase-url';
@@ -55,6 +57,44 @@ describe('ContentPage', { timeout: 20_000 }, () => {
     expect(screen.getByRole('button', { name: ro.form.publish })).toBeEnabled();
     expect(screen.getByRole('textbox', { name: 'Pondere Umezeală' })).toBeEnabled();
     expect(screen.getByText(ro.form.question.missingEn)).toBeInTheDocument();
+  });
+
+  it('folds the form blocks below the desktop width and moves a question from a sheet', async () => {
+    stubMatchMedia(matchesQueries(BELOW_LG_QUERY, BELOW_MD_QUERY));
+    let body: unknown = null;
+    server.use(
+      formVersionsResponse([DRAFT]),
+      http.post(supabaseUrl('/rest/v1/rpc/move_inspection_form_question'), async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(null);
+      }),
+    );
+    await renderAppRoute('/admin/content?tab=form&category=umez', { auth: signedInAs('admin') });
+    const user = userEvent.setup();
+
+    const versions = await screen.findByRole('button', { name: ro.versions.title });
+    expect(versions).toHaveAttribute('aria-expanded', 'false');
+    const categories = screen.getByRole('button', {
+      name: new RegExp(`^${ro.form.categories.label}`),
+    });
+    expect(categories).toHaveAttribute('aria-expanded', 'false');
+    await user.click(versions);
+    expect(versions).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(
+      screen.getByRole('button', {
+        name: new RegExp(`^${ro.form.question.actions.replace('{{number}}', '')}`),
+      }),
+    );
+    await user.click(await screen.findByRole('menuitem', { name: ro.form.question.moveTo }));
+    const sheet = await screen.findByRole('dialog', {
+      name: new RegExp(`^${ro.form.question.moveToTitle.replace(/\{\{number\}\}.*$/, '')}`),
+    });
+    await user.click(within(sheet).getByRole('button', { name: 'Structură' }));
+
+    await waitFor(() => {
+      expect(body).toEqual({ p_question_id: 'q2', p_category_id: 'c1' });
+    });
   });
 
   it('shows the published consent sections', async () => {

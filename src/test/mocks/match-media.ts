@@ -1,9 +1,15 @@
-function controllableMatchMedia(initial: boolean) {
-  let matches = initial;
+type MediaAnswer = boolean | ((query: string) => boolean);
+
+function toMatcher(answer: MediaAnswer) {
+  return typeof answer === 'function' ? answer : () => answer;
+}
+
+function controllableMatchMedia(initial: MediaAnswer) {
+  let matcher = toMatcher(initial);
   const listeners = new Set<EventListener>();
   const matchMedia = (query: string): MediaQueryList => ({
     get matches() {
-      return matches;
+      return matcher(query);
     },
     media: query,
     onchange: null,
@@ -21,8 +27,8 @@ function controllableMatchMedia(initial: boolean) {
     removeListener: () => undefined,
     dispatchEvent: () => false,
   });
-  const change = (next: boolean) => {
-    matches = next;
+  const change = (next: MediaAnswer) => {
+    matcher = toMatcher(next);
     listeners.forEach((listener) => {
       listener(new Event('change'));
     });
@@ -30,11 +36,15 @@ function controllableMatchMedia(initial: boolean) {
   return { matchMedia, change };
 }
 
-export function stubMatchMedia(initial: boolean) {
+export function stubMatchMedia(initial: MediaAnswer) {
   const media = controllableMatchMedia(initial);
   vi.stubGlobal('matchMedia', media.matchMedia);
   onTestFinished(() => {
     vi.stubGlobal('matchMedia', controllableMatchMedia(false).matchMedia);
   });
   return media;
+}
+
+export function matchesQueries(...queries: string[]) {
+  return (query: string) => queries.includes(query);
 }

@@ -15,3 +15,10 @@ export function revealIfScrolledPast(element: HTMLElement | null) {
     });
   }
 }
+
+export function scrollToElementById(id: string) {
+  document.getElementById(id)?.scrollIntoView({
+    behavior: preferredScrollBehavior(),
+    block: 'start',
+  });
+}

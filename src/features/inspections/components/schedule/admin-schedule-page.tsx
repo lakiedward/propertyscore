@@ -29,8 +29,7 @@ export function AdminSchedulePage() {
     >
       <PanelPageHeader
         description={t('schedule.description')}
-        isCompactOnPhones
-        isCompactOnTablets
+        compactBelow="lg"
         actions={
           <TabsList variant="pill" aria-label={t('schedule.tabs.label')} className="max-lg:w-full">
             {SCHEDULE_TABS.map((tab) => (

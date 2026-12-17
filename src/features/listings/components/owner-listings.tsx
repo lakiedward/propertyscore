@@ -1,6 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useState, type UIEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusPill } from '@/components/feedback/status-pill';
 import { EmptyState } from '@/components/layout/empty-state';
@@ -8,12 +7,10 @@ import { LoadMoreButton } from '@/components/layout/load-more-button';
 import { ListingCard } from '@/components/property/listing-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BELOW_MD_QUERY, TABLET_QUERY, useMediaQuery } from '@/hooks/use-media-query';
-import { formatPrice, toCurrency } from '@/i18n/format';
 import type { OwnerListing } from '../api/listings.api';
 import { listingQueries } from '../api/listings.queries';
 import { getListingMediumUrl, getListingThumbUrl } from '../api/listings.storage';
-import { useCardFacts } from '../hooks/use-card-facts';
-import { LISTING_STATUS_META } from '../listing-status';
+import { useOwnerListingView } from '../hooks/use-owner-listing-view';
 import { ListingPriceLabel } from './listing-price-label';
 
 const GRID_CLASS = 'grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-4';
@@ -21,12 +18,10 @@ const GRID_CLASS = 'grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-4';
 const ROW_CLASS =
   'scrollbar-none flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-1';
 
-const PHONE_BATCH = 3;
-
-const ROW_END_THRESHOLD_PX = 120;
-
 const LIST_CLASS =
   'flex max-h-88 flex-col divide-y divide-border-subtle overflow-y-auto overscroll-y-contain rounded-lg border border-border-subtle bg-card';
+
+const SENTINEL_MARGIN = '120px';
 
 type OwnerListingsProps = {
   ownerId: string;
@@ -38,29 +33,40 @@ export function OwnerListings({ ownerId }: OwnerListingsProps) {
   const items = listings.data?.pages.flatMap((page) => page.items) ?? [];
   const isPhone = useMediaQuery(BELOW_MD_QUERY);
   const isTablet = useMediaQuery(TABLET_QUERY);
-  const [phoneCount, setPhoneCount] = useState(PHONE_BATCH);
+  const view = useOwnerListingView();
 
-  const handleRowScroll = (event: UIEvent<HTMLUListElement>) => {
-    const row = event.currentTarget;
-    if (row.scrollLeft + row.clientWidth < row.scrollWidth - ROW_END_THRESHOLD_PX) {
-      return;
-    }
-    if (phoneCount < items.length) {
-      setPhoneCount((count) => count + PHONE_BATCH);
-    } else if (listings.hasNextPage && !listings.isFetchingNextPage) {
-      void listings.fetchNextPage();
-      setPhoneCount((count) => count + PHONE_BATCH);
+  const loadMore = () => {
+    if (listings.hasNextPage && !listings.isFetchingNextPage) {
+      void listings.fetchNextPage({ cancelRefetch: false });
     }
   };
 
-  const handleListScroll = (event: UIEvent<HTMLUListElement>) => {
-    const list = event.currentTarget;
-    if (list.scrollTop + list.clientHeight < list.scrollHeight - ROW_END_THRESHOLD_PX) {
-      return;
+  const loadMoreButton = (
+    <LoadMoreButton
+      label={t(listings.isFetchNextPageError ? 'owner.retry' : 'owner.more')}
+      isLoading={listings.isFetchingNextPage}
+      onLoadMore={loadMore}
+      variant="ghost"
+      size="sm"
+    />
+  );
+
+  const observeEnd = (node: HTMLLIElement | null) => {
+    if (!node || listings.isFetchNextPageError || typeof IntersectionObserver === 'undefined') {
+      return undefined;
     }
-    if (listings.hasNextPage && !listings.isFetchingNextPage) {
-      void listings.fetchNextPage();
-    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          loadMore();
+        }
+      },
+      { root: node.parentElement, rootMargin: SENTINEL_MARGIN },
+    );
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+    };
   };
 
   if (listings.isPending) {
@@ -89,15 +95,15 @@ export function OwnerListings({ ownerId }: OwnerListingsProps) {
 
   if (isTablet) {
     return (
-      <ul className={LIST_CLASS} onScroll={handleListScroll}>
+      <ul className={LIST_CLASS}>
         {items.map((listing) => (
           <li key={listing.id}>
-            <OwnerListingRow listing={listing} />
+            <OwnerListingRow listing={listing} view={view(listing)} />
           </li>
         ))}
-        {listings.isFetchingNextPage ? (
-          <li className="p-3">
-            <Skeleton className="h-18 rounded-md" />
+        {listings.hasNextPage ? (
+          <li ref={observeEnd} className="flex justify-center p-3">
+            {loadMoreButton}
           </li>
         ) : null}
       </ul>
@@ -106,15 +112,15 @@ export function OwnerListings({ ownerId }: OwnerListingsProps) {
 
   if (isPhone) {
     return (
-      <ul className={ROW_CLASS} onScroll={handleRowScroll}>
-        {items.slice(0, phoneCount).map((listing) => (
+      <ul className={ROW_CLASS}>
+        {items.map((listing) => (
           <li key={listing.id} className="flex w-4/5 shrink-0 snap-start">
-            <OwnerListingCard listing={listing} />
+            <OwnerListingCard listing={listing} view={view(listing)} />
           </li>
         ))}
-        {listings.isFetchingNextPage ? (
-          <li className="flex w-4/5 shrink-0">
-            <Skeleton className="aspect-4/3 w-full rounded-xl" />
+        {listings.hasNextPage ? (
+          <li ref={observeEnd} className="flex shrink-0 items-center px-2">
+            {loadMoreButton}
           </li>
         ) : null}
       </ul>
@@ -126,7 +132,7 @@ export function OwnerListings({ ownerId }: OwnerListingsProps) {
       <ul className={GRID_CLASS}>
         {items.map((listing) => (
           <li key={listing.id} className="flex">
-            <OwnerListingCard listing={listing} />
+            <OwnerListingCard listing={listing} view={view(listing)} />
           </li>
         ))}
       </ul>
@@ -143,21 +149,20 @@ export function OwnerListings({ ownerId }: OwnerListingsProps) {
   );
 }
 
-type OwnerListingCardProps = {
+type OwnerListingView = ReturnType<ReturnType<typeof useOwnerListingView>>;
+
+type OwnerListingItemProps = {
   listing: OwnerListing;
+  view: OwnerListingView;
 };
 
-function OwnerListingCard({ listing }: OwnerListingCardProps) {
-  const { t } = useTranslation('myListings');
-  const cardFacts = useCardFacts();
-  const meta = LISTING_STATUS_META[listing.status];
-
+function OwnerListingCard({ listing, view }: OwnerListingItemProps) {
   return (
     <ListingCard
       layout="stacked"
       photoUrl={listing.photo_path ? getListingMediumUrl(listing.photo_path) : undefined}
       title={
-        listing.status === 'approved' ? (
+        view.isPublished ? (
           <Link to="/listings/$listingId" params={{ listingId: listing.id }}>
             {listing.title}
           </Link>
@@ -165,30 +170,16 @@ function OwnerListingCard({ listing }: OwnerListingCardProps) {
           listing.title
         )
       }
-      price={
-        <ListingPriceLabel
-          price={formatPrice(listing.price, toCurrency(listing.currency))}
-          isRent={listing.transaction === 'rent'}
-          look="stacked"
-        />
-      }
-      facts={cardFacts(listing.rooms, listing.area_m2)}
+      price={<ListingPriceLabel price={view.price} isRent={view.isRent} look="stacked" />}
+      facts={view.facts}
       location={listing.city}
-      status={
-        <StatusPill tone={meta.tone} icon={meta.icon} label={t(`status.${listing.status}`)} />
-      }
+      status={<StatusPill {...view.status} />}
     />
   );
 }
 
-type OwnerListingRowProps = {
-  listing: OwnerListing;
-};
-
-function OwnerListingRow({ listing }: OwnerListingRowProps) {
-  const { t } = useTranslation('myListings');
-  const cardFacts = useCardFacts();
-  const meta = LISTING_STATUS_META[listing.status];
+function OwnerListingRow({ listing, view }: OwnerListingItemProps) {
+  const { t } = useTranslation('listings');
 
   return (
     <article className="flex items-center gap-3 p-3">
@@ -197,6 +188,7 @@ function OwnerListingRow({ listing }: OwnerListingRowProps) {
           src={getListingThumbUrl(listing.photo_path)}
           alt=""
           loading="lazy"
+          decoding="async"
           className="h-18 w-24 shrink-0 rounded-thumb bg-muted object-cover"
         />
       ) : (
@@ -204,7 +196,7 @@ function OwnerListingRow({ listing }: OwnerListingRowProps) {
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <h3 className="truncate text-body-sm font-bold">
-          {listing.status === 'approved' ? (
+          {view.isPublished ? (
             <Link
               to="/listings/$listingId"
               params={{ listingId: listing.id }}
@@ -217,16 +209,14 @@ function OwnerListingRow({ listing }: OwnerListingRowProps) {
           )}
         </h3>
         <span className="truncate text-small text-muted-foreground">
-          {[cardFacts(listing.rooms, listing.area_m2), listing.city].filter(Boolean).join(' · ')}
+          {view.facts
+            ? t('owner.rowMeta', { facts: view.facts, city: listing.city })
+            : listing.city}
         </span>
-        <ListingPriceLabel
-          price={formatPrice(listing.price, toCurrency(listing.currency))}
-          isRent={listing.transaction === 'rent'}
-          look="card"
-        />
+        <ListingPriceLabel price={view.price} isRent={view.isRent} look="card" />
       </div>
       <span className="shrink-0">
-        <StatusPill tone={meta.tone} icon={meta.icon} label={t(`status.${listing.status}`)} />
+        <StatusPill {...view.status} />
       </span>
     </article>
   );

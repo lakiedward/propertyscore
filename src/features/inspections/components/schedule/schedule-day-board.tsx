@@ -13,20 +13,13 @@ import type {
   InspectorBlock,
   WorkingRange,
 } from '../../inspection.types';
-import {
-  assignmentClash,
-  GRID_HOURS,
-  GRID_START_HOUR,
-  gridPosition,
-  HOUR_HEIGHT,
-  offBlocks,
-} from '../../schedule.utils';
+import { assignmentClash, gridPosition, offBlocks } from '../../schedule.utils';
 import { InspectionStatusPill } from '../inspection-status-pill';
+import { HOUR_GRID_STYLE, HOUR_LINES_CLASS } from './schedule-hour-grid';
+import { ScheduleHourLabels } from './schedule-hour-labels';
 import { scheduleItemVariants } from './schedule-item-look';
 
 const TIME = { hour: '2-digit', minute: '2-digit' } as const;
-
-const HOURS = Array.from({ length: GRID_HOURS }, (_, index) => GRID_START_HOUR + index);
 
 type ScheduleDayBoardProps = {
   day: Date;
@@ -109,20 +102,11 @@ export function ScheduleDayBoard({
               })}
             </div>
             <div className="relative grid" style={{ gridTemplateColumns: columns }}>
-              <div className="flex flex-col md:max-lg:sticky md:max-lg:left-0 md:max-lg:z-20 md:max-lg:bg-card">
-                {HOURS.map((hour) => (
-                  <span
-                    key={hour}
-                    className="box-border border-t border-border-subtle px-2 pt-1 text-right text-meta text-muted-foreground tabular-nums"
-                    style={{ height: HOUR_HEIGHT }}
-                  >
-                    {formatDate(
-                      new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour),
-                      TIME,
-                    )}
-                  </span>
-                ))}
-              </div>
+              <ScheduleHourLabels
+                day={day}
+                className="md:max-lg:sticky md:max-lg:left-0 md:max-lg:z-20 md:max-lg:bg-card"
+                labelClassName="px-2"
+              />
               {inspectors.map((inspector) => (
                 <InspectorColumn
                   key={inspector.user_id}
@@ -205,10 +189,11 @@ function InspectorColumn({
       role="group"
       aria-label={t('schedule.day.column', { name })}
       className={cn(
-        'relative border-l border-border-subtle bg-[repeating-linear-gradient(to_bottom,var(--color-border-subtle)_0_1px,transparent_1px_56px)]',
+        'relative border-l border-border-subtle',
+        HOUR_LINES_CLASS,
         isDropTarget && 'outline-2 -outline-offset-3 outline-primary',
       )}
-      style={{ height: GRID_HOURS * HOUR_HEIGHT }}
+      style={HOUR_GRID_STYLE}
     >
       {offBlocks(inspector.user_id, day, ranges, blocks).map((block) => (
         <div

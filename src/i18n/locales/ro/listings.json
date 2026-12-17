@@ -198,6 +198,8 @@
   },
   "owner": {
     "more": "Arată mai multe anunțuri",
+    "retry": "Încearcă din nou să încarci anunțurile",
+    "rowMeta": "{{facts}} · {{city}}",
     "empty": {
       "title": "Niciun anunț",
       "description": "Acest cont nu are anunțuri trimise spre publicare."

@@ -540,6 +540,14 @@
       "noInspectors": {
         "title": "No inspectors in this city",
         "text": "Pick another city to see an inspector's week."
+      },
+      "calendarError": {
+        "title": "We could not load the bookings",
+        "text": "Check your connection and reload the page."
+      },
+      "queueError": {
+        "title": "We could not load the bookings to assign",
+        "text": "Check your connection and reload the page."
       }
     }
   }

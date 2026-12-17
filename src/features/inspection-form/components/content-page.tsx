@@ -29,8 +29,7 @@ export function ContentPage() {
     >
       <PanelPageHeader
         description={t('content.description')}
-        isCompactOnPhones
-        isCompactOnTablets
+        compactBelow="lg"
         actions={
           <TabsList variant="pill" aria-label={t('content.tabs.label')} className="max-lg:w-full">
             {CONTENT_TABS.map((tab) => (

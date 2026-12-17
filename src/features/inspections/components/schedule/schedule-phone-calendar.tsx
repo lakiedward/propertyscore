@@ -1,106 +1,95 @@
-import { ChevronRightIcon, InboxIcon, RotateCcwIcon, UserIcon } from 'lucide-react';
-import { useId, useState } from 'react';
+import { cva } from 'class-variance-authority';
+import { ChevronRightIcon, InboxIcon, UserIcon } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SearchSelect } from '@/components/forms/search-select';
 import { SegmentedControl } from '@/components/forms/segmented-control';
 import { BottomSheet } from '@/components/layout/bottom-sheet';
 import { EmptyState } from '@/components/layout/empty-state';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDate } from '@/i18n/format';
-import { bucharestDay } from '@/lib/bucharest-time';
 import { fromDateKey, shiftDateKey, weekStartKey } from '@/lib/date-keys';
 import { cn } from '@/lib/utils';
-import {
-  SCHEDULE_VIEWS,
-  type AdminInspection,
-  type AdminInspector,
-  type ScheduleView,
-} from '../../inspection.types';
+import { useScheduleSearch } from '../../hooks/use-schedule-search';
+import { SCHEDULE_VIEWS, type AdminInspection, type AdminInspector } from '../../inspection.types';
+import { groupByBucharestDay } from '../../schedule.utils';
 import { InspectionStatusPill } from '../inspection-status-pill';
-import { CityFilterSelect } from './city-filter-select';
 import { ScheduleDateNav } from './schedule-date-nav';
-import { ScheduleFilterField } from './schedule-filter-field';
+import { ScheduleFilters } from './schedule-filters';
 import { scheduleItemVariants } from './schedule-item-look';
 import { SchedulePhoneWeek } from './schedule-phone-week';
 import { ScheduleQueue } from './schedule-queue';
 
 const WEEK_DAYS = 7;
 
-const ALL_INSPECTORS = 'all';
+const dayDotVariants = cva('size-1.5 rounded-full', {
+  variants: {
+    hasVisits: { true: '', false: 'bg-transparent' },
+    hasUnassigned: { true: '', false: '' },
+    isSelected: { true: '', false: '' },
+  },
+  compoundVariants: [
+    { hasVisits: true, hasUnassigned: true, className: 'bg-warning-fill' },
+    { hasVisits: true, hasUnassigned: false, isSelected: true, className: 'bg-primary-foreground' },
+    { hasVisits: true, hasUnassigned: false, isSelected: false, className: 'bg-primary' },
+  ],
+});
 
 const TIME = { hour: '2-digit', minute: '2-digit' } as const;
 
 type SchedulePhoneCalendarProps = {
-  view: ScheduleView;
-  date: string;
   today: string;
   inspections: readonly AdminInspection[];
   queue: readonly AdminInspection[];
   inspectors: readonly AdminInspector[];
   cities: readonly { id: string; name: string }[];
-  cityId: string | undefined;
-  inspectorId: string | undefined;
-  queueCityId: string | undefined;
-  queueDay: string | undefined;
   isLoading: boolean;
-  onViewChange: (view: ScheduleView) => void;
-  onOpenDay: (day: string) => void;
-  onDateChange: (date: string | undefined) => void;
-  onCityChange: (cityId: string | undefined) => void;
-  onInspectorChange: (inspectorId: string | undefined) => void;
-  onReset: () => void;
-  onQueueCityChange: (cityId: string | undefined) => void;
-  onQueueDayChange: (day: string | undefined) => void;
-  onOpen: (inspectionId: string) => void;
+  isError: boolean;
+  isQueueLoading: boolean;
+  isQueueError: boolean;
 };
 
 export function SchedulePhoneCalendar({
-  view,
-  date,
   today,
   inspections,
   queue,
   inspectors,
   cities,
-  cityId,
-  inspectorId,
-  queueCityId,
-  queueDay,
   isLoading,
-  onViewChange,
-  onOpenDay,
-  onDateChange,
-  onCityChange,
-  onInspectorChange,
-  onReset,
-  onQueueCityChange,
-  onQueueDayChange,
-  onOpen,
+  isError,
+  isQueueLoading,
+  isQueueError,
 }: SchedulePhoneCalendarProps) {
+  const { t } = useTranslation('inspections');
+  const schedule = useScheduleSearch();
+  const { search } = schedule;
+  const date = search.date ?? today;
+  const view = search.view;
   const isWeek = view === 'week';
   const weekKey = weekStartKey(date);
   const weekInspectorId =
-    inspectorId ??
+    search.inspector ??
     inspectors.find((inspector) => inspector.is_active)?.user_id ??
     inspectors[0]?.user_id;
   const weekItems = inspections.filter((item) => item.inspector_id === weekInspectorId);
-  const inspectorOptions = inspectors.map((inspector) => ({
-    value: inspector.user_id,
-    label: inspector.full_name ?? '',
-  }));
-  const { t } = useTranslation('inspections');
   const [isQueueOpen, setIsQueueOpen] = useState(false);
-  const cityPickerId = useId();
-  const inspectorPickerId = useId();
-  const dayItems = inspections
-    .filter((item) => bucharestDay(new Date(item.starts_at)) === date)
-    .toSorted((first, second) => first.starts_at.localeCompare(second.starts_at));
+  const dayItems = (groupByBucharestDay(inspections).get(date) ?? []).toSorted((first, second) =>
+    first.starts_at.localeCompare(second.starts_at),
+  );
+  const errorState = (
+    <EmptyState
+      kind="error"
+      title={t('schedule.phone.calendarError.title')}
+      description={t('schedule.phone.calendarError.text')}
+      plainBelow="md"
+    />
+  );
 
   return (
     <div className="flex flex-col gap-4">
       <QueueBanner
         count={queue.length}
+        isLoading={isQueueLoading}
+        isError={isQueueError}
         onOpen={() => {
           setIsQueueOpen(true);
         }}
@@ -116,7 +105,7 @@ export function SchedulePhoneCalendar({
               label: t(`schedule.toolbar.views.${option}`),
             }))}
             value={view}
-            onChange={onViewChange}
+            onChange={schedule.changeView}
             ariaLabel={t('schedule.toolbar.view')}
             size="control"
             isFullWidth
@@ -139,12 +128,12 @@ export function SchedulePhoneCalendar({
                     month: 'short',
                   })
             }
-            onDateChange={onDateChange}
+            onDateChange={schedule.changeDate}
             onShift={(direction) => {
-              onDateChange(shiftDateKey(date, isWeek ? direction * WEEK_DAYS : direction));
+              schedule.changeDate(shiftDateKey(date, isWeek ? direction * WEEK_DAYS : direction));
             }}
             onToday={() => {
-              onDateChange(undefined);
+              schedule.changeDate(undefined);
             }}
           />
           {isWeek ? null : (
@@ -152,66 +141,35 @@ export function SchedulePhoneCalendar({
               date={date}
               today={today}
               inspections={inspections}
-              onSelect={onDateChange}
+              onSelect={schedule.changeDate}
             />
           )}
         </div>
-        <div className="flex flex-col gap-2 border-b border-border-subtle p-3">
-          <div className="grid grid-cols-2 gap-2">
-            <ScheduleFilterField label={t('schedule.toolbar.city')} htmlFor={cityPickerId}>
-              <CityFilterSelect
-                id={cityPickerId}
-                cities={cities}
-                value={cityId}
-                onChange={onCityChange}
-              />
-            </ScheduleFilterField>
-            <ScheduleFilterField
-              label={t('schedule.toolbar.inspector')}
-              htmlFor={inspectorPickerId}
-            >
-              <SearchSelect
-                id={inspectorPickerId}
-                value={isWeek ? (weekInspectorId ?? null) : (inspectorId ?? ALL_INSPECTORS)}
-                options={
-                  isWeek
-                    ? inspectorOptions
-                    : [
-                        { value: ALL_INSPECTORS, label: t('schedule.toolbar.allInspectors') },
-                        ...inspectorOptions,
-                      ]
-                }
-                onChange={(value) => {
-                  onInspectorChange(value === ALL_INSPECTORS ? undefined : value);
-                }}
-                placeholder={t('schedule.toolbar.allInspectors')}
-                searchPlaceholder={t('schedule.availability.search')}
-                emptyText={t('schedule.availability.noMatch')}
-              />
-            </ScheduleFilterField>
-          </div>
-          {cityId || inspectorId ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="touch-target -ml-2 self-start text-brand"
-              onClick={onReset}
-            >
-              <RotateCcwIcon aria-hidden />
-              {t('schedule.resetFilters')}
-            </Button>
-          ) : null}
+        <div className="border-b border-border-subtle p-3">
+          <ScheduleFilters
+            layout="stacked"
+            isInspectorRequired={isWeek}
+            shownInspectorId={weekInspectorId}
+            inspectors={inspectors}
+            cities={cities}
+            inspectorId={search.inspector}
+            cityId={search.city}
+            onInspectorChange={schedule.changeInspector}
+            onCityChange={schedule.changeCity}
+            onReset={schedule.resetFilters}
+          />
         </div>
         {isWeek ? (
           isLoading ? (
             <Skeleton className="m-3 h-130 rounded-md" />
+          ) : isError ? (
+            <div className="p-3">{errorState}</div>
           ) : weekInspectorId === undefined ? (
             <div className="p-3">
               <EmptyState
                 title={t('schedule.phone.noInspectors.title')}
                 description={t('schedule.phone.noInspectors.text')}
-                isPlainOnPhones
+                plainBelow="md"
               />
             </div>
           ) : (
@@ -219,34 +177,40 @@ export function SchedulePhoneCalendar({
               weekKey={weekKey}
               today={today}
               inspections={weekItems}
-              onSelectDay={onOpenDay}
-              onOpen={onOpen}
+              onSelectDay={schedule.openDay}
+              onOpen={schedule.openSheet}
             />
           )
         ) : (
           <div className="flex flex-col gap-2.5 p-3">
-            <h2 className="px-0.5 text-meta font-bold tracking-label text-muted-foreground uppercase">
-              {t('schedule.phone.dayVisits', { count: dayItems.length })}
-            </h2>
             {isLoading ? (
               <>
                 <Skeleton className="h-24 rounded-md" />
                 <Skeleton className="h-24 rounded-md" />
               </>
-            ) : dayItems.length === 0 ? (
-              <EmptyState
-                title={t('schedule.phone.emptyDay.title')}
-                description={t('schedule.phone.emptyDay.text')}
-                isPlainOnPhones
-              />
+            ) : isError ? (
+              errorState
             ) : (
-              <ul className="flex flex-col gap-2">
-                {dayItems.map((item) => (
-                  <li key={item.id}>
-                    <VisitCard inspection={item} onOpen={onOpen} />
-                  </li>
-                ))}
-              </ul>
+              <>
+                <h2 className="px-0.5 text-meta font-bold tracking-label text-muted-foreground uppercase">
+                  {t('schedule.phone.dayVisits', { count: dayItems.length })}
+                </h2>
+                {dayItems.length === 0 ? (
+                  <EmptyState
+                    title={t('schedule.phone.emptyDay.title')}
+                    description={t('schedule.phone.emptyDay.text')}
+                    plainBelow="md"
+                  />
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {dayItems.map((item) => (
+                      <li key={item.id}>
+                        <VisitCard inspection={item} onOpen={schedule.openSheet} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
             )}
           </div>
         )}
@@ -260,16 +224,16 @@ export function SchedulePhoneCalendar({
         <ScheduleQueue
           layout="sheet"
           inspections={queue}
-          cityId={queueCityId}
-          day={queueDay}
-          onCityChange={onQueueCityChange}
-          onDayChange={onQueueDayChange}
+          cityId={search.queueCity}
+          day={search.queueDate}
+          onCityChange={schedule.changeQueueCity}
+          onDayChange={schedule.changeQueueDay}
           pickedId={undefined}
           draggableDay={undefined}
           onPick={(inspection) => {
-            onOpen(inspection.id);
+            schedule.openSheet(inspection.id);
           }}
-          onOpen={onOpen}
+          onOpen={schedule.openSheet}
         />
       </BottomSheet>
     </div>
@@ -278,11 +242,27 @@ export function SchedulePhoneCalendar({
 
 type QueueBannerProps = {
   count: number;
+  isLoading: boolean;
+  isError: boolean;
   onOpen: () => void;
 };
 
-function QueueBanner({ count, onOpen }: QueueBannerProps) {
+function QueueBanner({ count, isLoading, isError, onOpen }: QueueBannerProps) {
   const { t } = useTranslation('inspections');
+
+  if (isLoading) {
+    return <Skeleton className="h-16 rounded-lg" />;
+  }
+
+  if (isError) {
+    return (
+      <EmptyState
+        kind="error"
+        title={t('schedule.phone.queueError.title')}
+        description={t('schedule.phone.queueError.text')}
+      />
+    );
+  }
 
   if (count === 0) {
     return (
@@ -325,11 +305,7 @@ function WeekStrip({ date, today, inspections, onSelect }: WeekStripProps) {
   const { t } = useTranslation('inspections');
   const startKey = weekStartKey(date);
   const days = Array.from({ length: WEEK_DAYS }, (_, index) => shiftDateKey(startKey, index));
-  const byDay = new Map<string, AdminInspection[]>();
-  for (const item of inspections) {
-    const key = bucharestDay(new Date(item.starts_at));
-    byDay.set(key, [...(byDay.get(key) ?? []), item]);
-  }
+  const byDay = groupByBucharestDay(inspections);
 
   return (
     <div role="group" aria-label={t('schedule.phone.weekLabel')} className="grid grid-cols-7 gap-1">
@@ -370,20 +346,15 @@ function WeekStrip({ date, today, inspections, onSelect }: WeekStripProps) {
             <strong
               className={cn('text-small tabular-nums', !isSelected && isToday && 'text-brand')}
             >
-              {day.getDate()}
+              {formatDate(day, { day: 'numeric' })}
             </strong>
             <span
               aria-hidden
-              className={cn(
-                'size-1.5 rounded-full',
-                items.length === 0
-                  ? 'bg-transparent'
-                  : hasUnassigned
-                    ? 'bg-warning-fill'
-                    : isSelected
-                      ? 'bg-primary-foreground'
-                      : 'bg-primary',
-              )}
+              className={dayDotVariants({
+                hasVisits: items.length > 0,
+                hasUnassigned,
+                isSelected,
+              })}
             />
           </button>
         );

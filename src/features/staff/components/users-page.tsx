@@ -23,6 +23,9 @@ import { cn, oneOf } from '@/lib/utils';
 import { staffQueries } from '../api/staff.queries';
 import { USER_STATE_FILTERS, type AppRole, type StaffUser } from '../staff.types';
 import { downloadCsv, usersToCsv } from '../staff.utils';
+import { UserCard } from './user-card';
+import type { UserDialogTarget } from './user-dialog.types';
+import { UserDialogs } from './user-dialogs';
 import { UserRow } from './user-row';
 
 const ROLE_FILTERS = ['user', 'inspector', 'admin'] as const satisfies readonly AppRole[];
@@ -52,6 +55,31 @@ export function UsersPage() {
   const cities = useQuery(staffQueries.cities());
   const items: StaffUser[] = users.data?.pages.flatMap((page) => page.items) ?? [];
   const total = users.data?.pages[0]?.total ?? 0;
+  const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [dialogTarget, setDialogTarget] = useState<UserDialogTarget | null>(null);
+
+  const toggleExpanded = (userId: string) => {
+    setExpandedIds((previous) => {
+      const next = new Set(previous);
+      if (next.has(userId)) {
+        next.delete(userId);
+      } else {
+        next.add(userId);
+      }
+      return next;
+    });
+  };
+
+  const userProps = (user: StaffUser) => ({
+    user,
+    isExpanded: expandedIds.has(user.user_id),
+    onToggle: () => {
+      toggleExpanded(user.user_id);
+    },
+    onAction: (kind: UserDialogTarget['kind']) => {
+      setDialogTarget({ user, kind });
+    },
+  });
 
   return (
     <div className="flex flex-col gap-5">
@@ -209,7 +237,7 @@ export function UsersPage() {
         ) : isNarrow ? (
           <ul className="divide-y divide-border-subtle border-t border-border-subtle md:px-5">
             {items.map((user) => (
-              <UserRow key={user.user_id} user={user} layout="card" />
+              <UserCard key={user.user_id} {...userProps(user)} />
             ))}
           </ul>
         ) : (
@@ -230,7 +258,7 @@ export function UsersPage() {
               </TableHeader>
               <TableBody>
                 {items.map((user) => (
-                  <UserRow key={user.user_id} user={user} />
+                  <UserRow key={user.user_id} {...userProps(user)} />
                 ))}
               </TableBody>
             </Table>
@@ -246,6 +274,7 @@ export function UsersPage() {
           </div>
         ) : null}
       </section>
+      <UserDialogs target={dialogTarget} onTargetChange={setDialogTarget} />
     </div>
   );
 }
