@@ -37,7 +37,7 @@ const triggerVariants = cva(
         field:
           'h-control w-full gap-2.5 rounded-md border border-border bg-card px-(--control-padding-x) text-(length:--control-font-size) hover:border-border-strong focus-visible:border-ring data-invalid:border-destructive data-invalid:ring-3 data-invalid:ring-destructive/20',
         title:
-          'h-9 gap-1.5 rounded-md px-2 text-body-sm font-bold first-letter:uppercase hover:bg-accent [&>span]:first-letter:uppercase',
+          'h-9 gap-1.5 rounded-md px-2 text-body-sm font-bold first-letter:uppercase hover:bg-accent max-md:touch-target [&>span]:first-letter:uppercase',
       },
       isClearable: { true: 'pr-9', false: '' },
     },

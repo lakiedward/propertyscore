@@ -1,5 +1,6 @@
 import { cva } from 'class-variance-authority';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { cn } from '@/lib/utils';
 
 const itemVariants = cva(
   'touch-target rounded-segment px-3 text-caption font-bold text-brand data-[state=on]:bg-primary data-[state=on]:text-primary-foreground',
@@ -38,6 +39,7 @@ type SegmentedControlProps<Value extends string> = {
   onChange: (value: Value) => void;
   ariaLabel: string;
   size?: 'sm' | 'md' | 'control';
+  isFullWidth?: boolean;
 };
 
 export function SegmentedControl<Value extends string>({
@@ -46,6 +48,7 @@ export function SegmentedControl<Value extends string>({
   onChange,
   ariaLabel,
   size = 'sm',
+  isFullWidth = false,
 }: SegmentedControlProps<Value>) {
   return (
     <ToggleGroup
@@ -58,14 +61,14 @@ export function SegmentedControl<Value extends string>({
         }
       }}
       aria-label={ariaLabel}
-      className={groupVariants({ size })}
+      className={cn(groupVariants({ size }), isFullWidth && 'w-full')}
     >
       {options.map((option) => (
         <ToggleGroupItem
           key={option.value}
           value={option.value}
           lang={option.lang}
-          className={itemVariants({ size })}
+          className={cn(itemVariants({ size }), isFullWidth && 'flex-1')}
         >
           {option.label}
         </ToggleGroupItem>

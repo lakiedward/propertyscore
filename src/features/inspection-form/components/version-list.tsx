@@ -1,7 +1,8 @@
-import { EllipsisIcon, EyeIcon, RotateCcwIcon, Trash2Icon } from 'lucide-react';
-import { useId } from 'react';
+import { ChevronDownIcon, EllipsisIcon, EyeIcon, RotateCcwIcon, Trash2Icon } from 'lucide-react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { BELOW_LG_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { formatDate } from '@/i18n/format';
 import { cn } from '@/lib/utils';
 import type { VersionItem } from '../inspection-form.types';
@@ -27,27 +29,46 @@ type VersionListProps = {
 export function VersionList({ items, shownId, onView, onRequest }: VersionListProps) {
   const { t } = useTranslation('inspectionForm');
   const titleId = useId();
+  const isNarrow = useMediaQuery(BELOW_LG_QUERY);
+  const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <section
-      aria-labelledby={titleId}
-      className="flex flex-col gap-2 rounded-lg border border-card bg-card p-3.5 shadow-card-soft"
-    >
-      <h2 id={titleId} className="text-body-sm font-bold">
-        {t('versions.title')}
-      </h2>
-      <ul className="flex flex-col gap-2">
-        {items.map((item) => (
-          <VersionRow
-            key={item.id}
-            item={item}
-            isShown={item.id === shownId}
-            onView={onView}
-            onRequest={onRequest}
-          />
-        ))}
-      </ul>
-    </section>
+    <Collapsible asChild open={!isNarrow || isOpen} onOpenChange={setIsOpen}>
+      <section
+        aria-labelledby={titleId}
+        className="flex flex-col gap-2 rounded-lg border border-card bg-card p-3.5 shadow-card-soft max-md:gap-0 max-md:p-0"
+      >
+        <h2 id={titleId} className="text-body-sm font-bold">
+          {isNarrow ? (
+            <CollapsibleTrigger className="flex min-h-touch w-full items-center justify-between gap-3 rounded-lg px-3.5 text-left focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none">
+              {t('versions.title')}
+              <ChevronDownIcon
+                aria-hidden
+                className={cn(
+                  'size-5 shrink-0 text-brand transition-transform duration-(--duration-fast)',
+                  isOpen && 'rotate-180',
+                )}
+              />
+            </CollapsibleTrigger>
+          ) : (
+            t('versions.title')
+          )}
+        </h2>
+        <CollapsibleContent>
+          <ul className="flex flex-col gap-2 max-md:px-3.5 max-md:pb-3.5">
+            {items.map((item) => (
+              <VersionRow
+                key={item.id}
+                item={item}
+                isShown={item.id === shownId}
+                onView={onView}
+                onRequest={onRequest}
+              />
+            ))}
+          </ul>
+        </CollapsibleContent>
+      </section>
+    </Collapsible>
   );
 }
 

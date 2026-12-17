@@ -29,10 +29,16 @@ export function ContentPage() {
     >
       <PanelPageHeader
         description={t('content.description')}
+        isCompactOnPhones
+        isCompactOnTablets
         actions={
-          <TabsList variant="pill" aria-label={t('content.tabs.label')}>
+          <TabsList variant="pill" aria-label={t('content.tabs.label')} className="max-lg:w-full">
             {CONTENT_TABS.map((tab) => (
-              <TabsTrigger key={tab} value={tab}>
+              <TabsTrigger
+                key={tab}
+                value={tab}
+                className="max-lg:group-data-[variant=pill]/tabs-list:flex-1"
+              >
                 {t(`content.tabs.${tab}`)}
               </TabsTrigger>
             ))}

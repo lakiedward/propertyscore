@@ -2,6 +2,8 @@ export const PANEL_PATHS = { account: '/account', admin: '/admin', field: '/fiel
 
 export const SIDEBAR_COLLAPSED_STORAGE_KEY = 'ps-sb-closed';
 
+export const TABLET_SIDEBAR_EXPANDED_STORAGE_KEY = 'ps-sb-tablet-open';
+
 export type PanelArea = keyof typeof PANEL_PATHS;
 
 export type PanelPath = (typeof PANEL_PATHS)[PanelArea];

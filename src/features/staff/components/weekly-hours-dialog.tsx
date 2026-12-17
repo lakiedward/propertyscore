@@ -79,7 +79,7 @@ export function WeeklyHoursDialog({
         {fields.fields.map((range, index) => (
           <div
             key={range.id}
-            className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-start gap-2"
+            className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-start gap-2 max-sm:grid-rows-[auto_auto_auto] max-sm:gap-y-0"
           >
             <TimeSelect
               control={form.control}
@@ -99,7 +99,7 @@ export function WeeklyHoursDialog({
               type="button"
               variant="ghost"
               size="icon"
-              className="mt-6.5"
+              className="mt-6.5 max-sm:col-start-3 max-sm:row-start-2 max-sm:mt-0"
               aria-label={t('availability.weekly.dialog.remove', { index: index + 1 })}
               onClick={() => {
                 fields.remove(index);
@@ -149,8 +149,13 @@ function TimeSelect({ control, index, part, label, validationMessage }: TimeSele
       name={`ranges.${index}.${part}`}
       control={control}
       render={({ field, fieldState }) => (
-        <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={fieldId}>{label}</FieldLabel>
+        <Field
+          data-invalid={fieldState.invalid}
+          className="max-sm:row-span-3 max-sm:grid max-sm:grid-rows-subgrid max-sm:gap-0"
+        >
+          <FieldLabel htmlFor={fieldId} className="max-sm:mb-2 max-sm:self-end">
+            {label}
+          </FieldLabel>
           <Select value={field.value} onValueChange={field.onChange}>
             <SelectTrigger id={fieldId} aria-invalid={fieldState.invalid} className="tabular-nums">
               <SelectValue />
@@ -163,7 +168,9 @@ function TimeSelect({ control, index, part, label, validationMessage }: TimeSele
               ))}
             </SelectContent>
           </Select>
-          <FieldError>{validationMessage(fieldState.error?.message)}</FieldError>
+          <FieldError className="max-sm:mt-2">
+            {validationMessage(fieldState.error?.message)}
+          </FieldError>
         </Field>
       )}
     />

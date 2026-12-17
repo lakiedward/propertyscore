@@ -167,7 +167,7 @@ function Details({ inspection, isOpenForChanges, onReschedule, onCancelled }: De
                 type="button"
                 variant="outline"
                 size="md"
-                className="touch-target"
+                className="touch-target max-sm:h-control"
                 onClick={onReschedule}
               >
                 <CalendarClockIcon aria-hidden />
@@ -242,12 +242,12 @@ function AssignInspector({ inspection }: AssignInspectorProps) {
               ? t('schedule.drawer.noFree')
               : t('schedule.availability.noMatch')
           }
-          className="flex-1"
+          className="sm:flex-1"
         />
         <Button
           type="button"
           size="md"
-          className="touch-target sm:min-w-28"
+          className="touch-target max-sm:h-control sm:min-w-28"
           disabled={
             inspectorId === '' || inspectorId === inspection.inspector_id || assign.isPending
           }
@@ -326,7 +326,12 @@ function CancelDialog({ inspection, onCancelled }: CancelDialogProps) {
       isPending={cancel.isPending}
       formId={formId}
       trigger={
-        <Button type="button" variant="outlineDestructive" size="md" className="touch-target">
+        <Button
+          type="button"
+          variant="outlineDestructive"
+          size="md"
+          className="touch-target max-sm:h-control"
+        >
           <CalendarXIcon aria-hidden />
           {t('schedule.drawer.cancel')}
         </Button>

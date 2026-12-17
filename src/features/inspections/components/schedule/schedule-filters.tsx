@@ -55,7 +55,7 @@ export function ScheduleFilters({
       <ScheduleFilterField
         label={t('schedule.toolbar.city')}
         htmlFor={cityPickerId}
-        className="w-48"
+        className="w-48 md:max-lg:w-auto md:max-lg:min-w-40 md:max-lg:flex-1"
       >
         <CityFilterSelect
           id={cityPickerId}
@@ -67,7 +67,7 @@ export function ScheduleFilters({
       <ScheduleFilterField
         label={t('schedule.toolbar.inspector')}
         htmlFor={inspectorPickerId}
-        className="w-56"
+        className="w-56 md:max-lg:w-auto md:max-lg:min-w-40 md:max-lg:flex-1"
       >
         <SearchSelect
           id={inspectorPickerId}

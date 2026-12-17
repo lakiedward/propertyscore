@@ -11,13 +11,15 @@ import {
 } from '@dnd-kit/core';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { PanelLeftOpenIcon } from 'lucide-react';
+import { InboxIcon, PanelLeftOpenIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { InlineToast } from '@/components/feedback/inline-toast';
+import { BottomSheet } from '@/components/layout/bottom-sheet';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { BELOW_MD_QUERY, TABLET_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { useStoredFlag } from '@/hooks/use-stored-flag';
 import { useErrorMessage } from '@/i18n/error-message';
 import { formatDate } from '@/i18n/format';
@@ -36,6 +38,7 @@ import { ScheduleDayBoard } from './schedule-day-board';
 import { ScheduleQueue } from './schedule-queue';
 import { ScheduleDateNav } from './schedule-date-nav';
 import { ScheduleFilters } from './schedule-filters';
+import { SchedulePhoneCalendar } from './schedule-phone-calendar';
 import { ScheduleWeekBoard } from './schedule-week-board';
 
 const route = getRouteApi('/_authenticated/admin/appointments');
@@ -55,11 +58,14 @@ export function ScheduleCalendar() {
   const errorMessage = useErrorMessage();
   const search = route.useSearch();
   const navigate = route.useNavigate();
+  const isPhone = useMediaQuery(BELOW_MD_QUERY);
+  const isTablet = useMediaQuery(TABLET_QUERY);
+  const [isQueueSheetOpen, setIsQueueSheetOpen] = useState(false);
   const [today] = useState(() => bucharestDay(new Date()));
   const date = search.date ?? today;
   const view: ScheduleView = search.view;
   const cityId = search.city ?? null;
-  const { from, to } = scheduleRange(date, view);
+  const { from, to } = scheduleRange(date, isPhone ? 'week' : view);
   const schedule = useQuery({
     ...inspectionQueries.schedule(from.toISOString(), to.toISOString(), cityId),
     placeholderData: keepPreviousData,
@@ -217,7 +223,7 @@ export function ScheduleCalendar() {
   const isLoading = schedule.isPending || inspectors.isPending || unassigned.isPending;
   const boardTitle = (
     <span className="flex flex-wrap items-center gap-2">
-      {queuePanel.isOn ? (
+      {queuePanel.isOn && !isTablet ? (
         <Button
           type="button"
           variant="outline"
@@ -252,6 +258,20 @@ export function ScheduleCalendar() {
       />
     </span>
   );
+  const boardActions = isTablet ? (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className="touch-target"
+      onClick={() => {
+        setIsQueueSheetOpen(true);
+      }}
+    >
+      <InboxIcon aria-hidden />
+      {t('schedule.queue.show', { count: queue.length })}
+    </Button>
+  ) : undefined;
   const boardToolbar = (
     <ScheduleFilters
       view={view}
@@ -311,94 +331,182 @@ export function ScheduleCalendar() {
           }}
         />
       ) : null}
-      <DndContext
-        sensors={sensors}
-        onDragStart={({ active }) => {
-          setDraggedId(String(active.id));
-        }}
-        onDragCancel={() => {
-          setDraggedId(null);
-        }}
-        onDragEnd={handleDragEnd}
-        accessibility={{
-          announcements,
-          screenReaderInstructions: { draggable: t('schedule.dnd.instructions') },
-        }}
-      >
-        <div
-          className={cn(
-            'grid items-start gap-4',
-            !queuePanel.isOn &&
-              'lg:grid-cols-[220px_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[260px_minmax(0,1fr)]',
-          )}
+      {isPhone ? (
+        <SchedulePhoneCalendar
+          view={view}
+          date={date}
+          today={today}
+          inspections={items}
+          queue={queue}
+          inspectors={inspectors.data ?? []}
+          cities={cities}
+          cityId={search.city}
+          inspectorId={search.inspector}
+          queueCityId={search.queueCity}
+          queueDay={search.queueDate}
+          isLoading={schedule.isPending}
+          onViewChange={(next) => {
+            void navigate({ search: (previous) => ({ ...previous, view: next, pick: undefined }) });
+          }}
+          onOpenDay={(day) => {
+            void navigate({
+              search: (previous) => ({ ...previous, view: 'day', date: day, pick: undefined }),
+            });
+          }}
+          onDateChange={(next) => {
+            void navigate({ search: (previous) => ({ ...previous, date: next, pick: undefined }) });
+          }}
+          onCityChange={(city) => {
+            void navigate({
+              search: (previous) => ({ ...previous, city, inspector: undefined, pick: undefined }),
+            });
+          }}
+          onInspectorChange={(inspector) => {
+            void navigate({ search: (previous) => ({ ...previous, inspector, pick: undefined }) });
+          }}
+          onReset={() => {
+            void navigate({
+              search: (previous) => ({
+                ...previous,
+                city: undefined,
+                inspector: undefined,
+                pick: undefined,
+              }),
+            });
+          }}
+          onQueueCityChange={(queueCity) => {
+            void navigate({
+              search: (previous) => ({ ...previous, queueCity, queueDate: undefined }),
+            });
+          }}
+          onQueueDayChange={(queueDate) => {
+            void navigate({ search: (previous) => ({ ...previous, queueDate }) });
+          }}
+          onOpen={openSheet}
+        />
+      ) : (
+        <DndContext
+          sensors={sensors}
+          onDragStart={({ active }) => {
+            setDraggedId(String(active.id));
+          }}
+          onDragCancel={() => {
+            setDraggedId(null);
+          }}
+          onDragEnd={handleDragEnd}
+          accessibility={{
+            announcements,
+            screenReaderInstructions: { draggable: t('schedule.dnd.instructions') },
+          }}
         >
-          {queuePanel.isOn ? null : (
-            <aside className="relative min-w-0">
-              <div className="flex flex-col lg:absolute lg:inset-0">
-                {unassigned.isPending ? (
-                  <Skeleton className="h-60 rounded-lg" />
-                ) : (
-                  <ScheduleQueue
-                    inspections={queue}
-                    cityId={search.queueCity}
-                    day={search.queueDate}
-                    onCityChange={(queueCity) => {
-                      void navigate({
-                        search: (previous) => ({ ...previous, queueCity, queueDate: undefined }),
-                      });
-                    }}
-                    onDayChange={(queueDate) => {
-                      void navigate({ search: (previous) => ({ ...previous, queueDate }) });
-                    }}
-                    pickedId={search.pick}
-                    draggableDay={view === 'day' ? date : undefined}
-                    onPick={handlePick}
-                    onOpen={openSheet}
-                    onHide={queuePanel.toggle}
-                  />
-                )}
-              </div>
-            </aside>
-          )}
-          {isLoading ? (
-            <Skeleton className="h-130 rounded-lg" />
-          ) : view === 'day' ? (
-            <ScheduleDayBoard
-              day={dayStart(date)}
-              title={boardTitle}
-              toolbar={boardToolbar}
-              inspectors={shown}
-              inspections={items}
-              ranges={ranges.data ?? []}
-              blocks={blocks.data ?? []}
-              dragged={dragged}
-              picked={draggedId === null ? pickedOnBoard : undefined}
-              isAssigning={assign.isPending}
-              onAssign={assignTo}
-              onOpen={openSheet}
-            />
-          ) : (
-            <ScheduleWeekBoard
-              startKey={weekKey}
-              title={boardTitle}
-              toolbar={boardToolbar}
-              subtitle={
-                search.city
-                  ? (cities.find((city) => city.id === search.city)?.name ?? '')
-                  : t('schedule.toolbar.allCities')
-              }
-              inspectors={shown}
-              inspections={items}
-              ranges={ranges.data ?? []}
-              today={today}
-              onOpen={openSheet}
-            />
-          )}
-        </div>
-        <DragOverlay dropAnimation={null}>
-          {draggedFromQueue ? <QueueDragPreview inspection={draggedFromQueue} /> : null}
-        </DragOverlay>
-      </DndContext>
+          <div
+            className={cn(
+              'grid items-start gap-4',
+              !queuePanel.isOn &&
+                !isTablet &&
+                'lg:grid-cols-[220px_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[260px_minmax(0,1fr)]',
+            )}
+          >
+            {queuePanel.isOn || isTablet ? null : (
+              <aside className="relative min-w-0">
+                <div className="flex flex-col lg:absolute lg:inset-0">
+                  {unassigned.isPending ? (
+                    <Skeleton className="h-60 rounded-lg" />
+                  ) : (
+                    <ScheduleQueue
+                      inspections={queue}
+                      cityId={search.queueCity}
+                      day={search.queueDate}
+                      onCityChange={(queueCity) => {
+                        void navigate({
+                          search: (previous) => ({ ...previous, queueCity, queueDate: undefined }),
+                        });
+                      }}
+                      onDayChange={(queueDate) => {
+                        void navigate({ search: (previous) => ({ ...previous, queueDate }) });
+                      }}
+                      pickedId={search.pick}
+                      draggableDay={view === 'day' ? date : undefined}
+                      onPick={handlePick}
+                      onOpen={openSheet}
+                      onHide={queuePanel.toggle}
+                    />
+                  )}
+                </div>
+              </aside>
+            )}
+            {isLoading ? (
+              <Skeleton className="h-130 rounded-lg" />
+            ) : view === 'day' ? (
+              <ScheduleDayBoard
+                day={dayStart(date)}
+                title={boardTitle}
+                actions={boardActions}
+                toolbar={boardToolbar}
+                inspectors={shown}
+                inspections={items}
+                ranges={ranges.data ?? []}
+                blocks={blocks.data ?? []}
+                dragged={dragged}
+                picked={draggedId === null ? pickedOnBoard : undefined}
+                isAssigning={assign.isPending}
+                onAssign={assignTo}
+                onOpen={openSheet}
+              />
+            ) : (
+              <ScheduleWeekBoard
+                startKey={weekKey}
+                title={boardTitle}
+                actions={boardActions}
+                toolbar={boardToolbar}
+                subtitle={
+                  search.city
+                    ? (cities.find((city) => city.id === search.city)?.name ?? '')
+                    : t('schedule.toolbar.allCities')
+                }
+                inspectors={shown}
+                inspections={items}
+                ranges={ranges.data ?? []}
+                today={today}
+                onOpen={openSheet}
+              />
+            )}
+          </div>
+          <DragOverlay dropAnimation={null}>
+            {draggedFromQueue ? <QueueDragPreview inspection={draggedFromQueue} /> : null}
+          </DragOverlay>
+        </DndContext>
+      )}
+      {isTablet ? (
+        <BottomSheet
+          isOpen={isQueueSheetOpen}
+          onOpenChange={setIsQueueSheetOpen}
+          title={t('schedule.queue.heading')}
+          description={t('schedule.queue.count', { count: queue.length })}
+        >
+          <ScheduleQueue
+            layout="sheet"
+            inspections={queue}
+            cityId={search.queueCity}
+            day={search.queueDate}
+            onCityChange={(queueCity) => {
+              void navigate({
+                search: (previous) => ({ ...previous, queueCity, queueDate: undefined }),
+              });
+            }}
+            onDayChange={(queueDate) => {
+              void navigate({ search: (previous) => ({ ...previous, queueDate }) });
+            }}
+            pickedId={search.pick}
+            draggableDay={undefined}
+            onPick={(inspection) => {
+              setIsQueueSheetOpen(false);
+              handlePick(inspection);
+            }}
+            onOpen={openSheet}
+          />
+        </BottomSheet>
+      ) : null}
       {selected ? (
         <AdminAppointmentDrawer
           key={selected.id}

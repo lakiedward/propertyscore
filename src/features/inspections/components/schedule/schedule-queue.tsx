@@ -32,7 +32,8 @@ type ScheduleQueueProps = {
   draggableDay: string | undefined;
   onPick: (inspection: AdminInspection) => void;
   onOpen: (inspectionId: string) => void;
-  onHide: () => void;
+  onHide?: () => void;
+  layout?: 'panel' | 'sheet';
 };
 
 export function ScheduleQueue({
@@ -46,6 +47,7 @@ export function ScheduleQueue({
   onPick,
   onOpen,
   onHide,
+  layout = 'panel',
 }: ScheduleQueueProps) {
   const { t } = useTranslation('inspections');
   const cityPickerId = useId();
@@ -62,6 +64,109 @@ export function ScheduleQueue({
   const count = days.reduce((total, group) => total + group.items.length, 0);
   const isFiltered = cityId !== undefined || day !== undefined;
 
+  const filters = (
+    <div className="flex flex-col gap-3">
+      <ScheduleFilterField label={t('schedule.queue.city')} htmlFor={cityPickerId}>
+        <CityFilterSelect
+          id={cityPickerId}
+          cities={cities}
+          value={cityId}
+          onChange={onCityChange}
+        />
+      </ScheduleFilterField>
+      <ScheduleFilterField label={t('schedule.queue.day')} htmlFor={dayPickerId}>
+        <DatePicker
+          id={dayPickerId}
+          value={day ?? ''}
+          onChange={onDayChange}
+          placeholder={t('schedule.queue.allDays')}
+          onClear={() => {
+            onDayChange(undefined);
+          }}
+          clearLabel={t('schedule.queue.clearDay')}
+          markedDays={new Set(allDays.map((group) => group.key))}
+        />
+      </ScheduleFilterField>
+      {isFiltered ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="touch-target -ml-2 self-start text-brand"
+          onClick={() => {
+            onCityChange(undefined);
+          }}
+        >
+          <RotateCcwIcon aria-hidden />
+          {t('schedule.resetFilters')}
+        </Button>
+      ) : null}
+    </div>
+  );
+  const list =
+    count === 0 ? (
+      <div className="p-2.5">
+        {isFiltered ? (
+          <EmptyState
+            isPlainOnPhones
+            title={t('schedule.queue.noMatch.title')}
+            description={t('schedule.queue.noMatch.text')}
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="touch-target"
+                onClick={() => {
+                  onCityChange(undefined);
+                }}
+              >
+                {t('schedule.queue.noMatch.reset')}
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState
+            isPlainOnPhones
+            title={t('schedule.queue.empty.title')}
+            description={t('schedule.queue.empty.text')}
+          />
+        )}
+      </div>
+    ) : (
+      <div className="flex flex-col gap-3 p-2.5">
+        {days.map((group) => (
+          <section key={group.key} aria-label={group.label} className="flex flex-col gap-2">
+            <h3 className="flex items-center justify-between gap-2 px-1 text-meta font-bold text-muted-foreground uppercase">
+              <span className="truncate">{group.label}</span>
+              <span className="tabular-nums">{group.items.length}</span>
+            </h3>
+            <ul className="flex flex-col gap-2">
+              {group.items.map((inspection) => (
+                <QueueItem
+                  key={inspection.id}
+                  inspection={inspection}
+                  isPicked={inspection.id === pickedId}
+                  isDraggable={group.key === draggableDay}
+                  onPick={onPick}
+                  onOpen={onOpen}
+                />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    );
+
+  if (layout === 'sheet') {
+    return (
+      <div className="flex flex-col">
+        <div className="border-b border-border-subtle px-4 py-3.5">{filters}</div>
+        {list}
+      </div>
+    );
+  }
+
   return (
     <DashboardPanel
       title={t('schedule.queue.heading')}
@@ -70,109 +175,23 @@ export function ScheduleQueue({
       isScrollable
       className="h-full max-h-[75svh] lg:max-h-none"
       actions={
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          className="touch-target -mr-1.5"
-          aria-label={t('schedule.queue.hide')}
-          title={t('schedule.queue.hide')}
-          onClick={onHide}
-        >
-          <PanelLeftCloseIcon aria-hidden />
-        </Button>
+        onHide ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="touch-target -mr-1.5"
+            aria-label={t('schedule.queue.hide')}
+            title={t('schedule.queue.hide')}
+            onClick={onHide}
+          >
+            <PanelLeftCloseIcon aria-hidden />
+          </Button>
+        ) : undefined
       }
-      toolbar={
-        <div className="flex flex-col gap-3">
-          <ScheduleFilterField label={t('schedule.queue.city')} htmlFor={cityPickerId}>
-            <CityFilterSelect
-              id={cityPickerId}
-              cities={cities}
-              value={cityId}
-              onChange={onCityChange}
-            />
-          </ScheduleFilterField>
-          <ScheduleFilterField label={t('schedule.queue.day')} htmlFor={dayPickerId}>
-            <DatePicker
-              id={dayPickerId}
-              value={day ?? ''}
-              onChange={onDayChange}
-              placeholder={t('schedule.queue.allDays')}
-              onClear={() => {
-                onDayChange(undefined);
-              }}
-              clearLabel={t('schedule.queue.clearDay')}
-              markedDays={new Set(allDays.map((group) => group.key))}
-            />
-          </ScheduleFilterField>
-          {isFiltered ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="touch-target -ml-2 self-start text-brand"
-              onClick={() => {
-                onCityChange(undefined);
-              }}
-            >
-              <RotateCcwIcon aria-hidden />
-              {t('schedule.resetFilters')}
-            </Button>
-          ) : null}
-        </div>
-      }
+      toolbar={filters}
     >
-      {count === 0 ? (
-        <div className="p-2.5">
-          {isFiltered ? (
-            <EmptyState
-              title={t('schedule.queue.noMatch.title')}
-              description={t('schedule.queue.noMatch.text')}
-              action={
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="touch-target"
-                  onClick={() => {
-                    onCityChange(undefined);
-                  }}
-                >
-                  {t('schedule.queue.noMatch.reset')}
-                </Button>
-              }
-            />
-          ) : (
-            <EmptyState
-              title={t('schedule.queue.empty.title')}
-              description={t('schedule.queue.empty.text')}
-            />
-          )}
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3 p-2.5">
-          {days.map((group) => (
-            <section key={group.key} aria-label={group.label} className="flex flex-col gap-2">
-              <h3 className="flex items-center justify-between gap-2 px-1 text-meta font-bold text-muted-foreground uppercase">
-                <span className="truncate">{group.label}</span>
-                <span className="tabular-nums">{group.items.length}</span>
-              </h3>
-              <ul className="flex flex-col gap-2">
-                {group.items.map((inspection) => (
-                  <QueueItem
-                    key={inspection.id}
-                    inspection={inspection}
-                    isPicked={inspection.id === pickedId}
-                    isDraggable={group.key === draggableDay}
-                    onPick={onPick}
-                    onOpen={onOpen}
-                  />
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-      )}
+      {list}
     </DashboardPanel>
   );
 }

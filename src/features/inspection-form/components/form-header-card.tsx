@@ -36,7 +36,7 @@ export function FormHeaderCard({
 
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-lg border border-card bg-card px-4 py-3.5 shadow-card-soft">
-      <div className="flex min-w-0 flex-[1_1_260px] flex-col">
+      <div className="flex min-w-0 flex-[1_1_260px] flex-col max-md:basis-full">
         <strong className="text-base leading-snug font-extrabold">
           {draft
             ? t('form.titleDraft', { version: draft.version })
@@ -66,7 +66,7 @@ export function FormHeaderCard({
       )}
       <span
         className={cn(
-          'text-base font-extrabold tabular-nums',
+          'text-base font-extrabold tabular-nums max-md:ml-auto',
           isBalanced ? 'text-success' : 'text-warning',
         )}
       >
@@ -78,6 +78,7 @@ export function FormHeaderCard({
             type="button"
             variant="ghost"
             size="md"
+            className="max-md:order-last max-md:h-control max-md:w-full"
             onClick={() => {
               setIsDiscardOpen(true);
             }}
@@ -87,6 +88,7 @@ export function FormHeaderCard({
           <Button
             type="button"
             size="md"
+            className="max-md:h-control max-md:w-full"
             disabled={!isBalanced || hasQuestionWeightIssues || publish.isPending}
             aria-busy={publish.isPending}
             onClick={() => {
@@ -122,6 +124,7 @@ export function FormHeaderCard({
         <Button
           type="button"
           size="md"
+          className="max-md:h-control max-md:w-full"
           disabled={createDraft.isPending}
           aria-busy={createDraft.isPending}
           onClick={() => {

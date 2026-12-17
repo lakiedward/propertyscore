@@ -29,16 +29,28 @@ export function ConsentActionBar({
   const { t } = useTranslation('inspectionForm');
 
   return (
-    <div className={cn('flex flex-wrap justify-end gap-2', isHidden && 'hidden')}>
+    <div
+      className={cn(
+        'flex flex-wrap justify-end gap-2 max-md:flex-col-reverse',
+        isHidden && 'hidden',
+      )}
+    >
       {isDraft ? (
         <>
-          <Button type="button" variant="ghost" size="md" onClick={onDiscard}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="md"
+            className="max-md:h-control max-md:w-full"
+            onClick={onDiscard}
+          >
             {t('consent.discard')}
           </Button>
           <Button
             type="button"
             variant="outline"
             size="md"
+            className="max-md:h-control max-md:w-full"
             disabled={isSaving}
             aria-busy={isSaving}
             onClick={onSave}
@@ -49,6 +61,7 @@ export function ConsentActionBar({
           <Button
             type="button"
             size="md"
+            className="max-md:h-control max-md:w-full"
             disabled={isPublishing}
             aria-busy={isPublishing}
             onClick={onPublish}
@@ -58,7 +71,13 @@ export function ConsentActionBar({
           </Button>
         </>
       ) : (
-        <Button type="button" size="md" disabled={isCreating} onClick={onCreateDraft}>
+        <Button
+          type="button"
+          size="md"
+          className="max-md:h-control max-md:w-full"
+          disabled={isCreating}
+          onClick={onCreateDraft}
+        >
           <PencilIcon aria-hidden />
           {t('consent.createDraft')}
         </Button>

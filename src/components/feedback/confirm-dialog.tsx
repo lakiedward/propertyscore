@@ -59,7 +59,7 @@ export function ConfirmDialog({
   return (
     <AlertDialog open={isOpen} onOpenChange={handleOpenChange}>
       {trigger ? <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger> : null}
-      <AlertDialogContent>
+      <AlertDialogContent className="max-sm:flex max-sm:max-h-[85svh] max-sm:flex-col max-sm:overflow-hidden">
         <AlertDialogCancel
           type="button"
           variant="ghost"
@@ -70,12 +70,16 @@ export function ConfirmDialog({
         >
           <XIcon aria-hidden />
         </AlertDialogCancel>
-        <AlertDialogHeader className="pr-10">
-          <AlertDialogTitle>{title}</AlertDialogTitle>
+        <AlertDialogHeader className="max-sm:shrink-0 sm:pr-10">
+          <AlertDialogTitle className="max-sm:px-6">{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
-        {children}
-        <AlertDialogFooter>
+        {children ? (
+          <div className="max-sm:-mx-6 max-sm:min-h-0 max-sm:flex-1 max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:px-6 sm:contents">
+            {children}
+          </div>
+        ) : null}
+        <AlertDialogFooter className="max-sm:shrink-0">
           <AlertDialogCancel type="button" disabled={isPending}>
             {cancelLabel ?? t('actions.cancel')}
           </AlertDialogCancel>

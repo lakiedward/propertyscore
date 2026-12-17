@@ -28,7 +28,7 @@ export function WeightInput({
     <Field
       className={cn(
         'relative shrink-0',
-        isLabelVisible ? 'w-40 gap-1.5' : 'w-20 gap-0 [&>.sr-only]:w-px',
+        isLabelVisible ? 'w-40 gap-1.5 max-lg:w-auto' : 'w-20 gap-0 [&>.sr-only]:w-px',
       )}
     >
       <FieldLabel htmlFor={id} className={cn(!isLabelVisible && 'sr-only')}>
@@ -37,7 +37,7 @@ export function WeightInput({
       <div
         className={cn(
           'flex items-center rounded-md border pr-2.5 transition-colors',
-          isLabelVisible ? 'h-control w-20' : 'h-10',
+          isLabelVisible ? 'h-control w-20 max-lg:w-full' : 'h-10',
           isEditable
             ? 'border-border bg-card focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50'
             : 'border-transparent bg-transparent',

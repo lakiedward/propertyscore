@@ -88,41 +88,45 @@ export function FormEditor() {
 
   return (
     <div className="flex flex-col gap-4">
-      {history.banner ? (
-        <VersionBanner {...history.banner} />
-      ) : (
-        <FormHeaderCard
-          editor={editor}
-          weightSum={sum}
-          hasQuestionWeightIssues={unbalancedCategories.length > 0}
-        />
-      )}
-      {isDraft && sum !== WEIGHT_TOTAL ? (
-        <Alert tone="warning">
-          <AlertTitle>{t('form.weightsInvalid.title')}</AlertTitle>
-          <AlertDescription>{t('form.weightsInvalid.text', { sum })}</AlertDescription>
-        </Alert>
-      ) : null}
-      {isDraft && unbalancedCategories.length > 0 ? (
-        <Alert tone="warning">
-          <AlertTitle>{t('form.questionWeightsInvalid.title')}</AlertTitle>
-          <AlertDescription>
-            {t('form.questionWeightsInvalid.text', {
-              categories: unbalancedCategories
-                .map((category) => localizedText(category.name_ro, category.name_en, i18n.language))
-                .join(', '),
-            })}
-          </AlertDescription>
-        </Alert>
-      ) : null}
-      {isDraft || isViewing ? null : (
-        <Alert tone="info">
-          <AlertTitle>{t('form.readOnly.title')}</AlertTitle>
-          <AlertDescription>{t('form.readOnly.text')}</AlertDescription>
-        </Alert>
-      )}
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 max-lg:-order-3">
+        {history.banner ? (
+          <VersionBanner {...history.banner} />
+        ) : (
+          <FormHeaderCard
+            editor={editor}
+            weightSum={sum}
+            hasQuestionWeightIssues={unbalancedCategories.length > 0}
+          />
+        )}
+        {isDraft && sum !== WEIGHT_TOTAL ? (
+          <Alert tone="warning">
+            <AlertTitle>{t('form.weightsInvalid.title')}</AlertTitle>
+            <AlertDescription>{t('form.weightsInvalid.text', { sum })}</AlertDescription>
+          </Alert>
+        ) : null}
+        {isDraft && unbalancedCategories.length > 0 ? (
+          <Alert tone="warning">
+            <AlertTitle>{t('form.questionWeightsInvalid.title')}</AlertTitle>
+            <AlertDescription>
+              {t('form.questionWeightsInvalid.text', {
+                categories: unbalancedCategories
+                  .map((category) =>
+                    localizedText(category.name_ro, category.name_en, i18n.language),
+                  )
+                  .join(', '),
+              })}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+        {isDraft || isViewing ? null : (
+          <Alert tone="info">
+            <AlertTitle>{t('form.readOnly.title')}</AlertTitle>
+            <AlertDescription>{t('form.readOnly.text')}</AlertDescription>
+          </Alert>
+        )}
+      </div>
+      <div className="grid grid-cols-1 items-start gap-4 max-lg:contents xl:grid-cols-[280px_minmax(0,1fr)]">
+        <div className="flex flex-col gap-4 max-lg:contents">
           <CategoryList
             versionId={editor.shown.id}
             categories={editor.categories}
@@ -131,8 +135,12 @@ export function FormEditor() {
             questionTotals={questionTotals}
             isEditable={isDraft}
           />
-          <AnswerPointsCard key={editor.shown.id} version={editor.shown} isEditable={isDraft} />
-          <VersionList {...history.list} />
+          <div className="max-lg:-order-1">
+            <AnswerPointsCard key={editor.shown.id} version={editor.shown} isEditable={isDraft} />
+          </div>
+          <div className="max-lg:-order-2">
+            <VersionList {...history.list} />
+          </div>
         </div>
         {selected ? (
           <CategoryPanel

@@ -29,10 +29,16 @@ export function AdminSchedulePage() {
     >
       <PanelPageHeader
         description={t('schedule.description')}
+        isCompactOnPhones
+        isCompactOnTablets
         actions={
-          <TabsList variant="pill" aria-label={t('schedule.tabs.label')}>
+          <TabsList variant="pill" aria-label={t('schedule.tabs.label')} className="max-lg:w-full">
             {SCHEDULE_TABS.map((tab) => (
-              <TabsTrigger key={tab} value={tab}>
+              <TabsTrigger
+                key={tab}
+                value={tab}
+                className="max-lg:group-data-[variant=pill]/tabs-list:flex-1"
+              >
                 {t(`schedule.tabs.${tab}`)}
               </TabsTrigger>
             ))}

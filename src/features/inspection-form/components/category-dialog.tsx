@@ -7,7 +7,6 @@ import { ConfirmDialog } from '@/components/feedback/confirm-dialog';
 import { CategoryIcon } from '@/components/inspection/category-icon';
 import { CATEGORY_ICON_KEYS, isCategoryIconKey } from '@/components/inspection/category-icons';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -23,6 +22,7 @@ import {
 } from '../api/inspection-form.queries';
 import { categorySchema, type CategoryValues } from '../inspection-form.schemas';
 import type { FormCategory } from '../inspection-form.types';
+import { GrowingTextInput } from './growing-text-input';
 
 type CategoryDialogProps = {
   versionId: string;
@@ -116,7 +116,7 @@ export function CategoryDialog({
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor={nameRoId}>{t('form.category.dialog.nameRo')}</FieldLabel>
-                <Input {...field} id={nameRoId} aria-invalid={fieldState.invalid} />
+                <GrowingTextInput {...field} id={nameRoId} aria-invalid={fieldState.invalid} />
                 <FieldError>{validationMessage(fieldState.error?.message)}</FieldError>
               </Field>
             )}
@@ -127,7 +127,7 @@ export function CategoryDialog({
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor={nameEnId}>{t('form.category.dialog.nameEn')}</FieldLabel>
-                <Input {...field} id={nameEnId} aria-invalid={fieldState.invalid} />
+                <GrowingTextInput {...field} id={nameEnId} aria-invalid={fieldState.invalid} />
                 <FieldError>{validationMessage(fieldState.error?.message)}</FieldError>
               </Field>
             )}

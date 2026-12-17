@@ -18,6 +18,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { BELOW_LG_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { cn, oneOf } from '@/lib/utils';
 import { staffQueries } from '../api/staff.queries';
 import { USER_STATE_FILTERS, type AppRole, type StaffUser } from '../staff.types';
@@ -37,6 +38,7 @@ export function UsersPage() {
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const searchId = useId();
+  const isNarrow = useMediaQuery(BELOW_LG_QUERY);
   const [query, setQuery] = useState(search.q);
   const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
   const filters = {
@@ -55,11 +57,11 @@ export function UsersPage() {
     <div className="flex flex-col gap-5">
       <section
         aria-labelledby={`${searchId}-title`}
-        className="overflow-hidden rounded-lg border border-card bg-card shadow-card-soft"
+        className="overflow-hidden rounded-lg border border-card bg-card shadow-card-soft max-md:overflow-visible max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:shadow-none"
       >
-        <div className="flex flex-col gap-4 p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
+        <div className="flex flex-col gap-4 p-5 max-md:gap-3 max-md:p-0 max-md:pb-2">
+          <div className="flex flex-wrap items-start justify-between gap-3 max-md:flex-nowrap max-md:items-center">
+            <div className="min-w-0">
               <h2 id={`${searchId}-title`} className="text-title-3xs leading-snug font-bold">
                 {t('users.card.title')}
               </h2>
@@ -71,7 +73,7 @@ export function UsersPage() {
               type="button"
               variant="outline"
               size="md"
-              className="touch-target"
+              className="touch-target max-md:shrink-0"
               disabled={items.length === 0}
               onClick={() => {
                 downloadCsv(
@@ -93,8 +95,8 @@ export function UsersPage() {
               {t('users.export')}
             </Button>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-row">
-            <div className="relative col-span-2 min-w-0 flex-1">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:flex lg:flex-row">
+            <div className="relative min-w-0 flex-1 md:col-span-2 lg:col-span-1">
               <label htmlFor={searchId} className="sr-only">
                 {t('users.search.label')}
               </label>
@@ -128,7 +130,7 @@ export function UsersPage() {
                 });
               }}
             >
-              <SelectTrigger aria-label={t('users.city.label')} className="w-full min-w-0 sm:w-48">
+              <SelectTrigger aria-label={t('users.city.label')} className="w-full min-w-0 lg:w-48">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -151,7 +153,7 @@ export function UsersPage() {
             >
               <SelectTrigger
                 aria-label={t('users.status.label')}
-                className="w-full min-w-0 sm:w-48"
+                className="w-full min-w-0 lg:w-48"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -164,7 +166,11 @@ export function UsersPage() {
               </SelectContent>
             </Select>
           </div>
-          <div role="group" aria-label={t('users.roles.label')} className="flex flex-wrap gap-2">
+          <div
+            role="group"
+            aria-label={t('users.roles.label')}
+            className="flex flex-wrap gap-2 max-md:-mx-4 max-md:scrollbar-none max-md:scroll-fade-x max-md:flex-nowrap max-md:overflow-x-auto max-md:px-4 max-md:py-1 max-md:pr-6 max-md:*:shrink-0"
+          >
             <FilterChip
               label={t('users.roles.all')}
               count={counts.data?.total}
@@ -187,19 +193,25 @@ export function UsersPage() {
           </div>
         </div>
         {users.isPending ? (
-          <div className="flex flex-col gap-2 p-5">
+          <div className="flex flex-col gap-2 p-5 max-md:px-0">
             <Skeleton className="h-10" />
             <Skeleton className="h-10" />
             <Skeleton className="h-10" />
           </div>
         ) : users.isError && !users.data ? (
-          <div className="p-5">
+          <div className="p-5 max-md:px-0">
             <EmptyState kind="error" title={t('users.error')} />
           </div>
         ) : items.length === 0 ? (
-          <div className="p-5">
+          <div className="p-5 max-md:px-0">
             <EmptyState title={t('users.empty.title')} description={t('users.empty.description')} />
           </div>
+        ) : isNarrow ? (
+          <ul className="divide-y divide-border-subtle border-t border-border-subtle md:px-5">
+            {items.map((user) => (
+              <UserRow key={user.user_id} user={user} layout="card" />
+            ))}
+          </ul>
         ) : (
           <div className="overflow-x-auto">
             <Table className="min-w-[56rem]">
@@ -225,7 +237,7 @@ export function UsersPage() {
           </div>
         )}
         {users.hasNextPage ? (
-          <div className="flex justify-center border-t border-border-subtle p-4">
+          <div className="flex justify-center border-t border-border-subtle p-4 max-md:px-0">
             <LoadMoreButton
               label={t('users.more')}
               isLoading={users.isFetchingNextPage}

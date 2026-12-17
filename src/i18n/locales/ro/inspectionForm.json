@@ -127,6 +127,7 @@
       "moveUp": "Mută mai sus",
       "moveDown": "Mută mai jos",
       "moveTo": "Mută în altă categorie",
+      "moveToTitle": "Mută întrebarea {{number}} în",
       "remove": "Șterge întrebarea",
       "removeTitle": "Ștergi întrebarea {{number}}?",
       "removeDescription": "Întrebarea dispare din ciornă. Versiunile publicate nu se schimbă.",
