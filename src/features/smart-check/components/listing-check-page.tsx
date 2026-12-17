@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { AddressPinMap } from '@/components/map/address-pin-map';
@@ -30,8 +30,11 @@ export function ListingCheckPage({
   const listing = useQuery(ownerCheckOptions(ownerId, id));
   const data = listing.data;
   return (
-    <div className="page-wrap flex flex-col gap-5 py-6 pb-24">
-      <Link className="self-start font-bold text-info-ink underline" to="/account/listings">
+    <div className="page-wrap flex flex-col gap-2 py-2 pb-24">
+      <Link
+        className="inline-flex min-h-11 items-center self-start font-bold text-info-ink underline"
+        to="/account/listings"
+      >
         {t('listing.back')}
       </Link>
       {!ownerId || listing.isError || (access !== 'pending' && access !== 'unlimited') ? (
@@ -78,6 +81,11 @@ function ListingOrder({
   const { t, i18n } = useTranslation('smartCheck');
   const labels = useCheckAddressLabels();
   const [step, setStep] = useState<'confirm' | 'details' | 'review'>('confirm');
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [step]);
   const [details, setDetails] = useState<CheckDetailsSearch>({});
   const pin: [number, number] = [longitude, latitude];
   const coverage = useCoverageCheck({ address, pin });
@@ -103,7 +111,11 @@ function ListingOrder({
   const stale = isAppError(create.error) && create.error.code === 'conflict';
   return (
     <section className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <h1 className="text-h2">
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className="scroll-mt-[calc(var(--header-height)+12px)] text-h2 wrap-anywhere"
+      >
         {step === 'details'
           ? t('check.heading.details.title')
           : step === 'review'
@@ -126,18 +138,18 @@ function ListingOrder({
             focusRequest={0}
             isPickable={false}
             onPin={() => undefined}
-            className="h-64 sm:h-80"
+            className="h-52 sm:h-80"
           />
           {outside ? (
             <CheckOutsideNotice />
           ) : refusal ? (
             <CheckOutsideNotice reason={refusal} />
           ) : null}
-          <div className="flex flex-wrap justify-between gap-3">
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
             <Button
               asChild
               variant="outlineInfo"
-              className="h-auto min-h-11 py-2 text-center whitespace-normal"
+              className="h-auto min-h-11 max-w-full min-w-0 py-2 text-center wrap-anywhere whitespace-normal"
             >
               <Link to="/check" search={{}}>
                 {t('listing.exit')}

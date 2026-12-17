@@ -41,11 +41,21 @@ export type MapListingTiles = {
   pinLabel: (price: number, currency: string) => string;
   bubbleLabel: (count: number) => string;
   hiddenIds: readonly string[];
+  onVisiblePins?: (ids: string) => void;
+  badges?: Record<string, boolean>;
   onPinHover: (pin: MapTilePin | undefined) => void;
   onPinSelect: (pin: MapTilePin) => void;
 };
 
-function pinImage(labelKey: string, priceStep: number): ExpressionSpecification {
+function pinImage(
+  labelKey: string,
+  priceStep: number,
+  badges?: Record<string, boolean>,
+): ExpressionSpecification {
+  const visible: ExpressionSpecification = ['==', ['get', 'has_smart_check'], true];
+  const marked: ExpressionSpecification = badges
+    ? ['boolean', ['get', ['get', 'id'], ['literal', badges]], visible]
+    : visible;
   return [
     'concat',
     PIN_IMAGE_PREFIX,
@@ -54,7 +64,7 @@ function pinImage(labelKey: string, priceStep: number): ExpressionSpecification 
     ['get', 'currency'],
     '|',
     ['to-string', ['*', ['round', ['/', ['get', 'price'], priceStep]], priceStep]],
-    ['case', ['==', ['get', 'has_smart_check'], true], '|smart', ''],
+    ['case', marked, '|smart', ''],
   ];
 }
 
@@ -140,6 +150,7 @@ export function useMapListingTiles(
   const url = tiles?.url;
   const labelKey = tiles?.labelKey;
   const priceStep = tiles?.priceStep;
+  const badges = tiles?.badges;
   const previousLabelKey = useRef<string>(undefined);
   const hiddenKey = tiles ? tiles.hiddenIds.join('|') : '';
 
@@ -253,14 +264,35 @@ export function useMapListingTiles(
     if (!map || !isReady || labelKey === undefined || priceStep === undefined) {
       return;
     }
-    map.setLayoutProperty(LISTING_PIN_LAYER_ID, 'icon-image', pinImage(labelKey, priceStep));
+    map.setLayoutProperty(
+      LISTING_PIN_LAYER_ID,
+      'icon-image',
+      pinImage(labelKey, priceStep, badges),
+    );
     map.setLayoutProperty(LISTING_BUBBLE_LAYER_ID, 'icon-image', bubbleImage(labelKey));
     const previous = previousLabelKey.current;
     if (previous !== undefined && previous !== labelKey) {
       removeImagesOf(map, previous);
     }
     previousLabelKey.current = labelKey;
-  }, [map, isReady, labelKey, priceStep]);
+  }, [map, isReady, labelKey, priceStep, badges]);
+
+  useEffect(() => {
+    if (!map || !isReady) return;
+    const sync = () => {
+      if (!map.getLayer(LISTING_PIN_LAYER_ID)) return;
+      const ids = new Set<string>();
+      for (const feature of map.queryRenderedFeatures({ layers: [LISTING_PIN_LAYER_ID] })) {
+        const pin = toPin(feature);
+        if (pin) ids.add(pin.id);
+      }
+      readTiles()?.onVisiblePins?.([...ids].sort().join('|'));
+    };
+    map.on('idle', sync);
+    return () => {
+      map.off('idle', sync);
+    };
+  }, [map, isReady]);
 
   useEffect(() => {
     if (!map || !isReady || hiddenKey === '') {

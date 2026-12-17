@@ -58,6 +58,36 @@ describe('ListingsExplorerPage', { timeout: 20_000 }, () => {
     expect(await screen.findByText(withCount(explore.shown_few, 2))).toBeInTheDocument();
   });
 
+  it('refreshes both the card and the open popup when a badge changes', async () => {
+    const { user, queryClient } = await renderAppRoute('/listings');
+    const cards = await findCards();
+    const card = within(cards)
+      .getAllByRole('listitem')
+      .find((item) => within(item).queryByText('Apartament cu 3 camere'));
+    if (!card) throw new Error('Missing card');
+    await user.click(within(card).getByRole('button', { name: explore.list.showOnMap }));
+    const map = await screen.findByRole('region', { name: explore.mapLabel });
+    await within(map).findByText('Apartament cu 3 camere');
+    let active = true;
+    server.use(
+      http.get(supabaseUrl('/rest/v1/public_listings'), ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        expect(params.get('select')).toBe('id,has_smart_check');
+        return HttpResponse.json([
+          { id: seededListing('Apartament cu 3 camere').id, has_smart_check: active },
+        ]);
+      }),
+    );
+    for (const next of [true, false]) {
+      active = next;
+      await queryClient.refetchQueries({ queryKey: ['listings', 'badges'] });
+      await waitFor(() => {
+        for (const root of [map, card])
+          expect(!!within(root).queryByText(roCommon.trust.areaReport)).toBe(next);
+      });
+    }
+  });
+
   it('opens at the top of the page, with the map first', async () => {
     const scrollTo = vi.spyOn(window, 'scrollTo');
     scrollTo.mockClear();

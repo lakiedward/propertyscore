@@ -29,7 +29,7 @@ export function OwnerCheckDialog({ id, title }: { id: string; title: string }) {
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button size="sm" variant="outlineInfo">
+        <Button size="sm" className="min-h-11" variant="outlineInfo">
           {t('common:brand.smartcheck')}
         </Button>
       </AlertDialogTrigger>
@@ -96,7 +96,7 @@ function OwnerPanel({ ownerId, id }: { ownerId: string; id: string }) {
               publish={(reportId) => mutation.mutate({ reportId, updatedAt: data.updated_at })}
             />
           ) : (
-            <p>{t('marker.empty')}</p>
+            <p>{t(access.data === false ? 'marker.restricted' : 'marker.empty')}</p>
           )}
           {access.data === true ? (
             <Button variant="outlineInfo" asChild>

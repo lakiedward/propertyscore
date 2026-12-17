@@ -2,7 +2,8 @@
   "marker": {
     "loading": "Checking reports…",
     "unavailable": "This listing is unavailable for Smart Check.",
-    "private": "The report and score stay private. You can remove the badge at any time without deleting the report.",
+    "restricted": "You have no completed report for this location. You need unlimited access to generate a new one.",
+    "private": "The badge appears publicly on the map and in the listing. The report and score stay private. You can remove the badge at any time without deleting the report.",
     "visible": "The Smart Check badge is visible on the map and listing.",
     "remove": "Remove badge",
     "empty": "You have no completed reports for this location yet.",

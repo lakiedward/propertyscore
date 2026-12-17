@@ -54,6 +54,7 @@ import {
   toTilePin,
 } from '../listing.utils';
 import { readRememberedMapView, rememberMapView } from '../map-view.utils';
+import { usePublicBadges } from '../api/use-public-badges';
 import { ListingFilterFields } from './listing-filter-fields';
 import {
   ListingMapPopup,
@@ -161,6 +162,15 @@ export function ListingsExplorerPage({
     };
   }, []);
 
+  const [pinIds, setPinIds] = useState('');
+  const visiblePins = showsMap && pinIds ? pinIds.split('|') : [];
+  const badges = usePublicBadges([
+    ...visiblePins,
+    ...(selected ? [selected.id] : []),
+    ...(cards.data?.pages.flatMap((page) => page.items.map((item) => item.id)) ?? []),
+  ]);
+  const withBadge = <T extends { id: string; has_smart_check: boolean }>(item: T) =>
+    badges?.[item.id] !== undefined ? { ...item, has_smart_check: badges[item.id] } : item;
   const shownCount = summary.data?.total;
   const filterValues: ListingFilterValues = { transaction, cityId, maxPrice };
   const canReset = activeFilterCount(filterValues) > 0;
@@ -190,11 +200,12 @@ export function ListingsExplorerPage({
     has_smart_check: listing.has_smart_check,
     verification: listing.verification,
   });
-  const selectedContent =
+  const content =
     selected?.content ??
     (selectedCard.data && selectedCard.data.id === selected?.id
       ? popupContentOf(selectedCard.data)
       : undefined);
+  const selectedContent = content && withBadge(content);
   const clearSelection = () => {
     setSelected(undefined);
   };
@@ -356,7 +367,7 @@ export function ListingsExplorerPage({
       <MapPin
         kind="brand"
         shape="tag"
-        hasSmartCheck={listing.hasSmartCheck}
+        hasSmartCheck={badges?.[listing.id] ?? listing.hasSmartCheck}
         label={pinLabel(listing.price, listing.currency)}
         accessibleName={fullPrice(listing.price, listing.currency)}
         isActive={state === 'hovered'}
@@ -396,6 +407,8 @@ export function ListingsExplorerPage({
   const listingTiles: MapListingTiles = {
     url: listingTileUrl({ transaction, maxPrice }),
     headers: LISTING_TILE_HEADERS,
+    onVisiblePins: setPinIds,
+    badges,
     labelKey: `${i18n.language}-${transaction}`,
     priceStep: PRICE_STEP[transaction],
     pinLabel,
@@ -513,7 +526,17 @@ export function ListingsExplorerPage({
       <div className="page-wrap flex flex-col pt-16 w760:pt-7">
         <ListingsExplorerList
           transaction={transaction}
-          data={cards.data}
+          data={
+            cards.data && badges
+              ? {
+                  ...cards.data,
+                  pages: cards.data.pages.map((page) => ({
+                    ...page,
+                    items: page.items.map(withBadge),
+                  })),
+                }
+              : cards.data
+          }
           allCount={shownCount}
           isInView={tracksMapArea}
           canFilterByMap={!isNarrow}

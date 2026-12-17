@@ -87,6 +87,15 @@ export const listingHandlers = [
     const transaction = eqValue(params, 'transaction');
     const currency = eqValue(params, 'currency');
     const id = eqValue(params, 'id');
+    if (id?.startsWith('in.(')) {
+      const ids = id.slice(4, -1).split(',');
+      return HttpResponse.json(
+        SEEDED_LISTINGS.filter((item) => ids.includes(item.id)).map(({ id, has_smart_check }) => ({
+          id,
+          has_smart_check,
+        })),
+      );
+    }
     const offset = Number(params.get('offset') ?? 0);
     const limit = Number(params.get('limit') ?? SEEDED_LISTINGS.length);
     const matching = SEEDED_LISTINGS.filter(
