@@ -105,8 +105,34 @@ $$;
 revoke all on function public.set_listing_smart_check(uuid, uuid, boolean, timestamptz) from public, anon;
 grant execute on function public.set_listing_smart_check(uuid, uuid, boolean, timestamptz) to authenticated;
 
-revoke select (smartcheck_score) on public.listings from anon, authenticated;
-revoke select on public.listings from authenticated;
+create function private.listing_physical_verification(p_listing_id uuid)
+returns public.listing_verification
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case when exists (
+    select 1
+    from public.listings l
+    where l.id = p_listing_id
+      and l.verification = 'physical'
+      and (
+        (l.status = 'approved' and not private.is_test_account(l.owner_id))
+        or (
+          l.status <> 'draft'
+          and coalesce((auth.jwt() -> 'user_roles') ? 'admin', false)
+          and private.is_test_account(l.owner_id) = private.is_test_account(auth.uid())
+        )
+      )
+  ) then 'physical'::public.listing_verification else 'none'::public.listing_verification end;
+$$;
+
+revoke all on function private.listing_physical_verification(uuid) from public;
+grant execute on function private.listing_physical_verification(uuid) to anon, authenticated;
+
+revoke select (verification, smartcheck_score) on public.listings from public, anon, authenticated;
+revoke select on public.listings from public, anon, authenticated;
 grant select (
   area_m2,
   balconies,
@@ -120,7 +146,6 @@ grant select (
   county_id,
   created_at,
   currency,
-  decided_at,
   description,
   floor,
   furnishing,
@@ -138,7 +163,6 @@ grant select (
   latitude,
   location_3857,
   longitude,
-  owner_id,
   parking_spaces,
   partitioning,
   pets,
@@ -152,15 +176,14 @@ grant select (
   rooms,
   status,
   street_label,
-  submitted_at,
   title,
   transaction,
   updated_at,
   utilities,
-  verification,
   yard,
   year_built
-) on public.listings to authenticated;
+) on public.listings to anon, authenticated;
+grant select (owner_id, submitted_at, decided_at) on public.listings to authenticated;
 
 drop view public.public_listings;
 drop view public.moderation_listings;
@@ -168,7 +191,7 @@ drop view public.moderation_listings;
 create view public.public_listings with (security_invoker = true) as
 select
   id, status, transaction, title, street_label, city, rooms, area_m2, price, currency, latitude, longitude,
-  verification, private.has_smart_check(id) as has_smart_check, photo_path, published_at, floor, building_floors, year_built, description,
+  private.listing_physical_verification(id) as verification, private.has_smart_check(id) as has_smart_check, photo_path, published_at, floor, building_floors, year_built, description,
   property_type, bathrooms, partitioning, comfort, building_type, house_type, land_area_m2,
   has_basement, has_semibasement, has_attic, interior_condition, heating, cooling, furnishing, pets,
   is_passive_house, balconies, parking_spaces, utilities, building_services, has_elevator,
@@ -230,7 +253,7 @@ select
   transaction,
   updated_at,
   utilities,
-  verification,
+  private.listing_physical_verification(id) as verification,
   yard,
   year_built
 from public.listings

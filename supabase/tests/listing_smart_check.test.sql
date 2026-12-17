@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(29);
+select plan(44);
 
 insert into auth.users (id, email)
 values
@@ -120,13 +120,83 @@ select is(
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated","user_roles":["admin"]}';
 select ok(
-  (select not (to_jsonb(m) ? 'smartcheck_score') from public.moderation_listings m where id = 'c0000000-0000-4000-8000-000000000001'),
+  (select m.verification = 'none' and not (to_jsonb(m) ? 'smartcheck_score') from public.moderation_listings m where id = 'c0000000-0000-4000-8000-000000000001'),
   'Moderator still sees the listing without the score'
 );
 select throws_ok(
   $$ select public.set_listing_smart_check('c0000000-0000-4000-8000-000000000001', null, false) $$,
   '42501', null, 'Only the listing owner can withdraw'
 );
+
+reset role;
+
+create function pg_temp.check_public_marker(expected_verification text, expected_marker boolean, scenario text)
+returns setof text
+language plpgsql
+as $$
+declare
+  previous_claims text := current_setting('request.jwt.claims');
+begin
+  set local role anon;
+  set local request.jwt.claims = '{"role":"anon"}';
+  return next is(
+    (select jsonb_build_array(verification, has_smart_check) from public.public_listings
+     where id = 'c0000000-0000-4000-8000-000000000001'),
+    jsonb_build_array(expected_verification, expected_marker),
+    'Anonymous: ' || scenario
+  );
+  set local role authenticated;
+  set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+  return next is(
+    (select jsonb_build_array(verification, has_smart_check) from public.public_listings
+     where id = 'c0000000-0000-4000-8000-000000000001'),
+    jsonb_build_array(expected_verification, expected_marker),
+    'Unrelated account: ' || scenario
+  );
+  reset role;
+  perform set_config('request.jwt.claims', previous_claims, true);
+end;
+$$;
+
+select * from pg_temp.check_public_marker('none', false, 'Legacy verification without consent');
+
+set local role anon;
+set local request.jwt.claims = '{"role":"anon"}';
+select throws_ok($$ select verification from public.listings $$, '42501', null, 'No raw anonymous verification');
+select throws_ok($$ select * from public.listings $$, '42501', null, 'No anonymous wildcard');
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+select throws_ok($$ select verification from public.listings $$, '42501', null, 'No raw third-party verification');
+select throws_ok($$ select smartcheck_score from public.listings $$, '42501', null, 'No raw third-party score');
+select throws_ok($$ select * from public.listings $$, '42501', null, 'No third-party wildcard');
+
+reset role;
+update public.online_reports set owner_id = '11111111-1111-1111-1111-111111111111'
+where id = 'dabc0000-0000-4000-8000-000000000022';
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
+select public.set_listing_smart_check(id, 'dabc0000-0000-4000-8000-000000000022', true, updated_at)
+from public.listings where id = 'c0000000-0000-4000-8000-000000000001';
+reset role;
+select * from pg_temp.check_public_marker('none', true, 'Explicit consent on a legacy row');
+
+set local role authenticated;
+select public.set_listing_smart_check('c0000000-0000-4000-8000-000000000001', null, false);
+reset role;
+select * from pg_temp.check_public_marker('none', false, 'Withdrawal');
+
+set local role authenticated;
+select public.set_listing_smart_check(id, 'dabc0000-0000-4000-8000-000000000022', true, updated_at)
+from public.listings where id = 'c0000000-0000-4000-8000-000000000001';
+reset role;
+delete from public.online_reports where id = 'dabc0000-0000-4000-8000-000000000022';
+select * from pg_temp.check_public_marker('none', false, 'Report deletion');
+
+update public.listings set verification = 'physical', smartcheck_score = null
+where id = 'c0000000-0000-4000-8000-000000000001';
+select * from pg_temp.check_public_marker('physical', false, 'Physical verification remains independent');
 
 select * from finish();
 rollback;
