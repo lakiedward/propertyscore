@@ -47,6 +47,10 @@ describe('ListingsExplorerPage', { timeout: 20_000 }, () => {
     const cards = await findCards();
     expect(within(cards).getAllByRole('button', { name: explore.list.showOnMap })).toHaveLength(2);
     expect(within(cards).getAllByText(roCommon.trust.smartcheck)).toHaveLength(1);
+    expect(within(cards).getByText(roCommon.trust.areaReport)).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
     expect(within(cards).getByText(roCommon.trust.physical)).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 2, name: withCount(explore.list.inView_few, 2) }),

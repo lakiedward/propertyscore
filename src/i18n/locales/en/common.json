@@ -264,7 +264,8 @@
   },
   "trust": {
     "physical": "Physically checked by PropertyScore",
-    "smartcheck": "A Smart Check report exists for this listing",
+    "smartcheck": "A Smart Check area report exists for this listing",
+    "areaReport": "Area report",
     "none": "No PropertyScore report",
     "noneShort": "No report"
   },
