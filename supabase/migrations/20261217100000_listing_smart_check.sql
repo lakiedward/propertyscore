@@ -202,6 +202,19 @@ where status = 'approved' and private.is_public_listing(id);
 revoke all on public.public_listings from public, anon, authenticated;
 grant select on public.public_listings to anon, authenticated;
 
+create function public.smartcheck_score(public.public_listings)
+returns smallint
+language sql
+immutable
+security invoker
+set search_path = ''
+as $$
+  select null::smallint;
+$$;
+
+revoke all on function public.smartcheck_score(public.public_listings) from public;
+grant execute on function public.smartcheck_score(public.public_listings) to anon, authenticated;
+
 create view public.moderation_listings with (security_invoker = true) as
 select
   area_m2,

@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(44);
+select plan(54);
 
 insert into auth.users (id, email)
 values
@@ -139,6 +139,11 @@ declare
 begin
   set local role anon;
   set local request.jwt.claims = '{"role":"anon"}';
+  return next ok(
+    (select public.smartcheck_score(p) is null and not (to_jsonb(p) ? 'smartcheck_score')
+     from public.public_listings p where p.id = 'c0000000-0000-4000-8000-000000000001'),
+    current_user || ': old selection returns null and wildcard excludes the score, ' || scenario
+  );
   return next is(
     (select jsonb_build_array(verification, has_smart_check) from public.public_listings
      where id = 'c0000000-0000-4000-8000-000000000001'),
@@ -147,6 +152,11 @@ begin
   );
   set local role authenticated;
   set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+  return next ok(
+    (select public.smartcheck_score(p) is null and not (to_jsonb(p) ? 'smartcheck_score')
+     from public.public_listings p where p.id = 'c0000000-0000-4000-8000-000000000001'),
+    current_user || ': old selection returns null and wildcard excludes the score, ' || scenario
+  );
   return next is(
     (select jsonb_build_array(verification, has_smart_check) from public.public_listings
      where id = 'c0000000-0000-4000-8000-000000000001'),

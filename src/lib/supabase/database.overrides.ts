@@ -1,7 +1,7 @@
 import type { Database, Tables } from './database.types';
 
 type PublicSchema = Database['public'];
-type ListingRow = Tables<'listings'>;
+type ListingRow = Omit<Tables<'listings'>, 'smartcheck_score'>;
 type ListingView = 'public_listings' | 'moderation_listings';
 
 export type AppDatabase = Omit<Database, 'public'> & {

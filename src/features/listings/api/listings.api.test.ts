@@ -34,6 +34,8 @@ describe('listings.api', () => {
       const [request] = requests;
       const params = new URL(request?.url ?? '').searchParams;
       expect(params.get('status')).toBe('eq.approved');
+      expect(params.get('select')).toContain('has_smart_check');
+      expect(params.get('select')).not.toContain('smartcheck_score');
       expect(params.get('transaction')).toBe('eq.rent');
       expect(params.get('order')).toBe('published_at.desc,id.desc');
       expect(params.get('offset')).toBe('0');
@@ -172,6 +174,8 @@ describe('listings.api', () => {
       });
 
       const params = new URL(requests[0]?.url ?? '').searchParams;
+      expect(params.get('select')).toContain('has_smart_check');
+      expect(params.get('select')).not.toContain('smartcheck_score');
       expect(params.getAll('latitude')).toEqual(['gte.45.7', 'lte.45.8']);
       expect(params.getAll('longitude')).toEqual(['gte.21.1', 'lte.21.35']);
       expect(params.get('order')).toBe('published_at.desc,id.desc');
