@@ -1,3 +1,4 @@
+import { ListingBadges } from './listing-badges';
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +12,6 @@ import { PillLink } from '@/components/navigation/pill-link';
 import { StickyTabBar } from '@/components/navigation/sticky-tab-bar';
 import { ListingCard } from '@/components/property/listing-card';
 import { Price } from '@/components/property/price';
-import { TrustBadge } from '@/components/trust/trust-badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -88,7 +88,13 @@ export function ListingsBoard({ transaction, onTransactionChange }: ListingsBoar
   const describe = (listing: Listing) => {
     const currency = toCurrency(listing.currency);
     const price = formatPrice(listing.price, currency);
-    const badge = trustLabel(toTrustKind(listing.verification), listing.smartcheck_score);
+    const badge = [
+      listing.verification === 'physical' ? trustLabel('physical') : null,
+      listing.has_smart_check ? trustLabel('online') : null,
+    ]
+      .filter(Boolean)
+      .map((text) => `, ${text}`)
+      .join('');
     return {
       currency,
       price,
@@ -156,6 +162,7 @@ export function ListingsBoard({ transaction, onTransactionChange }: ListingsBoar
                     node: (
                       <MapPin
                         kind={toTrustKind(listing.verification)}
+                        hasSmartCheck={listing.has_smart_check}
                         label={formatPrice(listing.price, currency)}
                         accessibleName={label}
                         isSelected={listing.id === activeId}
@@ -213,12 +220,7 @@ export function ListingsBoard({ transaction, onTransactionChange }: ListingsBoar
                             count: listing.rooms,
                             area: formatNumber(listing.area_m2),
                           })}
-                          badge={
-                            <TrustBadge
-                              kind={toTrustKind(listing.verification)}
-                              score={listing.smartcheck_score}
-                            />
-                          }
+                          badge={<ListingBadges listing={listing} />}
                           isSelected={listing.id === activeId}
                           onSelect={() => {
                             handleCardSelect(listing);

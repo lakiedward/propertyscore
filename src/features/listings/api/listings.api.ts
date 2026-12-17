@@ -5,12 +5,12 @@ import { EXPLORER_PRICE_CAP_CURRENCY, type ExplorerSort } from '@/config/listing
 import type { ExplorerListingFilters, ListingFilters, ListingTransaction } from '../listing.types';
 
 const LISTING_COLUMNS =
-  'id, property_type, transaction, title, street_label, city, rooms, area_m2, price, currency, latitude, longitude, verification, smartcheck_score, photo_path' as const;
+  'id, property_type, transaction, title, street_label, city, rooms, area_m2, price, currency, latitude, longitude, verification, has_smart_check, photo_path' as const;
 
 const MAP_CARD_COLUMNS =
-  'id, title, price, currency, latitude, longitude, street_label, city, photo_path' as const;
+  'id, title, price, currency, latitude, longitude, street_label, city, verification, has_smart_check, photo_path' as const;
 
-const PUBLIC_LISTING_COLUMNS =
+const DETAIL_COLUMNS =
   `id, transaction, title, street_label, city, rooms, area_m2, price, currency, latitude, longitude, floor, building_floors, year_built, description, published_at, photo_path, ${LISTING_DETAIL_SELECT}, photos:listing_photos(id, path, position)` as const;
 
 export const EXPLORER_PAGE_SIZE = 12;
@@ -62,7 +62,7 @@ export async function getListingMapCard(id: string) {
 export async function getPublicListing(id: string, viewerId: string | undefined) {
   const { data, error } = await supabase
     .from('public_listings')
-    .select(PUBLIC_LISTING_COLUMNS)
+    .select(`verification, has_smart_check, ${DETAIL_COLUMNS}`)
     .eq('id', id)
     .eq('status', 'approved')
     .order('position', { referencedTable: 'listing_photos', ascending: true })
@@ -73,14 +73,14 @@ export async function getPublicListing(id: string, viewerId: string | undefined)
 
   const preview = await supabase
     .from('listings')
-    .select(PUBLIC_LISTING_COLUMNS)
+    .select(DETAIL_COLUMNS)
     .eq('id', id)
     .eq('owner_id', viewerId)
     .eq('status', 'approved')
     .order('position', { referencedTable: 'listing_photos', ascending: true })
     .single();
   if (preview.error) throw toAppError(preview.error);
-  return preview.data;
+  return { ...preview.data, has_smart_check: false, verification: null };
 }
 
 export async function listExplorerListings({

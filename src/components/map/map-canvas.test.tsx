@@ -705,7 +705,7 @@ describe('MapCanvas', () => {
 
     const pinFeature = {
       geometry: { type: 'Point', coordinates: [21.2, 45.75] },
-      properties: { id: 'a', price: 142000, currency: 'EUR' },
+      properties: { id: 'a', has_smart_check: true, price: 142000, currency: 'EUR' },
     };
     act(() => {
       map.emit('mousemove:ps-listings-pins', { features: [pinFeature] });
@@ -715,7 +715,13 @@ describe('MapCanvas', () => {
       });
     });
 
-    const pin = { id: 'a', position: [21.2, 45.75], price: 142000, currency: 'EUR' };
+    const pin = {
+      id: 'a',
+      hasSmartCheck: true,
+      position: [21.2, 45.75],
+      price: 142000,
+      currency: 'EUR',
+    };
     expect(onPinHover).toHaveBeenCalledWith(pin);
     expect(onPinSelect).toHaveBeenCalledWith(pin);
     expect(map.easeTo).toHaveBeenCalledWith({ center: [21.3, 45.76], zoom: 16 });
@@ -724,7 +730,13 @@ describe('MapCanvas', () => {
       geometry: { type: 'Point', coordinates: [21.4, 45.7] },
       properties: { id: 'b', price: 98000, currency: 'EUR' },
     };
-    const otherPin = { id: 'b', position: [21.4, 45.7], price: 98000, currency: 'EUR' };
+    const otherPin = {
+      id: 'b',
+      hasSmartCheck: false,
+      position: [21.4, 45.7],
+      price: 98000,
+      currency: 'EUR',
+    };
     act(() => {
       map.canvas.dispatchEvent(Object.assign(new Event('pointerdown'), { pointerType: 'touch' }));
       map.emit('mousemove:ps-listings-pins', { features: [otherPinFeature] });

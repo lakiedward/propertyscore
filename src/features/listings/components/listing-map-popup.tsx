@@ -1,3 +1,5 @@
+import type { ListingVerification } from '../listing.types';
+import { ListingBadges } from './listing-badges';
 import { Link } from '@tanstack/react-router';
 import { cva } from 'class-variance-authority';
 import { XIcon } from 'lucide-react';
@@ -7,12 +9,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { ListingPriceLabel } from './listing-price-label';
 
-type ListingMapPopupContent = {
+export type ListingMapPopupContent = {
   id: string;
   photoUrl: string | undefined;
   title: string;
   address: string;
   price: string;
+  has_smart_check: boolean;
+  verification: ListingVerification;
 };
 
 type ListingMapPopupProps = {
@@ -74,6 +78,7 @@ export function ListingMapPopup({ variant, listing, isRent, onClose }: ListingMa
             />
           ) : null}
           <div className={cn(bodyVariants({ variant }), 'gap-0.75')}>
+            <ListingBadges listing={listing} />
             <strong className="mt-1 text-body leading-tight">{listing.title}</strong>
             <span className="text-meta text-muted-foreground">{listing.address}</span>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">

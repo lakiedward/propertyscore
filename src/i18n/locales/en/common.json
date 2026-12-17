@@ -264,8 +264,7 @@
   },
   "trust": {
     "physical": "Physically checked by PropertyScore",
-    "smartcheck": "Smart Check score {{score}} out of 100",
-    "smartcheckNoScore": "Smart Check, score unavailable",
+    "smartcheck": "A Smart Check report exists for this listing",
     "none": "No PropertyScore report",
     "noneShort": "No report"
   },

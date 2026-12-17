@@ -13,7 +13,7 @@ import {
 describe('listing utils', () => {
   it('maps the verification to the trust badge kind', () => {
     expect(toTrustKind('physical')).toBe('physical');
-    expect(toTrustKind('smartcheck')).toBe('online');
+    expect(toTrustKind('smartcheck')).toBe('none');
     expect(toTrustKind('none')).toBe('none');
   });
 
@@ -50,7 +50,13 @@ describe('listing utils', () => {
   it('turns a listing into a map pin', () => {
     expect(
       toTilePin({ id: 'a', longitude: 21.2, latitude: 45.7, price: 90000, currency: 'EUR' }),
-    ).toEqual({ id: 'a', position: [21.2, 45.7], price: 90000, currency: 'EUR' });
+    ).toEqual({
+      id: 'a',
+      position: [21.2, 45.7],
+      hasSmartCheck: false,
+      price: 90000,
+      currency: 'EUR',
+    });
   });
 
   it('shades each county by its share of the busiest county', () => {

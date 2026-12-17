@@ -94,6 +94,7 @@ describe('listings.api', () => {
         http.get(supabaseUrl('/rest/v1/listings'), ({ request }) => {
           const params = new URL(request.url).searchParams;
           expect(params.get('id')).toBe(`eq.${listing.id}`);
+          expect(params.get('select')).not.toMatch(/smartcheck_score|has_smart_check/);
           expect(params.get('owner_id')).toBe(`eq.${ownerId}`);
           expect(params.get('status')).toBe('eq.approved');
           return HttpResponse.json({ ...listing, photos: [] });
@@ -139,7 +140,7 @@ describe('listings.api', () => {
 
       const params = new URL(requests[0]?.url ?? '').searchParams;
       expect(params.get('select')).toBe(
-        'id,title,price,currency,latitude,longitude,street_label,city,photo_path',
+        'id,title,price,currency,latitude,longitude,street_label,city,verification,has_smart_check,photo_path',
       );
       expect(params.get('status')).toBe('eq.approved');
       expect(card.title).toBe('Apartament cu 3 camere');

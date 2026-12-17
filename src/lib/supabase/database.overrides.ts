@@ -9,10 +9,8 @@ export type AppDatabase = Omit<Database, 'public'> & {
     Views: {
       [View in keyof PublicSchema['Views']]: View extends ListingView
         ? Omit<PublicSchema['Views'][View], 'Row'> & {
-            Row: Pick<
-              ListingRow,
-              Extract<keyof PublicSchema['Views'][View]['Row'], keyof ListingRow>
-            >;
+            Row: (View extends 'public_listings' ? { has_smart_check: boolean } : unknown) &
+              Pick<ListingRow, Extract<keyof PublicSchema['Views'][View]['Row'], keyof ListingRow>>;
           }
         : PublicSchema['Views'][View];
     };

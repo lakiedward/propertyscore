@@ -1,3 +1,4 @@
+import { BrandMark } from '@/components/brand/brand-mark';
 import { cva } from 'class-variance-authority';
 import type { TrustKind } from '@/components/trust/trust.utils';
 import { cn } from '@/lib/utils';
@@ -45,6 +46,7 @@ type MapPinProps = {
   kind: TrustKind | 'brand';
   shape?: 'pill' | 'tag';
   label: string;
+  hasSmartCheck?: boolean | undefined;
   accessibleName: string;
   isActive: boolean;
   isSelected: boolean;
@@ -55,11 +57,22 @@ export function MapPin({
   kind,
   shape = 'pill',
   label,
+  hasSmartCheck,
   accessibleName,
   isActive,
   isSelected,
   onSelect,
 }: MapPinProps) {
+  const content = (
+    <>
+      {label}
+      {hasSmartCheck === true ? (
+        <span aria-hidden className="ml-1.5 rounded-full bg-info ring-1 ring-card">
+          <BrandMark product="smartcheck" tone="inverse" size={20} isDecorative />
+        </span>
+      ) : null}
+    </>
+  );
   if (!onSelect) {
     return (
       <span
@@ -69,7 +82,7 @@ export function MapPin({
           'pointer-events-none w-fit',
         )}
       >
-        {label}
+        {content}
       </span>
     );
   }
@@ -81,7 +94,7 @@ export function MapPin({
       onClick={onSelect}
       className={cn(mapPinVariants({ shape, kind, isActive, isSelected }))}
     >
-      {label}
+      {content}
     </button>
   );
 }
