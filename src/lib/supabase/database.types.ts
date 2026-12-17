@@ -766,6 +766,9 @@ isOneToOne: false
 "create_inspection_form_draft":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"create_listing_online_report":
+{ Args: { "p_declared_area_m2"?: number,"p_declared_building_floors"?: number,"p_declared_construction_year"?: number,"p_declared_floor"?: number,"p_declared_has_elevator"?: boolean,"p_declared_rooms"?: number,"p_listing_id": string,"p_listing_updated_at": string,"p_locale": string }; Returns: string
+                           },
 "create_online_report":
 { Args: { "p_address_text": string,"p_declared_area_m2"?: number,"p_declared_building_floors"?: number,"p_declared_construction_year"?: number,"p_declared_floor"?: number,"p_declared_has_elevator"?: boolean,"p_declared_rooms"?: number,"p_latitude": number,"p_locale"?: string,"p_longitude": number }; Returns: string
                            },
@@ -808,6 +811,9 @@ isOneToOne: false
                            },
 "discard_listing_revision":
 { Args: { "p_revision_id": string }; Returns: undefined
+                           },
+"get_listing_smart_check":
+{ Args: { "p_listing_id": string }; Returns: Json
                            },
 "inspection_cities":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -947,7 +953,7 @@ isOneToOne: false
 { Args: { "p_inspector_id": string,"p_ranges": Json,"p_weekday": number }; Returns: undefined
                            },
 "set_listing_smart_check":
-{ Args: { "p_listing_id": string,"p_listing_updated_at"?: string,"p_publish_existence": boolean,"p_report_id": string }; Returns: undefined
+{ Args: { "p_listing_id": string,"p_listing_updated_at"?: string,"p_publish_existence"?: boolean,"p_report_id"?: string }; Returns: undefined
                            },
 "set_smartcheck_unlimited":
 { Args: { "p_email": string,"p_is_unlimited": boolean }; Returns: string
