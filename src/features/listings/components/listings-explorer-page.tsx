@@ -133,6 +133,7 @@ export function ListingsExplorerPage({
     setIsFilterDialogOpen(false);
   }
   const mapRef = useRef<MapCanvasController>(null);
+  const filtersRef = useRef<HTMLDivElement>(null);
   const mapAreaRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const isFullScreen = isNarrow ? view === 'map' : isDesktopFullScreen;
@@ -373,7 +374,8 @@ export function ListingsExplorerPage({
     selected && !isNarrow
       ? [
           {
-            id: `popup-${selected.id}`,
+            id: `popup-${selected.id}-${focus?.requestId}`,
+            below: filtersRef,
             position: selected.position,
             anchor: 'bottom',
             isRaised: true,
@@ -496,7 +498,7 @@ export function ListingsExplorerPage({
               <ShownCountPill count={shownCount} />
             </div>
           ) : (
-            <ListingsMapFilters shownCount={shownCount} {...filterFieldProps} />
+            <ListingsMapFilters ref={filtersRef} shownCount={shownCount} {...filterFieldProps} />
           )}
           <ListingsMapControls
             isFullScreen={isFullScreen}
