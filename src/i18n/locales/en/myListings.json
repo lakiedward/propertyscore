@@ -1,4 +1,18 @@
 {
+  "marker": {
+    "loading": "Checking reports…",
+    "unavailable": "This listing is unavailable for Smart Check.",
+    "private": "The report and score stay private. You can remove the badge at any time without deleting the report.",
+    "visible": "The Smart Check badge is visible on the map and listing.",
+    "remove": "Remove badge",
+    "empty": "You have no completed reports for this location yet.",
+    "location": "Use listing location",
+    "retry": "Could not save the change. Check the listing and try again.",
+    "removed": "Badge removed. The report is still in your account.",
+    "choose": "Choose a report by number and date",
+    "consent": "Show only that a Smart Check report exists",
+    "publish": "Show badge"
+  },
   "list": {
     "add": "Add listing",
     "label": "Your listings",

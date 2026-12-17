@@ -40,7 +40,7 @@ const ANSWER_GROUPS = 4;
 const ELEVATOR_OPTIONS = ['yes', 'no', 'unknown'] as const;
 
 type CheckDetailsStepProps = {
-  priceRon: number | null;
+  priceRon: number | null | 'included';
   address: string;
   initialDetails: CheckDetailsSearch;
   onBack: () => void;
@@ -238,14 +238,25 @@ export function CheckDetailsStep({
           </p>
         </aside>
       </div>
-      <CheckSummaryBar
-        step="details"
-        address={address}
-        details={initialDetails}
-        priceRon={priceRon}
-        next={{ kind: 'submit', formId, label: t('check.bar.continueTo.payment') }}
-        onBack={onBack}
-      />
+      {priceRon === 'included' ? (
+        <div className="flex flex-wrap justify-between gap-3">
+          <Button variant="outlineInfo" onClick={onBack}>
+            {t('check.bar.back')}
+          </Button>
+          <Button form={formId} type="submit" variant="info">
+            {t('listing.next')}
+          </Button>
+        </div>
+      ) : (
+        <CheckSummaryBar
+          step="details"
+          address={address}
+          details={initialDetails}
+          priceRon={priceRon}
+          next={{ kind: 'submit', formId, label: t('check.bar.continueTo.payment') }}
+          onBack={onBack}
+        />
+      )}
     </>
   );
 }
