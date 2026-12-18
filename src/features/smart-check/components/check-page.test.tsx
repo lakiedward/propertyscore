@@ -16,7 +16,70 @@ import { server } from '@/test/msw/server';
 import { supabaseUrl } from '@/test/msw/supabase-url';
 import { renderAppRoute } from '@/test/render';
 
+import { AppError } from '@/lib/errors';
+import { getListingSmartCheck, createListingOnlineReport } from '@/features/listings';
+vi.mock('@/features/listings/api/listing-smart-check.api', () => ({
+  getListingSmartCheck: vi.fn(),
+  setListingSmartCheck: vi.fn(),
+  createListingOnlineReport: vi.fn(),
+}));
+
+function setupListing(id: string) {
+  vi.mocked(getListingSmartCheck).mockResolvedValue({
+    id,
+    title: 'Studio',
+    street_label: 'Strada Test 12',
+    city: 'Timișoara',
+    latitude: lat,
+    longitude: lng,
+    updated_at: '2026-01-01T10:00:00Z',
+    reports: [],
+    has_smart_check: false,
+  });
+  server.use(http.get(unlimitedAccessUrl, () => HttpResponse.json([{ user_id: TEST_USER_ID }])));
+}
 vi.mock('@/components/map/map-canvas', () => import('@/test/mocks/map-canvas'));
+
+it('uses only the private listing point and explicitly leaves listing mode', async () => {
+  const id = 'c1000000-0000-4000-8000-000000000001';
+  setupListing(id);
+  const { user, router } = await renderAppRoute(
+    '/check?listing=' + id + '&address=Wrong&lat=42&lng=25&step=payment',
+    { auth: signedInAs() },
+  );
+  expect(await screen.findByText('Strada Test 12, Timișoara')).toBeVisible();
+  expect(screen.queryByText('Wrong')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: STUB_PICK_LABEL })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('link', { name: ro.listing.exit }));
+  await waitFor(() => expect(router.state.location.href).toBe('/check'));
+}, 20000);
+
+it('requires a new confirmation after the listing changes and skips payment', async () => {
+  const id = 'c1000000-0000-4000-8000-000000000001';
+  setupListing(id);
+  vi.mocked(createListingOnlineReport).mockRejectedValueOnce(
+    new AppError('conflict', 'listing_version_changed'),
+  );
+  server.use(
+    http.post(supabaseUrl('/rest/v1/rpc/check_online_coverage'), () =>
+      HttpResponse.json({ covered: true, reason: null }),
+    ),
+  );
+  const { user } = await renderAppRoute('/check?listing=' + id, { auth: signedInAs() });
+  await user.click(await screen.findByRole('button', { name: ro.listing.confirm }));
+  expect(await screen.findByRole('button', { name: ro.listing.next })).toBeVisible();
+  expect(screen.queryByText(ro.check.bar.continueTo.payment)).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: ro.check.details.skip }));
+  expect(await screen.findByRole('heading', { name: ro.listing.review })).toHaveFocus();
+  await user.click(await screen.findByRole('button', { name: ro.check.payment.generate }));
+  expect(await screen.findByText(ro.listing.changed)).toBeVisible();
+  expect(createListingOnlineReport).toHaveBeenCalledWith(id, '2026-01-01T10:00:00Z', {
+    locale: 'ro',
+  });
+  expect(screen.getByRole('button', { name: ro.check.payment.generate })).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: ro.listing.reload }));
+  expect(await screen.findByRole('button', { name: ro.listing.confirm })).toBeVisible();
+}, 20000);
 
 const unlimitedAccessUrl = supabaseUrl('/rest/v1/smartcheck_unlimited_accounts');
 const { address, latitude: lat, longitude: lng } = buildCheckOrder();

@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { getListingMediumUrl, getListingPhotoUrl } from '../api/listings.storage';
 import { useStartListingRevision } from '../api/my-listings.queries';
 import { isEditableStatus, LISTING_STATUS_META, type ListingStatus } from '../listing-status';
+import { OwnerCheckDialog } from './owner-check-dialog';
 import type { MyListingRow } from '../listing.types';
 
 type MyListingCardProps = {
@@ -164,6 +165,9 @@ export function MyListingCard({ listing }: MyListingCardProps) {
                   {t('list.edit')}
                 </Link>
               </Button>
+            ) : null}
+            {isApproved && !revision ? (
+              <OwnerCheckDialog id={listing.id} title={listing.title} />
             ) : null}
             {canEditApproved ? (
               <Button

@@ -1,3 +1,4 @@
+import { usePublicBadges } from '../api/use-public-badges';
 import { ListingBadges } from './listing-badges';
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
@@ -44,7 +45,12 @@ export function ListingsBoard({ transaction, onTransactionChange }: ListingsBoar
   const listRef = useRef<HTMLUListElement>(null);
   const isNarrow = useMediaQuery(BELOW_SM_QUERY);
 
-  const items = query.data?.items ?? [];
+  const listings = query.data?.items ?? [];
+  const badges = usePublicBadges(listings.map((item) => item.id));
+  const items = listings.map((item) => ({
+    ...item,
+    has_smart_check: badges?.[item.id] ?? item.has_smart_check,
+  }));
   const activeId = items.some((item) => item.id === selectedId) ? selectedId : items[0]?.id;
   const firstItem = items[0];
   const hasError = query.isError && !query.data;

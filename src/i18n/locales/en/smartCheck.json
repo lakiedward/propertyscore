@@ -1,4 +1,17 @@
 {
+  "listing": {
+    "back": "My listings",
+    "loading": "Checking listing…",
+    "unavailable": "You cannot generate a report for this listing right now.",
+    "fixed": "The location is fixed. The report stays private. In My listings you can show just the Smart Check badge.",
+    "exit": "Change location and leave listing mode",
+    "changed": "The listing has changed or is no longer available. Check the location again before generating the report.",
+    "reload": "Check listing again",
+    "title": "Confirm listing location",
+    "confirm": "Confirm location",
+    "next": "Review address",
+    "review": "Check the address and generate your report"
+  },
   "check": {
     "pageTitle": "Smart Check",
     "stepOf": "Step {{step}} of {{total}}",

@@ -10,6 +10,13 @@ import { server } from '@/test/msw/server';
 import { supabaseUrl } from '@/test/msw/supabase-url';
 import { renderAppRoute } from '@/test/render';
 
+import { getListingSmartCheck, setListingSmartCheck } from '../api/listing-smart-check.api';
+vi.mock('@/features/listings/api/listing-smart-check.api', () => ({
+  getListingSmartCheck: vi.fn(),
+  setListingSmartCheck: vi.fn(),
+  createListingOnlineReport: vi.fn(),
+}));
+
 const [REJECTED, BLOCKED] = SEEDED_MY_LISTINGS;
 
 function cardOf(title: string) {
@@ -17,6 +24,62 @@ function cardOf(title: string) {
 }
 
 describe('MyListingsPage', { timeout: 20_000 }, () => {
+  it('keeps the report private until selection and consent, then removes only the badge', async () => {
+    const listing = buildMyListing({ status: 'approved' });
+    const updatedAt = '2026-01-01T10:00:00Z';
+    const reportId = 'dabc0000-0000-4000-8000-000000000021';
+    let visible = false;
+    vi.mocked(getListingSmartCheck).mockImplementation(() =>
+      Promise.resolve({
+        id: listing.id,
+        title: listing.title,
+        street_label: listing.street_label,
+        city: listing.city,
+        latitude: 45,
+        longitude: 21,
+        updated_at: updatedAt,
+        has_smart_check: visible,
+        reports: [
+          { id: reportId, generated_at: updatedAt, number: 12 },
+          { id: 'dabc0000-0000-4000-8000-000000000022', generated_at: updatedAt, number: 13 },
+        ],
+      }),
+    );
+    vi.mocked(setListingSmartCheck).mockImplementation((_, choice) => {
+      visible = choice !== null;
+      return Promise.resolve();
+    });
+    server.use(
+      myListingsResponse([listing]),
+      http.get(supabaseUrl('/rest/v1/smartcheck_unlimited_accounts'), () =>
+        HttpResponse.json([{ user_id: listing.owner_id }]),
+      ),
+    );
+    const { user } = await renderAppRoute('/account/listings', { auth: signedInAs() });
+    await user.click(await screen.findByRole('button', { name: roCommon.brand.smartcheck }));
+    expect(await screen.findByRole('link', { name: ro.marker.location })).toHaveAttribute(
+      'href',
+      '/check?listing=' + listing.id,
+    );
+    const consent = screen.getByRole('checkbox', { name: ro.marker.consent });
+    expect(consent).not.toBeChecked();
+    await user.click(screen.getByRole('radio', { name: /#13/ }));
+    expect(screen.getByRole('button', { name: ro.marker.publish })).toBeDisabled();
+    await user.click(consent);
+    await user.click(screen.getByRole('radio', { name: /#12/ }));
+    expect(consent).not.toBeChecked();
+    expect(screen.getByRole('button', { name: ro.marker.publish })).toBeDisabled();
+    await user.click(consent);
+    expect(setListingSmartCheck).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: ro.marker.publish }));
+    await user.click(await screen.findByRole('button', { name: ro.marker.remove }));
+    expect(await screen.findByText(ro.marker.removed)).toBeVisible();
+    expect(vi.mocked(setListingSmartCheck).mock.calls).toEqual([
+      [listing.id, { reportId, updatedAt }],
+      [listing.id, null],
+    ]);
+  });
+
   it('shows each listing with its status, the admin reason and the right action', async () => {
     await renderAppRoute('/account/listings', { auth: signedInAs() });
 

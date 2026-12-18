@@ -40,7 +40,7 @@ const ANSWER_GROUPS = 4;
 const ELEVATOR_OPTIONS = ['yes', 'no', 'unknown'] as const;
 
 type CheckDetailsStepProps = {
-  priceRon: number | null;
+  priceRon: number | null | 'included';
   address: string;
   initialDetails: CheckDetailsSearch;
   onBack: () => void;
@@ -210,18 +210,20 @@ export function CheckDetailsStep({
               />
             </DetailGroup>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-border-subtle pt-5">
-            <p className="text-small text-muted-foreground">{t('check.details.skipHint')}</p>
-            <Button
-              type="button"
-              variant="outlineInfo"
-              onClick={() => {
-                onContinue({});
-              }}
-            >
-              {t('check.details.skip')}
-            </Button>
-          </div>
+          {priceRon !== 'included' ? (
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-border-subtle pt-5">
+              <p className="text-small text-muted-foreground">{t('check.details.skipHint')}</p>
+              <Button
+                type="button"
+                variant="outlineInfo"
+                onClick={() => {
+                  onContinue({});
+                }}
+              >
+                {t('check.details.skip')}
+              </Button>
+            </div>
+          ) : null}
         </form>
         <aside
           aria-labelledby={whyTitleId}
@@ -238,14 +240,28 @@ export function CheckDetailsStep({
           </p>
         </aside>
       </div>
-      <CheckSummaryBar
-        step="details"
-        address={address}
-        details={initialDetails}
-        priceRon={priceRon}
-        next={{ kind: 'submit', formId, label: t('check.bar.continueTo.payment') }}
-        onBack={onBack}
-      />
+      {priceRon === 'included' ? (
+        <div className="sticky bottom-2 z-10 flex items-center justify-between gap-1 rounded-xl border border-border bg-card p-1 shadow-md [&>button]:min-w-0 [&>button]:shrink [&>button]:px-2 [&>button]:text-small [&>button]:whitespace-normal">
+          <Button variant="ghost" type="button" onClick={() => onContinue({})}>
+            {t('check.details.skip')}
+          </Button>
+          <Button variant="outlineInfo" onClick={onBack}>
+            {t('check.bar.back')}
+          </Button>
+          <Button form={formId} type="submit" variant="info">
+            {t('listing.next')}
+          </Button>
+        </div>
+      ) : (
+        <CheckSummaryBar
+          step="details"
+          address={address}
+          details={initialDetails}
+          priceRon={priceRon}
+          next={{ kind: 'submit', formId, label: t('check.bar.continueTo.payment') }}
+          onBack={onBack}
+        />
+      )}
     </>
   );
 }

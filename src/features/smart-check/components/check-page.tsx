@@ -13,6 +13,7 @@ import {
   type CheckSearch,
   type CheckStep,
 } from '../smart-check.schemas';
+import { ListingCheckPage } from './listing-check-page';
 import { CheckAddressStep } from './check-address-step';
 import { CheckConfirmStep } from './check-confirm-step';
 import { CheckDetailsStep } from './check-details-step';
@@ -72,6 +73,15 @@ export function CheckPage() {
         : null;
   const search = route.useSearch();
   const navigate = route.useNavigate();
+  if (search.listing)
+    return (
+      <ListingCheckPage
+        key={search.listing + (user?.id ?? '')}
+        id={search.listing}
+        ownerId={user?.id ?? ''}
+        access={access}
+      />
+    );
   const location = locationOf(search);
   const step = effectiveStep(search, location !== undefined);
   const details = detailsOf(search);
