@@ -34,6 +34,8 @@ describe('listings.api', () => {
       const [request] = requests;
       const params = new URL(request?.url ?? '').searchParams;
       expect(params.get('status')).toBe('eq.approved');
+      expect(params.get('select')).toContain('has_smart_check');
+      expect(params.get('select')).not.toContain('smartcheck_score');
       expect(params.get('transaction')).toBe('eq.rent');
       expect(params.get('order')).toBe('published_at.desc,id.desc');
       expect(params.get('offset')).toBe('0');
@@ -94,6 +96,7 @@ describe('listings.api', () => {
         http.get(supabaseUrl('/rest/v1/listings'), ({ request }) => {
           const params = new URL(request.url).searchParams;
           expect(params.get('id')).toBe(`eq.${listing.id}`);
+          expect(params.get('select')).not.toMatch(/smartcheck_score|has_smart_check/);
           expect(params.get('owner_id')).toBe(`eq.${ownerId}`);
           expect(params.get('status')).toBe('eq.approved');
           return HttpResponse.json({ ...listing, photos: [] });
@@ -139,7 +142,7 @@ describe('listings.api', () => {
 
       const params = new URL(requests[0]?.url ?? '').searchParams;
       expect(params.get('select')).toBe(
-        'id,title,price,currency,latitude,longitude,street_label,city,photo_path',
+        'id,title,price,currency,latitude,longitude,street_label,city,verification,has_smart_check,photo_path',
       );
       expect(params.get('status')).toBe('eq.approved');
       expect(card.title).toBe('Apartament cu 3 camere');
@@ -171,6 +174,8 @@ describe('listings.api', () => {
       });
 
       const params = new URL(requests[0]?.url ?? '').searchParams;
+      expect(params.get('select')).toContain('has_smart_check');
+      expect(params.get('select')).not.toContain('smartcheck_score');
       expect(params.getAll('latitude')).toEqual(['gte.45.7', 'lte.45.8']);
       expect(params.getAll('longitude')).toEqual(['gte.21.1', 'lte.21.35']);
       expect(params.get('order')).toBe('published_at.desc,id.desc');

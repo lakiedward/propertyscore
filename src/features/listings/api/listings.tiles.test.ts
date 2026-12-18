@@ -11,7 +11,7 @@ describe('listings.tiles', () => {
 
     expect(url.pathname).toBe('/rest/v1/rpc/listing_map_tile');
     expect(decodeURIComponent(url.search)).toBe(
-      '?p_z={z}&p_x={x}&p_y={y}&p_transaction=rent&p_max_price_eur=600',
+      '?p_transaction=rent&p_max_price_eur=600&p_z={z}&p_x={x}&p_y={y}',
     );
   });
 

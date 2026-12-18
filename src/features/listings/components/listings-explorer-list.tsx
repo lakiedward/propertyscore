@@ -1,3 +1,4 @@
+import { ListingBadges } from './listing-badges';
 import type { InfiniteData } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ArrowRightIcon, MapPinIcon } from 'lucide-react';
@@ -212,6 +213,11 @@ export function ListingsExplorerList({
                 <li key={listing.id}>
                   <ListingCard
                     layout="vertical"
+                    badge={
+                      <div className="absolute top-3 right-16 left-3">
+                        <ListingBadges listing={listing} />
+                      </div>
+                    }
                     photoUrl={
                       listing.photo_path ? getListingMediumUrl(listing.photo_path) : undefined
                     }

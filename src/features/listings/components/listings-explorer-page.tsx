@@ -55,7 +55,10 @@ import {
 } from '../listing.utils';
 import { readRememberedMapView, rememberMapView } from '../map-view.utils';
 import { ListingFilterFields } from './listing-filter-fields';
-import { ListingMapPopup } from './listing-map-popup';
+import {
+  ListingMapPopup,
+  type ListingMapPopupContent as MapPopupContent,
+} from './listing-map-popup';
 import { ListingMapSheet } from './listing-map-sheet';
 import {
   ListingsExplorerList,
@@ -70,14 +73,6 @@ import { ShownCountPill } from './shown-count-pill';
 const SHOW_ON_MAP_ZOOM = 16;
 
 const PRICE_STEP = { sale: 1000, rent: 1 } as const satisfies Record<ListingTransaction, number>;
-
-type MapPopupContent = {
-  id: string;
-  photoUrl: string | undefined;
-  title: string;
-  address: string;
-  price: string;
-};
 
 type HighlightedListing = MapTilePin & { content?: MapPopupContent };
 
@@ -138,6 +133,7 @@ export function ListingsExplorerPage({
     setIsFilterDialogOpen(false);
   }
   const mapRef = useRef<MapCanvasController>(null);
+  const filtersRef = useRef<HTMLDivElement>(null);
   const mapAreaRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const isFullScreen = isNarrow ? view === 'map' : isDesktopFullScreen;
@@ -183,12 +179,16 @@ export function ListingsExplorerPage({
     city: string;
     price: number;
     currency: string;
+    has_smart_check: boolean;
+    verification: MapPopupContent['verification'];
   }): MapPopupContent => ({
     id: listing.id,
     photoUrl: listing.photo_path ? getListingMediumUrl(listing.photo_path) : undefined,
     title: listing.title,
     address: addressOf(listing.street_label, listing.city),
     price: fullPrice(listing.price, listing.currency),
+    has_smart_check: listing.has_smart_check,
+    verification: listing.verification,
   });
   const selectedContent =
     selected?.content ??
@@ -356,6 +356,7 @@ export function ListingsExplorerPage({
       <MapPin
         kind="brand"
         shape="tag"
+        hasSmartCheck={listing.hasSmartCheck}
         label={pinLabel(listing.price, listing.currency)}
         accessibleName={fullPrice(listing.price, listing.currency)}
         isActive={state === 'hovered'}
@@ -373,7 +374,8 @@ export function ListingsExplorerPage({
     selected && !isNarrow
       ? [
           {
-            id: `popup-${selected.id}`,
+            id: `popup-${selected.id}-${focus?.requestId}`,
+            below: filtersRef,
             position: selected.position,
             anchor: 'bottom',
             isRaised: true,
@@ -496,7 +498,7 @@ export function ListingsExplorerPage({
               <ShownCountPill count={shownCount} />
             </div>
           ) : (
-            <ListingsMapFilters shownCount={shownCount} {...filterFieldProps} />
+            <ListingsMapFilters ref={filtersRef} shownCount={shownCount} {...filterFieldProps} />
           )}
           <ListingsMapControls
             isFullScreen={isFullScreen}

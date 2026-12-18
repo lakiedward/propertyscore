@@ -1,3 +1,4 @@
+import { BRAND_MARKS } from '@/components/brand/brand-marks';
 import { themeColor } from './map.theme';
 
 export const PIN_BOX_HEIGHT = 29.5;
@@ -112,14 +113,38 @@ function tail(context: CanvasRenderingContext2D, centerX: number, centerY: numbe
   context.restore();
 }
 
-export function drawPinImage(label: string, pixelRatio: number): MapSymbolImage | undefined {
+const MARK_SIZE = 20;
+const MARK_GAP = 6;
+function drawSmartCheck(context: CanvasRenderingContext2D, x: number, y: number) {
+  context.save();
+  context.translate(x, y);
+  context.beginPath();
+  context.arc(0, 0, MARK_SIZE / 2, 0, Math.PI * 2);
+  context.fillStyle = themeColor('--info');
+  context.fill();
+  context.strokeStyle = themeColor('--card');
+  context.stroke();
+  context.scale(MARK_SIZE / 48, MARK_SIZE / 48);
+  context.translate(-24, -24);
+  context.fillStyle = themeColor('--on-inverse');
+  for (const part of BRAND_MARKS.smartcheck.inverse)
+    context.fill(new Path2D(part.d), part.fillRule);
+  context.restore();
+}
+
+export function drawPinImage(
+  label: string,
+  pixelRatio: number,
+  hasSmartCheck = false,
+): MapSymbolImage | undefined {
   const measure = createContext(1, 1, 1);
   if (!measure) {
     return undefined;
   }
   const font = `${String(PIN_FONT_WEIGHT)} ${String(PIN_FONT_SIZE)}px ${fontFamily()}`;
   measure.font = font;
-  const boxWidth = Math.ceil(measure.measureText(label).width) + 2 * PIN_PADDING_X;
+  const extra = hasSmartCheck ? MARK_SIZE + MARK_GAP : 0;
+  const boxWidth = extra + Math.ceil(measure.measureText(label).width) + 2 * PIN_PADDING_X;
   const width = boxWidth + 2 * PIN_IMAGE_PADDING;
   const height = PIN_BOX_HEIGHT + 2 * PIN_IMAGE_PADDING;
   const context = createContext(width, height, pixelRatio);
@@ -160,7 +185,10 @@ export function drawPinImage(label: string, pixelRatio: number): MapSymbolImage 
   context.fillStyle = themeColor('--primary-foreground');
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.fillText(label, centerX, top + PIN_BOX_HEIGHT / 2);
+  const centerY = top + PIN_BOX_HEIGHT / 2;
+  context.fillText(label, centerX - extra / 2, centerY);
+  if (hasSmartCheck)
+    drawSmartCheck(context, left + boxWidth - PIN_PADDING_X - MARK_SIZE / 2, centerY);
   return toImage(context, pixelRatio);
 }
 

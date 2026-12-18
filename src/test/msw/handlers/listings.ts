@@ -8,7 +8,7 @@ type SortKey = 'published_at' | 'id' | 'price' | 'area_m2';
 
 const SEEDED_LISTINGS = [
   buildListing({ title: 'Apartament cu 3 camere', price: 125000, verification: 'physical' }),
-  buildListing({ title: '3 camere cu balcon', verification: 'smartcheck', smartcheck_score: 74 }),
+  buildListing({ title: '3 camere cu balcon', has_smart_check: true }),
   buildListing({ title: '2 camere mobilat', transaction: 'rent', price: 450 }),
   buildListing({ title: 'Ciornă de anunț', status: 'draft', published_at: null }),
 ];

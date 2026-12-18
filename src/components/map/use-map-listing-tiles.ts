@@ -30,6 +30,7 @@ export type MapTilePin = {
   position: LngLat;
   price: number;
   currency: string;
+  hasSmartCheck?: boolean;
 };
 
 export type MapListingTiles = {
@@ -53,6 +54,7 @@ function pinImage(labelKey: string, priceStep: number): ExpressionSpecification 
     ['get', 'currency'],
     '|',
     ['to-string', ['*', ['round', ['/', ['get', 'price'], priceStep]], priceStep]],
+    ['case', ['==', ['get', 'has_smart_check'], true], '|smart', ''],
   ];
 }
 
@@ -111,7 +113,7 @@ function toPin(feature: MapGeoJSONFeature | undefined): MapTilePin | undefined {
   ) {
     return undefined;
   }
-  return { id, position, price, currency };
+  return { id, position, price, currency, hasSmartCheck: properties.has_smart_check === true };
 }
 
 async function loadSymbolFonts() {
@@ -151,8 +153,12 @@ export function useMapListingTiles(
     const pixelRatio = window.devicePixelRatio || 1;
     const parts = id.split('|');
     if (id.startsWith(PIN_IMAGE_PREFIX)) {
-      const [, , currency = '', price = ''] = parts;
-      const image = drawPinImage(current.pinLabel(Number(price), currency), pixelRatio);
+      const [, , currency = '', price = '', marker] = parts;
+      const image = drawPinImage(
+        current.pinLabel(Number(price), currency),
+        pixelRatio,
+        marker === 'smart',
+      );
       if (image) {
         target.addImage(id, image, { pixelRatio: image.pixelRatio });
       }

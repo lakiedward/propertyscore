@@ -20,20 +20,9 @@ describe('TrustBadge', () => {
     expect(screen.getByText(trust.noneShort)).toBeInTheDocument();
   });
 
-  it('reads and shows the Smart Check score', async () => {
-    await renderWithProviders(<TrustBadge kind="online" score={72} />);
-
-    expect(screen.getByText(trust.smartcheck.replace('{{score}}', '72'))).toBeInTheDocument();
-    expect(screen.getByText('72')).toBeInTheDocument();
+  it('announces only the existence of the report', async () => {
+    await renderWithProviders(<TrustBadge kind="online" />);
+    expect(screen.getByText(trust.smartcheck)).toBeInTheDocument();
+    expect(screen.queryByText(/scor|[0-9]/i)).not.toBeInTheDocument();
   });
-
-  it.each([null, undefined])(
-    'never reports a zero for a missing Smart Check score (%s)',
-    async (score) => {
-      await renderWithProviders(<TrustBadge kind="online" score={score} />);
-
-      expect(screen.getByText(trust.smartcheckNoScore)).toBeInTheDocument();
-      expect(screen.queryByText(/\b0\b/)).not.toBeInTheDocument();
-    },
-  );
 });

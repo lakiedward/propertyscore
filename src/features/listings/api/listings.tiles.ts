@@ -23,7 +23,7 @@ export function listingTileUrl({
   if (maxPrice !== undefined) {
     params.set('p_max_price_eur', String(maxPrice));
   }
-  return `${env.VITE_SUPABASE_URL}${TILE_FUNCTION_PATH}?p_z={z}&p_x={x}&p_y={y}&${params.toString()}`;
+  return `${env.VITE_SUPABASE_URL}${TILE_FUNCTION_PATH}?${params.toString()}&p_z={z}&p_x={x}&p_y={y}`;
 }
 
 function listingTileUrlAt(template: string, tile: { z: number; x: number; y: number }) {
