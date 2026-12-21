@@ -509,7 +509,10 @@ describe('MapCanvas', () => {
     expect(map.sources.size).toBe(0);
   });
 
-  it('keeps the popup below the measured toolbar after the flight ends', async () => {
+  it.each([
+    { side: 'below', shift: -62 },
+    { side: 'above', shift: 30 },
+  ])('keeps the marker %s the measured overlay after the flight ends', async ({ side, shift }) => {
     const callbacks: (() => void)[] = [];
     vi.spyOn(globalThis, 'ResizeObserver').mockImplementation(
       class {
@@ -522,7 +525,9 @@ describe('MapCanvas', () => {
       },
     );
     const bar = document.createElement('div');
-    vi.spyOn(bar, 'getBoundingClientRect').mockReturnValue(new DOMRect(14, 91, 695, 58));
+    vi.spyOn(bar, 'getBoundingClientRect').mockReturnValue(
+      side === 'above' ? new DOMRect(0, 392.47, 305, 324.53) : new DOMRect(14, 91, 695, 58),
+    );
     await renderWithProviders(
       <MapCanvas
         label={LABEL}
@@ -533,7 +538,7 @@ describe('MapCanvas', () => {
             id: 'popup',
             position: CENTER,
             anchor: 'bottom',
-            below: { current: bar },
+            ...(side === 'above' ? { above: bar } : { below: { current: bar } }),
             node: <span>Popup</span>,
           },
         ]}
@@ -550,8 +555,8 @@ describe('MapCanvas', () => {
     expect(map.panBy).not.toHaveBeenCalled();
     map.isMoving.mockReturnValue(false);
     act(() => map.emit('moveend'));
-    expect(map.panBy).toHaveBeenCalledWith([0, -62], { duration: 0 });
-    map.project.mockReturnValue({ y: 383 });
+    expect(map.panBy).toHaveBeenCalledWith([0, shift], { duration: 0 });
+    map.project.mockReturnValue({ y: 321 - shift });
     act(() => callbacks.forEach((callback) => callback()));
     expect(map.panBy).toHaveBeenCalledTimes(1);
   });

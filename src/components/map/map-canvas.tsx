@@ -139,6 +139,7 @@ export type MapMarkerItem = {
   node: ReactNode;
   anchor?: 'bottom' | 'center' | 'left';
   isRaised?: boolean;
+  above?: HTMLElement;
   below?: RefObject<HTMLElement | null>;
   onDragEnd?: ((position: LngLat) => void) | undefined;
 };
@@ -542,6 +543,7 @@ export function MapCanvas({
         ? markers.map((marker) => (
             <MapMarker
               key={marker.id}
+              above={marker.above}
               below={marker.below}
               map={map}
               position={marker.position}
@@ -728,7 +730,10 @@ function addOverlay(map: MapLibreMap, overlay: MapOverlay) {
   });
 }
 
+const PIN_TIP_CLEARANCE = 24;
+
 type MapMarkerProps = {
+  above: HTMLElement | undefined;
   below: RefObject<HTMLElement | null> | undefined;
   map: MapLibreMap;
   position: LngLat;
@@ -739,6 +744,7 @@ type MapMarkerProps = {
 };
 
 function MapMarker({
+  above,
   below,
   map,
   position,
@@ -771,7 +777,7 @@ function MapMarker({
   }, [map, element, anchor, longitude, latitude, isRaised, isDraggable]);
 
   useEffect(() => {
-    const bar = below?.current;
+    const bar = above ?? below?.current;
     if (!bar) return;
     const container = map.getContainer();
     const fit = () => {
@@ -780,12 +786,12 @@ function MapMarker({
         map.on('moveend', fit);
         return;
       }
-      const top =
-        container.getBoundingClientRect().top +
-        map.project([longitude, latitude]).y -
-        element.offsetHeight;
-      const shift = Math.ceil(bar.getBoundingClientRect().bottom + 8 - top);
-      if (shift > 0) map.panBy([0, -shift], { duration: 0 });
+      const anchorY = container.getBoundingClientRect().top + map.project([longitude, latitude]).y;
+      const edge = bar.getBoundingClientRect();
+      const shift = above
+        ? Math.ceil(anchorY + PIN_TIP_CLEARANCE - edge.top)
+        : -Math.ceil(edge.bottom + 8 - (anchorY - element.offsetHeight));
+      if (above ? shift > 0 : shift < 0) map.panBy([0, shift], { duration: 0 });
     };
     const observer = new ResizeObserver(fit);
     observer.observe(element);
@@ -795,7 +801,7 @@ function MapMarker({
       observer.disconnect();
       map.off('moveend', fit);
     };
-  }, [below, map, element, longitude, latitude]);
+  }, [above, below, map, element, longitude, latitude]);
 
   return createPortal(children, element);
 }

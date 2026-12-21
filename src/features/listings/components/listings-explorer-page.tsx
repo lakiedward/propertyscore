@@ -134,6 +134,7 @@ export function ListingsExplorerPage({
     setIsFilterDialogOpen(false);
   }
   const mapRef = useRef<MapCanvasController>(null);
+  const [sheet, setSheet] = useState<HTMLDivElement | null>(null);
   const filtersRef = useRef<HTMLDivElement>(null);
   const mapAreaRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -361,6 +362,7 @@ export function ListingsExplorerPage({
   ): MapMarkerItem => ({
     id: `${state}-${listing.id}`,
     position: listing.position,
+    ...(isNarrow && state === 'selected' && sheet ? { above: sheet } : {}),
     anchor: 'bottom',
     isRaised: true,
     node: (
@@ -572,6 +574,7 @@ export function ListingsExplorerPage({
         </p>
       </div>
       <ListingMapSheet
+        ref={setSheet}
         label={t('explore.popup.label')}
         isOpen={selected !== undefined && isNarrow}
         onClose={clearSelection}
