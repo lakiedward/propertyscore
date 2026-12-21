@@ -397,4 +397,5 @@ export const NOISE_CLASSES: Record<string, Copy> = {
   residential: ['stradă liniștită', 'a quiet street'],
   tram: ['tramvai', 'tram'],
   rail: ['cale ferată', 'railway'],
+  runway: ['pistă de aeroport', 'airport runway'],
 };

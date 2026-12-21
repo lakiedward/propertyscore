@@ -36,7 +36,12 @@ const PARAMS: IndustryParams = parseIndustryParams({
   near_m: 1000,
 });
 
-function nearby(id: string, sector: NearbySite['sector_code'], distance: number): NearbySite {
+function nearby(
+  id: string,
+  sector: NearbySite['sector_code'],
+  distance: number,
+  coordinateStatus = 'ok',
+): NearbySite {
   return {
     site_id: id,
     name: `Site ${id}`,
@@ -44,6 +49,7 @@ function nearby(id: string, sector: NearbySite['sector_code'], distance: number)
     impact_codes: ['air'],
     is_top_emitter: false,
     has_air_releases: true,
+    coordinate_status: coordinateStatus,
     reporting_year: 2024,
     distance_m: distance,
     bearing_deg: 44.6,
@@ -147,6 +153,75 @@ describe('industryReportFromSites', () => {
     expect(
       industryReportFromSites({ sites: [], cellScore: null, params: PARAMS, reportingYear: null }),
     ).toMatchObject({ score: null, reason: 'no_source_data', sites: [], nearest_m: null });
+  });
+
+  it('applies suspect_weight_factor identically on cells and at the address while keeping ok and corrected at full weight', () => {
+    const v6Params = parseIndustryParams({ ...PARAMS, suspect_weight_factor: 0.5 });
+    const mixedSites = new Map<string, StoredSite>([
+      [
+        'suspect-site',
+        {
+          id: 'suspect-site',
+          sector_code: 'metals',
+          is_top_emitter: false,
+          has_air_releases: true,
+          city_id: null,
+          coordinate_status: 'suspect',
+        },
+      ],
+      [
+        'corrected-site',
+        {
+          id: 'corrected-site',
+          sector_code: 'metals',
+          is_top_emitter: false,
+          has_air_releases: true,
+          city_id: null,
+          coordinate_status: 'corrected',
+        },
+      ],
+    ]);
+    const [suspectCell] = scoreCells({
+      cellIds: ['cell-s'],
+      pairs: [{ cell_id: 'cell-s', site_id: 'suspect-site', distance_m: 1000 }],
+      sites: mixedSites,
+      params: v6Params,
+      reportingYear: 2024,
+    });
+    const [correctedCell] = scoreCells({
+      cellIds: ['cell-c'],
+      pairs: [{ cell_id: 'cell-c', site_id: 'corrected-site', distance_m: 1000 }],
+      sites: mixedSites,
+      params: v6Params,
+      reportingYear: 2024,
+    });
+    const suspectReport = industryReportFromSites({
+      sites: [nearby('suspect-site', 'metals', 1000, 'suspect')],
+      cellScore: suspectCell?.score ?? null,
+      params: v6Params,
+      reportingYear: 2024,
+    });
+    const correctedReport = industryReportFromSites({
+      sites: [nearby('corrected-site', 'metals', 1000, 'corrected')],
+      cellScore: correctedCell?.score ?? null,
+      params: v6Params,
+      reportingYear: 2024,
+    });
+    const legacyReport = industryReportFromSites({
+      sites: [nearby('suspect-site', 'metals', 1000, 'suspect')],
+      cellScore: correctedCell?.score ?? null,
+      params: PARAMS,
+      reportingYear: 2024,
+    });
+    expect(PARAMS.suspect_weight_factor).toBe(1);
+    expect(suspectCell?.inputs.sites).toEqual([{ id: 'suspect-site', d_m: 1000, w: 0.65, f: 1 }]);
+    expect(correctedCell?.inputs.sites).toEqual([
+      { id: 'corrected-site', d_m: 1000, w: 1.3, f: 1 },
+    ]);
+    expect(suspectReport.score).toBe(suspectCell?.score);
+    expect(correctedReport.score).toBe(correctedCell?.score);
+    expect(suspectReport.score).toBeGreaterThan(correctedReport.score ?? 0);
+    expect(legacyReport.score).toBe(correctedReport.score);
   });
 
   it('keeps 100 and an empty list when nothing is within the radius', () => {

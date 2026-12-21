@@ -128,6 +128,30 @@ describe('assessPoint', () => {
     expect(point.lden).toBe(61.2);
   });
 
+  it('scores runways with the intermittent penalty when runway is in proxy_ref_db', () => {
+    const v6Params = {
+      ...NOISE_PARAMS,
+      proxy_ref_db: { ...NOISE_PARAMS.proxy_ref_db, runway: 85 },
+    };
+    const point = assessPoint(
+      [
+        {
+          measure: 'proxy',
+          kind: 'air',
+          sourceClass: 'runway',
+          distanceM: 500,
+          buildingsCrossed: 2,
+        },
+      ],
+      PROXY_ONLY,
+      v6Params,
+    );
+    expect(point.precision).toBe('estimate');
+    expect(point.sources).toEqual([{ kind: 'air', method: 'osm_proxy', lden: 58, lnight: 50 }]);
+    expect(point.lden).toBe(61);
+    expect(point.lnight).toBe(53);
+  });
+
   it('uses the aggregate map alone when the city publishes one', () => {
     const point = assessPoint(
       [contour('aggregate', 'lden', 60), contour('road', 'lden', 70)],

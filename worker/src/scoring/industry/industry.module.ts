@@ -47,7 +47,10 @@ export function parseIndustryParams(value: unknown): IndustryParams {
 }
 
 export function siteContribution(
-  site: Pick<StoredSite, 'id' | 'sector_code' | 'is_top_emitter' | 'has_air_releases'>,
+  site: Pick<
+    StoredSite,
+    'id' | 'sector_code' | 'is_top_emitter' | 'has_air_releases' | 'coordinate_status'
+  >,
   distanceM: number,
   params: IndustryParams,
 ): SiteContribution {
@@ -58,6 +61,7 @@ export function siteContribution(
       site.sector_code,
       emissionClass(site.has_air_releases, site.is_top_emitter),
       params,
+      site.coordinate_status,
     ),
     factor: distanceFactor(distanceM, params.decay),
   };

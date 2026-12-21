@@ -51,6 +51,7 @@ export const industryParamsSchema = z.object({
   odour_sectors: z.array(z.enum(SECTOR_CODES)),
   winter_activities: z.array(z.string().min(1)),
   suspect_center_m: z.number().int().min(0).max(5000),
+  suspect_weight_factor: z.number().min(0).max(1).default(1),
   near_m: z.number().int().min(100).max(5000),
 });
 
@@ -87,9 +88,14 @@ export function emissionClass(hasAirReleases: boolean, isTopEmitter: boolean): E
 export function siteWeight(
   sector: SectorCode,
   emission: EmissionClass,
-  params: Pick<IndustryParams, 'sector_weights' | 'emission_multipliers'>,
+  params: Pick<IndustryParams, 'sector_weights' | 'emission_multipliers'> & {
+    suspect_weight_factor?: number;
+  },
+  coordinateStatus = 'ok',
 ): number {
-  return params.sector_weights[sector] * params.emission_multipliers[emission];
+  const base = params.sector_weights[sector] * params.emission_multipliers[emission];
+  const factor = coordinateStatus === 'suspect' ? (params.suspect_weight_factor ?? 1) : 1;
+  return base * factor;
 }
 
 export function industryPressure(contributions: readonly SiteContribution[]): number {

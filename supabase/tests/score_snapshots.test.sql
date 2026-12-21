@@ -6,8 +6,8 @@ select plan(35);
 
 select results_eq(
   $$ select label, (select sum(value::numeric) from jsonb_each_text(weights)), params ->> 'cell_size_m' from public.scoring_versions where kind = 'online' and is_active $$,
-  $$ values ('v5'::text, 100::numeric, '175'::text) $$,
-  'The active online formula v5 has weights summing to 100 and a 175 m cell'
+  $ values ('v6'::text, 100::numeric, '175'::text) $,
+  'The active online formula v6 has weights summing to 100 and a 175 m cell'
 );
 
 select throws_ok(
@@ -25,7 +25,7 @@ select throws_ok(
 );
 
 select lives_ok(
-  $$ update public.scoring_versions set params = params || '{"green": {"share_cap": 0.3}}' where label = 'v5' $$,
+  $$ update public.scoring_versions set params = params || '{"green": {"share_cap": 0.3}}' where label = 'v6' $,
   'A formula version no snapshot uses can still change'
 );
 
@@ -48,14 +48,14 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$ update public.scoring_versions set weights = weights || '{"green": 20}' where label = 'v5' $$,
+  $$ update public.scoring_versions set weights = weights || '{"green": 20}' where label = 'v6' $,
   'P0001',
   'scoring_version_in_use',
   'A formula version used by a snapshot is frozen'
 );
 
 select lives_ok(
-  $$ update public.scoring_versions set is_active = is_active where label = 'v5' $$,
+  $$ update public.scoring_versions set is_active = is_active where label = 'v6' $,
   'A used formula version can still be touched without changing its formula'
 );
 
