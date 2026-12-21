@@ -54,7 +54,7 @@ import {
   toTilePin,
 } from '../listing.utils';
 import { readRememberedMapView, rememberMapView } from '../map-view.utils';
-import { usePublicBadges } from '../api/use-public-badges';
+import { usePublicProducts } from '../api/use-public-badges';
 import { ListingFilterFields } from './listing-filter-fields';
 import {
   ListingMapPopup,
@@ -165,11 +165,13 @@ export function ListingsExplorerPage({
 
   const [pinIds, setPinIds] = useState('');
   const visiblePins = showsMap && pinIds ? pinIds.split('|') : [];
-  const badges = usePublicBadges([
+  const products = usePublicProducts([
     ...visiblePins,
+    ...(hovered ? [hovered.id] : []),
     ...(selected ? [selected.id] : []),
     ...(cards.data?.pages.flatMap((page) => page.items.map((item) => item.id)) ?? []),
   ]);
+  const badges = products?.smart;
   const withBadge = <T extends { id: string; has_smart_check: boolean }>(item: T) =>
     badges?.[item.id] !== undefined ? { ...item, has_smart_check: badges[item.id] } : item;
   const shownCount = summary.data?.total;
@@ -369,6 +371,7 @@ export function ListingsExplorerPage({
       <MapPin
         kind="brand"
         shape="tag"
+        hasPhysical={products?.physical[listing.id] ?? listing.content?.verification === 'physical'}
         hasSmartCheck={badges?.[listing.id] ?? listing.hasSmartCheck}
         label={pinLabel(listing.price, listing.currency)}
         accessibleName={fullPrice(listing.price, listing.currency)}
@@ -411,6 +414,7 @@ export function ListingsExplorerPage({
     headers: LISTING_TILE_HEADERS,
     onVisiblePins: setPinIds,
     badges,
+    physical: products?.physical,
     labelKey: `${i18n.language}-${transaction}`,
     priceStep: PRICE_STEP[transaction],
     pinLabel,

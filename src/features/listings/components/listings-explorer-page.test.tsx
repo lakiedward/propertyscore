@@ -72,9 +72,13 @@ describe('ListingsExplorerPage', { timeout: 20_000 }, () => {
     server.use(
       http.get(supabaseUrl('/rest/v1/public_listings'), ({ request }) => {
         const params = new URL(request.url).searchParams;
-        expect(params.get('select')).toBe('id,has_smart_check');
+        expect(params.get('select')).toBe('id,has_smart_check,verification');
         return HttpResponse.json([
-          { id: seededListing('Apartament cu 3 camere').id, has_smart_check: active },
+          {
+            id: seededListing('Apartament cu 3 camere').id,
+            has_smart_check: active,
+            verification: active ? 'physical' : 'none',
+          },
         ]);
       }),
     );

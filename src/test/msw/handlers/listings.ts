@@ -90,10 +90,13 @@ export const listingHandlers = [
     if (id?.startsWith('in.(')) {
       const ids = id.slice(4, -1).split(',');
       return HttpResponse.json(
-        SEEDED_LISTINGS.filter((item) => ids.includes(item.id)).map(({ id, has_smart_check }) => ({
-          id,
-          has_smart_check,
-        })),
+        SEEDED_LISTINGS.filter((item) => ids.includes(item.id)).map(
+          ({ id, has_smart_check, verification }) => ({
+            id,
+            has_smart_check,
+            verification,
+          }),
+        ),
       );
     }
     const offset = Number(params.get('offset') ?? 0);
