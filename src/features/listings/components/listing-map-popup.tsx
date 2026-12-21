@@ -113,13 +113,7 @@ export function ListingMapPopup({ variant, listing, isRent, onClose }: ListingMa
             <img
               src={listing.photoUrl}
               alt=""
-              className={cn(
-                photoVariants({ variant }),
-                'block bg-surface-alt object-cover',
-                variant === 'popup' &&
-                  listing.has_smart_check &&
-                  (listing.verification === 'physical' ? 'h-17' : 'h-24'),
-              )}
+              className={cn(photoVariants({ variant }), 'block bg-surface-alt object-cover')}
             />
           ) : null}
           <div className={cn(bodyVariants({ variant }), 'gap-0.75')}>

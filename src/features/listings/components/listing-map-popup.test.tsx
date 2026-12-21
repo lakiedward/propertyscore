@@ -47,3 +47,32 @@ it.each([
     expect(close).toHaveBeenCalledOnce();
   },
 );
+
+it.each([
+  ['none', false],
+  ['physical', false],
+  ['none', true],
+  ['physical', true],
+] as const)(
+  'keeps the standard desktop popup photo height for all badge combinations (%s, %s)',
+  async (verification, hasSmartCheck) => {
+    await renderWithProviders(
+      <ListingMapPopup
+        variant="popup"
+        listing={{
+          ...listing,
+          photoUrl: 'https://example.test/photo.webp',
+          verification,
+          has_smart_check: hasSmartCheck,
+        }}
+        isRent={false}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const photo = await screen.findByRole('presentation');
+    expect(photo).toHaveClass('h-35');
+    expect(photo).not.toHaveClass('h-17');
+    expect(photo).not.toHaveClass('h-24');
+  },
+);
