@@ -887,7 +887,8 @@
           "tertiary": "stradă de cartier",
           "residential": "stradă liniștită",
           "tram": "tramvai",
-          "rail": "cale ferată"
+          "rail": "cale ferată",
+          "runway": "pistă de aeroport"
         },
         "sources": {
           "loudest": "Ce se aude cel mai tare",
@@ -915,7 +916,8 @@
         "decibels": "{{value}} dB",
         "names": {
           "tram": "Linii de tramvai",
-          "rail": "Calea ferată"
+          "rail": "Calea ferată",
+          "air": "Pistă de aeroport"
         }
       },
       "airIndustry": {

@@ -874,7 +874,8 @@
           "tertiary": "neighbourhood street",
           "residential": "quiet street",
           "tram": "tram",
-          "rail": "railway"
+          "rail": "railway",
+          "runway": "airport runway"
         },
         "sources": {
           "loudest": "What you hear loudest",
@@ -902,7 +903,8 @@
         "decibels": "{{value}} dB",
         "names": {
           "tram": "Tram lines",
-          "rail": "Railway"
+          "rail": "Railway",
+          "air": "Airport runway"
         }
       },
       "airIndustry": {
