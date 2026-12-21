@@ -29,7 +29,8 @@ describe('closestReference', () => {
 });
 
 describe('sourceColorVar', () => {
-  it('colours rail, trams and roads by how loud the class is', () => {
+  it('colours air runways, rail, trams and roads by how loud the class is', () => {
+    expect(sourceColorVar('air', 'runway')).toBe(NOISE_SOURCE_COLORS.loud);
     expect(sourceColorVar('rail', 'rail')).toBe(NOISE_SOURCE_COLORS.rail);
     expect(sourceColorVar('tram', 'tram')).toBe(NOISE_SOURCE_COLORS.busy);
     expect(sourceColorVar('road', 'primary')).toBe(NOISE_SOURCE_COLORS.loud);
@@ -58,5 +59,26 @@ describe('sourceLinesByColor', () => {
     const groups = sourceLinesByColor(lines);
     expect(groups.length).toBeGreaterThan(0);
     expect(new Set(groups.map((group) => group.color)).size).toBe(groups.length);
+  });
+
+  it('groups airport runway lines under the loud colour', () => {
+    const groups = sourceLinesByColor({
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [21.3, 45.8],
+              [21.34, 45.81],
+            ],
+          },
+          properties: { kind: 'air', source_class: 'runway' },
+        },
+      ],
+    });
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.color).toBe(NOISE_SOURCE_COLORS.loud);
   });
 });

@@ -35,6 +35,7 @@ export function NoiseMapBlock({ report, lden, lnight }: NoiseMapBlockProps) {
   const sourceName = (source: (typeof sources)[number]) => {
     if (source.kind === 'tram') return t('report.chapters.noise.names.tram');
     if (source.kind === 'rail') return t('report.chapters.noise.names.rail');
+    if (source.kind === 'air') return source.name ?? t('report.chapters.noise.names.air');
     return (
       source.name ?? t(`report.chapters.noise.kinds.${source.kind}`, { defaultValue: source.kind })
     );
