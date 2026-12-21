@@ -1,14 +1,15 @@
 import { Dialog } from 'radix-ui';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 type ListingMapSheetProps = {
+  ref?: Ref<HTMLDivElement>;
   label: string;
   isOpen: boolean;
   onClose: () => void;
   children: ReactNode;
 };
 
-export function ListingMapSheet({ label, isOpen, onClose, children }: ListingMapSheetProps) {
+export function ListingMapSheet({ ref, label, isOpen, onClose, children }: ListingMapSheetProps) {
   return (
     <Dialog.Root
       open={isOpen}
@@ -20,6 +21,7 @@ export function ListingMapSheet({ label, isOpen, onClose, children }: ListingMap
       }}
     >
       <Dialog.Content
+        ref={ref}
         aria-describedby={undefined}
         onInteractOutside={(event) => {
           event.preventDefault();

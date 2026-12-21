@@ -2,7 +2,7 @@ import type { ListingVerification } from '../listing.types';
 import { ListingBadges } from './listing-badges';
 import { Link } from '@tanstack/react-router';
 import { cva } from 'class-variance-authority';
-import { XIcon } from 'lucide-react';
+import { HouseIcon, MapPinIcon, XIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -31,7 +31,7 @@ const popupVariants = cva('relative text-foreground', {
     variant: {
       popup:
         'w-65 rounded-tile bg-card shadow-map-popup after:absolute after:-bottom-1.5 after:left-1/2 after:size-3 after:-translate-x-1/2 after:rotate-45 after:bg-card',
-      sheet: 'flex gap-3 pr-10',
+      sheet: 'flex gap-3',
     },
   },
 });
@@ -49,7 +49,7 @@ const bodyVariants = cva('flex min-w-0 flex-col', {
   variants: {
     variant: {
       popup: 'px-3.5 pt-3 pb-3.5',
-      sheet: '',
+      sheet: 'flex-1',
     },
   },
 });
@@ -63,11 +63,50 @@ const closeVariants = cva('absolute rounded-full border-0 bg-card text-brand sha
   },
 });
 
+function SheetProducts({ physical, smart }: { physical: boolean; smart: boolean }) {
+  const { t } = useTranslation();
+  const both = physical && smart;
+  const item = cn(
+    'flex min-w-0 flex-1 items-center justify-center px-2 py-2 text-center leading-tight',
+    both ? 'flex-col gap-1' : 'gap-2',
+  );
+  const description = cn('text-caption', !both && 'border-l border-current pl-2');
+
+  return (
+    <ul className="mt-9 flex w-full overflow-hidden rounded-lg">
+      {physical ? (
+        <li className={cn(item, 'bg-trust-physical text-trust-physical-foreground')}>
+          <HouseIcon aria-hidden className="size-6 shrink-0 text-trust-physical-mark" />
+          <span className="text-small font-bold">{t('brand.physical')}</span>
+          <span className={description}>{t('site.menu.services.physical')}</span>
+        </li>
+      ) : null}
+      {smart ? (
+        <li className={cn(item, 'bg-info text-info-foreground')}>
+          <MapPinIcon aria-hidden className="size-6 shrink-0" />
+          <span className="text-small font-bold">{t('brand.smartcheck')}</span>
+          <span className={description}>{t('trust.areaReport')}</span>
+        </li>
+      ) : null}
+    </ul>
+  );
+}
+
 export function ListingMapPopup({ variant, listing, isRent, onClose }: ListingMapPopupProps) {
   const { t } = useTranslation(['listings', 'common']);
 
+  const physical = listing?.verification === 'physical';
+  const smart = listing?.has_smart_check === true;
+  const showProducts = variant === 'sheet' && (physical || smart);
+
   return (
-    <div className={popupVariants({ variant })}>
+    <div
+      className={cn(
+        popupVariants({ variant }),
+        variant === 'sheet' && (showProducts ? 'flex-wrap' : 'pr-10'),
+      )}
+    >
+      {showProducts ? <SheetProducts physical={physical} smart={smart} /> : null}
       {listing ? (
         <>
           {listing.photoUrl ? (
@@ -84,12 +123,19 @@ export function ListingMapPopup({ variant, listing, isRent, onClose }: ListingMa
             />
           ) : null}
           <div className={cn(bodyVariants({ variant }), 'gap-0.75')}>
-            <ListingBadges listing={listing} />
+            {variant === 'popup' ? <ListingBadges listing={listing} /> : null}
             <strong className="mt-1 text-body leading-tight">{listing.title}</strong>
             <span className="text-meta text-muted-foreground">{listing.address}</span>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
               <ListingPriceLabel price={listing.price} isRent={isRent} look="popup" />
-              <Button asChild size="sm" className="h-9 rounded-md px-3 text-meta font-control">
+              <Button
+                asChild
+                size="sm"
+                className={cn(
+                  'rounded-md px-3 text-meta font-control',
+                  variant === 'sheet' ? 'min-h-11' : 'h-9',
+                )}
+              >
                 <Link to="/listings/$listingId" params={{ listingId: listing.id }}>
                   {t('listings:explore.popup.viewListing')}
                 </Link>
