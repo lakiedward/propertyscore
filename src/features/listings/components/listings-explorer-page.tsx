@@ -54,7 +54,7 @@ import {
   toTilePin,
 } from '../listing.utils';
 import { readRememberedMapView, rememberMapView } from '../map-view.utils';
-import { usePublicBadges } from '../api/use-public-badges';
+import { usePublicProducts } from '../api/use-public-badges';
 import { ListingFilterFields } from './listing-filter-fields';
 import {
   ListingMapPopup,
@@ -75,7 +75,7 @@ const SHOW_ON_MAP_ZOOM = 16;
 
 const PRICE_STEP = { sale: 1000, rent: 1 } as const satisfies Record<ListingTransaction, number>;
 
-type HighlightedListing = MapTilePin & { content?: MapPopupContent };
+type HighlightedListing = MapTilePin & { content?: ExplorerListing };
 
 type ListingsExplorerPageProps = {
   search: ListingsExplorerSearch;
@@ -165,22 +165,45 @@ export function ListingsExplorerPage({
 
   const [pinIds, setPinIds] = useState('');
   const visiblePins = showsMap && pinIds ? pinIds.split('|') : [];
-  const badges = usePublicBadges([
+  const products = usePublicProducts([
     ...visiblePins,
+    ...(hovered ? [hovered.id] : []),
     ...(selected ? [selected.id] : []),
     ...(cards.data?.pages.flatMap((page) => page.items.map((item) => item.id)) ?? []),
   ]);
-  const withBadge = <T extends { id: string; has_smart_check: boolean }>(item: T) =>
-    badges?.[item.id] !== undefined ? { ...item, has_smart_check: badges[item.id] } : item;
+  const badges = products?.smart;
+  const withProducts = <
+    T extends {
+      id: string;
+      has_smart_check: boolean;
+      verification: MapPopupContent['verification'];
+    },
+  >(
+    item: T,
+  ): T => {
+    const physical = products?.physical[item.id];
+    if (!products || physical === undefined) return item;
+    return {
+      ...item,
+      has_smart_check: products.smart[item.id] ?? item.has_smart_check,
+      verification: physical
+        ? 'physical'
+        : item.verification === 'physical'
+          ? 'none'
+          : item.verification,
+    };
+  };
+  const language = i18n.language;
   const shownCount = summary.data?.total;
   const filterValues: ListingFilterValues = { transaction, cityId, maxPrice };
   const canReset = activeFilterCount(filterValues) > 0;
 
   const pinLabel = (price: number, currency: string) =>
     transaction === 'sale'
-      ? formatPriceInThousands(price, toCurrency(currency))
-      : formatPrice(price, toCurrency(currency));
-  const fullPrice = (price: number, currency: string) => formatPrice(price, toCurrency(currency));
+      ? formatPriceInThousands(price, toCurrency(currency), language)
+      : formatPrice(price, toCurrency(currency), language);
+  const fullPrice = (price: number, currency: string) =>
+    formatPrice(price, toCurrency(currency), language);
   const addressOf = (street: string, town: string) => t('explore.address', { street, city: town });
   const popupContentOf = (listing: {
     id: string;
@@ -203,10 +226,8 @@ export function ListingsExplorerPage({
   });
   const content =
     selected?.content ??
-    (selectedCard.data && selectedCard.data.id === selected?.id
-      ? popupContentOf(selectedCard.data)
-      : undefined);
-  const selectedContent = content && withBadge(content);
+    (selectedCard.data && selectedCard.data.id === selected?.id ? selectedCard.data : undefined);
+  const selectedContent = content && withProducts(popupContentOf(content));
   const clearSelection = () => {
     setSelected(undefined);
   };
@@ -276,7 +297,7 @@ export function ListingsExplorerPage({
         behavior: prefersReducedMotion() ? 'auto' : 'smooth',
       });
     }
-    setSelected({ ...toTilePin(listing), content: popupContentOf(listing) });
+    setSelected({ ...toTilePin(listing), content: listing });
     setFocus((previous) => ({
       position: [listing.longitude, listing.latitude],
       zoom: SHOW_ON_MAP_ZOOM,
@@ -369,6 +390,7 @@ export function ListingsExplorerPage({
       <MapPin
         kind="brand"
         shape="tag"
+        hasPhysical={products?.physical[listing.id] ?? listing.content?.verification === 'physical'}
         hasSmartCheck={badges?.[listing.id] ?? listing.hasSmartCheck}
         label={pinLabel(listing.price, listing.currency)}
         accessibleName={fullPrice(listing.price, listing.currency)}
@@ -411,7 +433,8 @@ export function ListingsExplorerPage({
     headers: LISTING_TILE_HEADERS,
     onVisiblePins: setPinIds,
     badges,
-    labelKey: `${i18n.language}-${transaction}`,
+    physical: products?.physical,
+    labelKey: `${language}-${transaction}`,
     priceStep: PRICE_STEP[transaction],
     pinLabel,
     bubbleLabel: formatNumber,
@@ -534,7 +557,7 @@ export function ListingsExplorerPage({
                   ...cards.data,
                   pages: cards.data.pages.map((page) => ({
                     ...page,
-                    items: page.items.map(withBadge),
+                    items: page.items.map(withProducts),
                   })),
                 }
               : cards.data

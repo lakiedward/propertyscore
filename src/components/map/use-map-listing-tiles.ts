@@ -43,6 +43,7 @@ export type MapListingTiles = {
   hiddenIds: readonly string[];
   onVisiblePins?: (ids: string) => void;
   badges?: Record<string, boolean>;
+  physical?: Record<string, boolean>;
   onPinHover: (pin: MapTilePin | undefined) => void;
   onPinSelect: (pin: MapTilePin) => void;
 };
@@ -51,7 +52,11 @@ function pinImage(
   labelKey: string,
   priceStep: number,
   badges?: Record<string, boolean>,
+  physical?: Record<string, boolean>,
 ): ExpressionSpecification {
+  const inspected: ExpressionSpecification = physical
+    ? ['boolean', ['get', ['get', 'id'], ['literal', physical]], false]
+    : ['literal', false];
   const visible: ExpressionSpecification = ['==', ['get', 'has_smart_check'], true];
   const marked: ExpressionSpecification = badges
     ? ['boolean', ['get', ['get', 'id'], ['literal', badges]], visible]
@@ -64,6 +69,7 @@ function pinImage(
     ['get', 'currency'],
     '|',
     ['to-string', ['*', ['round', ['/', ['get', 'price'], priceStep]], priceStep]],
+    ['case', inspected, '|physical', ''],
     ['case', marked, '|smart', ''],
   ];
 }
@@ -151,6 +157,7 @@ export function useMapListingTiles(
   const labelKey = tiles?.labelKey;
   const priceStep = tiles?.priceStep;
   const badges = tiles?.badges;
+  const physical = tiles?.physical;
   const previousLabelKey = useRef<string>(undefined);
   const hiddenKey = tiles ? tiles.hiddenIds.join('|') : '';
 
@@ -164,11 +171,12 @@ export function useMapListingTiles(
     const pixelRatio = window.devicePixelRatio || 1;
     const parts = id.split('|');
     if (id.startsWith(PIN_IMAGE_PREFIX)) {
-      const [, , currency = '', price = '', marker] = parts;
+      const [, , currency = '', price = '', ...markers] = parts;
       const image = drawPinImage(
         current.pinLabel(Number(price), currency),
         pixelRatio,
-        marker === 'smart',
+        markers.includes('smart'),
+        markers.includes('physical'),
       );
       if (image) {
         target.addImage(id, image, { pixelRatio: image.pixelRatio });
@@ -267,7 +275,7 @@ export function useMapListingTiles(
     map.setLayoutProperty(
       LISTING_PIN_LAYER_ID,
       'icon-image',
-      pinImage(labelKey, priceStep, badges),
+      pinImage(labelKey, priceStep, badges, physical),
     );
     map.setLayoutProperty(LISTING_BUBBLE_LAYER_ID, 'icon-image', bubbleImage(labelKey));
     const previous = previousLabelKey.current;
@@ -275,7 +283,7 @@ export function useMapListingTiles(
       removeImagesOf(map, previous);
     }
     previousLabelKey.current = labelKey;
-  }, [map, isReady, labelKey, priceStep, badges]);
+  }, [map, isReady, labelKey, priceStep, badges, physical]);
 
   useEffect(() => {
     if (!map || !isReady) return;

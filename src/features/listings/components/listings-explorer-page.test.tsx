@@ -1,4 +1,5 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { changeLocale } from '@/i18n/i18n';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import roCommon from '@/i18n/locales/ro/common.json';
 import roListings from '@/i18n/locales/ro/listings.json';
@@ -68,24 +69,50 @@ describe('ListingsExplorerPage', { timeout: 20_000 }, () => {
     await user.click(within(card).getByRole('button', { name: explore.list.showOnMap }));
     const map = await screen.findByRole('region', { name: explore.mapLabel });
     await within(map).findByText('Apartament cu 3 camere');
-    let active = true;
+    let smart = true;
+    let physical = true;
+    let missing = false;
     server.use(
       http.get(supabaseUrl('/rest/v1/public_listings'), ({ request }) => {
         const params = new URL(request.url).searchParams;
-        expect(params.get('select')).toBe('id,has_smart_check');
+        expect(params.get('select')).toBe('id,has_smart_check,verification');
+        if (missing) return HttpResponse.json([]);
         return HttpResponse.json([
-          { id: seededListing('Apartament cu 3 camere').id, has_smart_check: active },
+          {
+            id: seededListing('Apartament cu 3 camere').id,
+            has_smart_check: smart,
+            verification: physical ? 'physical' : 'none',
+          },
         ]);
       }),
     );
-    for (const next of [true, false]) {
-      active = next;
+    for (const state of ['both', 'smart', 'physical', 'missing', 'both']) {
+      missing = state === 'missing';
+      smart = state === 'both' || state === 'smart';
+      physical = state === 'both' || state === 'physical';
       await queryClient.refetchQueries({ queryKey: ['listings', 'badges'] });
       await waitFor(() => {
-        for (const root of [map, card])
-          expect(!!within(root).queryByText(roCommon.trust.areaReport)).toBe(next);
+        for (const root of [map, card]) {
+          expect(!!within(root).queryByText(roCommon.trust.areaReport)).toBe(smart);
+          expect(!!within(root).queryByText(roCommon.trust.physical)).toBe(physical);
+        }
+        const label =
+          within(map).getByRole('img', { name: /125/ }).getAttribute('aria-label') ?? '';
+        expect(label.includes('Property Fizic')).toBe(physical);
+        expect(label.includes('Smart Check')).toBe(smart);
       });
     }
+  });
+
+  it('updates the selected price and accessible name without reselecting after changing language', async () => {
+    mapCanvasStubControl.tilePins = [tilePinOf('Apartament cu 3 camere')];
+    const { user } = await renderAppRoute('/listings', { locale: 'en' });
+    await user.click(await screen.findByRole('button', { name: /€125k/ }));
+    expect(await screen.findByRole('img', { name: /€125,000/ })).toHaveTextContent('€125k');
+    await act(async () => {
+      await changeLocale('ro');
+    });
+    expect(await screen.findByRole('img', { name: /125\.000\s€/ })).toHaveTextContent('125k €');
   });
 
   it('opens at the top of the page, with the map first', async () => {

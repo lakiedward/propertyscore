@@ -67,3 +67,24 @@ describe('MapPin', () => {
     expect(screen.getByText('97.000 €')).toHaveAttribute('aria-hidden', 'true');
   });
 });
+
+it.each([
+  [false, false, '186.000 €'],
+  [true, false, '186.000 €, Property Fizic'],
+  [false, true, '186.000 €, Smart Check'],
+  [true, true, '186.000 €, Property Fizic, Smart Check'],
+] as const)('names the public price pin (%s, %s)', async (hasPhysical, hasSmartCheck, name) => {
+  await renderWithProviders(
+    <MapPin
+      label="186k €"
+      accessibleName="186.000 €"
+      kind="brand"
+      shape="tag"
+      isActive={false}
+      isSelected
+      hasPhysical={hasPhysical}
+      hasSmartCheck={hasSmartCheck}
+    />,
+  );
+  expect(screen.getByRole('img', { name })).toBeVisible();
+});
