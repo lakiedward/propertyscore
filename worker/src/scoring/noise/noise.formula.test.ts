@@ -94,6 +94,9 @@ describe('assessPoint', () => {
   });
 
   it('estimates from OSM when the city has no map, keeping the loudest class per kind', () => {
+    const legacyProxyRefDb = Object.fromEntries(
+      Object.entries(NOISE_PARAMS.proxy_ref_db).filter(([key]) => key !== 'runway'),
+    );
     const point = assessPoint(
       [
         {
@@ -119,7 +122,7 @@ describe('assessPoint', () => {
         },
       ],
       PROXY_ONLY,
-      NOISE_PARAMS,
+      { ...NOISE_PARAMS, proxy_ref_db: legacyProxyRefDb },
     );
     expect(point.precision).toBe('estimate');
     expect(point.sources).toEqual([
@@ -129,10 +132,6 @@ describe('assessPoint', () => {
   });
 
   it('scores runways with the intermittent penalty when runway is in proxy_ref_db', () => {
-    const v6Params = {
-      ...NOISE_PARAMS,
-      proxy_ref_db: { ...NOISE_PARAMS.proxy_ref_db, runway: 85 },
-    };
     const point = assessPoint(
       [
         {
@@ -144,7 +143,7 @@ describe('assessPoint', () => {
         },
       ],
       PROXY_ONLY,
-      v6Params,
+      NOISE_PARAMS,
     );
     expect(point.precision).toBe('estimate');
     expect(point.sources).toEqual([{ kind: 'air', method: 'osm_proxy', lden: 58, lnight: 50 }]);
