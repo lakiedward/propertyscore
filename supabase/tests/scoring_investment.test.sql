@@ -26,8 +26,8 @@ select results_eq(
       params -> 'questions' -> 'always' ->> 0
     from public.scoring_versions
     where kind = 'online' and label = 'v6' and is_active
-  $,
-  $ values ('12'::text, '1990'::text, '1977'::text, 'bedroom_facade_side'::text) $,
+  $$,
+  $$ values ('12'::text, '1990'::text, '1977'::text, 'bedroom_facade_side'::text) $$,
   'The active v6 formula carries the floor and building-period filters, the seismic design periods and the viewing questions'
 );
 
