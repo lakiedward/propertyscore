@@ -10,6 +10,7 @@ const categorySchema = z
     poi_categories: z.array(z.string().regex(/^[a-z0-9_]+$/)).default([]),
     exclude: z.array(osmFilter).default([]),
     name_pattern: z.string().min(1).optional(),
+    exclude_name_pattern: z.string().min(1).optional(),
     weight: z.number().min(0),
     enough: z.number().int().min(1),
   })

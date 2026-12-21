@@ -56,6 +56,7 @@ function reference(locale: ReportLocale, value: number): string {
 }
 
 function sourceColor(kind: string, sourceClass: string): string {
+  if (kind === 'air') return LOUD;
   if (kind === 'rail') return RAIL;
   if (kind === 'tram') return BUSY;
   if (LOUD_ROADS.includes(sourceClass)) return LOUD;

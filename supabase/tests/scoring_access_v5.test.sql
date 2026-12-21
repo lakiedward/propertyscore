@@ -6,8 +6,8 @@ select plan(6);
 
 select results_eq(
   $$ select label from public.scoring_versions where kind = 'online' and is_active $$,
-  $$ values ('v5'::text) $$,
-  'The active online formula is v5'
+  $$ values ('v6'::text) $$,
+  'The active online formula is v6'
 );
 
 select results_eq(

@@ -17,6 +17,7 @@ export const NOISE_PARAMS = parseNoiseParams({
     residential: 55,
     tram: 65,
     rail: 70,
+    runway: 85,
   },
   proxy_ref_distance_m: 10,
   proxy_night_offset_db: 8,

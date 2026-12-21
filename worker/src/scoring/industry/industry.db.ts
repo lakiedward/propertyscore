@@ -193,6 +193,7 @@ export type NearbySite = {
   impact_codes: string[];
   is_top_emitter: boolean;
   has_air_releases: boolean;
+  coordinate_status: string;
   reporting_year: number;
   distance_m: number;
   bearing_deg: number | null;
@@ -218,7 +219,7 @@ export async function listSnapshotSitesNear(
       select extensions.st_point(${options.longitude}, ${options.latitude}, 4326)::extensions.geography as location
     )
     select s.site_id, s.name, s.sector_code, s.impact_codes, s.is_top_emitter, s.has_air_releases,
-      s.reporting_year::integer, extensions.st_distance(a.location,s.location) as distance_m,
+      s.coordinate_status, s.reporting_year::integer, extensions.st_distance(a.location,s.location) as distance_m,
       degrees(extensions.st_azimuth(a.location,s.location)) as bearing_deg,
       extensions.st_x(s.location::extensions.geometry) as longitude,
       extensions.st_y(s.location::extensions.geometry) as latitude
@@ -245,7 +246,7 @@ export async function listSitesNear(
   const rows = await sql<NearbySite[]>`
     select
       site_id, name, sector_code, impact_codes, is_top_emitter, has_air_releases,
-      reporting_year::integer as reporting_year, distance_m, bearing_deg, longitude, latitude
+      coordinate_status, reporting_year::integer as reporting_year, distance_m, bearing_deg, longitude, latitude
     from private.industrial_sites_near(
       extensions.st_point(${options.longitude}, ${options.latitude}, 4326)::extensions.geography,
       ${options.reportingYear}::smallint,

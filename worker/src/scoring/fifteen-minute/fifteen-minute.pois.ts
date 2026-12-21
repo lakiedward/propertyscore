@@ -21,6 +21,7 @@ export type CategoryMatcher = {
   include: readonly TagFilter[];
   exclude: readonly TagFilter[];
   namePattern: RegExp | null;
+  excludeNamePattern: RegExp | null;
 };
 
 const KEPT_TAGS = ['amenity', 'shop', 'leisure', 'healthcare', 'office', 'brand', 'operator'];
@@ -46,6 +47,9 @@ export function buildMatchers(categories: readonly FifteenMinuteCategory[]): Cat
       include: category.osm.map(parseFilter),
       exclude: category.exclude.map(parseFilter),
       namePattern: category.name_pattern ? new RegExp(category.name_pattern, 'iu') : null,
+      excludeNamePattern: category.exclude_name_pattern
+        ? new RegExp(category.exclude_name_pattern, 'iu')
+        : null,
     }));
 }
 
@@ -65,7 +69,8 @@ export function matchCategories(
       (matcher) =>
         matchesAny(matcher.include, tags) &&
         !matchesAny(matcher.exclude, tags) &&
-        (matcher.namePattern === null || matcher.namePattern.test(tags.name ?? '')),
+        (matcher.namePattern === null || matcher.namePattern.test(tags.name ?? '')) &&
+        !matcher.excludeNamePattern?.test(tags.name ?? ''),
     )
     .map((matcher) => matcher.poiCategory);
 }

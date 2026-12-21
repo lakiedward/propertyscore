@@ -1,4 +1,7 @@
 import type { OsmFeature } from '../../sources/osm.ts';
+import { lineLengthKm } from '../safety/safety.geometry.ts';
+
+const COMMERCIAL_RUNWAY_MIN_M = 1500;
 
 type NoiseSourceKind = 'road' | 'tram' | 'rail' | 'air';
 
@@ -62,6 +65,12 @@ export function classifyNoiseSource(feature: OsmFeature): NoiseSourceFeature | n
   if (isInactive(feature.properties)) return null;
   const type = sourceType(feature.properties);
   if (type === null) return null;
+  if (
+    type.sourceClass === 'runway' &&
+    lineLengthKm(feature.geometry) * 1000 < COMMERCIAL_RUNWAY_MIN_M
+  ) {
+    return null;
+  }
   const name = feature.properties.name ?? feature.properties.ref ?? null;
   return { ...type, name: name === null ? null : name.slice(0, 300), geometry: feature.geometry };
 }

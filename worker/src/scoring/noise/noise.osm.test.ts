@@ -10,6 +10,13 @@ const LINE = {
     [21.21, 45.75],
   ],
 };
+const COMMERCIAL_RUNWAY = {
+  type: 'LineString',
+  coordinates: [
+    [21.2, 45.75],
+    [21.23, 45.75],
+  ],
+};
 const AREA = { type: 'MultiPolygon', coordinates: [] };
 
 function feature(properties: Record<string, string>, geometry = LINE): OsmFeature {
@@ -38,10 +45,11 @@ describe('classifyNoiseSource', () => {
     });
     expect(classifyNoiseSource(feature({ railway: 'rail' }))).toMatchObject({ kind: 'rail' });
     expect(classifyNoiseSource(feature({ railway: 'rail', service: 'siding' }))).toBeNull();
-    expect(classifyNoiseSource(feature({ aeroway: 'runway' }))).toMatchObject({
+    expect(classifyNoiseSource(feature({ aeroway: 'runway' }, COMMERCIAL_RUNWAY))).toMatchObject({
       kind: 'air',
       sourceClass: 'runway',
     });
+    expect(classifyNoiseSource(feature({ aeroway: 'runway' }, LINE))).toBeNull();
   });
 
   it('ignores tunnels, roads under construction, service roads and non-lines', () => {
