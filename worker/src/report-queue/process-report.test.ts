@@ -251,25 +251,31 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
     expect(await processWhileBusy()).toBe(false);
   });
 
-  it('renders a PDF somebody waits for before older ones nobody asked for', async () => {
-    const { storage, uploads } = recordingStorage();
-    const renderReport = vi.fn(() => Promise.resolve(Buffer.from('%PDF-1.7 report')));
-    const reportIds: string[] = [];
-    for (const [index, address] of ['Strada Unu 1, Sibiu', 'Strada Doi 2, Sibiu'].entries()) {
-      const reportId = await orderReport(address);
-      const claim = await claimReport(reportId);
-      await processReport({
-        sql,
-        ...claim,
-        sections: [greenSection],
-        renderReport,
-        storage,
-        logger: silentLogger,
-      });
-      await sql`
+  it.each([
+    { queue: 'busy', isBusy: true, olderMinutes: 10 },
+    { queue: 'busy', isBusy: true, olderMinutes: 20 },
+    { queue: 'free', isBusy: false, olderMinutes: 10 },
+  ])(
+    'renders a PDF somebody waits for before one $olderMinutes minutes old nobody asked for, with the report queue $queue',
+    async ({ isBusy, olderMinutes }) => {
+      const { storage, uploads } = recordingStorage();
+      const renderReport = vi.fn(() => Promise.resolve(Buffer.from('%PDF-1.7 report')));
+      const reportIds: string[] = [];
+      for (const [index, address] of ['Strada Unu 1, Sibiu', 'Strada Doi 2, Sibiu'].entries()) {
+        const reportId = await orderReport(address);
+        const claim = await claimReport(reportId);
+        await processReport({
+          sql,
+          ...claim,
+          sections: [greenSection],
+          renderReport,
+          storage,
+          logger: silentLogger,
+        });
+        await sql`
         with aged as (
           update public.online_reports
-          set generated_at = now() - make_interval(mins => ${10 - index})
+          set generated_at = now() - make_interval(mins => ${olderMinutes - index})
           where id = ${reportId}
           returning id, generated_at
         )
@@ -278,32 +284,35 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
         from aged
         where v.report_id = aged.id and v.storage_path is null
       `;
-      reportIds.push(reportId);
-    }
-    const [olderId, waitedForId] = reportIds;
-    const request = () =>
-      sql`select public.request_online_report_pdf_variant(${waitedForId ?? ''}, 'en', ${OWNER_ID})`;
-    const requestedAt = async () => {
-      const [row] = await sql<{ requested_at: Date }[]>`
+        reportIds.push(reportId);
+      }
+      const [olderId, waitedForId] = reportIds;
+      const request = () =>
+        sql`select public.request_online_report_pdf_variant(${waitedForId ?? ''}, 'en', ${OWNER_ID})`;
+      const requestedAt = async () => {
+        const [row] = await sql<{ requested_at: Date }[]>`
         select requested_at from private.online_report_pdf_variants
         where report_id = ${waitedForId ?? ''} and locale = 'en'
       `;
-      return row?.requested_at.getTime();
-    };
+        return row?.requested_at.getTime();
+      };
 
-    await request();
-    const firstRequest = await requestedAt();
-    await request();
-    expect(await requestedAt()).toBe(firstRequest);
+      await request();
+      const firstRequest = await requestedAt();
+      await request();
+      expect(await requestedAt()).toBe(firstRequest);
 
-    const processNext = (isBusy: boolean) =>
-      processNextReportPdfVariant(sql, renderReport, storage, silentLogger, isBusy);
-    expect(await processNext(true)).toBe(true);
-    expect(uploads.at(-1)?.path).toBe(`${OWNER_ID}/${waitedForId ?? ''}-en.pdf`);
-    expect(await processNext(true)).toBe(false);
-    expect(await processNext(false)).toBe(true);
-    expect(uploads.at(-1)?.path).toBe(`${OWNER_ID}/${olderId ?? ''}-en.pdf`);
-  });
+      const processNext = (isReportQueueBusy: boolean) =>
+        processNextReportPdfVariant(sql, renderReport, storage, silentLogger, isReportQueueBusy);
+      expect(await processNext(isBusy)).toBe(true);
+      expect(uploads.at(-1)?.path).toBe(`${OWNER_ID}/${waitedForId ?? ''}-en.pdf`);
+      if (olderMinutes < 15) {
+        expect(await processNext(true)).toBe(false);
+      }
+      expect(await processNext(false)).toBe(true);
+      expect(uploads.at(-1)?.path).toBe(`${OWNER_ID}/${olderId ?? ''}-en.pdf`);
+    },
+  );
 
   it('answers a request at once while that PDF is being rendered', async () => {
     const reportId = await orderReport('Strada Trei 3, Sibiu');
