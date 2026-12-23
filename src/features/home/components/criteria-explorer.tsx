@@ -82,7 +82,7 @@ export function CriteriaExplorer() {
           <TabsList
             ref={tabListRef}
             aria-label={t('physical.explorer.navLabel')}
-            className="relative scrollbar-none flex h-auto w-auto scroll-fade-x justify-start gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-full bg-surface-alt p-1 pr-6 w820:mx-5.75 w820:grid w820:grid-cols-5 w820:gap-1.5 w820:overflow-visible w820:rounded-none w820:border-b w820:border-border-subtle w820:bg-transparent w820:mask-none w820:p-0 w820:pb-5"
+            className="relative scrollbar-none flex h-auto w-auto scroll-fade-x justify-start gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-full bg-surface-alt p-1 pr-6 w560:mx-auto w560:w-fit w560:max-w-full w560:mask-none w560:pr-1 w820:mx-5.75 w820:grid w820:w-auto w820:max-w-none w820:grid-cols-5 w820:gap-1.5 w820:overflow-visible w820:rounded-none w820:border-b w820:border-border-subtle w820:bg-transparent w820:mask-none w820:p-0 w820:pb-5"
           >
             {CHAPTERS.map((option) => {
               const Icon = CHAPTER_META[option].icon;
@@ -99,7 +99,7 @@ export function CriteriaExplorer() {
             })}
           </TabsList>
         </StickyTabBar>
-        <div className="mt-1.5 grid grid-cols-1 gap-3 w820:mt-0 w820:gap-0 md:grid-cols-[1.17fr_1fr]">
+        <div className="mt-1.5 grid grid-cols-1 gap-3 w820:mt-0 w820:grid-cols-[1.17fr_1fr] w820:gap-0">
           <figure className="flex flex-col overflow-hidden rounded-xl bg-surface-scene w820:rounded-none">
             <p className="flex items-center justify-between gap-3 px-4.25 pt-4 text-nav-sm font-bold text-brand w820:px-6.75 w820:pt-6.5 w820:text-caption">
               <span>{t(`physical.explorer.chapters.${chapter}.scene`)}</span>

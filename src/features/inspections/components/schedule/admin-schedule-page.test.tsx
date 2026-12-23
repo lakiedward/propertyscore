@@ -1,5 +1,15 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
+import {
+  BELOW_LG_QUERY,
+  BELOW_MD_QUERY,
+  BELOW_SM_QUERY,
+  BELOW_W1059_QUERY,
+  BELOW_W760_QUERY,
+  BELOW_W820_QUERY,
+  MD_UP_QUERY,
+  TABLET_QUERY,
+} from '@/hooks/use-media-query';
 import { bucharestDay } from '@/lib/bucharest-time';
 import { bucharestDaysFromToday } from '@/test/bucharest-date';
 import ro from '@/i18n/locales/ro/inspections.json';
@@ -8,6 +18,7 @@ import roStaff from '@/i18n/locales/ro/staff.json';
 import { buildAdminInspection } from '@/test/factories/admin-inspection';
 import { signedInAs } from '@/test/factories/auth';
 import { adminInspectionsResponse, MIHAI_ID, slotsResponse } from '@/test/msw/handlers/inspections';
+import { matchesQueries, stubMatchMedia } from '@/test/mocks/match-media';
 import { server } from '@/test/msw/server';
 import { supabaseUrl } from '@/test/msw/supabase-url';
 import { renderAppRoute } from '@/test/render';
@@ -25,6 +36,29 @@ const ALL_DAY_HOURS = http.get(supabaseUrl('/rest/v1/inspector_weekly_hours'), (
     })),
   ),
 );
+
+const ASSIGNED = buildAdminInspection({
+  status: 'inspector_assigned',
+  inspector_id: MIHAI_ID,
+  inspector_name: 'Mihai Dobre',
+});
+
+function onPhone() {
+  stubMatchMedia(
+    matchesQueries(
+      BELOW_SM_QUERY,
+      BELOW_W760_QUERY,
+      BELOW_W820_QUERY,
+      BELOW_MD_QUERY,
+      BELOW_LG_QUERY,
+      BELOW_W1059_QUERY,
+    ),
+  );
+}
+
+function onTablet() {
+  stubMatchMedia(matchesQueries(MD_UP_QUERY, TABLET_QUERY, BELOW_LG_QUERY, BELOW_W1059_QUERY));
+}
 
 function dateOf(inspection: { starts_at: string }) {
   return bucharestDay(new Date(inspection.starts_at));
@@ -400,5 +434,91 @@ describe('AdminSchedulePage', { timeout: 20_000 }, () => {
     expect(
       screen.queryByLabelText(ro.schedule.day.column.replace('{{name}}', 'Mihai Dobre')),
     ).not.toBeInTheDocument();
+  });
+
+  it('lists the day visits on a phone and opens the queue in a sheet', async () => {
+    onPhone();
+    server.use(adminInspectionsResponse([QUEUED]));
+    const { user } = await renderAppRoute(`/admin/appointments?date=${dateOf(QUEUED)}`, {
+      auth: signedInAs('admin'),
+    });
+
+    const calendar = await screen.findByRole('region', { name: ro.schedule.phone.calendarLabel });
+    expect(
+      await within(calendar).findByRole('heading', {
+        name: ro.schedule.phone.dayVisits_one.replace('{{count}}', '1'),
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(calendar).getByRole('button', { name: /Calea Circumvalațiunii 41/ }),
+    ).toHaveTextContent(ro.schedule.phone.noInspector);
+    expect(
+      screen.queryByLabelText(ro.schedule.day.column.replace('{{name}}', 'Mihai Dobre')),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: new RegExp(ro.schedule.phone.queueBanner_one.replace('{{count}}', '1')),
+      }),
+    );
+
+    expect(
+      await screen.findByRole('dialog', { name: ro.schedule.queue.heading }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows one inspector week on a phone and opens a day from it', async () => {
+    onPhone();
+    server.use(adminInspectionsResponse([ASSIGNED]));
+    const { user } = await renderAppRoute(
+      `/admin/appointments?view=week&date=${dateOf(ASSIGNED)}`,
+      { auth: signedInAs('admin') },
+    );
+
+    const week = await screen.findByRole('group', { name: ro.schedule.phone.weekGrid });
+    expect(
+      await within(week).findByRole('button', {
+        name: /Calea Circumvalațiunii 41, Mihai Dobre$/,
+      }),
+    ).toBeInTheDocument();
+
+    await user.click(within(week).getByRole('button', { name: /, 1 vizită$/ }));
+
+    expect(
+      await screen.findByRole('radio', { name: ro.schedule.toolbar.views.day }),
+    ).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('says on a phone when the queue cannot be loaded instead of calling it empty', async () => {
+    onPhone();
+    server.use(
+      http.post(supabaseUrl('/rest/v1/rpc/admin_inspections'), async ({ request }) => {
+        const body = (await request.json()) as { p_unassigned_only?: boolean };
+        return body.p_unassigned_only
+          ? HttpResponse.json({ message: 'boom' }, { status: 500 })
+          : HttpResponse.json([]);
+      }),
+    );
+    await renderAppRoute('/admin/appointments', { auth: signedInAs('admin') });
+
+    expect(await screen.findByText(ro.schedule.phone.queueError.title)).toBeInTheDocument();
+    expect(screen.queryByText(ro.schedule.phone.queueEmpty)).not.toBeInTheDocument();
+  });
+
+  it('opens the queue from the board header on a tablet', async () => {
+    onTablet();
+    server.use(adminInspectionsResponse([QUEUED]));
+    const { user } = await renderAppRoute(`/admin/appointments?date=${dateOf(QUEUED)}`, {
+      auth: signedInAs('admin'),
+    });
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: ro.schedule.queue.show_one.replace('{{count}}', '1'),
+      }),
+    );
+
+    const sheet = await screen.findByRole('dialog', { name: ro.schedule.queue.heading });
+    expect(within(sheet).getByText('Calea Circumvalațiunii 41')).toBeInTheDocument();
   });
 });

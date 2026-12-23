@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/layout/empty-state';
 import { InitialsAvatar } from '@/components/layout/initials-avatar';
 import { DashboardPanel } from '@/components/report/dashboard-panel';
+import { TABLET_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { formatDate } from '@/i18n/format';
 import { cn } from '@/lib/utils';
 import type {
@@ -12,24 +13,18 @@ import type {
   InspectorBlock,
   WorkingRange,
 } from '../../inspection.types';
-import {
-  assignmentClash,
-  GRID_HOURS,
-  GRID_START_HOUR,
-  gridPosition,
-  HOUR_HEIGHT,
-  offBlocks,
-} from '../../schedule.utils';
+import { assignmentClash, gridPosition, offBlocks } from '../../schedule.utils';
 import { InspectionStatusPill } from '../inspection-status-pill';
+import { HOUR_GRID_STYLE, HOUR_LINES_CLASS } from './schedule-hour-grid';
+import { ScheduleHourLabels } from './schedule-hour-labels';
 import { scheduleItemVariants } from './schedule-item-look';
 
 const TIME = { hour: '2-digit', minute: '2-digit' } as const;
 
-const HOURS = Array.from({ length: GRID_HOURS }, (_, index) => GRID_START_HOUR + index);
-
 type ScheduleDayBoardProps = {
   day: Date;
   title: ReactNode;
+  actions?: ReactNode;
   toolbar: ReactNode;
   inspectors: readonly AdminInspector[];
   inspections: readonly AdminInspection[];
@@ -45,6 +40,7 @@ type ScheduleDayBoardProps = {
 export function ScheduleDayBoard({
   day,
   title,
+  actions,
   toolbar,
   inspectors,
   inspections,
@@ -57,12 +53,14 @@ export function ScheduleDayBoard({
   onOpen,
 }: ScheduleDayBoardProps) {
   const { t } = useTranslation('inspections');
+  const isTablet = useMediaQuery(TABLET_QUERY);
   const assigned = inspections.filter((inspection) => inspection.inspector_id !== null);
-  const columns = `56px repeat(${String(Math.max(inspectors.length, 1))}, minmax(160px, 1fr))`;
+  const columns = `56px repeat(${String(Math.max(inspectors.length, 1))}, minmax(${isTablet ? '140px' : '160px'}, 1fr))`;
 
   return (
     <DashboardPanel
       title={title}
+      actions={actions}
       toolbar={toolbar}
       subtitle={t('schedule.day.subtitle', {
         count: inspectors.length,
@@ -82,7 +80,7 @@ export function ScheduleDayBoard({
         <div className="overflow-x-auto rounded-b-lg">
           <div className="min-w-fit">
             <div className="grid border-b border-border" style={{ gridTemplateColumns: columns }}>
-              <span />
+              <span className="md:max-lg:sticky md:max-lg:left-0 md:max-lg:z-20 md:max-lg:bg-card" />
               {inspectors.map((inspector) => {
                 const load = assigned.filter(
                   (item) => item.inspector_id === inspector.user_id,
@@ -104,20 +102,11 @@ export function ScheduleDayBoard({
               })}
             </div>
             <div className="relative grid" style={{ gridTemplateColumns: columns }}>
-              <div className="flex flex-col">
-                {HOURS.map((hour) => (
-                  <span
-                    key={hour}
-                    className="box-border border-t border-border-subtle px-2 pt-1 text-right text-meta text-muted-foreground tabular-nums"
-                    style={{ height: HOUR_HEIGHT }}
-                  >
-                    {formatDate(
-                      new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour),
-                      TIME,
-                    )}
-                  </span>
-                ))}
-              </div>
+              <ScheduleHourLabels
+                day={day}
+                className="md:max-lg:sticky md:max-lg:left-0 md:max-lg:z-20 md:max-lg:bg-card"
+                labelClassName="px-2"
+              />
               {inspectors.map((inspector) => (
                 <InspectorColumn
                   key={inspector.user_id}
@@ -200,10 +189,11 @@ function InspectorColumn({
       role="group"
       aria-label={t('schedule.day.column', { name })}
       className={cn(
-        'relative border-l border-border-subtle bg-[repeating-linear-gradient(to_bottom,var(--color-border-subtle)_0_1px,transparent_1px_56px)]',
+        'relative border-l border-border-subtle',
+        HOUR_LINES_CLASS,
         isDropTarget && 'outline-2 -outline-offset-3 outline-primary',
       )}
-      style={{ height: GRID_HOURS * HOUR_HEIGHT }}
+      style={HOUR_GRID_STYLE}
     >
       {offBlocks(inspector.user_id, day, ranges, blocks).map((block) => (
         <div

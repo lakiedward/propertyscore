@@ -1,15 +1,20 @@
 import { useSuspenseInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { InlineToast } from '@/components/feedback/inline-toast';
+import { CollapsibleSection } from '@/components/layout/collapsible-section';
+import { CollapsibleSectionTrigger } from '@/components/layout/collapsible-section-trigger';
 import { EmptyState } from '@/components/layout/empty-state';
 import { LoadMoreButton } from '@/components/layout/load-more-button';
 import { PanelPageHeader } from '@/components/layout/panel-page-header';
 import { Button } from '@/components/ui/button';
+import { CollapsibleContent } from '@/components/ui/collapsible';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { BELOW_LG_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { useStoredFlag } from '@/hooks/use-stored-flag';
+import { scrollToElementById } from '@/lib/scroll';
 import { cn } from '@/lib/utils';
 import { moderationQueries } from '../api/moderation.queries';
 import { MODERATION_STATUSES, QUEUE_HIDDEN_STORAGE_KEY } from '../moderation-status';
@@ -21,6 +26,8 @@ import { StatusTabs } from './status-tabs';
 
 const route = getRouteApi('/_authenticated/admin/listings');
 
+const SELECTED_LISTING_ID = 'moderation-selected-listing';
+
 function isModerationStatus(value: string): value is ModerationStatus {
   return MODERATION_STATUSES.some((status) => status === value);
 }
@@ -31,12 +38,16 @@ export function ModerationPage() {
   const navigate = route.useNavigate();
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const queuePanel = useStoredFlag(QUEUE_HIDDEN_STORAGE_KEY);
-  const isQueueHidden = queuePanel.isOn;
+  const isNarrow = useMediaQuery(BELOW_LG_QUERY);
+  const [isQueueOpen, setIsQueueOpen] = useState(false);
+  const [scrollTargetId, setScrollTargetId] = useState<string | null>(null);
+  const isQueueHidden = queuePanel.isOn && !isNarrow;
   const { data: counts } = useSuspenseQuery(moderationQueries.counts());
   const queue = useSuspenseInfiniteQuery(moderationQueries.queue(search.status));
   const queueItems = queue.data.pages.flatMap((page) => page.items);
   const queueTotal = queue.data.pages[0]?.total ?? queueItems.length;
   const selectedId = selectQueueListing(queueItems, search.listing);
+  const selectedTitle = queueItems.find((item) => item.id === selectedId)?.title;
   const emptyKey = search.status === 'pending_approval' ? 'pending' : 'decided';
 
   const handleDecided = (decision: ListingDecision, title: string) => {
@@ -56,6 +67,7 @@ export function ModerationPage() {
       className="gap-5"
     >
       <PanelPageHeader
+        compactBelow="lg"
         description={t('head.description')}
         actions={<StatusTabs counts={counts} />}
       />
@@ -69,51 +81,77 @@ export function ModerationPage() {
             )}
           >
             {isQueueHidden ? null : (
-              <nav
-                aria-label={t('queue.label')}
-                className="overflow-hidden rounded-lg border border-card bg-card shadow-card-soft lg:sticky lg:top-[calc(var(--header-height)+16px)]"
+              <CollapsibleSection
+                asChild
+                isCollapsible={isNarrow}
+                isOpen={isQueueOpen}
+                onOpenChange={setIsQueueOpen}
               >
-                <div className="flex items-center justify-between gap-2 border-b border-border-subtle py-2 pr-2 pl-4">
-                  <p className="text-small font-bold text-foreground">
-                    {t('queue.heading', { count: queueTotal })}
-                  </p>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t('queue.hide')}
-                    title={t('queue.hide')}
-                    onClick={queuePanel.toggle}
-                  >
-                    <PanelLeftCloseIcon aria-hidden />
-                  </Button>
-                </div>
-                <ul className="max-h-[70svh] divide-y divide-border-subtle overflow-y-auto">
-                  {queueItems.map((item) => (
-                    <li key={item.id}>
-                      <QueueRow
-                        listing={item}
-                        isSelected={item.id === selectedId}
-                        onSelect={() => {
-                          setToastMessage(null);
-                        }}
-                      />
-                    </li>
-                  ))}
-                  {queue.hasNextPage ? (
-                    <li className="p-2">
-                      <LoadMoreButton
-                        label={t('queue.more')}
-                        isLoading={queue.isFetchingNextPage}
-                        onLoadMore={() => void queue.fetchNextPage()}
+                <nav
+                  aria-label={t('queue.label')}
+                  className="overflow-hidden rounded-lg border border-card bg-card shadow-card-soft lg:sticky lg:top-[calc(var(--header-height)+16px)]"
+                >
+                  {isNarrow ? (
+                    <CollapsibleSectionTrigger look="bar">
+                      <span className="flex min-w-0 flex-col">
+                        <span className="text-body-sm font-bold text-foreground">
+                          {t('queue.heading', { count: queueTotal })}
+                        </span>
+                        {isQueueOpen || !selectedTitle ? null : (
+                          <span className="truncate text-small text-muted-foreground">
+                            {selectedTitle}
+                          </span>
+                        )}
+                      </span>
+                    </CollapsibleSectionTrigger>
+                  ) : (
+                    <div className="flex items-center justify-between gap-2 border-b border-border-subtle py-2 pr-2 pl-4">
+                      <p className="text-small font-bold text-foreground">
+                        {t('queue.heading', { count: queueTotal })}
+                      </p>
+                      <Button
+                        type="button"
                         variant="ghost"
-                        size="sm"
-                        className="w-full"
-                      />
-                    </li>
-                  ) : null}
-                </ul>
-              </nav>
+                        size="icon-sm"
+                        aria-label={t('queue.hide')}
+                        title={t('queue.hide')}
+                        onClick={queuePanel.toggle}
+                      >
+                        <PanelLeftCloseIcon aria-hidden />
+                      </Button>
+                    </div>
+                  )}
+                  <CollapsibleContent>
+                    <ul className="max-h-[70svh] divide-y divide-border-subtle overflow-y-auto">
+                      {queueItems.map((item) => (
+                        <li key={item.id}>
+                          <QueueRow
+                            listing={item}
+                            isSelected={item.id === selectedId}
+                            onSelect={() => {
+                              setToastMessage(null);
+                              setIsQueueOpen(false);
+                              setScrollTargetId(isNarrow ? item.id : null);
+                            }}
+                          />
+                        </li>
+                      ))}
+                      {queue.hasNextPage ? (
+                        <li className="p-2">
+                          <LoadMoreButton
+                            label={t('queue.more')}
+                            isLoading={queue.isFetchingNextPage}
+                            onLoadMore={() => void queue.fetchNextPage()}
+                            variant="ghost"
+                            size="sm"
+                            className="w-full"
+                          />
+                        </li>
+                      ) : null}
+                    </ul>
+                  </CollapsibleContent>
+                </nav>
+              </CollapsibleSection>
             )}
             <div className="flex min-w-0 flex-col gap-4">
               {isQueueHidden ? (
@@ -131,6 +169,10 @@ export function ModerationPage() {
               <SelectedListing
                 listingId={selectedId}
                 toastMessage={toastMessage}
+                isScrollRequested={scrollTargetId === selectedId}
+                onScrolled={() => {
+                  setScrollTargetId(null);
+                }}
                 onDecided={handleDecided}
               />
             </div>
@@ -152,18 +194,36 @@ export function ModerationPage() {
 type SelectedListingProps = {
   listingId: string;
   toastMessage: string | null;
+  isScrollRequested: boolean;
+  onScrolled: () => void;
   onDecided: (decision: ListingDecision, title: string) => void;
 };
 
-function SelectedListing({ listingId, toastMessage, onDecided }: SelectedListingProps) {
+function SelectedListing({
+  listingId,
+  toastMessage,
+  isScrollRequested,
+  onScrolled,
+  onDecided,
+}: SelectedListingProps) {
   const { data: listing } = useSuspenseQuery(moderationQueries.detail(listingId));
 
+  useEffect(() => {
+    if (!isScrollRequested) {
+      return;
+    }
+    scrollToElementById(SELECTED_LISTING_ID);
+    onScrolled();
+  }, [isScrollRequested, onScrolled]);
+
   return (
-    <ReviewPanel
-      key={listing.id}
-      listing={listing}
-      toastMessage={toastMessage}
-      onDecided={onDecided}
-    />
+    <div id={SELECTED_LISTING_ID} className="scroll-mt-24">
+      <ReviewPanel
+        key={listing.id}
+        listing={listing}
+        toastMessage={toastMessage}
+        onDecided={onDecided}
+      />
+    </div>
   );
 }

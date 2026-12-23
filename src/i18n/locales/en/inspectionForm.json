@@ -69,6 +69,7 @@
       "removeConfirm": "Delete category",
       "removing": "Deleting…",
       "weightShare": "{{weight}}% of the grade",
+      "subtitle": "{{name}} · {{weight}}",
       "dialog": {
         "addTitle": "New category",
         "editTitle": "Edit category",
@@ -124,6 +125,7 @@
       "moveUp": "Move up",
       "moveDown": "Move down",
       "moveTo": "Move to another category",
+      "moveToTitle": "Move question {{number}} to",
       "remove": "Delete question",
       "removeTitle": "Delete question {{number}}?",
       "removeDescription": "The question disappears from the draft. Published versions do not change.",

@@ -526,6 +526,40 @@
       "noCity": "Niciun oraș găsit."
     },
     "assignTo": "Alocă lui {{name}}",
-    "resetFilters": "Resetează filtrele"
+    "resetFilters": "Resetează filtrele",
+    "phone": {
+      "calendarLabel": "Calendarul programărilor",
+      "weekLabel": "Zilele săptămânii",
+      "dayButton_one": "{{day}}, {{count}} vizită",
+      "dayButton_few": "{{day}}, {{count}} vizite",
+      "dayButton_other": "{{day}}, {{count}} de vizite",
+      "dayVisits_one": "{{count}} vizită în această zi",
+      "dayVisits_few": "{{count}} vizite în această zi",
+      "dayVisits_other": "{{count}} de vizite în această zi",
+      "emptyDay": {
+        "title": "Nicio vizită în această zi",
+        "text": "Alege altă zi din săptămână sau schimbă filtrele."
+      },
+      "noInspector": "Fără inspector",
+      "queueBanner_one": "{{count}} programare de alocat",
+      "queueBanner_few": "{{count}} programări de alocat",
+      "queueBanner_other": "{{count}} de programări de alocat",
+      "queueHint": "Atinge ca să alegi inspectorul",
+      "queueEmpty": "Toate programările au inspector",
+      "weekGrid": "Vizitele săptămânii pe ore",
+      "visitLabel": "{{time}}, {{address}}, {{inspector}}",
+      "noInspectors": {
+        "title": "Niciun inspector în acest oraș",
+        "text": "Alege alt oraș ca să vezi săptămâna unui inspector."
+      },
+      "calendarError": {
+        "title": "Nu am putut încărca programările",
+        "text": "Verifică conexiunea și reîncarcă pagina."
+      },
+      "queueError": {
+        "title": "Nu am putut încărca programările de alocat",
+        "text": "Verifică conexiunea și reîncarcă pagina."
+      }
+    }
   }
 }

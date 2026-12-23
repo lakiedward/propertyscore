@@ -106,14 +106,14 @@ export function ReportTileArt({ kind }: ReportTileArtProps) {
 const ART = {
   safety: (tone) => (
     <>
-      <path d="M6 38C6 26 90 26 90 38L76 60H20Z" className={tone.mid} />
-      <path d="M6 38C6 26 90 26 90 38L76 60H20Z" className={cn(LINE, tone.line)} />
-      <path d="M18 60H78C78 71 65 78 48 78C31 78 18 71 18 60Z" className={tone.ink} />
-      <path d="M18 60H78C78 71 65 78 48 78C31 78 18 71 18 60Z" className={cn(LINE, tone.line)} />
+      <path d="M48 10L80 22V44C80 64 66 78 48 86C30 78 16 64 16 44V22Z" className={tone.mid} />
+      <path d="M48 18L72 27V44C72 59 62 70 48 77Z" className={tone.soft} />
       <path
-        d="M48 36.5L50 41.7L55.6 42L51.2 45.6L52.7 51L48 47.9L43.3 51L44.8 45.6L40.4 42L46 41.7Z"
-        className="fill-category-transport-fill stroke-category-transport-strong stroke-[1.5] [stroke-linejoin:round]"
+        d="M48 10L80 22V44C80 64 66 78 48 86C30 78 16 64 16 44V22Z"
+        className={cn(LINE, tone.line)}
       />
+      <path d="M34 47L44 57L63 37" className={cn(LINE, 'stroke-card stroke-[7]')} />
+      <path d="M34 47L44 57L63 37" className={cn(LINE, tone.line, 'stroke-3')} />
     </>
   ),
   city: (tone) => (

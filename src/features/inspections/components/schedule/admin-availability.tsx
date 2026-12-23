@@ -44,8 +44,8 @@ export function AdminAvailability() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 rounded-lg border border-card bg-card p-4 shadow-card-soft md:flex-row md:items-center md:gap-6">
-        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+      <div className="flex flex-col gap-3 rounded-lg border border-card bg-card p-4 shadow-card-soft md:flex-row md:items-center md:gap-6 md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:items-end md:max-lg:gap-4">
+        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3 md:max-lg:flex-col md:max-lg:items-stretch">
           <Label htmlFor={cityPickerId} className="shrink-0 text-label">
             {t('schedule.availability.city')}
           </Label>
@@ -58,10 +58,10 @@ export function AdminAvailability() {
                 search: (previous) => ({ ...previous, city: cityId, inspector: undefined }),
               });
             }}
-            className="sm:w-56"
+            className="sm:w-56 md:max-lg:w-full"
           />
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3 md:max-lg:flex-col md:max-lg:items-stretch">
           <Label htmlFor={inspectorPickerId} className="shrink-0 text-label">
             {t('schedule.availability.inspector')}
           </Label>
@@ -82,7 +82,7 @@ export function AdminAvailability() {
             placeholder={t('schedule.availability.picker')}
             searchPlaceholder={t('schedule.availability.search')}
             emptyText={t('schedule.availability.noMatch')}
-            className="sm:max-w-96"
+            className="sm:max-w-96 md:max-lg:max-w-none"
           />
         </div>
       </div>
@@ -90,6 +90,7 @@ export function AdminAvailability() {
         <AvailabilityEditor
           key={selected.user_id}
           inspectorId={selected.user_id}
+          isCompact
           description={
             <Trans
               t={t}

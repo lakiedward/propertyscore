@@ -7,14 +7,18 @@ import { buildListing } from '@/test/factories/listing';
 import { server } from '@/test/msw/server';
 import { supabaseUrl } from '@/test/msw/supabase-url';
 import { renderWithProviders } from '@/test/render';
+import { BELOW_MD_QUERY, TABLET_QUERY } from '@/hooks/use-media-query';
+import { matchesQueries, stubMatchMedia } from '@/test/mocks/match-media';
 import { OwnerListings } from './owner-listings';
+
+const OWNER_PAGE_SIZE = 12;
 
 const OWNER_ID = 'd0000000-0000-4000-8000-000000000001';
 
 const PUBLISHED = buildListing({ status: 'approved', title: 'Apartament cu vedere la parc' });
 const IN_REVIEW = buildListing({ status: 'pending_approval', title: 'Casă cu grădină' });
 
-function ownerListingsResponse(response: () => Response | Promise<Response>) {
+function ownerListingsResponse(response: Parameters<typeof http.get>[1]) {
   return http.get(supabaseUrl('/rest/v1/listings'), response);
 }
 
@@ -59,5 +63,34 @@ describe('OwnerListings', () => {
     expect(screen.getByText(IN_REVIEW.title)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: IN_REVIEW.title })).not.toBeInTheDocument();
     expect(screen.getByText(roMyListings.status.pending_approval)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['phones', BELOW_MD_QUERY],
+    ['tablets', TABLET_QUERY],
+  ])('loads the next page from the end of the list on %s', async (_width, query) => {
+    stubMatchMedia(matchesQueries(query));
+    const firstPage = Array.from({ length: OWNER_PAGE_SIZE }, (_, index) =>
+      buildListing({ status: 'approved', title: `Anunț ${String(index + 1)}` }),
+    );
+    const lastListing = buildListing({ status: 'approved', title: 'Ultimul anunț' });
+    server.use(
+      ownerListingsResponse(({ request }) =>
+        HttpResponse.json(
+          Number(new URL(request.url).searchParams.get('offset') ?? '0') > 0
+            ? [lastListing]
+            : firstPage,
+        ),
+      ),
+    );
+    const { user } = await renderWithProviders(<OwnerListings ownerId={OWNER_ID} />);
+
+    expect(await screen.findByText('Anunț 1')).toBeInTheDocument();
+    expect(screen.queryByText('Ultimul anunț')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: ro.owner.more }));
+
+    expect(await screen.findByText('Ultimul anunț')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: ro.owner.more })).not.toBeInTheDocument();
   });
 });

@@ -21,12 +21,14 @@ export function HomeHero() {
         <div>
           <h1
             id="home-title"
-            className="mb-10 text-center text-hero-phone text-brand w820:mt-4.75 w820:mb-5 w820:text-left w820:text-display"
+            className="mb-10 text-center text-hero-phone text-brand w560:text-hero-tablet w820:mt-4.75 w820:mb-5 w820:text-left w820:text-display"
           >
             <span className="block">{t('hero.titleLead')}</span>
             <span className="block text-info">{t('hero.titleAccent')}</span>
           </h1>
-          <p className="max-w-130 text-lead-sm text-muted-foreground">{t('hero.lead')}</p>
+          <p className="mx-auto max-w-130 text-center text-lead-sm text-muted-foreground w820:mx-0 w820:text-left">
+            {t('hero.lead')}
+          </p>
           <div
             aria-label={t('hero.servicesLabel')}
             role="group"

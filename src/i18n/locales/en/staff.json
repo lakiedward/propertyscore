@@ -48,6 +48,7 @@
       "blocked": "Blocked"
     },
     "noPhone": "—",
+    "cardMeta": "{{phone}} · {{created}}",
     "actions": {
       "menu": "Actions for {{name}}",
       "makeInspector": "Inspector",

@@ -3,6 +3,7 @@ import {
   assignmentClash,
   dayStart,
   gridPosition,
+  groupByBucharestDay,
   HOUR_HEIGHT,
   offBlocks,
   scheduleRange,
@@ -27,6 +28,18 @@ describe('schedule.utils', () => {
     expect(scheduleRange('2026-11-25', 'week').to).toEqual(bucharestDate(2026, 10, 30));
     expect(shiftScheduleDate('2026-11-30', 'day', 1)).toBe('2026-12-01');
     expect(shiftScheduleDate('2026-11-25', 'week', -1)).toBe('2026-11-18');
+  });
+
+  it('groups visits by their day in Bucharest, keeping their order', () => {
+    const lateEvening = { id: 'late', starts_at: '2026-11-25T22:30:00.000Z' };
+    const morning = { id: 'morning', starts_at: at(9) };
+    const afternoon = { id: 'afternoon', starts_at: at(15) };
+
+    const days = groupByBucharestDay([morning, lateEvening, afternoon]);
+
+    expect(Array.from(days.keys())).toEqual(['2026-11-25', '2026-11-26']);
+    expect(days.get('2026-11-25')).toEqual([morning, afternoon]);
+    expect(days.get('2026-11-26')).toEqual([lateEvening]);
   });
 
   it('places a visit on the grid from 08:00', () => {

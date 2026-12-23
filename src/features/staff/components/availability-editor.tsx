@@ -16,6 +16,7 @@ import { DashboardPanel } from '@/components/report/dashboard-panel';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
+import { cn } from '@/lib/utils';
 import { formatDate } from '@/i18n/format';
 import { bucharestDay, bucharestInstant, bucharestTime } from '@/lib/bucharest-time';
 import { fromDateKey } from '@/lib/date-keys';
@@ -37,19 +38,28 @@ const EXCEPTION_ICON = {
 type AvailabilityEditorProps = {
   inspectorId: string;
   description: ReactNode;
+  isCompact?: boolean;
 };
 
-export function AvailabilityEditor({ inspectorId, description }: AvailabilityEditorProps) {
+export function AvailabilityEditor({
+  inspectorId,
+  description,
+  isCompact = false,
+}: AvailabilityEditorProps) {
   const { t } = useTranslation('staff');
   const [now] = useState(() => new Date());
   const todayKey = bucharestDay(now);
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <DashboardPanel title={t('availability.weekly.title')} subtitle={description}>
-        <WeeklyHours inspectorId={inspectorId} />
+      <DashboardPanel
+        title={t('availability.weekly.title')}
+        subtitle={description}
+        headLayout={isCompact ? 'centeredOnPhones' : 'default'}
+      >
+        <WeeklyHours inspectorId={inspectorId} isCompact={isCompact} />
       </DashboardPanel>
-      <Exceptions inspectorId={inspectorId} todayKey={todayKey} />
+      <Exceptions inspectorId={inspectorId} todayKey={todayKey} isCompact={isCompact} />
     </div>
   );
 }
@@ -60,9 +70,10 @@ function weekdayName(weekday: number): string {
 
 type WeeklyHoursProps = {
   inspectorId: string;
+  isCompact: boolean;
 };
 
-function WeeklyHours({ inspectorId }: WeeklyHoursProps) {
+function WeeklyHours({ inspectorId, isCompact }: WeeklyHoursProps) {
   const { t } = useTranslation('staff');
   const hours = useQuery(staffQueries.weeklyHours(inspectorId));
   const setWeeklyHours = useSetWeeklyHours();
@@ -98,6 +109,7 @@ function WeeklyHours({ inspectorId }: WeeklyHoursProps) {
             ranges={ranges}
             isWorking={isWorking}
             isSaving={isSaving}
+            isCompact={isCompact}
             onToggle={(isOn) => {
               setWeeklyHours.mutate({
                 inspectorId,
@@ -135,6 +147,7 @@ type WeekdayRowProps = {
   ranges: readonly TimeRange[];
   isWorking: boolean;
   isSaving: boolean;
+  isCompact: boolean;
   onToggle: (isOn: boolean) => void;
   onEdit: () => void;
   editLabel: string;
@@ -145,6 +158,7 @@ function WeekdayRow({
   ranges,
   isWorking,
   isSaving,
+  isCompact,
   onToggle,
   onEdit,
   editLabel,
@@ -153,14 +167,26 @@ function WeekdayRow({
   const switchId = useId();
 
   return (
-    <div className="grid min-h-13 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-t border-border-subtle py-2 sm:grid-cols-[150px_minmax(0,1fr)_auto]">
+    <div
+      className={cn(
+        'grid min-h-13 items-center gap-x-3 gap-y-2 border-t border-border-subtle py-2 sm:grid-cols-[150px_minmax(0,1fr)_auto]',
+        isCompact
+          ? 'max-md:grid-cols-[128px_minmax(0,1fr)_auto] max-md:gap-x-2'
+          : 'grid-cols-[minmax(0,1fr)_auto]',
+      )}
+    >
       <div className="flex items-center gap-3">
         <Switch id={switchId} checked={isWorking} disabled={isSaving} onCheckedChange={onToggle} />
         <label htmlFor={switchId} className="text-label first-letter:uppercase">
           {dayName}
         </label>
       </div>
-      <span className="col-span-2 row-start-2 flex flex-wrap gap-1.5 sm:col-span-1 sm:row-start-auto">
+      <span
+        className={cn(
+          'flex flex-wrap gap-1.5',
+          !isCompact && 'col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto',
+        )}
+      >
         {isWorking ? (
           ranges.map((range) => (
             <span
@@ -180,13 +206,15 @@ function WeekdayRow({
         type="button"
         variant="ghost"
         size="sm"
-        className="touch-target col-start-2 row-start-1 sm:col-start-3"
+        className={cn('touch-target', !isCompact && 'col-start-2 row-start-1 sm:col-start-3')}
         disabled={!isWorking}
         aria-label={editLabel}
         onClick={onEdit}
       >
         <PencilIcon aria-hidden />
-        {t('availability.weekly.editShort')}
+        <span className={cn(isCompact && 'max-md:sr-only')}>
+          {t('availability.weekly.editShort')}
+        </span>
       </Button>
     </div>
   );
@@ -195,9 +223,10 @@ function WeekdayRow({
 type ExceptionsProps = {
   inspectorId: string;
   todayKey: string;
+  isCompact: boolean;
 };
 
-function Exceptions({ inspectorId, todayKey }: ExceptionsProps) {
+function Exceptions({ inspectorId, todayKey, isCompact }: ExceptionsProps) {
   const { t } = useTranslation('staff');
   const from = bucharestInstant(todayKey).toISOString();
   const exceptions = useQuery(staffQueries.exceptions(inspectorId, from));
@@ -208,6 +237,7 @@ function Exceptions({ inspectorId, todayKey }: ExceptionsProps) {
     <DashboardPanel
       title={t('availability.exceptions.title')}
       subtitle={t('availability.exceptions.subtitle')}
+      headLayout={isCompact ? 'inlineOnPhones' : 'default'}
       actions={
         <Button
           type="button"
@@ -232,6 +262,7 @@ function Exceptions({ inspectorId, todayKey }: ExceptionsProps) {
           <EmptyState
             title={t('availability.exceptions.empty.title')}
             description={t('availability.exceptions.empty.text')}
+            plainBelow={isCompact ? 'lg' : 'none'}
           />
         ) : (
           <ul className="flex flex-col gap-2.5">

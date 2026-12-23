@@ -44,8 +44,11 @@ const DELIVERABLE_TAB_PRODUCT = {
 const DELIVERABLE_TAB_CLASS =
   'group/tab gap-3 px-1.5 text-center whitespace-normal text-ink-soft sm:flex-none sm:rounded-thumb sm:p-3.75 sm:text-left sm:text-brand';
 
+const VISUAL_TAB_LAYOUT_CLASS =
+  'grid min-w-0 flex-1 grid-cols-[auto_auto] items-center justify-center gap-x-1.5 gap-y-1 text-center w820:grid-cols-[auto_1fr] w820:justify-start w820:gap-x-3 w820:gap-y-0 w820:text-left';
+
 const VISUAL_TAB_ICON_CLASS =
-  'hidden size-11 shrink-0 place-items-center rounded-md bg-category-health-surface text-category-health-strong group-data-[state=active]/tab:bg-category-health group-data-[state=active]/tab:text-on-inverse sm:grid';
+  'grid shrink-0 place-items-center text-category-health-strong w820:row-span-2 w820:size-11 w820:rounded-md w820:bg-category-health-surface w820:group-data-[state=active]/tab:bg-category-health w820:group-data-[state=active]/tab:text-on-inverse';
 
 const tabTextVariants = cva('mt-1 text-nav-sm font-[450] text-muted-foreground', {
   variants: {
@@ -194,28 +197,31 @@ function DeliverableTabLabel({ deliverable, isActive, isCompact }: DeliverableTa
     );
   }
 
-  return (
-    <>
-      {product === 'visual' ? (
+  if (product === 'visual') {
+    return (
+      <span className={VISUAL_TAB_LAYOUT_CLASS}>
         <span aria-hidden="true" className={VISUAL_TAB_ICON_CLASS}>
-          <Icon className="size-5" />
+          <Icon className="size-4 w820:size-5" />
         </span>
-      ) : null}
-      <span
-        className={cn(
-          'flex min-w-0 flex-col',
-          product !== 'visual' && 'flex-1 items-center gap-1 text-center',
-        )}
-      >
-        {product === 'visual' ? (
-          <span className="text-label font-black">{t('deliverables.tabs.visual.name')}</span>
-        ) : (
-          <Logo product={product} tone={tone} isCompactOnPhones />
-        )}
-        <span className={tabTextVariants({ deliverable })}>
-          {t(`deliverables.tabs.${deliverable}.text`)}
+        <span className="text-label font-black">{t('deliverables.tabs.visual.name')}</span>
+        <span
+          className={cn(
+            tabTextVariants({ deliverable }),
+            'col-span-2 w820:col-span-1 w820:col-start-2',
+          )}
+        >
+          {t('deliverables.tabs.visual.text')}
         </span>
       </span>
-    </>
+    );
+  }
+
+  return (
+    <span className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
+      <Logo product={product} tone={tone} isCompactOnPhones />
+      <span className={tabTextVariants({ deliverable })}>
+        {t(`deliverables.tabs.${deliverable}.text`)}
+      </span>
+    </span>
   );
 }

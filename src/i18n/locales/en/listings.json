@@ -59,7 +59,8 @@
       "exitFullScreen": "Exit full screen",
       "showRomania": "Show all of Romania",
       "zoomIn": "Zoom in",
-      "zoomOut": "Zoom out"
+      "zoomOut": "Zoom out",
+      "scrollToList": "See the list of homes"
     },
     "region": {
       "county_one": "{{name}} County · {{count}} home",
@@ -186,6 +187,8 @@
   },
   "owner": {
     "more": "Show more listings",
+    "retry": "Try loading the listings again",
+    "rowMeta": "{{facts}} · {{city}}",
     "empty": {
       "title": "No listings",
       "description": "This account has not sent any listing for publication."

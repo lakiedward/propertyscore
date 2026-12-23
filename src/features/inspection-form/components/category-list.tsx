@@ -18,6 +18,10 @@ import { useTranslation } from 'react-i18next';
 import { CategoryIcon } from '@/components/inspection/category-icon';
 import { localizedText } from '@/i18n/localized';
 import { Button } from '@/components/ui/button';
+import { CollapsibleSection } from '@/components/layout/collapsible-section';
+import { CollapsibleSectionTrigger } from '@/components/layout/collapsible-section-trigger';
+import { CollapsibleContent } from '@/components/ui/collapsible';
+import { scrollToElementById } from '@/lib/scroll';
 import { cn } from '@/lib/utils';
 import { useReorderFormCategories, useUpdateFormCategory } from '../api/inspection-form.queries';
 import type { FormCategory } from '../inspection-form.types';
@@ -30,6 +34,7 @@ import {
 } from '../inspection-form.utils';
 import type { WeightValues } from '../inspection-form.schemas';
 import { CategoryDialog } from './category-dialog';
+import { CATEGORY_PANEL_ID } from './category-panel-anchor';
 import { WeightInput } from './weight-input';
 
 const route = getRouteApi('/_authenticated/admin/content');
@@ -43,6 +48,7 @@ type CategoryListProps = {
   control: Control<WeightValues>;
   questionTotals: Readonly<Record<string, number>>;
   isEditable: boolean;
+  isNarrow: boolean;
 };
 
 export function CategoryList({
@@ -52,6 +58,7 @@ export function CategoryList({
   control,
   questionTotals,
   isEditable,
+  isNarrow,
 }: CategoryListProps) {
   const { t, i18n } = useTranslation('inspectionForm');
   const navigate = route.useNavigate();
@@ -65,6 +72,7 @@ export function CategoryList({
   if (pendingOrder && isSameOrder(categories, pendingOrder)) {
     setPendingOrder(null);
   }
+  const [isListOpen, setIsListOpen] = useState(false);
   const shown = pendingOrder ? orderByIds(categories, pendingOrder) : [...categories];
   const draggedIndex = shown.findIndex((category) => category.id === draggedId);
   const dragged = shown[draggedIndex];
@@ -118,95 +126,125 @@ export function CategoryList({
     saveOrder(moveItemTo(shown, from, to));
   };
 
+  const selected = shown.find((category) => category.id === selectedId);
+
   return (
-    <nav
-      aria-label={t('form.categories.label')}
-      className="flex flex-col gap-0.5 rounded-lg border border-card bg-card p-2 shadow-card-soft"
+    <CollapsibleSection
+      asChild
+      isCollapsible={isNarrow}
+      isOpen={isListOpen}
+      onOpenChange={setIsListOpen}
     >
-      <DndContext
-        sensors={sensors}
-        onDragStart={({ active }) => {
-          setDraggedId(String(active.id));
-        }}
-        onDragCancel={() => {
-          setDraggedId(null);
-        }}
-        onDragEnd={handleDragEnd}
-        accessibility={{
-          announcements,
-          screenReaderInstructions: { draggable: t('form.categories.dragInstructions') },
-        }}
+      <nav
+        aria-label={t('form.categories.label')}
+        className="flex flex-col gap-0.5 rounded-lg border border-card bg-card p-2 shadow-card-soft"
       >
-        <ul className="flex flex-col gap-0.5">
-          {shown.map((category, index) => (
-            <CategoryRow
-              key={category.id}
-              category={category}
-              name={nameOf(category)}
-              isSelected={category.id === selectedId}
-              isEditable={isEditable}
-              questionTotal={questionTotals[category.id]}
-              dropSide={
-                draggedIndex === -1 || index === draggedIndex
-                  ? null
-                  : index < draggedIndex
-                    ? 'before'
-                    : 'after'
-              }
-              control={control}
-              onMove={(offset) => {
-                saveOrder(moveItem(shown, index, offset));
-              }}
-              onSelect={() => {
-                void navigate({
-                  search: (previous) => ({ ...previous, category: category.key }),
-                  replace: true,
-                });
-              }}
-            />
-          ))}
-        </ul>
-        <DragOverlay>
-          {dragged ? (
-            <div className="flex items-center gap-2.5 rounded-md bg-card px-2 py-1.5 shadow-lg ring-1 ring-border">
-              <GripVerticalIcon aria-hidden className="size-4 text-muted-foreground" />
-              <span className="grid size-8 shrink-0 place-items-center rounded-thumb bg-primary text-cta">
-                <CategoryIcon icon={dragged.icon} className="size-4" />
-              </span>
-              <span className="min-w-0 flex-1 text-small font-extrabold">{nameOf(dragged)}</span>
-            </div>
-          ) : null}
-        </DragOverlay>
-      </DndContext>
-      {isEditable ? (
-        <>
-          <Button
-            type="button"
-            variant="ghost"
-            size="md"
-            className="justify-start"
-            onClick={() => {
-              setIsAddOpen(true);
+        {isNarrow ? (
+          <CollapsibleSectionTrigger className="w-full px-1.5 py-1">
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="text-body-sm font-bold">{t('form.categories.label')}</span>
+              {selected ? (
+                <span className="truncate text-small text-muted-foreground">
+                  {nameOf(selected)}
+                </span>
+              ) : null}
+            </span>
+          </CollapsibleSectionTrigger>
+        ) : null}
+        <CollapsibleContent className="flex flex-col gap-0.5">
+          <DndContext
+            sensors={sensors}
+            onDragStart={({ active }) => {
+              setDraggedId(String(active.id));
+            }}
+            onDragCancel={() => {
+              setDraggedId(null);
+            }}
+            onDragEnd={handleDragEnd}
+            accessibility={{
+              announcements,
+              screenReaderInstructions: { draggable: t('form.categories.dragInstructions') },
             }}
           >
-            <PlusIcon aria-hidden />
-            {t('form.categories.add')}
-          </Button>
-          <CategoryDialog
-            versionId={versionId}
-            category={null}
-            isOpen={isAddOpen}
-            onOpenChange={setIsAddOpen}
-            onAdded={(key) => {
-              void navigate({
-                search: (previous) => ({ ...previous, category: key }),
-                replace: true,
-              });
-            }}
-          />
-        </>
-      ) : null}
-    </nav>
+            <ul className="flex flex-col gap-0.5">
+              {shown.map((category, index) => (
+                <CategoryRow
+                  key={category.id}
+                  category={category}
+                  name={nameOf(category)}
+                  isSelected={category.id === selectedId}
+                  isEditable={isEditable}
+                  questionTotal={questionTotals[category.id]}
+                  dropSide={
+                    draggedIndex === -1 || index === draggedIndex
+                      ? null
+                      : index < draggedIndex
+                        ? 'before'
+                        : 'after'
+                  }
+                  control={control}
+                  onMove={(offset) => {
+                    saveOrder(moveItem(shown, index, offset));
+                  }}
+                  onSelect={() => {
+                    setIsListOpen(false);
+                    void navigate({
+                      search: (previous) => ({ ...previous, category: category.key }),
+                      replace: true,
+                    }).then(() => {
+                      if (isNarrow) {
+                        scrollToElementById(CATEGORY_PANEL_ID);
+                      }
+                    });
+                  }}
+                />
+              ))}
+            </ul>
+            <DragOverlay>
+              {dragged ? (
+                <div className="flex items-center gap-2.5 rounded-md bg-card px-2 py-1.5 shadow-lg ring-1 ring-border">
+                  <GripVerticalIcon aria-hidden className="size-4 text-muted-foreground" />
+                  <span className="grid size-8 shrink-0 place-items-center rounded-thumb bg-primary text-cta">
+                    <CategoryIcon icon={dragged.icon} className="size-4" />
+                  </span>
+                  <span className="min-w-0 flex-1 text-small font-extrabold">
+                    {nameOf(dragged)}
+                  </span>
+                </div>
+              ) : null}
+            </DragOverlay>
+          </DndContext>
+          {isEditable ? (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                size="md"
+                className="justify-start"
+                onClick={() => {
+                  setIsAddOpen(true);
+                }}
+              >
+                <PlusIcon aria-hidden />
+                {t('form.categories.add')}
+              </Button>
+              <CategoryDialog
+                versionId={versionId}
+                category={null}
+                isOpen={isAddOpen}
+                onOpenChange={setIsAddOpen}
+                onAdded={(key) => {
+                  void navigate({
+                    search: (previous) => ({ ...previous, category: key }),
+                    replace: true,
+                  });
+                }}
+              />
+            </>
+          ) : null}
+        </CollapsibleContent>
+      </nav>
+    </CollapsibleSection>
   );
 }
 

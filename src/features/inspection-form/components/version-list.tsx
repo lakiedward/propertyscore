@@ -2,6 +2,9 @@ import { EllipsisIcon, EyeIcon, RotateCcwIcon, Trash2Icon } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { CollapsibleSection } from '@/components/layout/collapsible-section';
+import { CollapsibleSectionTrigger } from '@/components/layout/collapsible-section-trigger';
+import { CollapsibleContent } from '@/components/ui/collapsible';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,32 +25,43 @@ type VersionListProps = {
   shownId: string | null;
   onView: (id: string) => void;
   onRequest: (request: VersionRequest) => void;
+  isNarrow: boolean;
 };
 
-export function VersionList({ items, shownId, onView, onRequest }: VersionListProps) {
+export function VersionList({ items, shownId, onView, onRequest, isNarrow }: VersionListProps) {
   const { t } = useTranslation('inspectionForm');
   const titleId = useId();
 
   return (
-    <section
-      aria-labelledby={titleId}
-      className="flex flex-col gap-2 rounded-lg border border-card bg-card p-3.5 shadow-card-soft"
-    >
-      <h2 id={titleId} className="text-body-sm font-bold">
-        {t('versions.title')}
-      </h2>
-      <ul className="flex flex-col gap-2">
-        {items.map((item) => (
-          <VersionRow
-            key={item.id}
-            item={item}
-            isShown={item.id === shownId}
-            onView={onView}
-            onRequest={onRequest}
-          />
-        ))}
-      </ul>
-    </section>
+    <CollapsibleSection asChild isCollapsible={isNarrow}>
+      <section
+        aria-labelledby={titleId}
+        className="flex flex-col gap-2 rounded-lg border border-card bg-card p-3.5 shadow-card-soft max-md:gap-0 max-md:p-0"
+      >
+        <h2 id={titleId} className="text-body-sm font-bold">
+          {isNarrow ? (
+            <CollapsibleSectionTrigger className="w-full justify-between rounded-lg px-3.5">
+              {t('versions.title')}
+            </CollapsibleSectionTrigger>
+          ) : (
+            t('versions.title')
+          )}
+        </h2>
+        <CollapsibleContent>
+          <ul className="flex flex-col gap-2 max-md:px-3.5 max-md:pb-3.5">
+            {items.map((item) => (
+              <VersionRow
+                key={item.id}
+                item={item}
+                isShown={item.id === shownId}
+                onView={onView}
+                onRequest={onRequest}
+              />
+            ))}
+          </ul>
+        </CollapsibleContent>
+      </section>
+    </CollapsibleSection>
   );
 }
 

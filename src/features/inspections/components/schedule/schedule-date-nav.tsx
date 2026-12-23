@@ -2,6 +2,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { DatePicker } from '@/components/forms/date-picker';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 type ScheduleDateNavProps = {
   date: string;
@@ -9,6 +10,7 @@ type ScheduleDateNavProps = {
   onDateChange: (date: string) => void;
   onShift: (direction: 1 | -1) => void;
   onToday: () => void;
+  className?: string;
 };
 
 export function ScheduleDateNav({
@@ -17,11 +19,12 @@ export function ScheduleDateNav({
   onDateChange,
   onShift,
   onToday,
+  className,
 }: ScheduleDateNavProps) {
   const { t } = useTranslation('inspections');
 
   return (
-    <span className="flex flex-wrap items-center gap-1">
+    <span className={cn('flex flex-wrap items-center gap-1', className)}>
       <Button
         type="button"
         variant="ghost"

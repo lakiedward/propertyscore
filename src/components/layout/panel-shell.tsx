@@ -13,7 +13,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import { MD_UP_QUERY, useMediaQuery } from '@/hooks/use-media-query';
+import { MD_UP_QUERY, TABLET_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { useStoredFlag } from '@/hooks/use-stored-flag';
 import { formatNumber } from '@/i18n/format';
 import { cn } from '@/lib/utils';
@@ -27,7 +27,11 @@ import {
   type ResolvedNavGroup,
   type ResolvedNavItem,
 } from './panel-navigation';
-import { SIDEBAR_COLLAPSED_STORAGE_KEY, type PanelArea } from './panel-paths';
+import {
+  SIDEBAR_COLLAPSED_STORAGE_KEY,
+  TABLET_SIDEBAR_EXPANDED_STORAGE_KEY,
+  type PanelArea,
+} from './panel-paths';
 import { SkipLink } from './skip-link';
 
 export type PanelNavCounts = Partial<Record<string, { value: number; label: string }>>;
@@ -92,7 +96,12 @@ export function PanelShell({
   children,
 }: PanelShellProps) {
   const { t } = useTranslation();
-  const { isOn: isCollapsed, toggle } = useStoredFlag(SIDEBAR_COLLAPSED_STORAGE_KEY);
+  const storedCollapsed = useStoredFlag(SIDEBAR_COLLAPSED_STORAGE_KEY);
+  const tabletExpanded = useStoredFlag(TABLET_SIDEBAR_EXPANDED_STORAGE_KEY);
+  const isTablet = useMediaQuery(TABLET_QUERY);
+  const isTabletAdmin = area === 'admin' && isTablet;
+  const isCollapsed = isTabletAdmin ? !tabletExpanded.isOn : storedCollapsed.isOn;
+  const toggle = isTabletAdmin ? tabletExpanded.toggle : storedCollapsed.toggle;
   const pathname = useLocation({ select: (location) => location.pathname });
   const isDesktop = useMediaQuery(MD_UP_QUERY);
   const [menuPath, setMenuPath] = useState<string | null>(null);

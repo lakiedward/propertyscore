@@ -14,6 +14,7 @@ const TIME = { hour: '2-digit', minute: '2-digit' } as const;
 type ScheduleWeekBoardProps = {
   startKey: string;
   title: ReactNode;
+  actions?: ReactNode;
   toolbar: ReactNode;
   subtitle: string;
   inspectors: readonly AdminInspector[];
@@ -26,6 +27,7 @@ type ScheduleWeekBoardProps = {
 export function ScheduleWeekBoard({
   startKey,
   title,
+  actions,
   toolbar,
   subtitle,
   inspectors,
@@ -42,7 +44,14 @@ export function ScheduleWeekBoard({
   const days = Array.from({ length: 7 }, (_, index) => shiftDateKey(startKey, index));
 
   return (
-    <DashboardPanel title={title} toolbar={toolbar} subtitle={subtitle} isFlush className="min-w-0">
+    <DashboardPanel
+      title={title}
+      actions={actions}
+      toolbar={toolbar}
+      subtitle={subtitle}
+      isFlush
+      className="min-w-0"
+    >
       <div className="overflow-x-auto rounded-b-lg">
         <div className="grid min-w-[700px] grid-cols-7">
           {days.map((key) => {

@@ -9,6 +9,7 @@ import { InlineToast } from '@/components/feedback/inline-toast';
 import { SegmentedControl } from '@/components/forms/segmented-control';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { BELOW_LG_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { SUPPORTED_LOCALES } from '@/i18n/i18n';
 import { versionLabel } from '@/lib/version-label';
 import {
@@ -90,6 +91,7 @@ function ConsentEditorBody({ editor }: ConsentEditorBodyProps) {
   const addSection = useAddConsentSection();
   const removeSection = useRemoveConsentSection();
   const [dialog, setDialog] = useState<ConsentDialog | null>(null);
+  const isNarrow = useMediaQuery(BELOW_LG_QUERY);
   const [publishedVersion, setPublishedVersion] = useState<string | null>(null);
   const form = useForm<ConsentSectionsValues>({
     resolver: zodResolver(consentSectionsSchema),
@@ -133,32 +135,39 @@ function ConsentEditorBody({ editor }: ConsentEditorBodyProps) {
 
   return (
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
-      <VersionList {...history.list} />
-      <div className="flex min-w-0 flex-col gap-3.5">
-        {history.banner ? <VersionBanner {...history.banner} /> : null}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-card bg-card px-4 py-3.5 shadow-card-soft">
-          <div className="flex min-w-0 flex-col">
-            <strong className="text-base font-extrabold">
-              {t(draft ? 'consent.titleDraft' : 'consent.titlePublished', {
-                version: shownVersion,
-                language: t(`consent.languages.${language}`),
-              })}
-            </strong>
-            <span className="text-small text-muted-foreground">{t('consent.helper')}</span>
+      {isNarrow ? null : <VersionList {...history.list} isNarrow={false} />}
+      <div className="flex min-w-0 flex-col gap-3.5 max-lg:gap-4">
+        <div className="flex flex-col gap-3.5">
+          {history.banner ? <VersionBanner {...history.banner} /> : null}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-card bg-card px-4 py-3.5 shadow-card-soft max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-1">
+            <div className="flex min-w-0 flex-col max-md:contents">
+              <strong className="text-base font-extrabold">
+                {t(draft ? 'consent.titleDraft' : 'consent.titlePublished', {
+                  version: shownVersion,
+                  language: t(`consent.languages.${language}`),
+                })}
+              </strong>
+              <span className="text-small text-muted-foreground max-md:col-span-2">
+                {t('consent.helper')}
+              </span>
+            </div>
+            <div className="max-md:col-start-2 max-md:row-start-1 max-md:self-center">
+              <SegmentedControl
+                ariaLabel={t('consent.languageLabel')}
+                value={language}
+                onChange={(lang) => {
+                  void navigate({ search: (previous) => ({ ...previous, lang }), replace: true });
+                }}
+                options={SUPPORTED_LOCALES.map((option) => ({
+                  value: option,
+                  label: tCommon(`language.short.${option}`),
+                  lang: option,
+                }))}
+              />
+            </div>
           </div>
-          <SegmentedControl
-            ariaLabel={t('consent.languageLabel')}
-            value={language}
-            onChange={(lang) => {
-              void navigate({ search: (previous) => ({ ...previous, lang }), replace: true });
-            }}
-            options={SUPPORTED_LOCALES.map((option) => ({
-              value: option,
-              label: tCommon(`language.short.${option}`),
-              lang: option,
-            }))}
-          />
         </div>
+        {isNarrow ? <VersionList {...history.list} isNarrow /> : null}
         {draft || isViewing ? null : (
           <Alert tone="info">
             <AlertTitle>{t('consent.readOnly.title')}</AlertTitle>
@@ -172,6 +181,7 @@ function ConsentEditorBody({ editor }: ConsentEditorBodyProps) {
             language={language}
             control={form.control}
             isEditable={draft !== null}
+            isNarrow={isNarrow}
             onRemove={() => {
               setDialog({ kind: 'remove', index });
             }}
@@ -182,7 +192,7 @@ function ConsentEditorBody({ editor }: ConsentEditorBodyProps) {
             type="button"
             variant="outline"
             size="md"
-            className="self-start"
+            className="self-start max-lg:self-stretch max-md:h-control"
             disabled={addSection.isPending}
             onClick={() => {
               saveDraft(() => {

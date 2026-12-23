@@ -8,6 +8,12 @@ export const BELOW_W820_QUERY = '(max-width: 820px)';
 
 export const MD_UP_QUERY = '(min-width: 768px)';
 
+export const BELOW_MD_QUERY = '(max-width: 767px)';
+
+export const BELOW_LG_QUERY = '(max-width: 1023px)';
+
+export const TABLET_QUERY = '(min-width: 768px) and (max-width: 1023px)';
+
 export const BELOW_W1059_QUERY = '(max-width: 1059px)';
 
 export function useMediaQuery(query: string): boolean {

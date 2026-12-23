@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import roListings from '@/i18n/locales/ro/listings.json';
 import roMyListings from '@/i18n/locales/ro/myListings.json';
@@ -10,6 +10,8 @@ import { usersResponse } from '@/test/msw/handlers/staff';
 import { server } from '@/test/msw/server';
 import { supabaseUrl } from '@/test/msw/supabase-url';
 import { renderAppRoute } from '@/test/render';
+import { BELOW_LG_QUERY } from '@/hooks/use-media-query';
+import { matchesQueries, stubMatchMedia } from '@/test/mocks/match-media';
 
 const CLIENT = buildStaffUser({ full_name: 'Ion Țurcanu' });
 const INSPECTOR = buildStaffUser({
@@ -312,5 +314,35 @@ describe('UsersPage', { timeout: 20_000 }, () => {
         ro.users.card.shown_other.replace('{{shown}}', '1').replace('{{count}}', '40'),
       ),
     ).toBeInTheDocument();
+  });
+
+  it('shows the users as cards below the desktop width and keeps a dialog open across it', async () => {
+    const media = stubMatchMedia(matchesQueries(BELOW_LG_QUERY));
+    server.use(usersResponse([CLIENT, INSPECTOR]));
+    const { user } = await renderAppRoute('/admin/users', { auth: signedInAs('admin') });
+
+    expect(await screen.findByText(CLIENT.full_name ?? '')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: ro.users.listings.show.replace('{{name}}', CLIENT.full_name ?? ''),
+      }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: ro.users.actions.menu.replace('{{name}}', CLIENT.full_name ?? ''),
+      }),
+    );
+    await user.click(await screen.findByRole('menuitem', { name: ro.users.actions.block }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.type(within(dialog).getByLabelText(ro.users.blockDialog.reason), 'Anunțuri false');
+
+    act(() => {
+      media.change(false);
+    });
+
+    expect(await screen.findByRole('table', { hidden: true })).toBeInTheDocument();
+    expect(screen.getByLabelText(ro.users.blockDialog.reason)).toHaveValue('Anunțuri false');
   });
 });
