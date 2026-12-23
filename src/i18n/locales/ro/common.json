@@ -135,7 +135,7 @@
       "inspection_not_startable": "Inspecția poate începe doar în ziua vizitei, cu cel mult o oră înainte.",
       "consent_incomplete": "Bifează toate secțiunile consimțământului.",
       "signature_missing": "Semnătura nu s-a încărcat. Încearcă din nou.",
-      "form_not_published": "Nu există un formular publicat. Anunță biroul.",
+      "form_not_published": "Formularul sau acordul nu e publicat. Anunță administratorul.",
       "inspection_review_changed": "Inspecția s-a schimbat între timp. Am reîncărcat-o; verifică din nou înainte să decizi.",
       "inspector_not_active": "Inspectorul nu mai e activ, deci nu poate completa inspecția.",
       "content_check_required": "Bifează că ai verificat pozele și notele.",

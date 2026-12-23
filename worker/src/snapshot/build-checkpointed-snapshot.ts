@@ -36,7 +36,7 @@ import { withCheckpointedSources } from './resume-source.ts';
 import { runMissingSnapshotSteps, type StepJournal } from './resume-steps.ts';
 import { prepareCityCells } from './snapshot.db.ts';
 
-type Options = Omit<BuildSnapshotOptions, 'router'> & {
+type Options = Omit<BuildSnapshotOptions, 'router' | 'databaseUrl'> & {
   journalSql: Sql;
   resumeId: string | null;
   settings: ResumeSettings;

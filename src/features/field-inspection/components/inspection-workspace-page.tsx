@@ -81,7 +81,11 @@ export function InspectionWorkspacePage() {
           {isSubmitted ? (
             <SubmittedState submittedAt={inspection.submitted_at} score={inspection.score} />
           ) : section === CONSENT_SECTION || !group ? (
-            <ConsentStep workspace={workspace} firstSection={defaultSection} />
+            <ConsentStep
+              key={workspace.consentVersionId}
+              workspace={workspace}
+              firstSection={defaultSection}
+            />
           ) : (
             <CategorySection
               key={group.category.id}

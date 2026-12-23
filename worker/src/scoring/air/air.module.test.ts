@@ -104,6 +104,7 @@ describe.skipIf(!databaseUrl || !hasOsmium())('air module against the local data
 
     const result = await buildSnapshot({
       sql,
+      databaseUrl: databaseUrl ?? '',
       modules: [testAirModule],
       period: '2026-11-01',
       citySlugs: ['sibiu'],

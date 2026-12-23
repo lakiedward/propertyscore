@@ -1,5 +1,10 @@
 import { changeLocale } from '@/i18n/i18n';
-import { formatInspectionScore, isMediaMissing, scoreTone } from './field-inspection.utils';
+import {
+  formatInspectionScore,
+  isMediaMissing,
+  missingPublication,
+  scoreTone,
+} from './field-inspection.utils';
 import type { WorkspaceMedia, WorkspaceQuestion } from './field-inspection.types';
 
 const question = (
@@ -18,6 +23,13 @@ const question = (
 });
 
 describe('field inspection utils', () => {
+  it('names what is not published yet', () => {
+    expect(missingPublication({ formVersionId: null, consentVersionId: null })).toBe('both');
+    expect(missingPublication({ formVersionId: null, consentVersionId: 'c' })).toBe('form');
+    expect(missingPublication({ formVersionId: 'f', consentVersionId: null })).toBe('agreement');
+    expect(missingPublication({ formVersionId: 'f', consentVersionId: 'c' })).toBeNull();
+  });
+
   it('asks for the required media unless the answer is N/A', () => {
     const photo = question('q', 'a', 0, 'photo');
     const media: WorkspaceMedia[] = [

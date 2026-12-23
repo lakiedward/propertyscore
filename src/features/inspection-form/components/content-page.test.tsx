@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import roCommon from '@/i18n/locales/ro/common.json';
@@ -138,6 +138,34 @@ describe('ContentPage', { timeout: 20_000 }, () => {
     });
   });
 
+  it('saves a question text typed while the phone is turned', async () => {
+    const media = stubMatchMedia(matchesQueries(BELOW_LG_QUERY, BELOW_MD_QUERY));
+    let body: unknown = null;
+    server.use(
+      formVersionsResponse([DRAFT]),
+      http.patch(supabaseUrl('/rest/v1/inspection_form_questions'), async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json([{ id: 'q2' }]);
+      }),
+    );
+    const { user } = await renderAppRoute('/admin/content?tab=form&category=umez', {
+      auth: signedInAs('admin'),
+    });
+
+    await user.type(
+      await screen.findByRole('textbox', { name: ro.form.question.textEn }),
+      'Stains or mould?',
+    );
+    act(() => {
+      media.change(matchesQueries(BELOW_LG_QUERY));
+    });
+    await user.tab();
+
+    await waitFor(() => {
+      expect(body).toEqual({ text_en: 'Stains or mould?' });
+    });
+  });
+
   it('adds a category through the dialog', async () => {
     let body: unknown = null;
     server.use(
@@ -165,6 +193,52 @@ describe('ContentPage', { timeout: 20_000 }, () => {
       expect(body).toMatchObject({ p_name_ro: 'Exterior', p_name_en: 'Exterior' });
     });
   });
+
+  it.each([
+    { from: 'phone', to: 'tablet', by: 'click', startsOnPhone: true },
+    { from: 'tablet', to: 'phone', by: 'tab', startsOnPhone: false },
+  ])(
+    'moves to the second category name by $by after turning from $from to $to',
+    async ({ by, startsOnPhone }) => {
+      const phone = matchesQueries(BELOW_LG_QUERY, BELOW_MD_QUERY);
+      const tablet = matchesQueries(BELOW_LG_QUERY);
+      const media = stubMatchMedia(startsOnPhone ? phone : tablet);
+      let body: unknown = null;
+      server.use(
+        formVersionsResponse([DRAFT]),
+        http.post(supabaseUrl('/rest/v1/rpc/add_inspection_form_category'), async ({ request }) => {
+          body = await request.json();
+          return HttpResponse.json('c3');
+        }),
+      );
+      const { user } = await renderAppRoute('/admin/content?tab=form', {
+        auth: signedInAs('admin'),
+      });
+
+      await user.click(
+        await screen.findByRole('button', {
+          name: new RegExp(`^${ro.form.categories.label}`),
+        }),
+      );
+      await user.click(screen.getByRole('button', { name: ro.form.categories.add }));
+      await user.click(screen.getByRole('textbox', { name: ro.form.category.dialog.nameRo }));
+      await user.keyboard('Faț');
+      act(() => {
+        media.change(startsOnPhone ? tablet : phone);
+      });
+      await user.keyboard('adă');
+      const english = screen.getByRole('textbox', { name: ro.form.category.dialog.nameEn });
+      await (by === 'tab' ? user.tab() : user.click(english));
+
+      expect(english).toHaveFocus();
+      await user.keyboard('Facade');
+      await user.click(screen.getByRole('button', { name: ro.form.category.dialog.add }));
+
+      await waitFor(() => {
+        expect(body).toMatchObject({ p_name_ro: 'Fațadă', p_name_en: 'Facade' });
+      });
+    },
+  );
 
   it('opens an archived form version read-only and restores it as a new draft', async () => {
     let body: unknown = null;

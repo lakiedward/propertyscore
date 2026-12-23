@@ -34,6 +34,11 @@
     "ready": "Gata de semnat",
     "signedNote": "Consimțământul e semnat. Poți trece la întrebări.",
     "notStartable": "Inspecția poate începe în ziua vizitei, cu cel mult o oră înainte.",
+    "unpublished": {
+      "form": "Formularul nu e publicat. Anunță administratorul.",
+      "agreement": "Acordul nu e publicat. Anunță administratorul.",
+      "both": "Formularul și acordul nu sunt publicate. Anunță administratorul."
+    },
     "missingChecks_one": "Lipsește {{count}} bifă",
     "missingChecks_few": "Lipsesc {{count}} bife",
     "missingChecks_other": "Lipsesc {{count}} de bife",

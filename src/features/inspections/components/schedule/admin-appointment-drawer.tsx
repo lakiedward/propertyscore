@@ -198,6 +198,15 @@ function AssignInspector({ inspection }: AssignInspectorProps) {
   const [inspectorId, setInspectorId] = useState(inspection.inspector_id ?? '');
   const isChange = inspection.inspector_id !== null;
 
+  const handleAssign = async () => {
+    try {
+      await assign.mutateAsync({ inspectionId: inspection.id, inspectorId });
+      toast.success(t('schedule.drawer.assignedToast'));
+    } catch {
+      return;
+    }
+  };
+
   return (
     <section
       aria-labelledby={titleId}
@@ -251,16 +260,7 @@ function AssignInspector({ inspection }: AssignInspectorProps) {
           disabled={
             inspectorId === '' || inspectorId === inspection.inspector_id || assign.isPending
           }
-          onClick={() => {
-            assign.mutate(
-              { inspectionId: inspection.id, inspectorId },
-              {
-                onSuccess: () => {
-                  toast.success(t('schedule.drawer.assignedToast'));
-                },
-              },
-            );
-          }}
+          onClick={() => void handleAssign()}
         >
           {isChange ? t('schedule.drawer.change') : t('schedule.drawer.assign')}
         </Button>
