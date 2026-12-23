@@ -52,6 +52,8 @@ const ADD_MEDIA_KEY = ['field-inspection', 'add-media'] as const;
 
 const REMOVE_MEDIA_KEY = ['field-inspection', 'remove-media'] as const;
 
+const SUBMIT_KEY = ['field-inspection', 'submit'] as const;
+
 export const CLOSED_TOAST_ID = 'inspection-closed';
 
 export const fieldInspectionQueries = {
@@ -334,13 +336,43 @@ export function useRemoveMedia(inspectionId: string) {
   });
 }
 
+async function saveUnsavedAnswers(queryClient: QueryClient, inspectionId: string) {
+  const unsaved = queryClient.getQueryData(
+    fieldInspectionQueries.unsavedAnswers(inspectionId).queryKey,
+  );
+  for (const [questionId, entry] of Object.entries(unsaved ?? {})) {
+    if (entry) {
+      try {
+        await saveAnswer({ inspectionId, questionId, answer: entry.answer, note: entry.note });
+      } catch (error) {
+        updateUnsavedAnswers(queryClient, inspectionId, (current) => ({
+          ...current,
+          [questionId]: { ...entry, hasFailed: true },
+        }));
+        throw error;
+      }
+      showAnswer(queryClient, inspectionId, questionId, entry);
+      updateUnsavedAnswers(queryClient, inspectionId, (current) =>
+        withoutSaved(current, questionId, entry),
+      );
+    }
+  }
+}
+
 export function useSubmitInspection(inspectionId: string) {
+  const queryClient = useQueryClient();
   const invalidate = useInvalidateInspection(inspectionId);
-  return useMutation({
-    mutationFn: (ownerName: string) => submitInspection({ inspectionId, ownerName }),
+  const mutationKey = [...SUBMIT_KEY, inspectionId];
+  const submit = useMutation({
+    mutationKey,
+    mutationFn: async (ownerName: string) => {
+      await saveUnsavedAnswers(queryClient, inspectionId);
+      await submitInspection({ inspectionId, ownerName });
+    },
     meta: { silent: true },
-    onSuccess: invalidate,
+    onSettled: invalidate,
   });
+  return { ...submit, isAlreadySending: () => queryClient.isMutating({ mutationKey }) > 0 };
 }
 
 export function useResubmitInspection(inspectionId: string) {
@@ -348,31 +380,7 @@ export function useResubmitInspection(inspectionId: string) {
   const invalidate = useInvalidateInspection(inspectionId);
   return useMutation({
     mutationFn: async (requestedAt: string | null) => {
-      const unsaved = queryClient.getQueryData<UnsavedAnswers>(
-        fieldInspectionQueries.unsavedAnswers(inspectionId).queryKey,
-      );
-      for (const [questionId, entry] of Object.entries(unsaved ?? {})) {
-        if (entry) {
-          try {
-            await saveAnswer({
-              inspectionId,
-              questionId,
-              answer: entry.answer,
-              note: entry.note,
-            });
-          } catch (error) {
-            updateUnsavedAnswers(queryClient, inspectionId, (current) => ({
-              ...current,
-              [questionId]: { ...entry, hasFailed: true },
-            }));
-            throw error;
-          }
-          showAnswer(queryClient, inspectionId, questionId, entry);
-          updateUnsavedAnswers(queryClient, inspectionId, (current) =>
-            withoutSaved(current, questionId, entry),
-          );
-        }
-      }
+      await saveUnsavedAnswers(queryClient, inspectionId);
       await resubmitInspection(inspectionId);
       return requestedAt;
     },

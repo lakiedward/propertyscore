@@ -318,6 +318,51 @@ describe('requested changes', { timeout: 20_000 }, () => {
     expect(problem).toBeChecked();
   });
 
+  it('saves the unsaved answer before the first submission and sends nothing if that fails', async () => {
+    let isDown = true;
+    const calls: unknown[] = [];
+    const { user } = await openWorkspace(
+      { ...SENT, status: 'in_progress', submitted_at: null, score: null },
+      {
+        path: '?section=struct',
+        before: [
+          http.post(supabaseUrl('/rest/v1/rpc/save_inspection_answer'), async ({ request }) => {
+            if (isDown) {
+              return HttpResponse.error();
+            }
+            calls.push(await request.json());
+            return new HttpResponse(null, { status: 204 });
+          }),
+          http.post(supabaseUrl('/rest/v1/rpc/submit_inspection'), () => {
+            calls.push('submit');
+            return new HttpResponse(null, { status: 204 });
+          }),
+        ],
+      },
+    );
+
+    const question = await screen.findByRole('article', { name: firstQuestion?.text_ro });
+    await user.click(within(question).getByRole('radio', { name: ro.question.answers.problem }));
+    expect(await within(question).findByText(ro.question.unsaved.answer)).toBeInTheDocument();
+
+    await user.click(await screen.findByRole('button', { name: ro.aside.submit }));
+    const dialog = await screen.findByRole('alertdialog', { name: ro.confirm.title });
+    await user.click(within(dialog).getByRole('button', { name: ro.confirm.confirm }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      ro.confirm.unsaved.replace('{{number}}', '01'),
+    );
+    expect(calls).toEqual([]);
+
+    isDown = false;
+    await user.dblClick(within(dialog).getByRole('button', { name: ro.confirm.confirm }));
+    await waitFor(() => {
+      expect(calls).toEqual([
+        expect.objectContaining({ p_question_id: 'wq1', p_answer: 'problem' }),
+        'submit',
+      ]);
+    });
+  });
+
   it.each([
     { edit: '', message: ro.question.unsaved.answer },
     { edit: ' Uscată.', message: ro.question.unsaved.both },

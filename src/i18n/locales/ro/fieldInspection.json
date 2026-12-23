@@ -124,7 +124,8 @@
     "text": "Proprietarul confirmă că inspecția s-a încheiat.",
     "ownerName": "Numele proprietarului",
     "confirm": "Confirm, inspecția s-a încheiat",
-    "confirming": "Se trimite…"
+    "confirming": "Se trimite…",
+    "unsaved": "Ce ai schimbat la întrebarea {{number}} nu s-a salvat, deci inspecția nu a fost trimisă. Verifică internetul și încearcă din nou."
   },
   "submitted": {
     "title": "Trimis la review · {{date}}",

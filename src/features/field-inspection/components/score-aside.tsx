@@ -226,6 +226,8 @@ export function ScoreAside({
           <OwnerConfirmDialog
             inspectionId={inspection.id}
             ownerName={workspace.consent?.signer_name ?? inspection.access_name}
+            unsavedNumber={firstUnsaved?.question.number}
+            isSaving={isSaving}
             isOpen={isConfirmOpen}
             onOpenChange={setIsConfirmOpen}
           />

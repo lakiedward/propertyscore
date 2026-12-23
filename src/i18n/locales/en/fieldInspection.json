@@ -120,7 +120,8 @@
     "text": "The owner confirms that the inspection is over.",
     "ownerName": "Owner's name",
     "confirm": "Confirm, the inspection is over",
-    "confirming": "Sending…"
+    "confirming": "Sending…",
+    "unsaved": "Your change to question {{number}} was not saved, so the inspection was not sent. Check your connection and try again."
   },
   "submitted": {
     "title": "Sent for review · {{date}}",
