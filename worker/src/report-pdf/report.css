@@ -3491,8 +3491,15 @@ svg.i {
 .invSrc .zg-src {
   margin-top: 10px;
 }
-.inv-attr {
+.invSrc .zg-src li {
+  padding-block: 6px;
+}
+.invSrc .fqx-foot {
   margin-top: 8px;
+}
+.invSrc .inv-attr {
+  margin-top: 4px;
+  font-size: 12px;
 }
 .inv-attr a {
   color: inherit;
@@ -3547,7 +3554,7 @@ svg.i {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 14px;
-  height: 190px;
+  height: 170px;
   align-items: end;
 }
 .inv-hist > div {
