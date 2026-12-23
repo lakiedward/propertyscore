@@ -8,7 +8,7 @@ const POLL_INTERVAL_MS = 10_000;
 export type ServeReportsOptions = {
   claim: () => Promise<ReportClaim | null>;
   process: (claim: ReportClaim) => Promise<void>;
-  processPdfVariant: () => Promise<boolean>;
+  processPdfVariant: (isReportQueueBusy: boolean) => Promise<boolean>;
   waitForWork: (timeoutMs: number, stop: AbortSignal) => Promise<void>;
   stop: AbortSignal;
   logger: Logger;
@@ -52,9 +52,9 @@ export async function serveReports(options: ServeReportsOptions): Promise<ServeR
     return true;
   }
 
-  async function processNextPdfVariant(): Promise<boolean> {
+  async function processNextPdfVariant(isReportQueueBusy: boolean): Promise<boolean> {
     try {
-      return await options.processPdfVariant();
+      return await options.processPdfVariant(isReportQueueBusy);
     } catch (error) {
       logger.error('localized report pdf queue unreachable', { code: errorCode(error) });
       return false;
@@ -64,7 +64,7 @@ export async function serveReports(options: ServeReportsOptions): Promise<ServeR
   while (isRunning()) {
     const reportProcessed = await processNextReport();
     if (!isRunning()) break;
-    const variantProcessed = await processNextPdfVariant();
+    const variantProcessed = await processNextPdfVariant(reportProcessed);
     if (!reportProcessed && !variantProcessed && isRunning()) {
       await options.waitForWork(pollIntervalMs, stop);
     }
