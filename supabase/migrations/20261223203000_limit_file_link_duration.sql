@@ -23,10 +23,11 @@ as $$
           or inspections.status = 'inspector_assigned'
         )
       )
+      or private.can_read_report_photo(objects.name)
     );
 $$;
 
-comment on function public.readable_inspection_files(text[]) is 'Which of these inspection files the caller may open: an admin of the same account group, or the assigned inspector (the signature only before the start). The Edge Function inspection-file-links signs only these, for at most an hour.';
+comment on function public.readable_inspection_files(text[]) is 'Which of these inspection files the caller may open: an admin of the same account group, the assigned inspector (the signature only before the start), or the client for the photos of their approved report. The Edge Function inspection-file-links signs only these, for at most an hour.';
 
 revoke execute on function public.readable_inspection_files(text[]) from public, anon;
 grant execute on function public.readable_inspection_files(text[]) to authenticated;
@@ -44,5 +45,9 @@ create policy "Assigned inspectors find the inspection files they delete"
         and (select private.is_current_inspector())
     )
   );
+
+drop policy "Clients read the photos of their approved reports" on storage.objects;
+revoke execute on function private.can_read_report_photo(text) from authenticated;
+comment on function private.can_read_report_photo(text) is 'Used by readable_inspection_files for the client: only the registered photos of an approved inspection and their thumbnails, never a video or a signature.';
 
 drop policy "Owners can read the PDFs of their online reports" on storage.objects;

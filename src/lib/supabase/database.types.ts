@@ -947,6 +947,9 @@ isOneToOne: false
               "address_text": string,"area_m2": number,"building_floors": number,"city_id": string,"city_name": string,"floor": number,"last_inspection_at": string,"latitude": number,"listing_currency": string,"listing_id": string,"listing_price": number,"listing_status": Database["public"]['Enums']["listing_status"],"listing_transaction": Database["public"]['Enums']["listing_transaction"],"longitude": number,"photo_path": string,"property_id": string,"property_type": Database["public"]['Enums']["listing_property_type"],"rooms": number,"year_built": number
             }[]
                            },
+"my_inspection_report":
+{ Args: { "p_inspection_id": string }; Returns: Json
+                           },
 "my_inspections":
 { Args: Record<PropertyKey, never>; Returns: {
               "access_mode": Database["public"]['Enums']["inspection_access_mode"],"access_name": string,"access_notes": string,"access_phone": string,"access_tags": (string)[],"address_text": string,"area_m2": number,"assigned_at": string,"building_floors": number,"can_cancel": boolean,"can_reschedule": boolean,"cancelled_at": string,"city_id": string,"city_name": string,"created_at": string,"currency": string,"ends_at": string,"floor": number,"id": string,"inspector_name": string,"number": number,"payment_status": Database["public"]['Enums']["inspection_payment_status"],"price": number,"property_type": Database["public"]['Enums']["listing_property_type"],"reschedule_blocked_by": string,"reschedule_until": string,"starts_at": string,"status": Database["public"]['Enums']["inspection_status"]
