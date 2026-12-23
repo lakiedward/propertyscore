@@ -261,16 +261,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"inspections": {
+                },"inspection_review_notes": {
                   Row: {
-                    "access_mode": Database["public"]['Enums']["inspection_access_mode"],"access_name": string,"access_notes": string | null,"access_phone": string,"access_tags": (string)[],"assigned_at": string | null,"cancel_reason": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"category_scores": Json | null,"completion_confirmed_by": string | null,"consent_version_id": string | null,"created_at": string,"currency": string,"ends_at": string,"form_version_id": string | null,"id": string,"inspector_id": string | null,"number": number,"partner_code": string | null,"payment_method": Database["public"]['Enums']["inspection_payment_method"],"payment_status": Database["public"]['Enums']["inspection_payment_status"],"price": number,"property_id": string,"requested_by": string,"score": number | null,"started_at": string | null,"starts_at": string,"status": Database["public"]['Enums']["inspection_status"],"submitted_at": string | null,"updated_at": string
+                    "body": string,"created_at": string,"created_by": string | null,"id": string,"inspection_id": string,"question_id": string | null,"round": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "access_mode": Database["public"]['Enums']["inspection_access_mode"],"access_name": string,"access_notes"?: string | null,"access_phone": string,"access_tags"?: (string)[],"assigned_at"?: string | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"category_scores"?: Json | null,"completion_confirmed_by"?: string | null,"consent_version_id"?: string | null,"created_at"?: string,"currency"?: string,"ends_at": string,"form_version_id"?: string | null,"id"?: string,"inspector_id"?: string | null,"number"?: number,"partner_code"?: string | null,"payment_method": Database["public"]['Enums']["inspection_payment_method"],"payment_status"?: Database["public"]['Enums']["inspection_payment_status"],"price"?: number,"property_id": string,"requested_by": string,"score"?: number | null,"started_at"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["inspection_status"],"submitted_at"?: string | null,"updated_at"?: string
+                    "body": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"inspection_id": string,"question_id"?: string | null,"round": number
                   }
                   Update: {
-                    "access_mode"?: Database["public"]['Enums']["inspection_access_mode"],"access_name"?: string,"access_notes"?: string | null,"access_phone"?: string,"access_tags"?: (string)[],"assigned_at"?: string | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"category_scores"?: Json | null,"completion_confirmed_by"?: string | null,"consent_version_id"?: string | null,"created_at"?: string,"currency"?: string,"ends_at"?: string,"form_version_id"?: string | null,"id"?: string,"inspector_id"?: string | null,"number"?: number,"partner_code"?: string | null,"payment_method"?: Database["public"]['Enums']["inspection_payment_method"],"payment_status"?: Database["public"]['Enums']["inspection_payment_status"],"price"?: number,"property_id"?: string,"requested_by"?: string,"score"?: number | null,"started_at"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["inspection_status"],"submitted_at"?: string | null,"updated_at"?: string
+                    "body"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"inspection_id"?: string,"question_id"?: string | null,"round"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "inspection_review_notes_inspection_id_fkey"
+      columns: ["inspection_id"]
+isOneToOne: false
+      referencedRelation: "inspections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inspection_review_notes_question_id_fkey"
+      columns: ["question_id"]
+isOneToOne: false
+      referencedRelation: "inspection_form_questions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"inspections": {
+                  Row: {
+                    "access_mode": Database["public"]['Enums']["inspection_access_mode"],"access_name": string,"access_notes": string | null,"access_phone": string,"access_tags": (string)[],"approved_at": string | null,"approved_by": string | null,"assigned_at": string | null,"cancel_reason": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"category_scores": Json | null,"changes_requested_at": string | null,"completion_confirmed_by": string | null,"consent_version_id": string | null,"created_at": string,"currency": string,"ends_at": string,"form_version_id": string | null,"id": string,"inspector_id": string | null,"number": number,"partner_code": string | null,"payment_method": Database["public"]['Enums']["inspection_payment_method"],"payment_status": Database["public"]['Enums']["inspection_payment_status"],"price": number,"property_id": string,"requested_by": string,"resubmitted_at": string | null,"review_status": Database["public"]['Enums']["inspection_review_status"],"review_version": number,"score": number | null,"started_at": string | null,"starts_at": string,"status": Database["public"]['Enums']["inspection_status"],"submitted_at": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "access_mode": Database["public"]['Enums']["inspection_access_mode"],"access_name": string,"access_notes"?: string | null,"access_phone": string,"access_tags"?: (string)[],"approved_at"?: string | null,"approved_by"?: string | null,"assigned_at"?: string | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"category_scores"?: Json | null,"changes_requested_at"?: string | null,"completion_confirmed_by"?: string | null,"consent_version_id"?: string | null,"created_at"?: string,"currency"?: string,"ends_at": string,"form_version_id"?: string | null,"id"?: string,"inspector_id"?: string | null,"number"?: number,"partner_code"?: string | null,"payment_method": Database["public"]['Enums']["inspection_payment_method"],"payment_status"?: Database["public"]['Enums']["inspection_payment_status"],"price"?: number,"property_id": string,"requested_by": string,"resubmitted_at"?: string | null,"review_status"?: Database["public"]['Enums']["inspection_review_status"],"review_version"?: number,"score"?: number | null,"started_at"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["inspection_status"],"submitted_at"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "access_mode"?: Database["public"]['Enums']["inspection_access_mode"],"access_name"?: string,"access_notes"?: string | null,"access_phone"?: string,"access_tags"?: (string)[],"approved_at"?: string | null,"approved_by"?: string | null,"assigned_at"?: string | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"category_scores"?: Json | null,"changes_requested_at"?: string | null,"completion_confirmed_by"?: string | null,"consent_version_id"?: string | null,"created_at"?: string,"currency"?: string,"ends_at"?: string,"form_version_id"?: string | null,"id"?: string,"inspector_id"?: string | null,"number"?: number,"partner_code"?: string | null,"payment_method"?: Database["public"]['Enums']["inspection_payment_method"],"payment_status"?: Database["public"]['Enums']["inspection_payment_status"],"price"?: number,"property_id"?: string,"requested_by"?: string,"resubmitted_at"?: string | null,"review_status"?: Database["public"]['Enums']["inspection_review_status"],"review_version"?: number,"score"?: number | null,"started_at"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["inspection_status"],"submitted_at"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -700,6 +726,19 @@ isOneToOne: false
 "add_inspection_media":
 { Args: { "p_inspection_id": string,"p_kind": Database["public"]['Enums']["inspection_media_kind"],"p_mime_type": string,"p_path": string,"p_question_id": string,"p_size_bytes": number }; Returns: string
                            },
+"admin_inspection_review":
+{ Args: { "p_inspection_id": string }; Returns: Json
+                           },
+"admin_inspection_review_counts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "approved": number,"changes_requested": number,"submitted": number
+            }[]
+                           },
+"admin_inspection_reviews":
+{ Args: { "p_limit"?: number,"p_offset"?: number,"p_review_status": Database["public"]['Enums']["inspection_review_status"] }; Returns: {
+              "address_text": string,"approved_at": string,"changes_requested_at": string,"city_name": string,"id": string,"inspector_name": string,"is_inspector_active": boolean,"not_applicable_count": number,"number": number,"problem_count": number,"resubmitted_at": string,"review_status": Database["public"]['Enums']["inspection_review_status"],"score": number,"starts_at": string,"status": Database["public"]['Enums']["inspection_status"],"submitted_at": string,"total_count": number,"waiting_since": string
+            }[]
+                           },
 "admin_inspections":
 { Args: { "p_city_id"?: string,"p_from": string,"p_to": string,"p_unassigned_only"?: boolean }; Returns: {
               "access_mode": Database["public"]['Enums']["inspection_access_mode"],"access_name": string,"access_notes": string,"access_phone": string,"access_tags": (string)[],"address_text": string,"area_m2": number,"building_floors": number,"city_id": string,"city_name": string,"client_name": string,"client_phone": string,"created_at": string,"currency": string,"ends_at": string,"floor": number,"id": string,"inspector_id": string,"inspector_name": string,"number": number,"payment_status": Database["public"]['Enums']["inspection_payment_status"],"price": number,"property_type": Database["public"]['Enums']["listing_property_type"],"starts_at": string,"status": Database["public"]['Enums']["inspection_status"]
@@ -735,6 +774,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "amount": number,"role": Database["public"]['Enums']["app_role"],"total": number
             }[]
+                           },
+"approve_inspection":
+{ Args: { "p_inspection_id": string,"p_is_content_checked": boolean,"p_review_version": number }; Returns: undefined
                            },
 "assign_inspector":
 { Args: { "p_inspection_id": string,"p_inspector_id": string }; Returns: undefined
@@ -840,12 +882,17 @@ isOneToOne: false
                            },
 "inspector_agenda":
 { Args: { "p_from": string,"p_to": string }; Returns: {
-              "access_name": string,"access_notes": string,"access_phone": string,"access_tags": (string)[],"address_text": string,"answered_count": number,"area_m2": number,"building_floors": number,"city_name": string,"ends_at": string,"floor": number,"id": string,"latitude": number,"longitude": number,"number": number,"property_type": Database["public"]['Enums']["listing_property_type"],"question_count": number,"starts_at": string,"status": Database["public"]['Enums']["inspection_status"],"submitted_at": string,"year_built": number
+              "access_name": string,"access_notes": string,"access_phone": string,"access_tags": (string)[],"address_text": string,"answered_count": number,"area_m2": number,"building_floors": number,"changes_requested_at": string,"city_name": string,"ends_at": string,"floor": number,"id": string,"latitude": number,"longitude": number,"number": number,"property_type": Database["public"]['Enums']["listing_property_type"],"question_count": number,"review_status": Database["public"]['Enums']["inspection_review_status"],"starts_at": string,"status": Database["public"]['Enums']["inspection_status"],"submitted_at": string,"year_built": number
+            }[]
+                           },
+"inspector_history":
+{ Args: { "p_limit"?: number,"p_offset"?: number }; Returns: {
+              "city_name": string,"id": string,"number": number,"review_status": Database["public"]['Enums']["inspection_review_status"],"starts_at": string,"status": Database["public"]['Enums']["inspection_status"],"submitted_at": string,"total_count": number
             }[]
                            },
 "inspector_workspace":
 { Args: { "p_inspection_id": string }; Returns: {
-              "access_name": string,"access_phone": string,"address_text": string,"area_m2": number,"building_floors": number,"city_name": string,"consent_version_id": string,"ends_at": string,"floor": number,"form_version_id": string,"id": string,"inspector_name": string,"number": number,"property_type": Database["public"]['Enums']["listing_property_type"],"score": number,"started_at": string,"starts_at": string,"status": Database["public"]['Enums']["inspection_status"],"submitted_at": string,"year_built": number
+              "access_name": string,"access_phone": string,"address_text": string,"approved_at": string,"area_m2": number,"building_floors": number,"changes_requested_at": string,"city_name": string,"consent_version_id": string,"ends_at": string,"floor": number,"form_version_id": string,"id": string,"inspector_name": string,"number": number,"property_type": Database["public"]['Enums']["listing_property_type"],"review_status": Database["public"]['Enums']["inspection_review_status"],"score": number,"started_at": string,"starts_at": string,"status": Database["public"]['Enums']["inspection_status"],"submitted_at": string,"year_built": number
             }[]
                            },
 "list_my_favorite_listings":
@@ -917,6 +964,9 @@ isOneToOne: false
 "reorder_listing_photos":
 { Args: { "p_listing_id": string,"p_photo_ids": (string)[] }; Returns: undefined
                            },
+"request_inspection_changes":
+{ Args: { "p_inspection_id": string,"p_notes": Json,"p_review_version": number }; Returns: undefined
+                           },
 "request_online_report_pdf_variant":
 { Args: { "p_locale": string,"p_owner_id"?: string,"p_report_id": string,"p_token"?: string }; Returns: Json
                            },
@@ -936,6 +986,9 @@ isOneToOne: false
                            },
 "restore_inspection_form_version":
 { Args: { "p_form_version_id": string }; Returns: string
+                           },
+"resubmit_inspection":
+{ Args: { "p_inspection_id": string }; Returns: undefined
                            },
 "revoke_report_share_link":
 { Args: { "p_report_id": string }; Returns: undefined
@@ -1045,10 +1098,13 @@ isOneToOne: false
                            },
 "unblock_user":
 { Args: { "p_user_id": string }; Returns: undefined
+                           },
+"withdraw_inspection_changes":
+{ Args: { "p_inspection_id": string,"p_review_version": number }; Returns: undefined
                            }
           }
           Enums: {
-            "app_role": "user"|"admin"|"inspector","form_version_status": "draft"|"published"|"archived","inspection_access_mode": "self"|"other","inspection_answer": "good"|"acceptable"|"problem"|"not_applicable","inspection_event_kind": "booked"|"rescheduled"|"assigned"|"unassigned"|"cancelled"|"started"|"submitted","inspection_media_kind": "photo"|"video","inspection_payment_method": "card"|"apple_pay"|"google_pay","inspection_payment_status": "unpaid"|"paid"|"refunded","inspection_required_media": "photo"|"video"|"none","inspection_status": "scheduled"|"inspector_assigned"|"in_progress"|"completed"|"book_ready"|"cancelled","inspector_exception_kind": "day_off"|"leave"|"training"|"other","listing_building_service": "administration"|"cleaning"|"security"|"video_surveillance","listing_building_type": "apartment_block"|"house_villa","listing_comfort": "first"|"second"|"third"|"luxury","listing_cooling": "air_conditioning"|"fan_heaters"|"fan_coils","listing_decision": "approved"|"rejected"|"blocked","listing_decision_reason": "photos"|"personal_data"|"price_area"|"description"|"contact_details"|"duplicate"|"unavailable"|"rules","listing_furnishing": "furnished"|"unfurnished"|"partly_furnished","listing_heating": "building_boiler"|"own_boiler"|"convector"|"infrared_panels"|"district_heating"|"heat_pump"|"solar_panels","listing_house_type": "detached"|"duplex"|"triplex"|"terraced"|"other","listing_interior_condition": "renovated"|"good"|"needs_renovation","listing_partitioning": "detached"|"semi_detached"|"non_detached"|"circular","listing_pets": "allowed"|"not_allowed","listing_pool": "own"|"shared","listing_property_type": "apartment"|"house","listing_status": "draft"|"pending_approval"|"approved"|"rejected"|"blocked"|"suspended","listing_transaction": "sale"|"rent","listing_utility": "water"|"sewerage"|"gas"|"electricity"|"cable_tv"|"internet","listing_verification": "physical"|"smartcheck"|"none","listing_yard": "yard"|"shared_yard"|"garden","online_report_status": "pending_payment"|"queued"|"generating"|"ready"|"failed","scoring_kind": "online"|"inspection","snapshot_status": "building"|"ready"|"failed"|"superseded"
+            "app_role": "user"|"admin"|"inspector","form_version_status": "draft"|"published"|"archived","inspection_access_mode": "self"|"other","inspection_answer": "good"|"acceptable"|"problem"|"not_applicable","inspection_event_kind": "booked"|"rescheduled"|"assigned"|"unassigned"|"cancelled"|"started"|"submitted"|"changes_requested"|"changes_withdrawn"|"resubmitted"|"approved","inspection_media_kind": "photo"|"video","inspection_payment_method": "card"|"apple_pay"|"google_pay","inspection_payment_status": "unpaid"|"paid"|"refunded","inspection_required_media": "photo"|"video"|"none","inspection_review_status": "not_submitted"|"submitted"|"changes_requested"|"approved","inspection_status": "scheduled"|"inspector_assigned"|"in_progress"|"completed"|"book_ready"|"cancelled","inspector_exception_kind": "day_off"|"leave"|"training"|"other","listing_building_service": "administration"|"cleaning"|"security"|"video_surveillance","listing_building_type": "apartment_block"|"house_villa","listing_comfort": "first"|"second"|"third"|"luxury","listing_cooling": "air_conditioning"|"fan_heaters"|"fan_coils","listing_decision": "approved"|"rejected"|"blocked","listing_decision_reason": "photos"|"personal_data"|"price_area"|"description"|"contact_details"|"duplicate"|"unavailable"|"rules","listing_furnishing": "furnished"|"unfurnished"|"partly_furnished","listing_heating": "building_boiler"|"own_boiler"|"convector"|"infrared_panels"|"district_heating"|"heat_pump"|"solar_panels","listing_house_type": "detached"|"duplex"|"triplex"|"terraced"|"other","listing_interior_condition": "renovated"|"good"|"needs_renovation","listing_partitioning": "detached"|"semi_detached"|"non_detached"|"circular","listing_pets": "allowed"|"not_allowed","listing_pool": "own"|"shared","listing_property_type": "apartment"|"house","listing_status": "draft"|"pending_approval"|"approved"|"rejected"|"blocked"|"suspended","listing_transaction": "sale"|"rent","listing_utility": "water"|"sewerage"|"gas"|"electricity"|"cable_tv"|"internet","listing_verification": "physical"|"smartcheck"|"none","listing_yard": "yard"|"shared_yard"|"garden","online_report_status": "pending_payment"|"queued"|"generating"|"ready"|"failed","scoring_kind": "online"|"inspection","snapshot_status": "building"|"ready"|"failed"|"superseded"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1168,7 +1224,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["user", "admin", "inspector"],"form_version_status": ["draft", "published", "archived"],"inspection_access_mode": ["self", "other"],"inspection_answer": ["good", "acceptable", "problem", "not_applicable"],"inspection_event_kind": ["booked", "rescheduled", "assigned", "unassigned", "cancelled", "started", "submitted"],"inspection_media_kind": ["photo", "video"],"inspection_payment_method": ["card", "apple_pay", "google_pay"],"inspection_payment_status": ["unpaid", "paid", "refunded"],"inspection_required_media": ["photo", "video", "none"],"inspection_status": ["scheduled", "inspector_assigned", "in_progress", "completed", "book_ready", "cancelled"],"inspector_exception_kind": ["day_off", "leave", "training", "other"],"listing_building_service": ["administration", "cleaning", "security", "video_surveillance"],"listing_building_type": ["apartment_block", "house_villa"],"listing_comfort": ["first", "second", "third", "luxury"],"listing_cooling": ["air_conditioning", "fan_heaters", "fan_coils"],"listing_decision": ["approved", "rejected", "blocked"],"listing_decision_reason": ["photos", "personal_data", "price_area", "description", "contact_details", "duplicate", "unavailable", "rules"],"listing_furnishing": ["furnished", "unfurnished", "partly_furnished"],"listing_heating": ["building_boiler", "own_boiler", "convector", "infrared_panels", "district_heating", "heat_pump", "solar_panels"],"listing_house_type": ["detached", "duplex", "triplex", "terraced", "other"],"listing_interior_condition": ["renovated", "good", "needs_renovation"],"listing_partitioning": ["detached", "semi_detached", "non_detached", "circular"],"listing_pets": ["allowed", "not_allowed"],"listing_pool": ["own", "shared"],"listing_property_type": ["apartment", "house"],"listing_status": ["draft", "pending_approval", "approved", "rejected", "blocked", "suspended"],"listing_transaction": ["sale", "rent"],"listing_utility": ["water", "sewerage", "gas", "electricity", "cable_tv", "internet"],"listing_verification": ["physical", "smartcheck", "none"],"listing_yard": ["yard", "shared_yard", "garden"],"online_report_status": ["pending_payment", "queued", "generating", "ready", "failed"],"scoring_kind": ["online", "inspection"],"snapshot_status": ["building", "ready", "failed", "superseded"]
+            "app_role": ["user", "admin", "inspector"],"form_version_status": ["draft", "published", "archived"],"inspection_access_mode": ["self", "other"],"inspection_answer": ["good", "acceptable", "problem", "not_applicable"],"inspection_event_kind": ["booked", "rescheduled", "assigned", "unassigned", "cancelled", "started", "submitted", "changes_requested", "changes_withdrawn", "resubmitted", "approved"],"inspection_media_kind": ["photo", "video"],"inspection_payment_method": ["card", "apple_pay", "google_pay"],"inspection_payment_status": ["unpaid", "paid", "refunded"],"inspection_required_media": ["photo", "video", "none"],"inspection_review_status": ["not_submitted", "submitted", "changes_requested", "approved"],"inspection_status": ["scheduled", "inspector_assigned", "in_progress", "completed", "book_ready", "cancelled"],"inspector_exception_kind": ["day_off", "leave", "training", "other"],"listing_building_service": ["administration", "cleaning", "security", "video_surveillance"],"listing_building_type": ["apartment_block", "house_villa"],"listing_comfort": ["first", "second", "third", "luxury"],"listing_cooling": ["air_conditioning", "fan_heaters", "fan_coils"],"listing_decision": ["approved", "rejected", "blocked"],"listing_decision_reason": ["photos", "personal_data", "price_area", "description", "contact_details", "duplicate", "unavailable", "rules"],"listing_furnishing": ["furnished", "unfurnished", "partly_furnished"],"listing_heating": ["building_boiler", "own_boiler", "convector", "infrared_panels", "district_heating", "heat_pump", "solar_panels"],"listing_house_type": ["detached", "duplex", "triplex", "terraced", "other"],"listing_interior_condition": ["renovated", "good", "needs_renovation"],"listing_partitioning": ["detached", "semi_detached", "non_detached", "circular"],"listing_pets": ["allowed", "not_allowed"],"listing_pool": ["own", "shared"],"listing_property_type": ["apartment", "house"],"listing_status": ["draft", "pending_approval", "approved", "rejected", "blocked", "suspended"],"listing_transaction": ["sale", "rent"],"listing_utility": ["water", "sewerage", "gas", "electricity", "cable_tv", "internet"],"listing_verification": ["physical", "smartcheck", "none"],"listing_yard": ["yard", "shared_yard", "garden"],"online_report_status": ["pending_payment", "queued", "generating", "ready", "failed"],"scoring_kind": ["online", "inspection"],"snapshot_status": ["building", "ready", "failed", "superseded"]
           }
         }
 } as const

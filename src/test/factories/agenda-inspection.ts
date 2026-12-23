@@ -27,6 +27,8 @@ export function buildAgendaInspection(overrides: Partial<AgendaInspection> = {})
     answered_count: 0,
     question_count: 44,
     submitted_at: null,
+    review_status: 'not_submitted',
+    changes_requested_at: null,
     ...overrides,
   };
 }

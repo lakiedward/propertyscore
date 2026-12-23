@@ -369,7 +369,11 @@
         "unassigned": "Inspector retras",
         "cancelled": "Anulată",
         "started": "Inspecție începută",
-        "submitted": "Inspecție trimisă la verificare"
+        "submitted": "Inspecție trimisă la verificare",
+        "changes_requested": "Trimisă înapoi la inspector",
+        "changes_withdrawn": "Cerere de completare retrasă",
+        "resubmitted": "Retrimisă la verificare",
+        "approved": "Raport aprobat"
       }
     },
     "locked": "Inspecția a avut loc. Nu mai poate fi reprogramată sau anulată.",
