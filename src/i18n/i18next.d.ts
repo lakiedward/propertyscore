@@ -4,6 +4,7 @@ import type roFieldInspection from './locales/ro/fieldInspection.json';
 import type roSmartCheck from './locales/ro/smartCheck.json';
 import type roHome from './locales/ro/home.json';
 import type roInspectionForm from './locales/ro/inspectionForm.json';
+import type roInspectionReview from './locales/ro/inspectionReview.json';
 import type roInspections from './locales/ro/inspections.json';
 import type roListings from './locales/ro/listings.json';
 import type roModeration from './locales/ro/moderation.json';
@@ -25,6 +26,7 @@ declare module 'i18next' {
       inspections: typeof roInspections;
       inspectionForm: typeof roInspectionForm;
       fieldInspection: typeof roFieldInspection;
+      inspectionReview: typeof roInspectionReview;
     };
   }
 }

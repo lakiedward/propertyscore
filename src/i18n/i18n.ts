@@ -35,6 +35,7 @@ export const FEATURE_NAMESPACES = [
   'inspections',
   'inspectionForm',
   'fieldInspection',
+  'inspectionReview',
 ] as const;
 export type FeatureNamespace = (typeof FEATURE_NAMESPACES)[number];
 
