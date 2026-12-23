@@ -190,6 +190,9 @@ deno_version = 2
 [functions.shared-report-pdf]
 verify_jwt = false
 
+[functions.inspection-file-links]
+verify_jwt = false
+
 [analytics]
 enabled = false
 port = 54327

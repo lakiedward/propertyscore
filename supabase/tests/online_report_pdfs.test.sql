@@ -123,9 +123,9 @@ select throws_ok(
 );
 
 select results_eq(
-  $$ select name from storage.objects where bucket_id = 'online-report-pdfs' $$,
-  $$ values ('11111111-1111-1111-1111-111111111111/d0000000-0000-4000-8000-000000000001.pdf') $$,
-  'The owner reads the PDF of their ready report and nothing that is not linked to a report'
+  $$ select count(*)::int from storage.objects where bucket_id = 'online-report-pdfs' $$,
+  $$ values (0) $$,
+  'The owner gets their PDF only through a short link from the server'
 );
 
 select throws_ok(

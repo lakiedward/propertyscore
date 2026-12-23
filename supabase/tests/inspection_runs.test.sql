@@ -175,12 +175,14 @@ select lives_ok(
 
 select set_config('storage.allow_delete_query', 'true', true);
 
+select set_config('storage.operation', 'storage.object.delete_many', true);
 delete from storage.objects
 where name = 'd0000000-0000-4000-8000-000000000005/question/photo-1.webp';
+select set_config('storage.operation', '', true);
 
 select is(
-  (select count(*)::int from storage.objects
-   where name = 'd0000000-0000-4000-8000-000000000005/question/photo-1.webp'),
+  (select count(*)::int
+   from public.readable_inspection_files(array['d0000000-0000-4000-8000-000000000005/question/photo-1.webp'])),
   1,
   'A registered file cannot be deleted straight from storage'
 );
@@ -242,7 +244,8 @@ select is(
 );
 
 select is(
-  (select count(*)::int from storage.objects where bucket_id = 'inspection-media'),
+  (select count(*)::int
+   from public.readable_inspection_files(array['d0000000-0000-4000-8000-000000000005/question/photo-1.webp'])),
   0,
   'The customer sees no inspection file'
 );
@@ -260,7 +263,7 @@ select is(
 );
 
 select ok(
-  (select count(*) from storage.objects where bucket_id = 'inspection-media') > 0,
+  exists (select 1 from public.readable_inspection_files(array['d0000000-0000-4000-8000-000000000005/question/photo-1.webp'])),
   'An admin reads the inspection files'
 );
 

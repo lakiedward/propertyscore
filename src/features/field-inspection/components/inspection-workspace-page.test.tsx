@@ -353,19 +353,15 @@ describe('InspectionWorkspacePage', { timeout: 20_000 }, () => {
   it('falls back to the full photo when it has no thumbnail', async () => {
     const inspection = startedInspection();
     server.use(
-      http.post(supabaseUrl('/storage/v1/object/sign/inspection-media'), () =>
-        HttpResponse.json([
-          {
-            path: PHOTO.path,
-            signedURL: `/object/sign/inspection-media/${PHOTO.path}?token=t`,
-            error: null,
-          },
-          {
-            path: PHOTO.path.replace(/\.webp$/u, '-thumb.webp'),
-            signedURL: null,
-            error: 'Either the object does not exist or you do not have access to it',
-          },
-        ]),
+      http.post(supabaseUrl('/functions/v1/inspection-file-links'), () =>
+        HttpResponse.json({
+          links: [
+            {
+              path: PHOTO.path,
+              signedPath: `/storage/v1/object/sign/inspection-media/${PHOTO.path}?token=t`,
+            },
+          ],
+        }),
       ),
       ...workspaceHandlers({
         inspection,

@@ -958,6 +958,9 @@ isOneToOne: false
 "publish_inspection_form":
 { Args: { "p_form_version_id": string }; Returns: undefined
                            },
+"readable_inspection_files":
+{ Args: { "p_paths": (string)[] }; Returns: string[]
+                           },
 "refuse_inspection_consent":
 { Args: { "p_inspection_id": string,"p_note"?: string }; Returns: undefined
                            },

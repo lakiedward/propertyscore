@@ -577,7 +577,7 @@ select is(
     (select count(*) from public.inspections where id = 'd0000000-0000-4000-8000-000000000005')
     + (select count(*) from public.inspection_answers where inspection_id = 'd0000000-0000-4000-8000-000000000005')
     + (select count(*) from public.inspection_consents where inspection_id = 'd0000000-0000-4000-8000-000000000005')
-    + (select count(*) from storage.objects where name = 'd0000000-0000-4000-8000-000000000005/question/past.webp')
+    + (select count(*) from public.readable_inspection_files(array['d0000000-0000-4000-8000-000000000005/question/past.webp']))
   )::int,
   4,
   'A current inspector reads their inspection, answers, consent and files'
@@ -643,7 +643,7 @@ select is(
 );
 
 select is(
-  (select count(*)::int from storage.objects where name = 'd0000000-0000-4000-8000-000000000005/question/past.webp'),
+  (select count(*)::int from public.readable_inspection_files(array['d0000000-0000-4000-8000-000000000005/question/past.webp'])),
   0,
   'A former inspector cannot read the inspection files'
 );
