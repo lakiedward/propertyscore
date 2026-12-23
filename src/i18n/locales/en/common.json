@@ -135,7 +135,7 @@
       "inspection_not_startable": "The inspection can start only on the visit day, at most one hour early.",
       "consent_incomplete": "Tick every consent section.",
       "signature_missing": "The signature did not upload. Try again.",
-      "form_not_published": "The form or the agreement is not published. Tell the office.",
+      "form_not_published": "The form or the agreement is not published. Tell the administrator.",
       "inspection_not_in_progress": "The inspection is not in progress.",
       "question_not_in_form": "The question is not part of this inspection's form.",
       "note_too_long": "The note is over 2,000 characters.",
