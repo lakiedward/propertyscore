@@ -113,7 +113,8 @@
     "heading": "Runda {{round}} · {{date}}",
     "round": "Observație, runda {{round}}",
     "question": "Întrebarea {{number}}",
-    "general": "General"
+    "general": "General",
+    "withdrawn": "Runda {{round}} · {{date}} · cerere retrasă"
   },
   "agreement": {
     "title": "Acordul semnat",

@@ -42,7 +42,23 @@ export function AgendaStartButton({ inspection, look, now }: AgendaStartButtonPr
     );
   }
 
-  const isSent = inspection.status === 'completed' || inspection.status === 'book_ready';
+  if (inspection.status === 'completed' || inspection.status === 'book_ready') {
+    return (
+      <Button asChild variant="outline" size={size} className="w-full">
+        <Link
+          to="/field/inspections/$inspectionId"
+          params={{ inspectionId: inspection.id }}
+          search={{}}
+        >
+          {t('agenda.sent', {
+            time: inspection.submitted_at ? formatDate(inspection.submitted_at, TIME) : '',
+          })}
+          <ArrowRightIcon aria-hidden />
+        </Link>
+      </Button>
+    );
+  }
+
   const startsFrom = startWindowOpensAt(inspection.starts_at);
   const isSameDay = bucharestDay(startsFrom) === bucharestDay(now);
 
@@ -55,30 +71,24 @@ export function AgendaStartButton({ inspection, look, now }: AgendaStartButtonPr
       className={cn(
         !isHero && 'w-full',
         isHero
-          ? 'disabled:border-dashed disabled:border-on-inverse/35 disabled:bg-transparent disabled:text-on-inverse-muted'
+          ? 'h-auto min-h-10 max-w-full flex-wrap py-1.5 disabled:border-dashed disabled:border-on-inverse/35 disabled:bg-transparent disabled:text-on-inverse-muted'
           : 'disabled:border-dashed disabled:border-border-strong disabled:bg-card disabled:text-muted-foreground',
       )}
     >
-      {isSent
-        ? t('agenda.sent', {
-            time: inspection.submitted_at ? formatDate(inspection.submitted_at, TIME) : '',
-          })
-        : t(isHero ? 'agenda.next.start' : 'agenda.start')}
-      {isSent ? null : (
-        <span
-          className={cn(
-            'rounded-full px-2 py-0.5 text-meta font-bold',
-            isHero ? 'bg-on-inverse/12 text-cta' : 'bg-surface-alt text-brand',
-          )}
-        >
-          {t('agenda.startsFrom', {
-            time: formatDate(
-              startsFrom,
-              isSameDay ? TIME : { weekday: 'short', hour: '2-digit', minute: '2-digit' },
-            ),
-          })}
-        </span>
-      )}
+      {t(isHero ? 'agenda.next.start' : 'agenda.start')}
+      <span
+        className={cn(
+          'rounded-full px-2 py-0.5 text-meta font-bold',
+          isHero ? 'bg-on-inverse/12 text-cta' : 'bg-surface-alt text-brand',
+        )}
+      >
+        {t('agenda.startsFrom', {
+          time: formatDate(
+            startsFrom,
+            isSameDay ? TIME : { weekday: 'short', hour: '2-digit', minute: '2-digit' },
+          ),
+        })}
+      </span>
     </Button>
   );
 }

@@ -6,9 +6,10 @@ import { notesByRound } from '../inspection-review.utils';
 type ReviewRoundsProps = {
   notes: readonly ReviewNote[];
   numbers: ReadonlyMap<string, string>;
+  withdrawnRound: number | null;
 };
 
-export function ReviewRounds({ notes, numbers }: ReviewRoundsProps) {
+export function ReviewRounds({ notes, numbers, withdrawnRound }: ReviewRoundsProps) {
   const { t } = useTranslation('inspectionReview');
 
   return (
@@ -18,7 +19,7 @@ export function ReviewRounds({ notes, numbers }: ReviewRoundsProps) {
         return (
           <li key={round} className="flex flex-col gap-1.5">
             <span className="text-small font-bold">
-              {t('rounds.heading', {
+              {t(round === withdrawnRound ? 'rounds.withdrawn' : 'rounds.heading', {
                 round,
                 date: first ? formatDateTime(first.created_at) : '',
               })}

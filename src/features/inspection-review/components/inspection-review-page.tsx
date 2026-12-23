@@ -28,6 +28,7 @@ import {
   hasUnreadableMedia,
   onlyQuestions,
   toNotesPayload,
+  withdrawnRound,
 } from '../inspection-review.utils';
 import { ReviewActions, type ApproveBlock } from './review-actions';
 import { ReviewAgreement } from './review-agreement';
@@ -43,6 +44,7 @@ const SECTION_CLASS =
 
 const UNDO_TOAST = {
   duration: 10_000,
+  className: 'max-lg:mb-[calc(6rem+env(safe-area-inset-bottom))]',
   classNames: { actionButton: 'touch-target' },
 } as const;
 
@@ -206,7 +208,11 @@ export function InspectionReviewPage() {
               </CollapsibleSectionTrigger>
             </h3>
             <CollapsibleContent>
-              <ReviewRounds notes={review.notes} numbers={numbers} />
+              <ReviewRounds
+                notes={review.notes}
+                numbers={numbers}
+                withdrawnRound={withdrawnRound(review)}
+              />
             </CollapsibleContent>
           </CollapsibleSection>
         ) : null}

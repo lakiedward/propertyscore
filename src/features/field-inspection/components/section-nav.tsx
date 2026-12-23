@@ -1,12 +1,17 @@
 import { Link } from '@tanstack/react-router';
 import { cva } from 'class-variance-authority';
-import { PenLineIcon } from 'lucide-react';
+import { MessageSquareWarningIcon, PenLineIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { localizedText } from '@/i18n/localized';
 import { CategoryIcon } from '@/components/inspection/category-icon';
 import { formatDate } from '@/i18n/format';
 import { cn } from '@/lib/utils';
-import { CONSENT_SECTION, type Progress, type Workspace } from '../field-inspection.types';
+import {
+  CONSENT_SECTION,
+  type Progress,
+  type Workspace,
+  type WorkspaceReviewNote,
+} from '../field-inspection.types';
 import { formatInspectionScore, scoreTone, type CategoryGroup } from '../field-inspection.utils';
 
 const itemClass =
@@ -33,11 +38,19 @@ type SectionNavProps = {
   workspace: Workspace;
   groups: readonly CategoryGroup[];
   progress: Progress | undefined;
+  notes: readonly WorkspaceReviewNote[];
   current: string | undefined;
   language: string;
 };
 
-export function SectionNav({ workspace, groups, progress, current, language }: SectionNavProps) {
+export function SectionNav({
+  workspace,
+  groups,
+  progress,
+  notes,
+  current,
+  language,
+}: SectionNavProps) {
   const { t } = useTranslation('fieldInspection');
   const { inspection, consent } = workspace;
   const isSigned = consent !== null;
@@ -73,6 +86,9 @@ export function SectionNav({ workspace, groups, progress, current, language }: S
         const isActive = current === category.key;
         const isComplete = questions.length > 0 && done === questions.length;
         const name = localizedText(category.name_ro, category.name_en, language);
+        const hasNotes = questions.some((question) =>
+          notes.some((note) => note.question_id === question.id),
+        );
         const content = (
           <>
             <span className={tile(isActive, isComplete)}>
@@ -88,6 +104,13 @@ export function SectionNav({ workspace, groups, progress, current, language }: S
                 })}
               </span>
             </span>
+            {hasNotes ? (
+              <MessageSquareWarningIcon
+                role="img"
+                aria-label={t('nav.hasNotes')}
+                className="size-4.5 shrink-0 text-warning"
+              />
+            ) : null}
             {stats?.score !== null && stats?.score !== undefined ? (
               <strong className={cn('text-small tabular-nums', scoreTone(stats.score))}>
                 {formatInspectionScore(stats.score)}

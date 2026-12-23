@@ -3,10 +3,11 @@ import { AppError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase/client';
 import { toAppError } from '@/lib/supabase/errors';
 import { progressSchema } from '../field-inspection.schemas';
-import type {
-  InspectionAnswer,
-  InspectionMediaKind,
-  WorkspaceInspection,
+import {
+  HISTORY_PAGE_SIZE,
+  type InspectionAnswer,
+  type InspectionMediaKind,
+  type WorkspaceInspection,
 } from '../field-inspection.types';
 
 const CATEGORY_COLUMNS = 'id, key, position, name_ro, name_en, icon, weight' as const;
@@ -22,6 +23,8 @@ const ANSWER_COLUMNS = 'question_id, answer, note' as const;
 const MEDIA_COLUMNS = 'id, question_id, kind, path, created_at' as const;
 
 const CONSENT_COLUMNS = 'language, signer_name, signed_at' as const;
+
+const REVIEW_NOTE_COLUMNS = 'id, question_id, round, body, created_at' as const;
 
 const VERSION_ID_COLUMNS = 'id' as const;
 
@@ -47,26 +50,36 @@ export async function getWorkspace(inspectionId: string) {
     throw new AppError('not_found', 'Inspection not found for this inspector');
   }
 
-  const [formVersionId, consentVersionId, answers, media, consent] = await Promise.all([
-    inspection.form_version_id === null
-      ? publishedId('inspection_form_versions')
-      : Promise.resolve(inspection.form_version_id),
-    inspection.consent_version_id === null
-      ? publishedId('consent_versions')
-      : Promise.resolve(inspection.consent_version_id),
-    supabase.from('inspection_answers').select(ANSWER_COLUMNS).eq('inspection_id', inspectionId),
-    supabase
-      .from('inspection_media')
-      .select(MEDIA_COLUMNS)
-      .eq('inspection_id', inspectionId)
-      .order('created_at'),
-    supabase
-      .from('inspection_consents')
-      .select(CONSENT_COLUMNS)
-      .eq('inspection_id', inspectionId)
-      .maybeSingle(),
-  ]);
-  for (const result of [answers, media, consent]) {
+  const [formVersionId, consentVersionId, answers, media, consent, reviewNotes] = await Promise.all(
+    [
+      inspection.form_version_id === null
+        ? publishedId('inspection_form_versions')
+        : Promise.resolve(inspection.form_version_id),
+      inspection.consent_version_id === null
+        ? publishedId('consent_versions')
+        : Promise.resolve(inspection.consent_version_id),
+      supabase.from('inspection_answers').select(ANSWER_COLUMNS).eq('inspection_id', inspectionId),
+      supabase
+        .from('inspection_media')
+        .select(MEDIA_COLUMNS)
+        .eq('inspection_id', inspectionId)
+        .order('created_at'),
+      supabase
+        .from('inspection_consents')
+        .select(CONSENT_COLUMNS)
+        .eq('inspection_id', inspectionId)
+        .maybeSingle(),
+      inspection.review_status === 'changes_requested'
+        ? supabase
+            .from('inspection_review_notes')
+            .select(REVIEW_NOTE_COLUMNS)
+            .eq('inspection_id', inspectionId)
+            .order('round', { ascending: false })
+            .order('created_at')
+        : Promise.resolve({ data: [], error: null }),
+    ],
+  );
+  for (const result of [answers, media, consent, reviewNotes]) {
     if (result.error) throw toAppError(result.error);
   }
 
@@ -77,6 +90,7 @@ export async function getWorkspace(inspectionId: string) {
     answers: answers.data ?? [],
     media: media.data ?? [],
     consent: consent.data,
+    reviewNotes: reviewNotes.data ?? [],
   };
 }
 
@@ -198,4 +212,18 @@ export async function submitInspection(input: { inspectionId: string; ownerName:
     p_owner_name: input.ownerName,
   });
   if (error) throw toAppError(error);
+}
+
+export async function resubmitInspection(inspectionId: string) {
+  const { error } = await supabase.rpc('resubmit_inspection', { p_inspection_id: inspectionId });
+  if (error) throw toAppError(error);
+}
+
+export async function listInspectorHistory(page: number) {
+  const { data, error } = await supabase.rpc('inspector_history', {
+    p_limit: HISTORY_PAGE_SIZE,
+    p_offset: page * HISTORY_PAGE_SIZE,
+  });
+  if (error) throw toAppError(error);
+  return { items: data, total: data[0]?.total_count ?? 0 };
 }

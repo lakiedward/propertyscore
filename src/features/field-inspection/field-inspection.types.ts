@@ -39,11 +39,19 @@ export type WorkspaceAnswer = Workspace['answers'][number];
 
 export type WorkspaceMedia = Workspace['media'][number];
 
+export type WorkspaceReviewNote = Workspace['reviewNotes'][number];
+
+export type UnsavedNotes = Partial<Record<string, { note: string; hasFailed: boolean }>>;
+
+export type HistoryItem = Database['public']['Functions']['inspector_history']['Returns'][number];
+
 export type Progress = Awaited<ReturnType<typeof getProgress>>;
 
 export type CategoryProgress = Progress['categories'][number];
 
 export const CONSENT_SECTION = 'consent';
+
+export const HISTORY_PAGE_SIZE = 20;
 
 export const PHOTO_MAX_EDGE = 1920;
 

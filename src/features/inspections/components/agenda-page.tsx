@@ -17,10 +17,12 @@ import {
   directionsUrl,
   inspectionsOn,
   nextInspection,
+  splitAgenda,
 } from '../inspection.utils';
 import { AgendaCard } from './agenda-card';
 import { AgendaStartButton } from './agenda-start-button';
 import { AgendaContact } from './agenda-contact';
+import { AgendaTodo } from './agenda-todo';
 
 const route = getRouteApi('/_authenticated/field/');
 
@@ -29,7 +31,8 @@ export function AgendaPage() {
   const { day } = route.useSearch();
   const navigate = route.useNavigate();
   const [now] = useState(() => new Date());
-  const { data: inspections } = useSuspenseQuery(inspectionQueries.agenda(agendaRange(now)));
+  const { data: agenda } = useSuspenseQuery(inspectionQueries.agenda(agendaRange(now)));
+  const { toComplete, byDay: inspections } = splitAgenda(agenda, now);
   const shown = inspectionsOn(inspections, day, now);
   const next = nextInspection(inspections, now);
   const bounds = agendaDayBounds(day, now);
@@ -38,6 +41,7 @@ export function AgendaPage() {
 
   return (
     <div className="flex flex-col gap-5">
+      {toComplete.length > 0 ? <AgendaTodo inspections={toComplete} /> : null}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <NextInspection inspection={next} now={now} />
         <div className="grid grid-cols-3 gap-3">

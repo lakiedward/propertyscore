@@ -104,6 +104,7 @@ const RPC_REASONS: Readonly<Record<string, AppErrorReason>> = {
   owner_name_required: 'owner_name_required',
   inspection_incomplete: 'inspection_incomplete',
   inspection_review_changed: 'inspection_review_changed',
+  inspection_changes_not_requested: 'inspection_changes_not_requested',
   inspector_not_active: 'inspector_not_active',
   content_check_required: 'content_check_required',
   review_notes_invalid: 'review_notes_invalid',

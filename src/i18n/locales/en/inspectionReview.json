@@ -110,7 +110,8 @@
     "heading": "Round {{round}} · {{date}}",
     "round": "Note, round {{round}}",
     "question": "Question {{number}}",
-    "general": "General"
+    "general": "General",
+    "withdrawn": "Round {{round}} · {{date}} · request withdrawn"
   },
   "agreement": {
     "title": "Signed agreement",

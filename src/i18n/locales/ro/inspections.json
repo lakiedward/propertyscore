@@ -47,7 +47,14 @@
     "startsFrom": "de la {{time}}",
     "inProgress": "În lucru · {{answered}}/{{total}}",
     "continue": "Continuă",
-    "sent": "Trimis · {{time}}"
+    "sent": "Trimis · {{time}}",
+    "todo": {
+      "title": "De completat ({{count}})",
+      "name": "#{{number}} · {{address}}",
+      "requested": "Completări cerute {{when}}",
+      "started": "Începută pe {{date}} · {{answered}}/{{total}}",
+      "complete": "Completează"
+    }
   },
   "booking": {
     "pageTitle": "Programează inspecția Property Fizic",

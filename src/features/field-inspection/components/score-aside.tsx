@@ -1,3 +1,4 @@
+import { useIsMutating } from '@tanstack/react-query';
 import { SendIcon, SquareIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,16 +7,21 @@ import { Link } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import { inspectionEditKeys } from '../api/field-inspection.queries';
 import type { Progress, Workspace } from '../field-inspection.types';
 import {
   answerOf,
-  firstCategoryWith,
+  firstQuestionWith,
   formatInspectionScore,
   isMediaMissing,
+  isWorkspaceEditable,
+  missingPublication,
+  questionAnchor,
   scoreTone,
   type CategoryGroup,
 } from '../field-inspection.utils';
 import { OwnerConfirmDialog } from './owner-confirm-dialog';
+import { ResubmitAction, type Resubmission } from './resubmit-action';
 
 type ScoreAsideProps = {
   workspace: Workspace;
@@ -25,6 +31,7 @@ type ScoreAsideProps = {
   hasProgressError: boolean;
   onRetryProgress: () => void;
   language: string;
+  resubmit: Resubmission;
 };
 
 export function ScoreAside({
@@ -35,6 +42,7 @@ export function ScoreAside({
   hasProgressError,
   onRetryProgress,
   language,
+  resubmit,
 }: ScoreAsideProps) {
   const { t } = useTranslation('fieldInspection');
   const { t: tCommon } = useTranslation('common');
@@ -47,13 +55,19 @@ export function ScoreAside({
   const total = progress?.total ?? groups.reduce((sum, group) => sum + group.questions.length, 0);
   const unanswered = total - answered;
   const missingMedia = progress?.missing_media ?? 0;
-  const isOpen = inspection.status === 'in_progress';
+  const isOpen = isWorkspaceEditable(inspection);
+  const isRequested = inspection.review_status === 'changes_requested';
+  const editKeys = inspectionEditKeys(inspection.id).map((key) => JSON.stringify(key));
+  const isSaving =
+    useIsMutating({
+      predicate: (mutation) => editKeys.includes(JSON.stringify(mutation.options.mutationKey)),
+    }) > 0;
   const canSubmit = isOpen && unanswered === 0 && missingMedia === 0;
-  const firstUnanswered = firstCategoryWith(
+  const firstUnanswered = firstQuestionWith(
     groups,
     (question) => !answerOf(answers, question.id)?.answer,
   );
-  const firstMissingMedia = firstCategoryWith(groups, (question) =>
+  const firstMissingMedia = firstQuestionWith(groups, (question) =>
     isMediaMissing(question, answerOf(answers, question.id)?.answer, media),
   );
   const missing = [
@@ -61,22 +75,25 @@ export function ScoreAside({
       ? {
           key: 'answers',
           label: t('aside.unanswered', { count: unanswered }),
-          section: firstUnanswered.key,
+          place: firstUnanswered,
         }
       : null,
     missingMedia > 0 && firstMissingMedia
       ? {
           key: 'media',
           label: t('aside.missingMedia', { count: missingMedia }),
-          section: firstMissingMedia.key,
+          place: firstMissingMedia,
         }
       : null,
   ].filter((item) => item !== null);
+  const describedBy = isSigned && missing.length > 0 ? missingId : undefined;
 
   return (
     <aside aria-label={t('aside.label')} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2 rounded-xl bg-surface-inverse p-4.5 text-on-inverse">
-        <span className="text-caption font-bold text-on-photo-faint">{t('aside.provisional')}</span>
+        <span className="text-caption font-bold text-on-photo-faint">
+          {t(isSigned && !isOpen ? 'aside.sent' : 'aside.provisional')}
+        </span>
         {hasProgressError ? (
           <div role="alert" className="flex flex-col items-start gap-2">
             <span className="text-small font-bold">{t('aside.progressError')}</span>
@@ -167,8 +184,9 @@ export function ScoreAside({
                 <Link
                   to="/field/inspections/$inspectionId"
                   params={{ inspectionId: inspection.id }}
-                  search={{ section: item.section }}
-                  className="flex min-h-9 items-center gap-2 rounded-sm text-small font-semibold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
+                  search={{ section: item.place.category.key }}
+                  hash={questionAnchor(item.place.question.id)}
+                  className="flex min-h-11 items-center gap-2 rounded-sm text-small font-semibold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
                 >
                   <SquareIcon aria-hidden className="size-4 text-warning" />
                   {item.label}
@@ -178,12 +196,20 @@ export function ScoreAside({
           </ul>
         </section>
       ) : null}
-      {isOpen || !isSigned ? (
+      {isRequested ? (
+        <ResubmitAction
+          resubmit={resubmit}
+          isSaving={isSaving}
+          isDisabled={!canSubmit}
+          describedBy={describedBy}
+        />
+      ) : isOpen || !isSigned ? (
         <>
           <Button
             type="button"
             className="w-full"
             disabled={!canSubmit}
+            aria-describedby={describedBy}
             onClick={() => {
               setIsConfirmOpen(true);
             }}
@@ -191,7 +217,7 @@ export function ScoreAside({
             <SendIcon aria-hidden />
             {t('aside.submit')}
           </Button>
-          {isSigned ? null : (
+          {isSigned || missingPublication(workspace) ? null : (
             <p className="text-center text-caption text-muted-foreground">{t('aside.notSigned')}</p>
           )}
           <OwnerConfirmDialog

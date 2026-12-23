@@ -32,5 +32,12 @@ export function useAutosavedNote(saved: string, save: (note: string) => void) {
     [],
   );
 
-  return { note, setNote };
+  const flush = (isRetry = false) => {
+    if (isRetry || note !== lastSaved.current) {
+      lastSaved.current = note;
+      save(note);
+    }
+  };
+
+  return { note, setNote, flush };
 }

@@ -7,8 +7,10 @@ import type {
   InspectionAnswer,
   WorkspaceAnswer,
   WorkspaceCategory,
+  WorkspaceInspection,
   WorkspaceMedia,
   WorkspaceQuestion,
+  WorkspaceReviewNote,
   WorkspaceState,
 } from './field-inspection.types';
 
@@ -50,11 +52,36 @@ export function missingPublication({
   return consentVersionId === null ? 'agreement' : null;
 }
 
-export function firstCategoryWith(
+export function firstQuestionWith(
   groups: readonly CategoryGroup[],
   isPending: (question: NumberedQuestion) => boolean,
-): WorkspaceCategory | undefined {
-  return groups.find((group) => group.questions.some(isPending))?.category;
+): { category: WorkspaceCategory; question: NumberedQuestion } | undefined {
+  for (const { category, questions } of groups) {
+    const question = questions.find(isPending);
+    if (question) {
+      return { category, question };
+    }
+  }
+  return undefined;
+}
+
+export function questionAnchor(questionId: string): string {
+  return `question-${questionId}`;
+}
+
+export function isWorkspaceEditable({
+  status,
+  review_status,
+}: Pick<WorkspaceInspection, 'status' | 'review_status'>): boolean {
+  return status === 'in_progress' || review_status === 'changes_requested';
+}
+
+export function splitReviewNotes(notes: readonly WorkspaceReviewNote[]) {
+  const currentRound = Math.max(0, ...notes.map((note) => note.round));
+  return {
+    current: notes.filter((note) => note.round === currentRound),
+    earlier: notes.filter((note) => note.round !== currentRound),
+  };
 }
 
 export function scoreTone(score: number | null | undefined) {

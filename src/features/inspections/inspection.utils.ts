@@ -49,6 +49,31 @@ export function inspectionsOn(
   });
 }
 
+export function needsCompletion(inspection: AgendaInspection, now: Date): boolean {
+  return (
+    inspection.review_status === 'changes_requested' ||
+    (inspection.status === 'in_progress' &&
+      bucharestDay(new Date(inspection.starts_at)) !== bucharestDay(now))
+  );
+}
+
+function requestedAtOf(inspection: AgendaInspection): string {
+  return inspection.changes_requested_at ?? inspection.starts_at;
+}
+
+export function splitAgenda(inspections: readonly AgendaInspection[], now: Date) {
+  const pending = inspections.filter((inspection) => needsCompletion(inspection, now));
+  return {
+    toComplete: [
+      ...pending
+        .filter((item) => item.review_status === 'changes_requested')
+        .toSorted((a, b) => requestedAtOf(a).localeCompare(requestedAtOf(b))),
+      ...pending.filter((item) => item.review_status !== 'changes_requested'),
+    ],
+    byDay: inspections.filter((inspection) => !needsCompletion(inspection, now)),
+  };
+}
+
 export function nextInspection(
   inspections: readonly AgendaInspection[],
   now: Date,
@@ -179,12 +204,13 @@ export function currentInspectionOf(
   now: Date,
 ): AgendaInspection | undefined {
   const today = bucharestDay(now);
+  const isToday = (item: AgendaInspection) => bucharestDay(new Date(item.starts_at)) === today;
+  const { toComplete } = splitAgenda(agenda, now);
   return (
-    agenda.find((item) => item.status === 'in_progress') ??
-    agenda.find(
-      (item) =>
-        item.status === 'inspector_assigned' && bucharestDay(new Date(item.starts_at)) === today,
-    )
+    agenda.find((item) => item.status === 'in_progress' && isToday(item)) ??
+    agenda.find((item) => item.status === 'inspector_assigned' && isToday(item)) ??
+    toComplete.find((item) => item.status === 'in_progress') ??
+    toComplete[0]
   );
 }
 

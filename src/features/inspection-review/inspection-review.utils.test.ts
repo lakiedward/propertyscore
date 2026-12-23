@@ -8,6 +8,7 @@ import {
   onlyQuestions,
   thumbUrl,
   toNotesPayload,
+  withdrawnRound,
 } from './inspection-review.utils';
 
 const groups = groupQuestionsByCategory(workspaceCategories, workspaceQuestions);
@@ -35,6 +36,16 @@ describe('inspection review utils', () => {
       [2, 1],
       [1, 2],
     ]);
+  });
+
+  it('marks the last round as withdrawn only when nothing was sent after it', () => {
+    const notes = [note('a', 1), note('b', 2)];
+    const state = { review_status: 'submitted', resubmitted_at: null, notes } as const;
+    expect(withdrawnRound(state)).toBe(2);
+    expect(withdrawnRound({ ...state, resubmitted_at: '2026-12-19T10:00:00.000Z' })).toBe(2);
+    expect(withdrawnRound({ ...state, resubmitted_at: '2026-12-21T10:00:00.000Z' })).toBeNull();
+    expect(withdrawnRound({ ...state, review_status: 'changes_requested' })).toBeNull();
+    expect(withdrawnRound({ ...state, notes: [] })).toBeNull();
   });
 
   it('keeps the question numbers when only some questions are shown', () => {

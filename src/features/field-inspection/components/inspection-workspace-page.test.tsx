@@ -541,6 +541,7 @@ describe('InspectionWorkspacePage', { timeout: 20_000 }, () => {
 
         expect(await screen.findByRole('alert')).toHaveTextContent(ro.consent.unpublished[missing]);
         expect(screen.getByRole('button', { name: ro.consent.sign })).toBeDisabled();
+        expect(screen.queryByText(ro.aside.notSigned)).not.toBeInTheDocument();
         expect(
           screen.queryByRole('img', { name: ro.consent.signatureArea }),
         ).not.toBeInTheDocument();
@@ -622,6 +623,11 @@ describe('InspectionWorkspacePage', { timeout: 20_000 }, () => {
 
       expect(await screen.findByRole('alert')).toHaveTextContent(ro.consent.unpublished.agreement);
       expect(removed).not.toBeNull();
+      await waitFor(() => {
+        expect(
+          screen.getByText(ro.consent.unpublished.agreement, { selector: 'p[tabindex]' }),
+        ).toHaveFocus();
+      });
 
       consentRows = [{ id: 'cv2', version: 2 }];
       await queryClient.invalidateQueries();

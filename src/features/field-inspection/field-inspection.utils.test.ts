@@ -4,6 +4,7 @@ import {
   isMediaMissing,
   missingPublication,
   scoreTone,
+  splitReviewNotes,
 } from './field-inspection.utils';
 import type { WorkspaceMedia, WorkspaceQuestion } from './field-inspection.types';
 
@@ -38,6 +39,19 @@ describe('field inspection utils', () => {
     expect(isMediaMissing(photo, 'good', media)).toBe(true);
     expect(isMediaMissing(photo, 'not_applicable', media)).toBe(false);
     expect(isMediaMissing(question('n', 'a', 0), 'problem', [])).toBe(false);
+  });
+
+  it('takes the latest round as the current one', () => {
+    const note = (id: string, round: number) => ({
+      id,
+      round,
+      question_id: null,
+      body: id,
+      created_at: '2026-11-25T08:00:00Z',
+    });
+    const { current, earlier } = splitReviewNotes([note('b', 2), note('a', 1), note('c', 2)]);
+    expect(current.map((item) => item.id)).toEqual(['b', 'c']);
+    expect(earlier.map((item) => item.id)).toEqual(['a']);
   });
 
   it('colours a score by band', () => {

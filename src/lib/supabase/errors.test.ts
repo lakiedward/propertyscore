@@ -90,6 +90,7 @@ describe('toAppError', () => {
     ['media_limit_reached', undefined],
     ['media_type_invalid', undefined],
     ['inspection_incomplete', undefined],
+    ['inspection_changes_not_requested', undefined],
     ['inspector_has_open_inspection', undefined],
     ['owner_name_required', 'ownerName'],
     ['note_too_long', 'note'],
