@@ -49,7 +49,7 @@ export function inspectionsOn(
   });
 }
 
-export function needsCompletion(inspection: AgendaInspection, now: Date): boolean {
+function needsCompletion(inspection: AgendaInspection, now: Date): boolean {
   return (
     inspection.review_status === 'changes_requested' ||
     (inspection.status === 'in_progress' &&

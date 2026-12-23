@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { CalendarDaysIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { formatDate, formatDateTime } from '@/i18n/format';
+import { formatDateTime } from '@/i18n/format';
 import { cn } from '@/lib/utils';
 import type { WorkspaceInspection } from '../field-inspection.types';
 import { formatInspectionScore } from '../field-inspection.utils';
@@ -15,9 +15,7 @@ type SubmittedStateProps = {
 export function SubmittedState({ inspection, isWithdrawn }: SubmittedStateProps) {
   const { t } = useTranslation('fieldInspection');
   const { submitted_at: submittedAt, approved_at: approvedAt, score } = inspection;
-  const sentTime = submittedAt
-    ? formatDate(submittedAt, { hour: '2-digit', minute: '2-digit' })
-    : '';
+  const wasReturned = inspection.changes_requested_at !== null;
 
   return (
     <div
@@ -37,7 +35,9 @@ export function SubmittedState({ inspection, isWithdrawn }: SubmittedStateProps)
           ? t('withdrawn.title')
           : approvedAt
             ? t('submitted.approved', { date: formatDateTime(approvedAt) })
-            : t('submitted.title', { time: sentTime })}
+            : submittedAt && !wasReturned
+              ? t('submitted.title', { date: formatDateTime(submittedAt) })
+              : t('submitted.titleNoDate')}
       </strong>
       <p className="text-body-sm">
         {isWithdrawn

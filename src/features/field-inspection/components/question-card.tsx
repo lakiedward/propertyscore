@@ -30,7 +30,7 @@ import {
   type InspectionAnswer,
   type InspectionMediaKind,
   type WorkspaceAnswer,
-  type UnsavedNotes,
+  type UnsavedAnswer,
   type WorkspaceMedia,
   type WorkspaceReviewNote,
 } from '../field-inspection.types';
@@ -83,7 +83,7 @@ type QuestionCardProps = {
   media: readonly WorkspaceMedia[];
   photoUrls: Partial<Record<string, string>> | undefined;
   reviewNotes: readonly WorkspaceReviewNote[];
-  unsavedNote: UnsavedNotes[string];
+  unsaved: UnsavedAnswer | undefined;
   language: string;
   isEditable: boolean;
 };
@@ -95,7 +95,7 @@ export function QuestionCard({
   media,
   photoUrls,
   reviewNotes,
-  unsavedNote,
+  unsaved,
   language,
   isEditable,
 }: QuestionCardProps) {
@@ -107,8 +107,8 @@ export function QuestionCard({
   const saveAnswer = useSaveAnswer(inspectionId);
   const addMedia = useAddMedia(inspectionId);
   const removeMedia = useRemoveMedia(inspectionId);
-  const current = answer?.answer ?? null;
-  const initialNote = unsavedNote?.note ?? answer?.note ?? '';
+  const current = (isEditable ? unsaved?.answer : null) ?? answer?.answer ?? null;
+  const initialNote = unsaved?.note ?? answer?.note ?? '';
   const { note, setNote, flush } = useAutosavedNote(initialNote, (value) => {
     saveAnswer.mutate({ questionId: question.id, answer: null, note: value });
   });
@@ -245,7 +245,7 @@ export function QuestionCard({
           })}
         </ToggleGroup>
       </div>
-      {isEditable || media.length > 0 || isMissing || isNoteOpen ? (
+      {isEditable || media.length > 0 || isMissing || isNoteOpen || unsaved?.hasFailed ? (
         <div className="flex flex-col gap-3 border-t border-border-subtle bg-background px-4.5 py-3">
           {isEditable ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -345,7 +345,7 @@ export function QuestionCard({
                 value={note}
                 maxLength={NOTE_MAX}
                 readOnly={!isEditable}
-                aria-describedby={`${baseId}-note-hint`}
+                aria-describedby={isEditable ? `${baseId}-note-hint` : undefined}
                 placeholder={t('question.notePlaceholder')}
                 onBlur={() => {
                   if (isEditable) {
@@ -361,35 +361,39 @@ export function QuestionCard({
                   {t('question.noteHint')}
                 </p>
               ) : null}
-              {unsavedNote?.hasFailed ? (
-                <div
-                  role="alert"
-                  className="flex flex-wrap items-center gap-x-3 gap-y-1 text-small"
-                >
-                  <span className="font-bold text-destructive">
-                    {t(isEditable ? 'question.noteUnsaved' : 'question.noteUnsavedCopy')}
-                  </span>
-                  {isEditable ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="touch-target"
-                      onClick={() => {
-                        flush(true);
-                      }}
-                    >
-                      {tCommon('actions.retry')}
-                    </Button>
-                  ) : null}
-                </div>
-              ) : null}
             </Field>
+          ) : null}
+          {unsaved?.hasFailed ? (
+            <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-small">
+              <span className="font-bold text-destructive">
+                {t(`question.${isEditable ? 'unsaved' : 'unsavedClosed'}.${unsavedPart(unsaved)}`)}
+              </span>
+              {isEditable ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="touch-target"
+                  onClick={() => {
+                    flush(true);
+                  }}
+                >
+                  {tCommon('actions.retry')}
+                </Button>
+              ) : null}
+            </div>
           ) : null}
         </div>
       ) : null}
     </article>
   );
+}
+
+function unsavedPart({ answer, note }: UnsavedAnswer) {
+  if (answer === null) {
+    return 'note';
+  }
+  return note === '' ? 'answer' : 'both';
 }
 
 function numberedMedia(media: readonly WorkspaceMedia[]) {

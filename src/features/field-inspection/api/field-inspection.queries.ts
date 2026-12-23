@@ -18,7 +18,8 @@ import {
   PHOTO_THUMB_MAX_EDGE,
   type InspectionAnswer,
   type InspectionMediaKind,
-  type UnsavedNotes,
+  type UnsavedAnswer,
+  type UnsavedAnswers,
   type WorkspaceState,
 } from '../field-inspection.types';
 import {
@@ -71,10 +72,10 @@ export const fieldInspectionQueries = {
       queryFn: () => getWorkspaceContent(formVersionId, consentVersionId),
       staleTime: 'static',
     }),
-  unsavedNotes: (inspectionId: string) =>
+  unsavedAnswers: (inspectionId: string) =>
     queryOptions({
-      queryKey: [...fieldInspectionQueries.all(), 'unsaved-notes', inspectionId],
-      queryFn: (): UnsavedNotes => ({}),
+      queryKey: [...fieldInspectionQueries.all(), 'unsaved-answers', inspectionId],
+      queryFn: (): UnsavedAnswers => ({}),
       initialData: {},
       staleTime: 'static',
       gcTime: Infinity,
@@ -121,19 +122,24 @@ export function inspectionEditKeys(inspectionId: string) {
   return [SAVE_ANSWER_KEY, ADD_MEDIA_KEY, REMOVE_MEDIA_KEY].map((key) => [...key, inspectionId]);
 }
 
-function updateUnsavedNotes(
+function updateUnsavedAnswers(
   queryClient: QueryClient,
   inspectionId: string,
-  update: (current: UnsavedNotes) => UnsavedNotes,
+  update: (current: UnsavedAnswers) => UnsavedAnswers,
 ) {
   queryClient.setQueryData(
-    fieldInspectionQueries.unsavedNotes(inspectionId).queryKey,
-    (current: UnsavedNotes | undefined) => update(current ?? {}),
+    fieldInspectionQueries.unsavedAnswers(inspectionId).queryKey,
+    (current: UnsavedAnswers | undefined) => update(current ?? {}),
   );
 }
 
-function withoutSavedNote(current: UnsavedNotes, questionId: string, note: string): UnsavedNotes {
-  return current[questionId]?.note === note
+function withoutSaved(
+  current: UnsavedAnswers,
+  questionId: string,
+  sent: Pick<UnsavedAnswer, 'answer' | 'note'>,
+): UnsavedAnswers {
+  const entry = current[questionId];
+  return entry?.note === sent.note && entry.answer === sent.answer
     ? Object.fromEntries(Object.entries(current).filter(([id]) => id !== questionId))
     : current;
 }
@@ -169,15 +175,28 @@ export function useStartInspection(inspectionId: string) {
 export function useSaveAnswer(inspectionId: string) {
   const queryClient = useQueryClient();
   const workspaceKey = fieldInspectionQueries.workspace(inspectionId).queryKey;
+  const unsavedKey = fieldInspectionQueries.unsavedAnswers(inspectionId).queryKey;
   return useMutation({
     mutationKey: [...SAVE_ANSWER_KEY, inspectionId],
-    mutationFn: (input: { questionId: string; answer: InspectionAnswer | null; note: string }) =>
-      saveAnswer({ inspectionId, ...input }),
+    mutationFn: async (input: {
+      questionId: string;
+      answer: InspectionAnswer | null;
+      note: string;
+    }) => {
+      const unsaved = queryClient.getQueryData(unsavedKey)?.[input.questionId];
+      const sent = { answer: input.answer ?? unsaved?.answer ?? null, note: input.note };
+      await saveAnswer({ inspectionId, questionId: input.questionId, ...sent });
+      return sent;
+    },
     meta: { silent: true },
     onMutate: async (input) => {
-      updateUnsavedNotes(queryClient, inspectionId, (current) => ({
+      updateUnsavedAnswers(queryClient, inspectionId, (current) => ({
         ...current,
-        [input.questionId]: { note: input.note, hasFailed: false },
+        [input.questionId]: {
+          answer: input.answer ?? current[input.questionId]?.answer ?? null,
+          note: input.note,
+          hasFailed: false,
+        },
       }));
       await queryClient.cancelQueries({ queryKey: workspaceKey });
       queryClient.setQueryData(workspaceKey, (current: WorkspaceState | undefined) => {
@@ -198,18 +217,19 @@ export function useSaveAnswer(inspectionId: string) {
         };
       });
     },
-    onSuccess: (_data, input) => {
-      updateUnsavedNotes(queryClient, inspectionId, (current) =>
-        withoutSavedNote(current, input.questionId, input.note),
+    onSuccess: (sent, input) => {
+      updateUnsavedAnswers(queryClient, inspectionId, (current) =>
+        withoutSaved(current, input.questionId, sent),
       );
     },
     onError: (error, input) => {
       showEditError(error);
-      updateUnsavedNotes(queryClient, inspectionId, (current) =>
-        current[input.questionId]?.note === input.note
-          ? { ...current, [input.questionId]: { note: input.note, hasFailed: true } }
-          : current,
-      );
+      updateUnsavedAnswers(queryClient, inspectionId, (current) => {
+        const entry = current[input.questionId];
+        return entry?.note === input.note && (input.answer ?? entry.answer) === entry.answer
+          ? { ...current, [input.questionId]: { ...entry, hasFailed: true } }
+          : current;
+      });
       return queryClient.invalidateQueries({ queryKey: workspaceKey });
     },
     onSettled: async () => {
@@ -309,14 +329,27 @@ export function useResubmitInspection(inspectionId: string) {
   const invalidate = useInvalidateInspection(inspectionId);
   return useMutation({
     mutationFn: async (requestedAt: string | null) => {
-      const unsaved = queryClient.getQueryData<UnsavedNotes>(
-        fieldInspectionQueries.unsavedNotes(inspectionId).queryKey,
+      const unsaved = queryClient.getQueryData<UnsavedAnswers>(
+        fieldInspectionQueries.unsavedAnswers(inspectionId).queryKey,
       );
       for (const [questionId, entry] of Object.entries(unsaved ?? {})) {
         if (entry) {
-          await saveAnswer({ inspectionId, questionId, answer: null, note: entry.note });
-          updateUnsavedNotes(queryClient, inspectionId, (current) =>
-            withoutSavedNote(current, questionId, entry.note),
+          try {
+            await saveAnswer({
+              inspectionId,
+              questionId,
+              answer: entry.answer,
+              note: entry.note,
+            });
+          } catch (error) {
+            updateUnsavedAnswers(queryClient, inspectionId, (current) => ({
+              ...current,
+              [questionId]: { ...entry, hasFailed: true },
+            }));
+            throw error;
+          }
+          updateUnsavedAnswers(queryClient, inspectionId, (current) =>
+            withoutSaved(current, questionId, entry),
           );
         }
       }

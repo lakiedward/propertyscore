@@ -52,7 +52,7 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
   const language = i18n.language;
   const groups = groupQuestionsByCategory(workspace.categories, workspace.questions);
   const isRequested = inspection.review_status === 'changes_requested';
-  const currentNotes = splitReviewNotes(workspace.reviewNotes).current;
+  const currentNotes = splitReviewNotes(workspace.reviewNotes, groups).current;
   const [seenRequestAt, setSeenRequestAt] = useState(
     isRequested ? inspection.changes_requested_at : null,
   );

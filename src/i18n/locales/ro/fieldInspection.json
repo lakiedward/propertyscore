@@ -80,8 +80,16 @@
     "videoTooLarge": "Clipul are peste 50 MB. Filmează unul mai scurt.",
     "fileTypeInvalid": "Formatul fișierului nu e acceptat.",
     "noteHint": "Clientul vede nota în raport. Scrie doar ce ai constatat. Nu trece nume, telefoane sau alte date personale, nici despre vecini.",
-    "noteUnsaved": "Nota nu s-a salvat.",
-    "noteUnsavedCopy": "Nota nu s-a salvat. O poți copia de aici."
+    "unsaved": {
+      "note": "Nota nu s-a salvat.",
+      "answer": "Răspunsul nu s-a salvat.",
+      "both": "Răspunsul și nota nu s-au salvat."
+    },
+    "unsavedClosed": {
+      "note": "Nota nu s-a salvat. O poți copia de aici.",
+      "answer": "Ultimul răspuns ales nu s-a salvat.",
+      "both": "Ultimul răspuns ales și nota nu s-au salvat. Nota o poți copia de aici."
+    }
   },
   "section": {
     "weightLine": "{{weight}}% din notă · {{done}}/{{total}} · notă {{score}}",
@@ -119,12 +127,13 @@
     "confirming": "Se trimite…"
   },
   "submitted": {
-    "title": "Trimis la review · {{time}}",
+    "title": "Trimis la review · {{date}}",
     "text": "Administratorul verifică răspunsurile și media. Dacă cere completări, inspecția apare sus în agendă, la „De completat”.",
     "score": "Nota trimisă: {{score}} / 10",
     "back": "Înapoi la agendă",
     "approved": "Aprobată · {{date}}",
-    "approvedText": "Răspunsurile și nota nu se mai pot schimba."
+    "approvedText": "Răspunsurile și nota nu se mai pot schimba.",
+    "titleNoDate": "Trimis la review"
   },
   "current": {
     "emptyTitle": "Nu ai o inspecție în lucru",
@@ -148,7 +157,8 @@
     "title": "Retrimiți inspecția?",
     "text": "Administratorul o verifică din nou. După retrimitere nu mai poți schimba răspunsurile, doar dacă îți cere iar completări.",
     "saving": "Se salvează…",
-    "done": "Inspecția a fost retrimisă."
+    "done": "Inspecția a fost retrimisă.",
+    "unsaved": "Ce ai schimbat la întrebarea {{number}} nu s-a salvat, deci inspecția nu a fost retrimisă. Verifică internetul și încearcă din nou."
   },
   "withdrawn": {
     "title": "Cererea a fost retrasă",

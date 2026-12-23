@@ -76,11 +76,18 @@ export function isWorkspaceEditable({
   return status === 'in_progress' || review_status === 'changes_requested';
 }
 
-export function splitReviewNotes(notes: readonly WorkspaceReviewNote[]) {
-  const currentRound = Math.max(0, ...notes.map((note) => note.round));
+export function splitReviewNotes(
+  notes: readonly WorkspaceReviewNote[],
+  groups: readonly CategoryGroup[],
+) {
+  const questionIds = groups.flatMap(({ questions }) => questions.map((question) => question.id));
+  const placeOf = ({ question_id: questionId }: WorkspaceReviewNote) =>
+    questionId === null ? -1 : questionIds.indexOf(questionId);
+  const ordered = notes.toSorted((a, b) => b.round - a.round || placeOf(a) - placeOf(b));
+  const currentRound = ordered[0]?.round;
   return {
-    current: notes.filter((note) => note.round === currentRound),
-    earlier: notes.filter((note) => note.round !== currentRound),
+    current: ordered.filter((note) => note.round === currentRound),
+    earlier: ordered.filter((note) => note.round !== currentRound),
   };
 }
 

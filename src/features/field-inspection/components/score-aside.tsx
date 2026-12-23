@@ -1,13 +1,12 @@
-import { useIsMutating } from '@tanstack/react-query';
+import { useIsMutating, useQuery } from '@tanstack/react-query';
 import { SendIcon, SquareIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { localizedText } from '@/i18n/localized';
-import { Link } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { inspectionEditKeys } from '../api/field-inspection.queries';
+import { fieldInspectionQueries, inspectionEditKeys } from '../api/field-inspection.queries';
 import type { Progress, Workspace } from '../field-inspection.types';
 import {
   answerOf,
@@ -16,11 +15,11 @@ import {
   isMediaMissing,
   isWorkspaceEditable,
   missingPublication,
-  questionAnchor,
   scoreTone,
   type CategoryGroup,
 } from '../field-inspection.utils';
 import { OwnerConfirmDialog } from './owner-confirm-dialog';
+import { QuestionLink } from './question-link';
 import { ResubmitAction, type Resubmission } from './resubmit-action';
 
 type ScoreAsideProps = {
@@ -63,10 +62,14 @@ export function ScoreAside({
       predicate: (mutation) => editKeys.includes(JSON.stringify(mutation.options.mutationKey)),
     }) > 0;
   const canSubmit = isOpen && unanswered === 0 && missingMedia === 0;
-  const firstUnanswered = firstQuestionWith(
+  const { data: unsaved } = useQuery(fieldInspectionQueries.unsavedAnswers(inspection.id));
+  const firstUnsaved = firstQuestionWith(
     groups,
-    (question) => !answerOf(answers, question.id)?.answer,
+    (question) => unsaved[question.id]?.hasFailed === true,
   );
+  const firstUnanswered =
+    firstQuestionWith(groups, (question) => !answerOf(answers, question.id)?.answer) ??
+    firstUnsaved;
   const firstMissingMedia = firstQuestionWith(groups, (question) =>
     isMediaMissing(question, answerOf(answers, question.id)?.answer, media),
   );
@@ -181,16 +184,15 @@ export function ScoreAside({
           <ul className="flex flex-col">
             {missing.map((item) => (
               <li key={item.key}>
-                <Link
-                  to="/field/inspections/$inspectionId"
-                  params={{ inspectionId: inspection.id }}
-                  search={{ section: item.place.category.key }}
-                  hash={questionAnchor(item.place.question.id)}
+                <QuestionLink
+                  inspectionId={inspection.id}
+                  section={item.place.category.key}
+                  questionId={item.place.question.id}
                   className="flex min-h-11 items-center gap-2 rounded-sm text-small font-semibold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
                 >
                   <SquareIcon aria-hidden className="size-4 text-warning" />
                   {item.label}
-                </Link>
+                </QuestionLink>
               </li>
             ))}
           </ul>
@@ -199,6 +201,7 @@ export function ScoreAside({
       {isRequested ? (
         <ResubmitAction
           resubmit={resubmit}
+          unsavedNumber={firstUnsaved?.question.number}
           isSaving={isSaving}
           isDisabled={!canSubmit}
           describedBy={describedBy}

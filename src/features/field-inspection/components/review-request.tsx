@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router';
 import { ArrowRightIcon, MessageSquareWarningIcon } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,7 +6,8 @@ import { CollapsibleSectionTrigger } from '@/components/layout/collapsible-secti
 import { CollapsibleContent } from '@/components/ui/collapsible';
 import { formatDate, formatDateTime } from '@/i18n/format';
 import type { WorkspaceReviewNote } from '../field-inspection.types';
-import { questionAnchor, splitReviewNotes, type CategoryGroup } from '../field-inspection.utils';
+import { splitReviewNotes, type CategoryGroup } from '../field-inspection.utils';
+import { QuestionLink } from './question-link';
 
 type ReviewRequestProps = {
   inspectionId: string;
@@ -19,7 +19,7 @@ type ReviewRequestProps = {
 export function ReviewRequest({ inspectionId, requestedAt, notes, groups }: ReviewRequestProps) {
   const { t } = useTranslation('fieldInspection');
   const titleId = useId();
-  const { current, earlier } = splitReviewNotes(notes);
+  const { current, earlier } = splitReviewNotes(notes, groups);
   const placeOf = (questionId: string | null) => {
     for (const { category, questions } of groups) {
       const question = questions.find((item) => item.id === questionId);
@@ -54,11 +54,10 @@ export function ReviewRequest({ inspectionId, requestedAt, notes, groups }: Revi
           return (
             <li key={note.id} className="rounded-lg bg-card px-3 py-2 text-small">
               {place ? (
-                <Link
-                  to="/field/inspections/$inspectionId"
-                  params={{ inspectionId }}
-                  search={{ section: place.section }}
-                  hash={questionAnchor(place.question.id)}
+                <QuestionLink
+                  inspectionId={inspectionId}
+                  section={place.section}
+                  questionId={place.question.id}
                   className="flex min-h-11 items-center justify-between gap-2 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring"
                 >
                   <span className="flex min-w-0 flex-col">
@@ -68,7 +67,7 @@ export function ReviewRequest({ inspectionId, requestedAt, notes, groups }: Revi
                     <span className="wrap-anywhere whitespace-pre-line">{note.body}</span>
                   </span>
                   <ArrowRightIcon aria-hidden className="size-4 shrink-0 text-brand" />
-                </Link>
+                </QuestionLink>
               ) : (
                 <span className="flex flex-col">
                   <strong>{t('changes.general')}</strong>

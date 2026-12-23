@@ -78,8 +78,16 @@
     "videoTooLarge": "The clip is over 50 MB. Record a shorter one.",
     "fileTypeInvalid": "This file type is not accepted.",
     "noteHint": "The client sees this note in the report. Write only what you observed. Do not include names, phone numbers or other personal data, including about neighbours.",
-    "noteUnsaved": "The note was not saved.",
-    "noteUnsavedCopy": "The note was not saved. You can copy it from here."
+    "unsaved": {
+      "note": "The note was not saved.",
+      "answer": "The answer was not saved.",
+      "both": "The answer and the note were not saved."
+    },
+    "unsavedClosed": {
+      "note": "The note was not saved. You can copy it from here.",
+      "answer": "The last answer you chose was not saved.",
+      "both": "The last answer you chose and the note were not saved. You can copy the note from here."
+    }
   },
   "section": {
     "weightLine": "{{weight}}% of the grade · {{done}}/{{total}} · grade {{score}}",
@@ -115,12 +123,13 @@
     "confirming": "Sending…"
   },
   "submitted": {
-    "title": "Sent for review · {{time}}",
+    "title": "Sent for review · {{date}}",
     "text": "The administrator checks the answers and media. If changes are requested, the inspection appears at the top of the agenda, under “To complete”.",
     "score": "Grade sent: {{score}} / 10",
     "back": "Back to the agenda",
     "approved": "Approved · {{date}}",
-    "approvedText": "The answers and the grade can no longer be changed."
+    "approvedText": "The answers and the grade can no longer be changed.",
+    "titleNoDate": "Sent for review"
   },
   "current": {
     "emptyTitle": "No inspection in progress",
@@ -128,7 +137,7 @@
     "toAgenda": "Open the agenda"
   },
   "changes": {
-    "title": "Changes requested",
+    "title": "To complete",
     "text": "The administrator asked for changes.",
     "textAt": "The administrator asked for changes on {{date}}.",
     "question": "Question {{number}}",
@@ -143,7 +152,8 @@
     "title": "Send the inspection again?",
     "text": "The administrator checks it again. After that you cannot change the answers, unless you are asked for more changes.",
     "saving": "Saving…",
-    "done": "The inspection was sent again."
+    "done": "The inspection was sent again.",
+    "unsaved": "Your change to question {{number}} was not saved, so the inspection was not sent again. Check your connection and try again."
   },
   "withdrawn": {
     "title": "The request was withdrawn",
@@ -159,7 +169,7 @@
     "status": {
       "not_submitted": "Not sent",
       "submitted": "In review",
-      "changes_requested": "Changes requested",
+      "changes_requested": "To complete",
       "approved": "Approved"
     }
   },

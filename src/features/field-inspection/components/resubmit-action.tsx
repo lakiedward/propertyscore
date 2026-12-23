@@ -15,6 +15,7 @@ export type Resubmission = {
 
 type ResubmitActionProps = {
   resubmit: Resubmission;
+  unsavedNumber: string | undefined;
   isSaving: boolean;
   isDisabled: boolean;
   describedBy: string | undefined;
@@ -22,6 +23,7 @@ type ResubmitActionProps = {
 
 export function ResubmitAction({
   resubmit,
+  unsavedNumber,
   isSaving,
   isDisabled,
   describedBy,
@@ -60,7 +62,11 @@ export function ResubmitAction({
       >
         {resubmit.error ? (
           <Alert tone="error">
-            <AlertDescription>{errorMessage(resubmit.error)}</AlertDescription>
+            <AlertDescription>
+              {unsavedNumber === undefined
+                ? errorMessage(resubmit.error)
+                : t('resubmit.unsaved', { number: unsavedNumber })}
+            </AlertDescription>
           </Alert>
         ) : null}
       </ConfirmDialog>

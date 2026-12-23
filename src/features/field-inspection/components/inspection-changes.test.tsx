@@ -223,13 +223,118 @@ describe('requested changes', { timeout: 20_000 }, () => {
     const note = await screen.findByRole('textbox', { name: ro.question.noteLabel });
     await user.type(note, ' Uscată.');
     await user.tab();
-    expect(await screen.findByText(ro.question.noteUnsaved)).toBeInTheDocument();
+    expect(await screen.findByText(ro.question.unsaved.note)).toBeInTheDocument();
 
     await user.click(await confirmResubmit(user));
     const dialog = screen.getByRole('alertdialog', { name: ro.resubmit.title });
-    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      ro.resubmit.unsaved.replace('{{number}}', '02'),
+    );
     expect(resubmitted).toBe(0);
     expect(note).toHaveValue('O pată mică. Uscată.');
+  });
+
+  it('keeps an unsaved answer, blocks the resubmission until it is saved, then sends it', async () => {
+    let isDown = false;
+    const calls: unknown[] = [];
+    const { user } = await openWorkspace(REQUESTED, {
+      path: '?section=struct',
+      before: [
+        http.post(supabaseUrl('/rest/v1/rpc/inspector_workspace'), () =>
+          isDown ? HttpResponse.error() : undefined,
+        ),
+        http.post(supabaseUrl('/rest/v1/rpc/save_inspection_answer'), async ({ request }) => {
+          if (isDown) {
+            return HttpResponse.error();
+          }
+          calls.push(await request.json());
+          return new HttpResponse(null, { status: 204 });
+        }),
+        http.post(supabaseUrl('/rest/v1/rpc/resubmit_inspection'), () => {
+          calls.push('resubmit');
+          return new HttpResponse(null, { status: 204 });
+        }),
+      ],
+    });
+
+    const question = await screen.findByRole('article', { name: firstQuestion?.text_ro });
+    isDown = true;
+    await user.click(within(question).getByRole('radio', { name: ro.question.answers.acceptable }));
+    expect(await within(question).findByText(ro.question.unsaved.answer)).toBeInTheDocument();
+    expect(
+      within(question).getByRole('radio', { name: ro.question.answers.acceptable }),
+    ).toBeChecked();
+
+    const confirm = await confirmResubmit(user);
+    await user.click(confirm);
+    const dialog = screen.getByRole('alertdialog', { name: ro.resubmit.title });
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      ro.resubmit.unsaved.replace('{{number}}', '01'),
+    );
+    expect(calls).toEqual([]);
+
+    isDown = false;
+    await user.click(within(dialog).getByRole('button', { name: ro.resubmit.action }));
+    await waitFor(() => {
+      expect(calls).toEqual([
+        expect.objectContaining({ p_question_id: 'wq1', p_answer: 'acceptable' }),
+        'resubmit',
+      ]);
+    });
+  });
+
+  it('sends the unsaved answer again on retry', async () => {
+    let isDown = true;
+    const saved: unknown[] = [];
+    const { user } = await openWorkspace(REQUESTED, {
+      path: '?section=struct',
+      before: [
+        http.post(supabaseUrl('/rest/v1/rpc/save_inspection_answer'), async ({ request }) => {
+          if (isDown) {
+            return HttpResponse.error();
+          }
+          saved.push(await request.json());
+          return new HttpResponse(null, { status: 204 });
+        }),
+      ],
+    });
+
+    const question = await screen.findByRole('article', { name: firstQuestion?.text_ro });
+    const problem = within(question).getByRole('radio', { name: ro.question.answers.problem });
+    await user.click(problem);
+    expect(await within(question).findByText(ro.question.unsaved.answer)).toBeInTheDocument();
+    expect(problem).toBeChecked();
+
+    isDown = false;
+    await user.click(within(question).getByRole('button', { name: roCommon.actions.retry }));
+    await waitFor(() => {
+      expect(saved).toEqual([
+        expect.objectContaining({ p_question_id: 'wq1', p_answer: 'problem' }),
+      ]);
+    });
+    await waitFor(() => {
+      expect(screen.queryByText(ro.question.unsaved.answer)).not.toBeInTheDocument();
+    });
+  });
+
+  it('scrolls to the question every time its link is pressed', async () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+    onTestFinished(() => {
+      scrollIntoView.mockRestore();
+    });
+    const { user, router } = await openWorkspace(REQUESTED);
+
+    const link = await screen.findByRole('link', { name: /Descrie pata din baie/u });
+    await user.click(link);
+    await waitFor(() => {
+      expect(router.state.location.hash).toBe('question-wq2');
+    });
+    const navigate = vi.spyOn(router, 'navigate');
+    scrollIntoView.mockClear();
+    await user.click(link);
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('says the request was withdrawn and leaves the unsaved text to copy', async () => {
@@ -251,7 +356,7 @@ describe('requested changes', { timeout: 20_000 }, () => {
     const kept = screen.getByRole('textbox', { name: ro.question.noteLabel });
     expect(kept).toHaveValue('O pată mică. Uscată.');
     expect(kept).toHaveAttribute('readonly');
-    expect(await screen.findByText(ro.question.noteUnsavedCopy)).toBeInTheDocument();
+    expect(await screen.findByText(ro.question.unsavedClosed.note)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: ro.resubmit.action })).not.toBeInTheDocument();
   });
 

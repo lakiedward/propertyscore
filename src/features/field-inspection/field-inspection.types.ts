@@ -41,7 +41,13 @@ export type WorkspaceMedia = Workspace['media'][number];
 
 export type WorkspaceReviewNote = Workspace['reviewNotes'][number];
 
-export type UnsavedNotes = Partial<Record<string, { note: string; hasFailed: boolean }>>;
+export type UnsavedAnswer = {
+  answer: InspectionAnswer | null;
+  note: string;
+  hasFailed: boolean;
+};
+
+export type UnsavedAnswers = Partial<Record<string, UnsavedAnswer>>;
 
 export type HistoryItem = Database['public']['Functions']['inspector_history']['Returns'][number];
 

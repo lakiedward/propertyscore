@@ -48,7 +48,7 @@ export function CategorySection({
     enabled: photoPaths.length > 0,
   });
   const isEditable = isWorkspaceEditable(inspection);
-  const { data: unsavedNotes } = useQuery(fieldInspectionQueries.unsavedNotes(inspection.id));
+  const { data: unsavedAnswers } = useQuery(fieldInspectionQueries.unsavedAnswers(inspection.id));
   const nameOf = (item: CategoryGroup) =>
     localizedText(item.category.name_ro, item.category.name_en, language);
 
@@ -87,7 +87,7 @@ export function CategorySection({
               media={mediaOf(workspace.media, question.id)}
               photoUrls={photoUrls.data}
               reviewNotes={notes.filter((note) => note.question_id === question.id)}
-              unsavedNote={unsavedNotes[question.id]}
+              unsaved={unsavedAnswers[question.id]}
               language={language}
               isEditable={isEditable}
             />
