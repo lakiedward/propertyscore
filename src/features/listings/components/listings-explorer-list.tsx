@@ -25,6 +25,7 @@ import { getListingMediumUrl } from '../api/listings.storage';
 import { FavoriteButton } from './favorite-button';
 import { ListingPriceLabel } from './listing-price-label';
 import type { ListingTransaction } from '../listing.types';
+import { publicAddress } from '../listing.utils';
 
 type ExplorerPage = Awaited<ReturnType<typeof listExplorerListings>>;
 export type ExplorerListing = ExplorerPage['items'][number];
@@ -204,10 +205,7 @@ export function ListingsExplorerList({
             {listings.map((listing) => {
               const currency = toCurrency(listing.currency);
               const price = formatPrice(listing.price, currency);
-              const address = t('explore.address', {
-                street: listing.street_label,
-                city: listing.city,
-              });
+              const address = publicAddress(listing.street_label, listing.city);
               const isRent = listing.transaction === 'rent';
               return (
                 <li key={listing.id}>

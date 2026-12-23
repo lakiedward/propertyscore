@@ -11,7 +11,12 @@ const MAP_CARD_COLUMNS =
   'id, title, price, currency, latitude, longitude, street_label, city, verification, has_smart_check, photo_path' as const;
 
 const DETAIL_COLUMNS =
-  `id, transaction, title, street_label, city, rooms, area_m2, price, currency, latitude, longitude, floor, building_floors, year_built, description, published_at, photo_path, ${LISTING_DETAIL_SELECT}, photos:listing_photos(id, path, position)` as const;
+  `id, transaction, title, city, rooms, area_m2, price, currency, floor, building_floors, year_built, description, published_at, photo_path, ${LISTING_DETAIL_SELECT}, photos:listing_photos(id, path, position)` as const;
+
+const PUBLIC_ADDRESS_COLUMNS = 'street_label, latitude, longitude' as const;
+
+const PREVIEW_ADDRESS_COLUMNS =
+  'street_label:public_street, latitude:public_latitude, longitude:public_longitude' as const;
 
 export const EXPLORER_PAGE_SIZE = 12;
 
@@ -62,7 +67,7 @@ export async function getListingMapCard(id: string) {
 export async function getPublicListing(id: string, viewerId: string | undefined) {
   const { data, error } = await supabase
     .from('public_listings')
-    .select(`verification, has_smart_check, ${DETAIL_COLUMNS}`)
+    .select(`verification, has_smart_check, ${PUBLIC_ADDRESS_COLUMNS}, ${DETAIL_COLUMNS}`)
     .eq('id', id)
     .eq('status', 'approved')
     .order('position', { referencedTable: 'listing_photos', ascending: true })
@@ -73,7 +78,7 @@ export async function getPublicListing(id: string, viewerId: string | undefined)
 
   const preview = await supabase
     .from('listings')
-    .select(DETAIL_COLUMNS)
+    .select(`${PREVIEW_ADDRESS_COLUMNS}, ${DETAIL_COLUMNS}`)
     .eq('id', id)
     .eq('owner_id', viewerId)
     .eq('status', 'approved')

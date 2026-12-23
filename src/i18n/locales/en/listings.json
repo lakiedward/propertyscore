@@ -121,7 +121,6 @@
     },
     "showMap": "Map",
     "showList": "List",
-    "address": "{{street}}, {{city}}",
     "popup": {
       "label": "Selected home",
       "viewListing": "View listing"

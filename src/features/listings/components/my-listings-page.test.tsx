@@ -143,7 +143,7 @@ describe('MyListingsPage', { timeout: 20_000 }, () => {
       buildMyListing({ status: 'draft' }),
     );
     server.use(
-      http.get(supabaseUrl('/rest/v1/listings'), ({ request }) => {
+      http.get(supabaseUrl('/rest/v1/my_listings'), ({ request }) => {
         const offset = Number(new URL(request.url).searchParams.get('offset') ?? '0');
         return HttpResponse.json(
           listings
@@ -166,7 +166,7 @@ describe('MyListingsPage', { timeout: 20_000 }, () => {
 
   it('shows the error page when the listings cannot be read', async () => {
     server.use(
-      http.get(supabaseUrl('/rest/v1/listings'), () =>
+      http.get(supabaseUrl('/rest/v1/my_listings'), () =>
         HttpResponse.json({ code: 'XX000', message: 'boom' }, { status: 500 }),
       ),
     );
