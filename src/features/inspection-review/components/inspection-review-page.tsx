@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { StatusPill } from '@/components/feedback/status-pill';
 import { CollapsibleSection } from '@/components/layout/collapsible-section';
 import { CollapsibleSectionTrigger } from '@/components/layout/collapsible-section-trigger';
@@ -60,7 +61,7 @@ export function InspectionReviewPage() {
     ...fieldInspectionQueries.photoUrls(paths),
     enabled: paths.length > 0,
   });
-  const { drafts, setDraft, removeDraft, clearDrafts } = useNoteDrafts(inspectionId);
+  const { drafts, setDraft, removeDraft, restoreDraft, clearDrafts } = useNoteDrafts(inspectionId);
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set());
   const [isOnlyChanged, setIsOnlyChanged] = useState(false);
   const [failedPaths, setFailedPaths] = useState<ReadonlySet<string>>(new Set());
@@ -261,7 +262,18 @@ export function InspectionReviewPage() {
                       setDraft(question.id, text);
                     }}
                     onDraftRemove={() => {
+                      const text = drafts[question.id] ?? '';
                       removeDraft(question.id);
+                      if (text.trim()) {
+                        toast(t('question.noteRemoved', { number: question.number }), {
+                          action: {
+                            label: t('question.undoRemove'),
+                            onClick: () => {
+                              restoreDraft(question.id, text);
+                            },
+                          },
+                        });
+                      }
                     }}
                     onPhotoFailed={(path) => {
                       setFailedPaths((current) => new Set(current).add(path));

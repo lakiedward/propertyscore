@@ -1,6 +1,6 @@
 import { cva } from 'class-variance-authority';
 import { MessageSquarePlusIcon, TriangleAlertIcon } from 'lucide-react';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusPill } from '@/components/feedback/status-pill';
 import { Button } from '@/components/ui/button';
@@ -61,6 +61,7 @@ export function ReviewQuestion({
 }: ReviewQuestionProps) {
   const { t, i18n } = useTranslation(['inspectionReview', 'fieldInspection']);
   const titleId = useId();
+  const [isNoteAdded, setIsNoteAdded] = useState(false);
 
   return (
     <article aria-labelledby={titleId} className="flex flex-col gap-2.5 px-3.5 py-3.5 md:px-4.5">
@@ -130,6 +131,7 @@ export function ReviewQuestion({
             size="sm"
             aria-label={t('question.addNoteTo', { number: question.number })}
             onClick={() => {
+              setIsNoteAdded(true);
               onDraftChange('');
             }}
             className="touch-target self-start px-2"
@@ -141,6 +143,7 @@ export function ReviewQuestion({
           <NoteField
             label={t('question.noteLabel', { number: question.number })}
             value={draft}
+            hasAutoFocus={isNoteAdded}
             onChange={onDraftChange}
             action={
               <Button

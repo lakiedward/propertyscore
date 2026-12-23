@@ -1,5 +1,6 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
+import { Toaster } from '@/components/ui/sonner';
 import roCommon from '@/i18n/locales/ro/common.json';
 import ro from '@/i18n/locales/ro/inspectionReview.json';
 import { signedInAs } from '@/test/factories/auth';
@@ -125,13 +126,27 @@ describe('InspectionReviewPage', { timeout: 30_000 }, () => {
     expect(screen.queryByText(ro.unsent.title)).not.toBeInTheDocument();
   });
 
-  it('does not send the inspection back without a note and warns about an inactive inspector', async () => {
+  it('does not send the inspection back without a note', async () => {
     let calls = 0;
     server.use(
       http.post(supabaseUrl('/rest/v1/rpc/request_inspection_changes'), () => {
         calls += 1;
         return new HttpResponse(null, { status: 204 });
       }),
+      ...reviewDetailHandlers(),
+    );
+    const { user } = await openPage();
+
+    await user.click(await screen.findByRole('button', { name: ro.sendBack.action }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: ro.sendBack.confirm }));
+
+    expect(await within(dialog).findByText(ro.sendBack.empty)).toBeInTheDocument();
+    expect(calls).toBe(0);
+  });
+
+  it('warns about an inactive inspector and does not let the request go out', async () => {
+    server.use(
       ...reviewDetailHandlers({
         getReview: () => buildReviewDetail({ is_inspector_active: false }),
       }),
@@ -140,11 +155,32 @@ describe('InspectionReviewPage', { timeout: 30_000 }, () => {
 
     await user.click(await screen.findByRole('button', { name: ro.sendBack.action }));
     const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).getByText(ro.sendBack.inactive)).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: ro.sendBack.confirm }));
 
-    expect(await within(dialog).findByText(ro.sendBack.empty)).toBeInTheDocument();
-    expect(calls).toBe(0);
+    expect(within(dialog).getByText(ro.sendBack.inactive)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: ro.sendBack.confirm })).toBeDisabled();
+  });
+
+  it('opens the note ready for typing, brings a removed one back and warns before approving', async () => {
+    server.use(...reviewDetailHandlers());
+    const { user } = await openPage();
+    render(<Toaster />);
+
+    await openFirstCategory(user);
+    await user.click(screen.getByRole('button', { name: addNoteName }));
+    expect(screen.getByRole('textbox', { name: noteName })).toHaveFocus();
+    await user.keyboard('Refă poza');
+    await user.click(
+      screen.getByRole('button', { name: ro.question.removeNoteFrom.replace('{{number}}', '01') }),
+    );
+    expect(screen.queryByRole('textbox', { name: noteName })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: ro.question.undoRemove }));
+    expect(screen.getByRole('textbox', { name: noteName })).toHaveValue('Refă poza');
+
+    await user.click(screen.getByRole('button', { name: ro.approve.action }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(
+      within(dialog).getByText(ro.approve.unsent_one.replace('{{count}}', '1')),
+    ).toBeInTheDocument();
   });
 
   it('reloads and keeps the written notes when another admin decided first', async () => {

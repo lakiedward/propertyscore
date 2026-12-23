@@ -8,15 +8,21 @@ type NoteFieldProps = {
   description?: string;
   value: string;
   isDisabled?: boolean;
+  hasAutoFocus?: boolean;
   action?: ReactNode;
   onChange: (value: string) => void;
 };
+
+function focusField(field: HTMLTextAreaElement | null) {
+  field?.focus();
+}
 
 export function NoteField({
   label,
   description,
   value,
   isDisabled = false,
+  hasAutoFocus = false,
   action,
   onChange,
 }: NoteFieldProps) {
@@ -33,6 +39,7 @@ export function NoteField({
         value={value}
         maxLength={REVIEW_NOTE_MAX}
         disabled={isDisabled}
+        ref={hasAutoFocus ? focusField : undefined}
         aria-describedby={description ? `${id}-hint` : undefined}
         onChange={(event) => {
           onChange(event.target.value);

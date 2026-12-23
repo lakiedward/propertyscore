@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CircleCheckIcon } from 'lucide-react';
+import { CircleCheckIcon, TriangleAlertIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -14,11 +14,18 @@ import { approveFormSchema, type ApproveFormValues } from '../inspection-review.
 type ApproveDialogProps = {
   isOpen: boolean;
   isPending: boolean;
+  unsentCount: number;
   onOpenChange: (isOpen: boolean) => void;
   onApprove: () => Promise<void>;
 };
 
-export function ApproveDialog({ isOpen, isPending, onOpenChange, onApprove }: ApproveDialogProps) {
+export function ApproveDialog({
+  isOpen,
+  isPending,
+  unsentCount,
+  onOpenChange,
+  onApprove,
+}: ApproveDialogProps) {
   const { t } = useTranslation('inspectionReview');
   const errorMessage = useErrorMessage();
   const validationMessage = useValidationMessage();
@@ -59,6 +66,14 @@ export function ApproveDialog({ isOpen, isPending, onOpenChange, onApprove }: Ap
     >
       <form id={formId} onSubmit={(event) => void handleSubmit(event)} noValidate>
         <FieldGroup>
+          {unsentCount > 0 ? (
+            <Alert tone="warning">
+              <TriangleAlertIcon aria-hidden />
+              <AlertDescription className="font-bold text-foreground">
+                {t('approve.unsent', { count: unsentCount })}
+              </AlertDescription>
+            </Alert>
+          ) : null}
           {formError ? (
             <Alert tone="error">
               <AlertDescription>{errorMessage(formError)}</AlertDescription>

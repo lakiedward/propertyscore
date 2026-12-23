@@ -46,6 +46,12 @@ export function useNoteDrafts(inspectionId: string) {
     removeDraft: (key: string) => {
       update(Object.fromEntries(Object.entries(drafts).filter(([item]) => item !== key)));
     },
+    restoreDraft: (key: string, text: string) => {
+      const current = readDrafts(inspectionId);
+      if (!current[key]?.trim()) {
+        update({ ...current, [key]: text });
+      }
+    },
     clearDrafts: () => {
       update({});
     },

@@ -92,7 +92,9 @@
     "addNoteTo": "Add a note to question {{number}}",
     "noteLabel": "Note on question {{number}}",
     "removeNote": "Delete",
-    "removeNoteFrom": "Delete the note on question {{number}}"
+    "removeNoteFrom": "Delete the note on question {{number}}",
+    "noteRemoved": "The note on question {{number}} was removed.",
+    "undoRemove": "Undo"
   },
   "media": {
     "photo": "Photo {{index}}, question {{number}}",
@@ -126,7 +128,9 @@
       "missing": "Cannot be approved: answers or photos are missing.",
       "mediaLoading": "Loading the photos…",
       "mediaFailed": "Some photos did not load."
-    }
+    },
+    "unsent_one": "You have {{count}} unsent note. If you approve, the inspector will not get it.",
+    "unsent_other": "You have {{count}} unsent notes. If you approve, the inspector will not get them."
   },
   "sendBack": {
     "action": "Send back",

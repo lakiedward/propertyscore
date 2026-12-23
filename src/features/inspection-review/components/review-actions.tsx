@@ -175,6 +175,7 @@ export function ReviewActions({
           setOpenDialog(isOpen ? 'approve' : null);
         }}
         isPending={approve.isPending}
+        unsentCount={noteCount}
         onApprove={() =>
           run(() => approve.mutateAsync({ ...target, isContentChecked: true }), t('approve.done'))
         }

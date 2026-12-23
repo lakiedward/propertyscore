@@ -27,6 +27,7 @@ type ConfirmDialogProps = ConfirmDialogAction & {
   tone?: 'default' | 'destructive';
   confirmIcon?: LucideIcon;
   isPending?: boolean;
+  isConfirmDisabled?: boolean;
   trigger?: ReactNode;
   children?: ReactNode;
 };
@@ -42,6 +43,7 @@ export function ConfirmDialog({
   tone = 'default',
   confirmIcon: ConfirmIcon,
   isPending = false,
+  isConfirmDisabled = false,
   trigger,
   children,
   onConfirm,
@@ -87,7 +89,7 @@ export function ConfirmDialog({
             type={formId ? 'submit' : 'button'}
             form={formId}
             variant={tone === 'destructive' ? 'destructive' : 'default'}
-            disabled={isPending}
+            disabled={isPending || isConfirmDisabled}
             aria-busy={isPending}
             onClick={onConfirm}
           >

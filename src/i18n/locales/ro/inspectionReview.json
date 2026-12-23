@@ -95,7 +95,9 @@
     "addNoteTo": "Adaugă observație la întrebarea {{number}}",
     "noteLabel": "Observație la întrebarea {{number}}",
     "removeNote": "Șterge",
-    "removeNoteFrom": "Șterge observația de la întrebarea {{number}}"
+    "removeNoteFrom": "Șterge observația de la întrebarea {{number}}",
+    "noteRemoved": "Observația de la întrebarea {{number}} a fost ștearsă.",
+    "undoRemove": "Anulează"
   },
   "media": {
     "photo": "Fotografia {{index}}, întrebarea {{number}}",
@@ -129,7 +131,10 @@
       "missing": "Nu se poate aproba: lipsesc răspunsuri sau poze.",
       "mediaLoading": "Se încarcă pozele…",
       "mediaFailed": "Unele poze nu s-au încărcat."
-    }
+    },
+    "unsent_one": "Ai {{count}} observație netrimisă. Dacă aprobi, inspectorul nu o primește.",
+    "unsent_few": "Ai {{count}} observații netrimise. Dacă aprobi, inspectorul nu le primește.",
+    "unsent_other": "Ai {{count}} de observații netrimise. Dacă aprobi, inspectorul nu le primește."
   },
   "sendBack": {
     "action": "Trimite înapoi",

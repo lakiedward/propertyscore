@@ -71,6 +71,7 @@ export function SendBackDialog({
       pendingLabel={t('sendBack.pending')}
       confirmIcon={Undo2Icon}
       isPending={isPending}
+      isConfirmDisabled={!isInspectorActive}
       onConfirm={() => void handleSend()}
     >
       <div className="flex flex-col gap-3.5">
