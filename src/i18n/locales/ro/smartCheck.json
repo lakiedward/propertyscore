@@ -1214,6 +1214,7 @@
           "open": "Deschide",
           "note": "Sunt prețuri cerute în anunțuri, nu prețuri de vânzare.",
           "exampleNote": "Cifrele marcate „exemplu” se înlocuiesc la primul import.",
+          "imospot": "Sursa: <index>Indicele Imospot</index>, Imospot.ro, ediția {{edition}}, licență <license>CC BY 4.0</license>. Date prelucrate de PropertyScore: am selectat și rotunjit cifrele și am calculat estimări pe baza lor. Imospot nu a verificat și nu susține acest raport.",
           "names": {
             "apartamente_org": "apartamente.org, prețuri apartamente",
             "apartamente_org_index": "apartamente.org, indicele lunar",

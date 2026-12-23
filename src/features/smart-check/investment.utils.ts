@@ -8,6 +8,9 @@ import type { ReportResult } from './report.types';
 export {
   declaredYieldAmounts,
   estimateForArea,
+  IMOSPOT_INDEX_URL,
+  IMOSPOT_LICENSE_URLS,
+  imospotEditions,
   investmentSources,
   isCityWide,
   rentEstimateForArea,

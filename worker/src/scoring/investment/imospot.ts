@@ -1,4 +1,5 @@
 import { WorkerError } from '../../lib/errors.ts';
+import { IMOSPOT_INDEX_URL } from '../../report/investment-contract.ts';
 import { readCsvObjects } from '../../sources/csv.ts';
 import {
   parsePositiveNumber,
@@ -8,8 +9,6 @@ import {
 } from './area-statistics.ts';
 
 export const IMOSPOT_ORIGIN = 'https://www.imospot.ro';
-
-const IMOSPOT_INDEX_URL = `${IMOSPOT_ORIGIN}/indicele-imospot`;
 
 export const IMOSPOT_INDEX_PATHS: readonly RegExp[] = [/^\/indicele-imospot\/\d{4}-\d{2}\.csv$/];
 

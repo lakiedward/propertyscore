@@ -1,7 +1,14 @@
 import { ArrowRightIcon, InfoIcon } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import type { ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { formatDate, formatNumber } from '@/i18n/format';
-import { investmentSources } from '../../../investment.utils';
+import { useLocale } from '@/i18n/use-locale';
+import {
+  IMOSPOT_INDEX_URL,
+  IMOSPOT_LICENSE_URLS,
+  imospotEditions,
+  investmentSources,
+} from '../../../investment.utils';
 import type { ReportResult } from '../../../report.types';
 import { InvestmentCard } from './investment-card';
 import { marketPeriod, marketSourceName } from './market-source-format';
@@ -14,12 +21,31 @@ type InvestmentSourcesCardProps = {
   hasExample: boolean;
 };
 
+type AttributionLinkProps = {
+  href: string;
+  children?: ReactNode;
+};
+
+function AttributionLink({ href, children }: AttributionLinkProps) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="font-bold underline underline-offset-2 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+    >
+      {children}
+    </a>
+  );
+}
+
 export function InvestmentSourcesCard({
   investment,
   marketName,
   hasExample,
 }: InvestmentSourcesCardProps) {
   const { t } = useTranslation('smartCheck');
+  const locale = useLocale();
   const reference = investment.reference_date
     ? ` · ${formatDate(investment.reference_date, { day: 'numeric', month: 'short', year: 'numeric' })}`
     : '';
@@ -89,6 +115,22 @@ export function InvestmentSourcesCard({
           {hasExample ? ` ${t('report.chapters.investment.sources.exampleNote')}` : ''}
         </span>
       </p>
+      {imospotEditions(investment).map((edition) => (
+        <p
+          key={edition}
+          className="mt-2.5 pl-5.75 text-[12.5px] leading-[1.45] text-muted-foreground"
+        >
+          <Trans
+            t={t}
+            i18nKey="report.chapters.investment.sources.imospot"
+            values={{ edition: marketPeriod(edition) }}
+            components={{
+              index: <AttributionLink href={IMOSPOT_INDEX_URL} />,
+              license: <AttributionLink href={IMOSPOT_LICENSE_URLS[locale]} />,
+            }}
+          />
+        </p>
+      ))}
     </InvestmentCard>
   );
 }

@@ -3491,6 +3491,13 @@ svg.i {
 .invSrc .zg-src {
   margin-top: 10px;
 }
+.inv-attr {
+  margin-top: 8px;
+}
+.inv-attr a {
+  color: inherit;
+  font-weight: 700;
+}
 .inv-lnk {
   display: inline-flex;
   align-items: center;

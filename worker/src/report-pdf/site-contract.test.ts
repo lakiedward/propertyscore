@@ -303,6 +303,36 @@ describe('report contract with the site', () => {
     expect(html).toMatch(/Calcul: 12 × 7 €\/m².*÷ 1\.872,4 €\/m².*2026/);
   });
 
+  it.each([
+    ['ro', 'ediția noiembrie 2026', 'Date prelucrate de PropertyScore', 'deed.ro'],
+    ['en', 'November 2026 edition', 'Data processed by PropertyScore', ''],
+  ] as const)(
+    'credits the Imospot index with its license in %s',
+    async (locale, edition, note, deed) => {
+      const report = { ...toReportData(await freidorfReport()), locale };
+      const html = investmentChapter(report)?.html ?? '';
+      expect(html).toContain('(www.imospot.ro/indicele-imospot)');
+      expect(html).toContain(
+        `<a href="https://creativecommons.org/licenses/by/4.0/${deed}">CC BY 4.0</a>`,
+      );
+      expect(html).toContain(edition);
+      expect(html).toContain(note);
+      expect(html.match(/CC BY 4\.0/g)).toHaveLength(1);
+    },
+  );
+
+  it('credits Imospot only when a figure comes from it', async () => {
+    const report = toReportData(await freidorfReport());
+    report.sections.investment = JSON.parse(
+      JSON.stringify(report.sections.investment).replaceAll(
+        'imospot_index',
+        'apartamente_org_index',
+      ),
+    ) as typeof report.sections.investment;
+
+    expect(investmentChapter(report)?.html).not.toContain('CC BY 4.0');
+  });
+
   it('uses the singular for an adjacent month in the PDF', async () => {
     const report = toReportData(await freidorfReport());
     const history = report.sections.investment?.history;
