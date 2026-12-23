@@ -15,6 +15,7 @@ export function useAddressPinPickerLabels({
     empty: (query) => t('addressPicker.empty', { query }),
     searchSlow: t('addressPicker.searchSlow'),
     searchError: t('addressPicker.searchError'),
+    searchErrorWithPin: t('addressPicker.searchErrorWithPin'),
     locate: t('addressPicker.locate'),
     locateError: t('addressPicker.locateError'),
     mapLabel: t('addressPicker.mapLabel'),

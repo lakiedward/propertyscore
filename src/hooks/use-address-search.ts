@@ -30,8 +30,10 @@ export function useAddressSearch(text: string, isEnabled: boolean) {
   const isSearching =
     isEnabled && trimmed.length >= MIN_QUERY_LENGTH && (query !== trimmed || search.isFetching);
 
+  const isRequesting = canSearch && search.isFetching;
+
   useEffect(() => {
-    if (!isSearching) {
+    if (!isRequesting) {
       return;
     }
     const timer = window.setTimeout(() => {
@@ -41,13 +43,13 @@ export function useAddressSearch(text: string, isEnabled: boolean) {
       window.clearTimeout(timer);
       setIsSlow(false);
     };
-  }, [isSearching]);
+  }, [isRequesting]);
 
   return {
     query,
     matches: canSearch ? (search.data ?? []) : [],
     isSearching,
-    isSlow: isSearching && isSlow,
+    isSlow: isRequesting && isSlow,
     isEmpty: canSearch && search.isSuccess && !search.isPlaceholderData && search.data.length === 0,
     isError: canSearch && search.isError,
   };
