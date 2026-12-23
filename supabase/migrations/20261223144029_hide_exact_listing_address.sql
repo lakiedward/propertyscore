@@ -11,17 +11,24 @@ declare
 begin
   dated := (regexp_match(
     street,
-    '^(' || kinds || '\d{1,2} (ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie)( (17|18|19|20)\d\d)?)(?![[:alnum:]])',
+    '^(' || kinds || '\d{1,2} (ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie))(?![[:alnum:]])',
     'i'
   ))[1];
   if dated is not null then
-    return dated;
+    return coalesce(
+      (regexp_match(
+        street,
+        '^(' || kinds || '(24 ianuarie 1859|9 mai (1877|1945)|23 august 1944|1 decembrie 1918|(1[6-9]|2[0-5]) decembrie 1989))(?![[:alnum:]])',
+        'i'
+      ))[1],
+      dated
+    );
   end if;
 
   street := regexp_replace(street, '([,;:/|()#]|\[| [-–—] ).*$', '');
   street := regexp_replace(
     street,
-    '\s*\m(nr|no|numar|număr|numarul|numărul|bl|bloc|blocul|sc|scara|et|etaj|etajul|ap|apt|apartament|apartamentul|camera|corp|corpul|lot|lotul|parcela|casa|vila|tronson|tronsonul|imobil|imobilul|interfon|cod|km|tel|telefon)\M.*$',
+    '\s*\m(nr|nmr|num|no|numar|număr|numarul|numărul|bl|bloc|blocul|sc|scara|et|etaj|etajul|ap|apt|apartament|apartamentul|camera|corp|corpul|lot|lotul|parcela|casa|vila|tronson|tronsonul|imobil|imobilul|interfon|cod|km|tel|telefon)\M.*$',
     '',
     'i'
   );
@@ -35,7 +42,8 @@ begin
   if char_length(street) > 60
     or street !~* ('^' || kinds || '[[:alpha:]][[:alpha:].''’-]*( [[:alpha:].''’-]+){0,5}$')
     or street !~* ('^' || kinds || '.*[[:alpha:]]{3,}')
-    or street ~* '\m(unu|una|numaru|colt|colț|colţ|langa|lângă|vizavi|aproape|peste|intersectie|intersecție|intersecţie|spatele|cu|doi|doua|două|trei|patru|cinci|sase|șase|şase|sapte|șapte|şapte|opt|noua|nouă|zece|[[:alpha:]]+sprezece|[[:alpha:]]+zeci|suta|sută|sute)\M' then
+    or street ~ '\s[ivxlc]{2,}$'
+    or street ~* '\m(bis|ter|complex|complexul|ansamblu|ansamblul|turn|turnul|residence|rezidence|rezidential|rezidențial|in|în|spate|vis|fata|fața|faţa|deasupra|parter|parterul|mansarda|mansardă|demisol|unu|una|numaru|colt|colț|colţ|langa|lângă|vizavi|aproape|peste|intersectie|intersecție|intersecţie|spatele|cu|doi|doua|două|trei|patru|cinci|sase|șase|şase|sapte|șapte|şapte|opt|noua|nouă|zece|[[:alpha:]]+(sprezece|spe|șpe|şpe)|[[:alpha:]]+zeci|suta|sută|sute)\M' then
     return null;
   end if;
   return street;

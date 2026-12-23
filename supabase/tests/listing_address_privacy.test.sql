@@ -54,7 +54,8 @@ select results_eq(
   $$ select label, private.listing_public_street(label) from unnest(array[
     'Str. Gheorghe Lazăr, 12', 'Strada Florilor 12', 'Str. Florilor 12A', 'Str. Florilor C3', 'Str. Florilor nr doi',
     'B-dul Eroilor nr.3', 'Aleea Studenților bl.C3, sc.B, ap.4', 'Aleea Studenților bloc C3 ap 4', 'Strada I. L. Caragiale 9',
-    'Str. 1 Decembrie 1918 nr. 12', 'Str. 1 Decembrie 12', 'Calea 13 Septembrie 100', 'Şos. Ştefan cel Mare 9'
+    'Str. 1 Decembrie 1918 nr. 12', 'Str. 1 Decembrie 12', 'Calea 13 Septembrie 100', 'Şos. Ştefan cel Mare 9',
+    'Bd. 1 Mai 1802', 'Str. 16 Decembrie 1989, 7', 'Str. Florilor nmr 12'
   ]) as label $$,
   $$ values
     ('Str. Gheorghe Lazăr, 12', 'Str. Gheorghe Lazăr'), ('Strada Florilor 12', 'Strada Florilor'),
@@ -62,14 +63,18 @@ select results_eq(
     ('B-dul Eroilor nr.3', 'B-dul Eroilor'), ('Aleea Studenților bl.C3, sc.B, ap.4', 'Aleea Studenților'),
     ('Aleea Studenților bloc C3 ap 4', 'Aleea Studenților'), ('Strada I. L. Caragiale 9', 'Strada I. L. Caragiale'),
     ('Str. 1 Decembrie 1918 nr. 12', 'Str. 1 Decembrie 1918'), ('Str. 1 Decembrie 12', 'Str. 1 Decembrie'),
-    ('Calea 13 Septembrie 100', 'Calea 13 Septembrie'), ('Şos. Ştefan cel Mare 9', 'Şos. Ştefan cel Mare') $$,
+    ('Calea 13 Septembrie 100', 'Calea 13 Septembrie'), ('Şos. Ştefan cel Mare 9', 'Şos. Ştefan cel Mare'),
+    ('Bd. 1 Mai 1802', 'Bd. 1 Mai'), ('Str. 16 Decembrie 1989, 7', 'Str. 16 Decembrie 1989'),
+    ('Str. Florilor nmr 12', 'Str. Florilor') $$,
   'The number, block, staircase and flat are removed and dated names keep their date'
 );
 select is_empty(
   $$ select label from unnest(array[
     'Florilor 12', 'Str.Florilor12', 'Str. Florilor 12 bis', 'Str. Florilor doisprezece', 'Str. Florilor douăzeci și trei',
     'Str. Florilor ¹²', 'Str. Regimentul 5 Vânători 3', 'Str. Nr. 5', 'Str. Florilor vizavi de Lidl',
-    'Str. Trandafirilor numaru 12', 'Zona Kaufland', '12', ''
+    'Str. Trandafirilor numaru 12', 'Zona Kaufland', '12', '',
+    'Str. Florilor doispe', 'Str. Florilor paișpe', 'Str. Florilor xii', 'Str. Florilor C bis', 'Str. Florilor Complex Avantgarden',
+    'Str. Florilor Turnul Alfa', 'Str. Florilor in spate la Lidl', 'Str. Florilor vis a vis de Lidl', 'Str. Florilor in fata scolii'
   ]) as label where private.listing_public_street(label) is not null $$,
   'A street that cannot be separated safely is not shown'
 );
