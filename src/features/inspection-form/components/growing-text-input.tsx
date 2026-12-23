@@ -1,4 +1,4 @@
-import type { ChangeEvent, KeyboardEvent } from 'react';
+import { useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { BELOW_MD_QUERY, useMediaQuery } from '@/hooks/use-media-query';
@@ -24,9 +24,20 @@ function keepOnOneLine(event: KeyboardEvent<HTMLTextAreaElement>) {
 
 export function GrowingTextInput(props: GrowingTextInputProps) {
   const isPhone = useMediaQuery(BELOW_MD_QUERY);
+  const [growsWhileFocused, setGrowsWhileFocused] = useState<boolean | null>(null);
+  const isGrowing = growsWhileFocused ?? isPhone;
 
-  if (!isPhone) {
-    return <Input {...props} />;
+  const handleFocus = () => {
+    setGrowsWhileFocused(isGrowing);
+  };
+
+  const handleBlur = () => {
+    setGrowsWhileFocused(null);
+    props.onBlur();
+  };
+
+  if (!isGrowing) {
+    return <Input {...props} onFocus={handleFocus} onBlur={handleBlur} />;
   }
 
   const handleChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
@@ -40,6 +51,8 @@ export function GrowingTextInput(props: GrowingTextInputProps) {
     <Textarea
       {...props}
       onChange={handleChange}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
       rows={1}
       enterKeyHint="done"
       onKeyDown={keepOnOneLine}

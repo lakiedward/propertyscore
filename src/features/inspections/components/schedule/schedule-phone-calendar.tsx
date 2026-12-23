@@ -7,6 +7,7 @@ import { BottomSheet } from '@/components/layout/bottom-sheet';
 import { EmptyState } from '@/components/layout/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDate } from '@/i18n/format';
+import { bucharestDay } from '@/lib/bucharest-time';
 import { fromDateKey, shiftDateKey, weekStartKey } from '@/lib/date-keys';
 import { cn } from '@/lib/utils';
 import { useScheduleSearch } from '../../hooks/use-schedule-search';
@@ -75,6 +76,15 @@ export function SchedulePhoneCalendar({
   const dayItems = (groupByBucharestDay(inspections).get(date) ?? []).toSorted((first, second) =>
     first.starts_at.localeCompare(second.starts_at),
   );
+  const openFromQueue = (inspection: AdminInspection) => {
+    const isOutsideCity = search.city !== undefined && search.city !== inspection.city_id;
+    schedule.update({
+      date: bucharestDay(new Date(inspection.starts_at)),
+      sheet: inspection.id,
+      mode: undefined,
+      ...(isOutsideCity ? { city: inspection.city_id, inspector: undefined } : {}),
+    });
+  };
   const errorState = (
     <EmptyState
       kind="error"
@@ -141,6 +151,7 @@ export function SchedulePhoneCalendar({
               date={date}
               today={today}
               inspections={inspections}
+              isCountKnown={!isLoading && !isError}
               onSelect={schedule.changeDate}
             />
           )}
@@ -230,9 +241,7 @@ export function SchedulePhoneCalendar({
           onDayChange={schedule.changeQueueDay}
           pickedId={undefined}
           draggableDay={undefined}
-          onPick={(inspection) => {
-            schedule.openSheet(inspection.id);
-          }}
+          onPick={openFromQueue}
           onOpen={schedule.openSheet}
         />
       </BottomSheet>
@@ -298,10 +307,11 @@ type WeekStripProps = {
   date: string;
   today: string;
   inspections: readonly AdminInspection[];
+  isCountKnown: boolean;
   onSelect: (date: string) => void;
 };
 
-function WeekStrip({ date, today, inspections, onSelect }: WeekStripProps) {
+function WeekStrip({ date, today, inspections, isCountKnown, onSelect }: WeekStripProps) {
   const { t } = useTranslation('inspections');
   const startKey = weekStartKey(date);
   const days = Array.from({ length: WEEK_DAYS }, (_, index) => shiftDateKey(startKey, index));
@@ -315,15 +325,17 @@ function WeekStrip({ date, today, inspections, onSelect }: WeekStripProps) {
         const hasUnassigned = items.some((item) => item.inspector_id === null);
         const isSelected = key === date;
         const isToday = key === today;
+        const dayName = formatDate(day, { weekday: 'long', day: 'numeric', month: 'long' });
         return (
           <button
             key={key}
             type="button"
             aria-pressed={isSelected}
-            aria-label={t('schedule.phone.dayButton', {
-              day: formatDate(day, { weekday: 'long', day: 'numeric', month: 'long' }),
-              count: items.length,
-            })}
+            aria-label={
+              isCountKnown
+                ? t('schedule.phone.dayButton', { day: dayName, count: items.length })
+                : dayName
+            }
             onClick={() => {
               onSelect(key);
             }}

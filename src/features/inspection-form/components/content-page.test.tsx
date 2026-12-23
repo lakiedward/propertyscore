@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import roCommon from '@/i18n/locales/ro/common.json';
@@ -131,6 +131,34 @@ describe('ContentPage', { timeout: 20_000 }, () => {
 
     const english = await screen.findByRole('textbox', { name: ro.form.question.textEn });
     await user.type(english, 'Stains or mould?');
+    await user.tab();
+
+    await waitFor(() => {
+      expect(body).toEqual({ text_en: 'Stains or mould?' });
+    });
+  });
+
+  it('saves a question text typed while the phone is turned', async () => {
+    const media = stubMatchMedia(matchesQueries(BELOW_LG_QUERY, BELOW_MD_QUERY));
+    let body: unknown = null;
+    server.use(
+      formVersionsResponse([DRAFT]),
+      http.patch(supabaseUrl('/rest/v1/inspection_form_questions'), async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json([{ id: 'q2' }]);
+      }),
+    );
+    const { user } = await renderAppRoute('/admin/content?tab=form&category=umez', {
+      auth: signedInAs('admin'),
+    });
+
+    await user.type(
+      await screen.findByRole('textbox', { name: ro.form.question.textEn }),
+      'Stains or mould?',
+    );
+    act(() => {
+      media.change(matchesQueries(BELOW_LG_QUERY));
+    });
     await user.tab();
 
     await waitFor(() => {

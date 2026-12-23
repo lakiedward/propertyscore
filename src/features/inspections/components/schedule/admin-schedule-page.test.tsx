@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
+import { toast } from 'sonner';
 import {
   BELOW_LG_QUERY,
   BELOW_MD_QUERY,
@@ -10,11 +11,13 @@ import {
   MD_UP_QUERY,
   TABLET_QUERY,
 } from '@/hooks/use-media-query';
-import { bucharestDay } from '@/lib/bucharest-time';
+import { bucharestDay, bucharestInstant } from '@/lib/bucharest-time';
+import { shiftDateKey, weekStartKey } from '@/lib/date-keys';
 import { bucharestDaysFromToday } from '@/test/bucharest-date';
 import ro from '@/i18n/locales/ro/inspections.json';
 import roCommon from '@/i18n/locales/ro/common.json';
 import roStaff from '@/i18n/locales/ro/staff.json';
+import type { AdminInspection } from '@/features/inspections';
 import { buildAdminInspection } from '@/test/factories/admin-inspection';
 import { signedInAs } from '@/test/factories/auth';
 import { adminInspectionsResponse, MIHAI_ID, slotsResponse } from '@/test/msw/handlers/inspections';
@@ -22,6 +25,8 @@ import { matchesQueries, stubMatchMedia } from '@/test/mocks/match-media';
 import { server } from '@/test/msw/server';
 import { supabaseUrl } from '@/test/msw/supabase-url';
 import { renderAppRoute } from '@/test/render';
+
+const OTHER_CITY_ID = 'c4000000-0000-4000-8000-000000000009';
 
 const QUEUED = buildAdminInspection();
 
@@ -42,6 +47,26 @@ const ASSIGNED = buildAdminInspection({
   inspector_id: MIHAI_ID,
   inspector_name: 'Mihai Dobre',
 });
+
+type InspectionsRequest = {
+  p_from: string;
+  p_to: string;
+  p_city_id?: string;
+  p_unassigned_only?: boolean;
+};
+
+function inspectionsInRange(rows: readonly AdminInspection[], request: InspectionsRequest) {
+  return rows.filter((row) => {
+    if (request.p_city_id && row.city_id !== request.p_city_id) {
+      return false;
+    }
+    if (request.p_unassigned_only) {
+      return row.inspector_id === null;
+    }
+    const start = new Date(row.starts_at).getTime();
+    return start >= Date.parse(request.p_from) && start < Date.parse(request.p_to);
+  });
+}
 
 function onPhone() {
   stubMatchMedia(
@@ -503,6 +528,101 @@ describe('AdminSchedulePage', { timeout: 20_000 }, () => {
 
     expect(await screen.findByText(ro.schedule.phone.queueError.title)).toBeInTheDocument();
     expect(screen.queryByText(ro.schedule.phone.queueEmpty)).not.toBeInTheDocument();
+  });
+
+  it('confirms on a phone the assignment of a booking from another week', async () => {
+    onPhone();
+    const success = vi.spyOn(toast, 'success');
+    let booking = buildAdminInspection({
+      starts_at: bucharestDaysFromToday(8, 14).toISOString(),
+      ends_at: bucharestDaysFromToday(8, 16).toISOString(),
+    });
+    server.use(
+      ALL_DAY_HOURS,
+      http.post(supabaseUrl('/rest/v1/rpc/admin_inspections'), async ({ request }) =>
+        HttpResponse.json(
+          inspectionsInRange([booking], (await request.json()) as InspectionsRequest),
+        ),
+      ),
+      http.post(supabaseUrl('/rest/v1/rpc/assign_inspector'), () => {
+        booking = {
+          ...booking,
+          status: 'inspector_assigned',
+          inspector_id: MIHAI_ID,
+          inspector_name: 'Mihai Dobre',
+        };
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { user, router } = await renderAppRoute(`/admin/appointments?city=${OTHER_CITY_ID}`, {
+      auth: signedInAs('admin'),
+    });
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: new RegExp(ro.schedule.phone.queueBanner_one.replace('{{count}}', '1')),
+      }),
+    );
+    const queue = await screen.findByRole('dialog', { name: ro.schedule.queue.heading });
+    await user.click(within(queue).getByRole('button', { name: /Calea Circumvalațiunii 41/ }));
+    await user.click(await screen.findByRole('combobox', { name: ro.schedule.drawer.inspector }));
+    await user.click(await screen.findByRole('option', { name: /Mihai Dobre/ }));
+    await user.click(screen.getByRole('button', { name: ro.schedule.drawer.assign }));
+
+    await waitFor(() => {
+      expect(success).toHaveBeenCalledWith(ro.schedule.drawer.assignedToast);
+    });
+    expect(
+      await screen.findByRole('button', { name: ro.schedule.drawer.unassign }),
+    ).toBeInTheDocument();
+    expect(router.state.location.search).toMatchObject({
+      date: dateOf(booking),
+      city: booking.city_id,
+      sheet: booking.id,
+    });
+  });
+
+  it('does not call a day empty on a phone while its week loads', async () => {
+    onPhone();
+    const sunday = shiftDateKey(weekStartKey(bucharestDay(new Date())), 6);
+    const monday = shiftDateKey(sunday, 1);
+    const booking = buildAdminInspection({
+      starts_at: bucharestInstant(monday, '14:00').toISOString(),
+      ends_at: bucharestInstant(monday, '16:00').toISOString(),
+    });
+    let showNextWeek: () => void = () => undefined;
+    const nextWeek = new Promise<void>((resolve) => {
+      showNextWeek = resolve;
+    });
+    server.use(
+      http.post(supabaseUrl('/rest/v1/rpc/admin_inspections'), async ({ request }) => {
+        const body = (await request.json()) as InspectionsRequest;
+        const rows = inspectionsInRange([booking], body);
+        if (!body.p_unassigned_only && rows.length > 0) {
+          await nextWeek;
+        }
+        return HttpResponse.json(rows);
+      }),
+    );
+    const { user } = await renderAppRoute(`/admin/appointments?date=${sunday}`, {
+      auth: signedInAs('admin'),
+    });
+    expect(await screen.findByText(ro.schedule.phone.emptyDay.title)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: ro.schedule.toolbar.next }));
+
+    await waitFor(() => {
+      expect(screen.queryByText(ro.schedule.phone.emptyDay.title)).not.toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: /, 0 vizite$/ })).not.toBeInTheDocument();
+
+    showNextWeek();
+
+    expect(
+      await screen.findByRole('heading', {
+        name: ro.schedule.phone.dayVisits_one.replace('{{count}}', '1'),
+      }),
+    ).toBeInTheDocument();
   });
 
   it('opens the queue from the board header on a tablet', async () => {

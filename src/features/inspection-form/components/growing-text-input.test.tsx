@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { BELOW_MD_QUERY } from '@/hooks/use-media-query';
@@ -6,7 +6,11 @@ import { matchesQueries, stubMatchMedia } from '@/test/mocks/match-media';
 import { renderWithProviders } from '@/test/render';
 import { GrowingTextInput } from './growing-text-input';
 
-function Harness() {
+type HarnessProps = {
+  onBlur?: () => void;
+};
+
+function Harness({ onBlur = () => undefined }: HarnessProps) {
   const [value, setValue] = useState('Pereți');
   return (
     <>
@@ -18,7 +22,7 @@ function Harness() {
         onChange={(event) => {
           setValue(event.target.value);
         }}
-        onBlur={() => undefined}
+        onBlur={onBlur}
       />
     </>
   );
@@ -57,4 +61,36 @@ describe('GrowingTextInput', () => {
 
     expect(field).toHaveValue('Pereți și tavane');
   });
+
+  it.each([
+    { from: 'phone', to: 'tablet', startsOnPhone: true, tagAfter: 'INPUT' },
+    { from: 'tablet', to: 'phone', startsOnPhone: false, tagAfter: 'TEXTAREA' },
+  ])(
+    'keeps the focused field while the width goes from $from to $to',
+    async ({ startsOnPhone, tagAfter }) => {
+      const phone = matchesQueries(BELOW_MD_QUERY);
+      const media = stubMatchMedia(startsOnPhone ? phone : false);
+      const handleBlur = vi.fn();
+      const user = userEvent.setup();
+      await renderWithProviders(<Harness onBlur={handleBlur} />);
+
+      const field = screen.getByLabelText('Text');
+      await user.type(field, ' și');
+      act(() => {
+        media.change(startsOnPhone ? false : phone);
+      });
+
+      expect(screen.getByLabelText('Text')).toBe(field);
+      expect(field).toHaveFocus();
+      await user.keyboard(' tavane');
+      expect(field).toHaveValue('Pereți și tavane');
+      expect(handleBlur).not.toHaveBeenCalled();
+
+      await user.tab();
+
+      expect(handleBlur).toHaveBeenCalledTimes(1);
+      expect(screen.getByLabelText('Text').tagName).toBe(tagAfter);
+      expect(screen.getByLabelText('Text')).toHaveValue('Pereți și tavane');
+    },
+  );
 });
