@@ -255,6 +255,38 @@ $$;
 
 comment on function private.counts_as_no_access(uuid, public.inspections, timestamptz, public.visit_outcome, private.inspection_access_reports, timestamptz, timestamptz) is 'A visit counts only when the inspector marked it at the door, was not more than 15 minutes late unless the client accepted the later time by phone, and the client had been warned about an earlier one. In whatever order the visits are decided, two of them count only with a warning in between.';
 
+create function private.has_same_hour_count(p_inspection public.inspections, p_visit_starts_at timestamptz, p_outcome_id uuid)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from private.inspection_visit_outcomes as outcomes
+    join public.inspections on inspections.id = outcomes.inspection_id
+    where inspections.requested_by = p_inspection.requested_by
+      and outcomes.is_counted
+      and outcomes.id <> p_outcome_id
+      and outcomes.visit_starts_at = p_visit_starts_at
+  );
+$$;
+
+comment on function private.has_same_hour_count(public.inspections, timestamptz, uuid) is 'Whether another visit of the same client, booked at the same hour for another home, also counts.';
+
+create function private.lock_client_visits(p_inspection_id uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  select pg_advisory_xact_lock(hashtext('propertyscore_no_access'), hashtext(inspections.requested_by::text))
+  from public.inspections
+  where inspections.id = p_inspection_id;
+$$;
+
+comment on function private.lock_client_visits(uuid) is 'Lets one decision at a time about the visits of a client. Taken before the row of the inspection, because a recount also needs the rows of the other visits.';
+
 create function private.recount_later_visits(p_inspection public.inspections, p_visit_starts_at timestamptz)
 returns void
 language plpgsql
@@ -271,9 +303,13 @@ begin
     where inspections.requested_by = p_inspection.requested_by
       and outcomes.is_counted
       and outcomes.visit_starts_at > p_visit_starts_at
-    order by outcomes.visit_starts_at
+    order by outcomes.visit_starts_at, outcomes.created_at desc, outcomes.id
   loop
-    if private.previous_no_access(p_inspection, later.visit_starts_at) is not null
+    perform 1 from public.inspections where inspections.id = later.inspection_id for key share;
+    if (
+        private.previous_no_access(p_inspection, later.visit_starts_at) is not null
+        or private.has_same_hour_count(p_inspection, later.visit_starts_at, later.id)
+      )
       and not private.was_warned_before(p_inspection, later.visit_starts_at) then
       update private.inspection_visit_outcomes as outcomes
       set is_counted = false, informed_at = null, informed_by = null
@@ -292,7 +328,7 @@ begin
 end;
 $$;
 
-comment on function private.recount_later_visits(public.inspections, timestamptz) is 'After an earlier visit stops counting, a later one that counted only thanks to its warning stops counting too. Each change leaves an event.';
+comment on function private.recount_later_visits(public.inspections, timestamptz) is 'After an earlier visit stops counting, a later one that counted only thanks to its warning stops counting too. Of two at the same hour, the one decided first stays counted. Each change leaves an event.';
 
 create function private.are_late_terms_valid(
   p_visit_starts_at timestamptz,
@@ -348,6 +384,8 @@ revoke execute on function private.previous_no_access(public.inspections, timest
 revoke execute on function private.was_warned_before(public.inspections, timestamptz) from public, anon, authenticated;
 revoke execute on function private.counts_as_no_access(uuid, public.inspections, timestamptz, public.visit_outcome, private.inspection_access_reports, timestamptz, timestamptz) from public, anon, authenticated;
 revoke execute on function private.has_unwarned_later_count(public.inspections, timestamptz, uuid) from public, anon, authenticated;
+revoke execute on function private.has_same_hour_count(public.inspections, timestamptz, uuid) from public, anon, authenticated;
+revoke execute on function private.lock_client_visits(uuid) from public, anon, authenticated;
 revoke execute on function private.recount_later_visits(public.inspections, timestamptz) from public, anon, authenticated;
 revoke execute on function private.are_late_terms_valid(timestamptz, timestamptz, timestamptz) from public, anon, authenticated;
 revoke execute on function private.settle_visit(public.inspections, private.inspection_visit_outcomes) from public, anon, authenticated;
@@ -595,6 +633,7 @@ begin
   if not private.has_role('admin') then
     raise exception using errcode = '42501', message = 'forbidden';
   end if;
+  perform private.lock_client_visits(p_inspection_id);
   target := private.lock_inspection(p_inspection_id);
   if target.status not in ('scheduled', 'inspector_assigned') then
     raise exception using errcode = 'P0001', message = 'inspection_locked';
@@ -614,7 +653,6 @@ begin
   if char_length(reason) > 300 then
     raise exception using errcode = 'P0001', message = 'cancel_reason_too_long';
   end if;
-  perform pg_advisory_xact_lock(hashtext('propertyscore_no_access'), hashtext(target.requested_by::text));
 
   insert into private.inspection_visit_outcomes as outcomes (
     inspection_id, visit_starts_at, inspector_id, access_report_id, outcome, is_counted, reason,
@@ -670,10 +708,9 @@ begin
   if not private.has_role('admin') then
     raise exception using errcode = '42501', message = 'forbidden';
   end if;
-  target := private.lock_inspection((
-    select outcomes.inspection_id from private.inspection_visit_outcomes as outcomes where outcomes.id = p_outcome_id
-  ));
-  perform pg_advisory_xact_lock(hashtext('propertyscore_no_access'), hashtext(target.requested_by::text));
+  select * into before from private.inspection_visit_outcomes as outcomes where outcomes.id = p_outcome_id;
+  perform private.lock_client_visits(before.inspection_id);
+  target := private.lock_inspection(before.inspection_id);
   select * into before from private.inspection_visit_outcomes as outcomes where outcomes.id = p_outcome_id;
   select * into report from private.inspection_access_reports as reports where reports.id = before.access_report_id;
   is_open := target.status = 'awaiting_reschedule' and before.superseded_at is null;
@@ -1070,9 +1107,9 @@ begin
     if block is not null then
       raise exception using errcode = 'P0001', message = block;
     end if;
-    if p_starts_at = target.starts_at then
-      raise exception using errcode = 'P0001', message = 'slot_taken';
-    end if;
+  end if;
+  if p_starts_at = target.starts_at and not (moves_as_admin and target.status = 'awaiting_reschedule') then
+    raise exception using errcode = 'P0001', message = 'slot_taken';
   end if;
 
   perform private.move_inspection(target, p_starts_at, jsonb_build_object(

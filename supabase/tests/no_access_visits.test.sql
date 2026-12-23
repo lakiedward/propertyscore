@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(117);
+select plan(121);
 
 create temporary table fixture as
 select
@@ -481,6 +481,33 @@ select results_eq(
 select is((select status from pg_temp.visit()), 'cancelled', 'A cancelled visit is not opened again');
 
 select pg_temp.report_visit((select id from fixture), now() - interval '20 minutes');
+select pg_temp.assign_visit((select other_id from fixture), now() + interval '10 days');
+reset role;
+drop table warning;
+insert into private.inspection_visit_outcomes (inspection_id, visit_starts_at, outcome, is_counted, informed_at, superseded_at, created_at)
+select other_id, now() - interval '5 days', 'no_access_client'::public.visit_outcome, true, now() - interval '4 days', now(), now() from fixture
+union all
+select other_id, now() - interval '20 minutes', 'no_access_client', true, null, now(), now() - interval '1 minute' from fixture;
+create temporary table warning as
+select id from private.inspection_visit_outcomes
+where inspection_id = (select other_id from fixture) and informed_at is not null;
+grant select on warning to authenticated;
+set local role authenticated;
+select public.resolve_visit((select id from fixture), 'no_access_client', now());
+select ok((pg_temp.outcome()).is_counted, 'Warned before, two visits at the same hour both count');
+select public.correct_visit_outcome((select id from warning), 'we_missed', 'Nu am ajuns noi');
+select results_eq(
+  $$ select (pg_temp.outcome()).is_counted, visits.is_counted from public.admin_visit_outcomes((select other_id from fixture)) as visits
+     where visits.visit_starts_at = now() - interval '20 minutes' $$,
+  $$ values (false, true) $$, 'Without the warning only the one decided first still counts'
+);
+
+select pg_temp.report_visit((select id from fixture), now() - interval '20 minutes');
+select throws_ok(
+  $$ select public.reschedule_inspection((select id from fixture), now() - interval '20 minutes', true) $$,
+  'P0001', 'slot_taken', 'An administrator cannot move a visit to the hour it already has'
+);
+select is(pg_temp.seen(), now(), 'And the mark of the inspector stays');
 select throws_ok(
   $$ select public.resolve_visit((select id from fixture), 'no_access_client', now(), null, now() - interval '30 minutes') $$,
   'P0001', 'visit_outcome_invalid', 'A call about a delay needs the agreed hour'
