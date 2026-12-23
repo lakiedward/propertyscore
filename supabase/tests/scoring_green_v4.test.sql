@@ -40,8 +40,8 @@ select private.seed_cell_scores(:'snapshot_id', :'sibiu_id');
 
 select results_eq(
   format($$ select v.label from public.score_snapshots s join public.scoring_versions v on v.id = s.scoring_version_id where s.id = %L $$, :'snapshot_id'),
-  $$ values ('v5'::text) $$,
-  'A new snapshot is scored with the active v5, which keeps the v4 park thresholds'
+  $$ values ('v6'::text) $$,
+  'A new snapshot is scored with the active v6, which keeps the v4 park thresholds'
 );
 
 select (params #>> '{green,small_min_ha}')::numeric as v4_small_ha

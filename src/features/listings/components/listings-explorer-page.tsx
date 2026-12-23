@@ -55,8 +55,12 @@ import {
   toTilePin,
 } from '../listing.utils';
 import { readRememberedMapView, rememberMapView } from '../map-view.utils';
+import { usePublicProducts } from '../api/use-public-badges';
 import { ListingFilterFields } from './listing-filter-fields';
-import { ListingMapPopup } from './listing-map-popup';
+import {
+  ListingMapPopup,
+  type ListingMapPopupContent as MapPopupContent,
+} from './listing-map-popup';
 import { ListingMapSheet } from './listing-map-sheet';
 import {
   ListingsExplorerList,
@@ -72,15 +76,7 @@ const SHOW_ON_MAP_ZOOM = 16;
 
 const PRICE_STEP = { sale: 1000, rent: 1 } as const satisfies Record<ListingTransaction, number>;
 
-type MapPopupContent = {
-  id: string;
-  photoUrl: string | undefined;
-  title: string;
-  address: string;
-  price: string;
-};
-
-type HighlightedListing = MapTilePin & { content?: MapPopupContent };
+type HighlightedListing = MapTilePin & { content?: ExplorerListing };
 
 type ListingsExplorerPageProps = {
   search: ListingsExplorerSearch;
@@ -140,6 +136,8 @@ export function ListingsExplorerPage({
   }
   const mapRef = useRef<MapCanvasController>(null);
   const listAreaRef = useRef<HTMLDivElement>(null);
+  const [sheet, setSheet] = useState<HTMLDivElement | null>(null);
+  const filtersRef = useRef<HTMLDivElement>(null);
   const mapAreaRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const isFullScreen = isNarrow ? view === 'map' : isDesktopFullScreen;
@@ -167,15 +165,47 @@ export function ListingsExplorerPage({
     };
   }, []);
 
+  const [pinIds, setPinIds] = useState('');
+  const visiblePins = showsMap && pinIds ? pinIds.split('|') : [];
+  const products = usePublicProducts([
+    ...visiblePins,
+    ...(hovered ? [hovered.id] : []),
+    ...(selected ? [selected.id] : []),
+    ...(cards.data?.pages.flatMap((page) => page.items.map((item) => item.id)) ?? []),
+  ]);
+  const badges = products?.smart;
+  const withProducts = <
+    T extends {
+      id: string;
+      has_smart_check: boolean;
+      verification: MapPopupContent['verification'];
+    },
+  >(
+    item: T,
+  ): T => {
+    const physical = products?.physical[item.id];
+    if (!products || physical === undefined) return item;
+    return {
+      ...item,
+      has_smart_check: products.smart[item.id] ?? item.has_smart_check,
+      verification: physical
+        ? 'physical'
+        : item.verification === 'physical'
+          ? 'none'
+          : item.verification,
+    };
+  };
+  const language = i18n.language;
   const shownCount = summary.data?.total;
   const filterValues: ListingFilterValues = { transaction, cityId, maxPrice };
   const canReset = activeFilterCount(filterValues) > 0;
 
   const pinLabel = (price: number, currency: string) =>
     transaction === 'sale'
-      ? formatPriceInThousands(price, toCurrency(currency))
-      : formatPrice(price, toCurrency(currency));
-  const fullPrice = (price: number, currency: string) => formatPrice(price, toCurrency(currency));
+      ? formatPriceInThousands(price, toCurrency(currency), language)
+      : formatPrice(price, toCurrency(currency), language);
+  const fullPrice = (price: number, currency: string) =>
+    formatPrice(price, toCurrency(currency), language);
   const addressOf = (street: string, town: string) => t('explore.address', { street, city: town });
   const popupContentOf = (listing: {
     id: string;
@@ -185,18 +215,21 @@ export function ListingsExplorerPage({
     city: string;
     price: number;
     currency: string;
+    has_smart_check: boolean;
+    verification: MapPopupContent['verification'];
   }): MapPopupContent => ({
     id: listing.id,
     photoUrl: listing.photo_path ? getListingMediumUrl(listing.photo_path) : undefined,
     title: listing.title,
     address: addressOf(listing.street_label, listing.city),
     price: fullPrice(listing.price, listing.currency),
+    has_smart_check: listing.has_smart_check,
+    verification: listing.verification,
   });
-  const selectedContent =
+  const content =
     selected?.content ??
-    (selectedCard.data && selectedCard.data.id === selected?.id
-      ? popupContentOf(selectedCard.data)
-      : undefined);
+    (selectedCard.data && selectedCard.data.id === selected?.id ? selectedCard.data : undefined);
+  const selectedContent = content && withProducts(popupContentOf(content));
   const clearSelection = () => {
     setSelected(undefined);
   };
@@ -266,7 +299,7 @@ export function ListingsExplorerPage({
         behavior: prefersReducedMotion() ? 'auto' : 'smooth',
       });
     }
-    setSelected({ ...toTilePin(listing), content: popupContentOf(listing) });
+    setSelected({ ...toTilePin(listing), content: listing });
     setFocus((previous) => ({
       position: [listing.longitude, listing.latitude],
       zoom: SHOW_ON_MAP_ZOOM,
@@ -352,12 +385,15 @@ export function ListingsExplorerPage({
   ): MapMarkerItem => ({
     id: `${state}-${listing.id}`,
     position: listing.position,
+    ...(isNarrow && state === 'selected' && sheet ? { above: sheet } : {}),
     anchor: 'bottom',
     isRaised: true,
     node: (
       <MapPin
         kind="brand"
         shape="tag"
+        hasPhysical={products?.physical[listing.id] ?? listing.content?.verification === 'physical'}
+        hasSmartCheck={badges?.[listing.id] ?? listing.hasSmartCheck}
         label={pinLabel(listing.price, listing.currency)}
         accessibleName={fullPrice(listing.price, listing.currency)}
         isActive={state === 'hovered'}
@@ -375,7 +411,8 @@ export function ListingsExplorerPage({
     selected && !isNarrow
       ? [
           {
-            id: `popup-${selected.id}`,
+            id: `popup-${selected.id}-${focus?.requestId}`,
+            below: filtersRef,
             position: selected.position,
             anchor: 'bottom',
             isRaised: true,
@@ -396,7 +433,10 @@ export function ListingsExplorerPage({
   const listingTiles: MapListingTiles = {
     url: listingTileUrl({ transaction, maxPrice }),
     headers: LISTING_TILE_HEADERS,
-    labelKey: `${i18n.language}-${transaction}`,
+    onVisiblePins: setPinIds,
+    badges,
+    physical: products?.physical,
+    labelKey: `${language}-${transaction}`,
     priceStep: PRICE_STEP[transaction],
     pinLabel,
     bubbleLabel: formatNumber,
@@ -498,7 +538,7 @@ export function ListingsExplorerPage({
               <ShownCountPill count={shownCount} />
             </div>
           ) : (
-            <ListingsMapFilters shownCount={shownCount} {...filterFieldProps} />
+            <ListingsMapFilters ref={filtersRef} shownCount={shownCount} {...filterFieldProps} />
           )}
           <ListingsMapControls
             isFullScreen={isFullScreen}
@@ -523,7 +563,17 @@ export function ListingsExplorerPage({
       <div ref={listAreaRef} className="page-wrap flex flex-col pt-16 w760:pt-7">
         <ListingsExplorerList
           transaction={transaction}
-          data={cards.data}
+          data={
+            cards.data && badges
+              ? {
+                  ...cards.data,
+                  pages: cards.data.pages.map((page) => ({
+                    ...page,
+                    items: page.items.map(withProducts),
+                  })),
+                }
+              : cards.data
+          }
           allCount={shownCount}
           isInView={tracksMapArea}
           canFilterByMap={!isNarrow}
@@ -559,6 +609,7 @@ export function ListingsExplorerPage({
         </p>
       </div>
       <ListingMapSheet
+        ref={setSheet}
         label={t('explore.popup.label')}
         isOpen={selected !== undefined && isNarrow}
         onClose={clearSelection}

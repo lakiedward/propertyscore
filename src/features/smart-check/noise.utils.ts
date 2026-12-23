@@ -35,6 +35,7 @@ export function closestReference(value: number): (typeof NOISE_REFERENCES)[numbe
 }
 
 export function sourceColorVar(kind: string, sourceClass: string): string {
+  if (kind === 'air') return NOISE_SOURCE_COLORS.loud;
   if (kind === 'rail') return NOISE_SOURCE_COLORS.rail;
   if (kind === 'tram') return NOISE_SOURCE_COLORS.busy;
   if (LOUD_ROADS.includes(sourceClass)) return NOISE_SOURCE_COLORS.loud;

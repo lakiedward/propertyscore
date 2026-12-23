@@ -266,8 +266,8 @@
   },
   "trust": {
     "physical": "Verificat fizic de PropertyScore",
-    "smartcheck": "Scor Smart Check {{score}} din 100",
-    "smartcheckNoScore": "Smart Check, scor indisponibil",
+    "smartcheck": "Există un raport de zonă Smart Check pentru acest anunț",
+    "areaReport": "Raport de zonă",
     "none": "Fără raport PropertyScore",
     "noneShort": "Fără raport"
   },

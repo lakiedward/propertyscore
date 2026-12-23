@@ -30,7 +30,7 @@
     "meta_one": "{{type}} · {{street}} · {{count}} cameră · {{area}} m²",
     "meta_few": "{{type}} · {{street}} · {{count}} camere · {{area}} m²",
     "meta_other": "{{type}} · {{street}} · {{count}} de camere · {{area}} m²",
-    "label": "{{title}}, {{price}}, {{badge}}"
+    "label": "{{title}}, {{price}}{{badge}}"
   },
   "explore": {
     "pageTitle": "Locuințe de vânzare și de închiriat",

@@ -1,3 +1,5 @@
+export { ownerCheckOptions } from './api/owner-check.queries';
+export { getListingSmartCheck, createListingOnlineReport } from './api/listing-smart-check.api';
 export { LISTINGS_PREVIEW_LIMIT, listingQueries } from './api/listings.queries';
 export { listingTileUrl, warmFirstListingTiles } from './api/listings.tiles';
 export { ListingsBoard } from './components/listings-board';

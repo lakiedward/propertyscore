@@ -8,7 +8,7 @@ type SortKey = 'published_at' | 'id' | 'price' | 'area_m2';
 
 const SEEDED_LISTINGS = [
   buildListing({ title: 'Apartament cu 3 camere', price: 125000, verification: 'physical' }),
-  buildListing({ title: '3 camere cu balcon', verification: 'smartcheck', smartcheck_score: 74 }),
+  buildListing({ title: '3 camere cu balcon', has_smart_check: true }),
   buildListing({ title: '2 camere mobilat', transaction: 'rent', price: 450 }),
   buildListing({ title: 'Ciornă de anunț', status: 'draft', published_at: null }),
 ];
@@ -87,6 +87,18 @@ export const listingHandlers = [
     const transaction = eqValue(params, 'transaction');
     const currency = eqValue(params, 'currency');
     const id = eqValue(params, 'id');
+    if (id?.startsWith('in.(')) {
+      const ids = id.slice(4, -1).split(',');
+      return HttpResponse.json(
+        SEEDED_LISTINGS.filter((item) => ids.includes(item.id)).map(
+          ({ id, has_smart_check, verification }) => ({
+            id,
+            has_smart_check,
+            verification,
+          }),
+        ),
+      );
+    }
     const offset = Number(params.get('offset') ?? 0);
     const limit = Number(params.get('limit') ?? SEEDED_LISTINGS.length);
     const matching = SEEDED_LISTINGS.filter(

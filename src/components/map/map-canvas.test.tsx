@@ -63,6 +63,9 @@ const maplibre = vi.hoisted(() => {
     setMaxBounds = vi.fn();
     setMinZoom = vi.fn();
     easeTo = vi.fn();
+    panBy = vi.fn();
+    isMoving = vi.fn(() => false);
+    project = vi.fn(() => ({ y: 321 }));
     flyTo = vi.fn();
     zoomIn = vi.fn();
     zoomOut = vi.fn();
@@ -210,6 +213,8 @@ const maplibre = vi.hoisted(() => {
       this.element = options.element;
     }
 
+    on = vi.fn();
+    off = vi.fn();
     setLngLat() {
       return this;
     }
@@ -504,6 +509,58 @@ describe('MapCanvas', () => {
     expect(map.sources.size).toBe(0);
   });
 
+  it.each([
+    { side: 'below', shift: -62 },
+    { side: 'above', shift: 30 },
+  ])('keeps the marker %s the measured overlay after the flight ends', async ({ side, shift }) => {
+    const callbacks: (() => void)[] = [];
+    vi.spyOn(globalThis, 'ResizeObserver').mockImplementation(
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          callbacks.push(() => callback([], this));
+        }
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    const bar = document.createElement('div');
+    vi.spyOn(bar, 'getBoundingClientRect').mockReturnValue(
+      side === 'above' ? new DOMRect(0, 392.47, 305, 324.53) : new DOMRect(14, 91, 695, 58),
+    );
+    await renderWithProviders(
+      <MapCanvas
+        label={LABEL}
+        center={CENTER}
+        zoom={14}
+        markers={[
+          {
+            id: 'popup',
+            position: CENTER,
+            anchor: 'bottom',
+            ...(side === 'above' ? { above: bar } : { below: { current: bar } }),
+            node: <span>Popup</span>,
+          },
+        ]}
+        onError={vi.fn()}
+      />,
+    );
+    const map = lastMap();
+    vi.spyOn(map.getContainer(), 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 77, 1280, 642),
+    );
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(303);
+    map.isMoving.mockReturnValue(true);
+    act(() => callbacks.forEach((callback) => callback()));
+    expect(map.panBy).not.toHaveBeenCalled();
+    map.isMoving.mockReturnValue(false);
+    act(() => map.emit('moveend'));
+    expect(map.panBy).toHaveBeenCalledWith([0, shift], { duration: 0 });
+    map.project.mockReturnValue({ y: 321 - shift });
+    act(() => callbacks.forEach((callback) => callback()));
+    expect(map.panBy).toHaveBeenCalledTimes(1);
+  });
+
   it('refits the active bounds after resizing a confined route map without remounting', async () => {
     let notifyResize: (() => void) | undefined;
     vi.spyOn(globalThis, 'ResizeObserver').mockImplementation(
@@ -705,7 +762,7 @@ describe('MapCanvas', () => {
 
     const pinFeature = {
       geometry: { type: 'Point', coordinates: [21.2, 45.75] },
-      properties: { id: 'a', price: 142000, currency: 'EUR' },
+      properties: { id: 'a', has_smart_check: true, price: 142000, currency: 'EUR' },
     };
     act(() => {
       map.emit('mousemove:ps-listings-pins', { features: [pinFeature] });
@@ -715,7 +772,13 @@ describe('MapCanvas', () => {
       });
     });
 
-    const pin = { id: 'a', position: [21.2, 45.75], price: 142000, currency: 'EUR' };
+    const pin = {
+      id: 'a',
+      hasSmartCheck: true,
+      position: [21.2, 45.75],
+      price: 142000,
+      currency: 'EUR',
+    };
     expect(onPinHover).toHaveBeenCalledWith(pin);
     expect(onPinSelect).toHaveBeenCalledWith(pin);
     expect(map.easeTo).toHaveBeenCalledWith({ center: [21.3, 45.76], zoom: 16 });
@@ -724,7 +787,13 @@ describe('MapCanvas', () => {
       geometry: { type: 'Point', coordinates: [21.4, 45.7] },
       properties: { id: 'b', price: 98000, currency: 'EUR' },
     };
-    const otherPin = { id: 'b', position: [21.4, 45.7], price: 98000, currency: 'EUR' };
+    const otherPin = {
+      id: 'b',
+      hasSmartCheck: false,
+      position: [21.4, 45.7],
+      price: 98000,
+      currency: 'EUR',
+    };
     act(() => {
       map.canvas.dispatchEvent(Object.assign(new Event('pointerdown'), { pointerType: 'touch' }));
       map.emit('mousemove:ps-listings-pins', { features: [otherPinFeature] });

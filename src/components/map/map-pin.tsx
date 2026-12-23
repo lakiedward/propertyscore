@@ -1,3 +1,6 @@
+import { BrandMark } from '@/components/brand/brand-mark';
+import { HOUSE_PATH, LOCATION_PATH } from './listing-pin-icons';
+import { useTranslation } from 'react-i18next';
 import { cva } from 'class-variance-authority';
 import type { TrustKind } from '@/components/trust/trust.utils';
 import { cn } from '@/lib/utils';
@@ -45,6 +48,8 @@ type MapPinProps = {
   kind: TrustKind | 'brand';
   shape?: 'pill' | 'tag';
   label: string;
+  hasPhysical?: boolean;
+  hasSmartCheck?: boolean | undefined;
   accessibleName: string;
   isActive: boolean;
   isSelected: boolean;
@@ -55,11 +60,74 @@ export function MapPin({
   kind,
   shape = 'pill',
   label,
+  hasPhysical,
+  hasSmartCheck,
   accessibleName,
   isActive,
   isSelected,
   onSelect,
 }: MapPinProps) {
+  const { t } = useTranslation();
+  if (shape === 'tag' && !onSelect) {
+    const name = [
+      accessibleName,
+      hasPhysical && t('brand.physical'),
+      hasSmartCheck && t('brand.smartcheck'),
+    ]
+      .filter(Boolean)
+      .join(', ');
+    return (
+      <span
+        role="img"
+        aria-label={name}
+        className={cn(
+          'pointer-events-none relative flex h-7.5 w-fit items-center gap-1.5 rounded-full bg-primary pl-3 text-small font-extrabold whitespace-nowrap text-primary-foreground after:absolute after:-bottom-1.75 after:left-1/2 after:size-3 after:-translate-x-1/2 after:rotate-45 after:rounded-br-[3px] after:bg-primary',
+          !hasSmartCheck && 'pr-3',
+          isSelected ? 'h-8 text-body-sm shadow-pin-tag-active' : 'shadow-pin-tag-selected',
+        )}
+      >
+        {label}
+        {hasPhysical ? (
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            className="size-4.5 text-trust-physical-mark"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2.25}
+            strokeLinejoin="round"
+          >
+            <path d={HOUSE_PATH} />
+          </svg>
+        ) : null}
+        {hasSmartCheck ? (
+          <span className="grid aspect-square h-full place-items-center rounded-full bg-info text-info-foreground">
+            <svg
+              aria-hidden
+              viewBox="0 0 24 24"
+              className="size-4.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.25}
+              strokeLinejoin="round"
+            >
+              <path d={LOCATION_PATH} />
+            </svg>
+          </span>
+        ) : null}
+      </span>
+    );
+  }
+  const content = (
+    <>
+      {label}
+      {hasSmartCheck === true ? (
+        <span aria-hidden className="ml-1.5 rounded-full bg-info ring-1 ring-card">
+          <BrandMark product="smartcheck" tone="inverse" size={20} isDecorative />
+        </span>
+      ) : null}
+    </>
+  );
   if (!onSelect) {
     return (
       <span
@@ -69,7 +137,7 @@ export function MapPin({
           'pointer-events-none w-fit',
         )}
       >
-        {label}
+        {content}
       </span>
     );
   }
@@ -81,7 +149,7 @@ export function MapPin({
       onClick={onSelect}
       className={cn(mapPinVariants({ shape, kind, isActive, isSelected }))}
     >
-      {label}
+      {content}
     </button>
   );
 }

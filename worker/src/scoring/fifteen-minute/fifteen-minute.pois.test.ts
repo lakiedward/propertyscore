@@ -37,6 +37,27 @@ describe('matchCategories', () => {
     ).toEqual(['fifteen_minute_school']);
   });
 
+  it('excludes high schools from school when exclude_name_pattern is configured', () => {
+    const v6Categories = params.categories.map((category) =>
+      category.key === 'school'
+        ? { ...category, exclude_name_pattern: '^(liceul|colegiul|seminarul)' }
+        : category,
+    );
+    const v6Matchers = buildMatchers(v6Categories);
+    expect(
+      matchCategories(v6Matchers, { amenity: 'school', name: 'Colegiul Național Bănățean' }),
+    ).toEqual(['fifteen_minute_high_school']);
+    expect(
+      matchCategories(v6Matchers, { amenity: 'school', name: 'Liceul Teoretic Grigore Moisil' }),
+    ).toEqual(['fifteen_minute_high_school']);
+    expect(matchCategories(v6Matchers, { amenity: 'school', name: 'Seminarul Teologic' })).toEqual([
+      'fifteen_minute_high_school',
+    ]);
+    expect(
+      matchCategories(v6Matchers, { amenity: 'school', name: 'Școala Gimnazială nr. 2' }),
+    ).toEqual(['fifteen_minute_school']);
+  });
+
   it('leaves out private swimming pools', () => {
     expect(matchCategories(matchers, { leisure: 'swimming_pool', access: 'private' })).toEqual([]);
     expect(matchCategories(matchers, { leisure: 'swimming_pool' })).toEqual([

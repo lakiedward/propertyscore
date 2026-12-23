@@ -1,4 +1,17 @@
 {
+  "listing": {
+    "back": "Anunțurile mele",
+    "loading": "Se verifică anunțul…",
+    "unavailable": "Nu poți genera un raport pentru acest anunț acum.",
+    "fixed": "Punctul este fix. Raportul rămâne privat. Din Anunțurile mele poți afișa doar marcajul Smart Check.",
+    "exit": "Schimbă punctul și ieși din modul anunțului",
+    "changed": "Anunțul s-a schimbat sau nu mai este disponibil. Verifică din nou punctul înainte de generare.",
+    "reload": "Reverifică anunțul",
+    "title": "Confirmă punctul anunțului",
+    "confirm": "Confirmă punctul",
+    "next": "Verifică adresa",
+    "review": "Verifică adresa și generează raportul"
+  },
   "check": {
     "pageTitle": "Smart Check",
     "stepOf": "Pasul {{step}} din {{total}}",
@@ -874,7 +887,8 @@
           "tertiary": "stradă de cartier",
           "residential": "stradă liniștită",
           "tram": "tramvai",
-          "rail": "cale ferată"
+          "rail": "cale ferată",
+          "runway": "pistă de aeroport"
         },
         "sources": {
           "loudest": "Ce se aude cel mai tare",
@@ -902,7 +916,8 @@
         "decibels": "{{value}} dB",
         "names": {
           "tram": "Linii de tramvai",
-          "rail": "Calea ferată"
+          "rail": "Calea ferată",
+          "air": "Pistă de aeroport"
         }
       },
       "airIndustry": {

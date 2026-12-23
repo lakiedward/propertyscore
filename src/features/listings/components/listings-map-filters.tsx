@@ -4,6 +4,7 @@ import { ListingFilterFields } from './listing-filter-fields';
 import { ShownCountPill } from './shown-count-pill';
 
 type ListingsMapFiltersProps = {
+  ref?: React.Ref<HTMLDivElement>;
   transaction: ListingTransaction;
   cityId: ExplorerCityId | undefined;
   maxPrice: number | undefined;
@@ -16,6 +17,7 @@ type ListingsMapFiltersProps = {
 };
 
 export function ListingsMapFilters({
+  ref,
   transaction,
   cityId,
   maxPrice,
@@ -28,7 +30,10 @@ export function ListingsMapFilters({
 }: ListingsMapFiltersProps) {
   return (
     <div className="absolute top-3.5 right-3.5 left-3.5 z-10 flex flex-col items-start gap-2 w760:right-auto w760:max-w-[calc(100%-250px)]">
-      <div className="w-full rounded-xl border border-border bg-card p-1.5 shadow-map-bar w760:w-auto">
+      <div
+        ref={ref}
+        className="w-full rounded-xl border border-border bg-card p-1.5 shadow-map-bar w760:w-auto"
+      >
         <ListingFilterFields
           layout="bar"
           transaction={transaction}

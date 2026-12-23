@@ -109,21 +109,22 @@ describe('ListingsBoard', () => {
     ).toBeInTheDocument();
     expect(
       within(list).getByRole('button', {
-        name: (name) => name.includes(fill(roCommon.trust.smartcheck, { score: 74 })),
+        name: (name) => name.includes(roCommon.trust.smartcheck),
       }),
     ).toBeInTheDocument();
   });
 
-  it('says the score is unavailable when a Smart Check listing has none', async () => {
-    serveListings([buildListing({ verification: 'smartcheck', smartcheck_score: null })]);
+  it('ignores legacy verification and keeps both independent products', async () => {
+    serveListings([
+      buildListing({ verification: 'smartcheck' }),
+      buildListing({ verification: 'physical', has_smart_check: true }),
+    ]);
     await renderWithProviders(<ListingsBoard transaction="sale" onTransactionChange={vi.fn()} />);
-
-    const list = await screen.findByRole('list', { name: roListings.board.listLabel });
-    expect(
-      await within(list).findByRole('button', {
-        name: (name) => name.includes(roCommon.trust.smartcheckNoScore),
-      }),
-    ).toBeInTheDocument();
+    const [legacy, both] = await findListingButtons();
+    expect(legacy).not.toHaveAccessibleName(/Smart Check/i);
+    expect(both).toHaveAccessibleName(new RegExp(roCommon.trust.physical));
+    expect(both?.getAttribute('aria-label')?.split(roCommon.trust.smartcheck)).toHaveLength(2);
+    expect(both).not.toHaveAccessibleName(/\bscor/i);
   });
 
   it('shows the thumbnail of the cover photo', async () => {

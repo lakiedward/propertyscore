@@ -30,6 +30,7 @@ export type MapTilePin = {
   position: LngLat;
   price: number;
   currency: string;
+  hasSmartCheck?: boolean;
 };
 
 export type MapListingTiles = {
@@ -40,11 +41,26 @@ export type MapListingTiles = {
   pinLabel: (price: number, currency: string) => string;
   bubbleLabel: (count: number) => string;
   hiddenIds: readonly string[];
+  onVisiblePins?: (ids: string) => void;
+  badges?: Record<string, boolean>;
+  physical?: Record<string, boolean>;
   onPinHover: (pin: MapTilePin | undefined) => void;
   onPinSelect: (pin: MapTilePin) => void;
 };
 
-function pinImage(labelKey: string, priceStep: number): ExpressionSpecification {
+function pinImage(
+  labelKey: string,
+  priceStep: number,
+  badges?: Record<string, boolean>,
+  physical?: Record<string, boolean>,
+): ExpressionSpecification {
+  const inspected: ExpressionSpecification = physical
+    ? ['boolean', ['get', ['get', 'id'], ['literal', physical]], false]
+    : ['literal', false];
+  const visible: ExpressionSpecification = ['==', ['get', 'has_smart_check'], true];
+  const marked: ExpressionSpecification = badges
+    ? ['boolean', ['get', ['get', 'id'], ['literal', badges]], visible]
+    : visible;
   return [
     'concat',
     PIN_IMAGE_PREFIX,
@@ -53,6 +69,8 @@ function pinImage(labelKey: string, priceStep: number): ExpressionSpecification 
     ['get', 'currency'],
     '|',
     ['to-string', ['*', ['round', ['/', ['get', 'price'], priceStep]], priceStep]],
+    ['case', inspected, '|physical', ''],
+    ['case', marked, '|smart', ''],
   ];
 }
 
@@ -111,7 +129,7 @@ function toPin(feature: MapGeoJSONFeature | undefined): MapTilePin | undefined {
   ) {
     return undefined;
   }
-  return { id, position, price, currency };
+  return { id, position, price, currency, hasSmartCheck: properties.has_smart_check === true };
 }
 
 async function loadSymbolFonts() {
@@ -138,6 +156,8 @@ export function useMapListingTiles(
   const url = tiles?.url;
   const labelKey = tiles?.labelKey;
   const priceStep = tiles?.priceStep;
+  const badges = tiles?.badges;
+  const physical = tiles?.physical;
   const previousLabelKey = useRef<string>(undefined);
   const hiddenKey = tiles ? tiles.hiddenIds.join('|') : '';
 
@@ -151,8 +171,13 @@ export function useMapListingTiles(
     const pixelRatio = window.devicePixelRatio || 1;
     const parts = id.split('|');
     if (id.startsWith(PIN_IMAGE_PREFIX)) {
-      const [, , currency = '', price = ''] = parts;
-      const image = drawPinImage(current.pinLabel(Number(price), currency), pixelRatio);
+      const [, , currency = '', price = '', ...markers] = parts;
+      const image = drawPinImage(
+        current.pinLabel(Number(price), currency),
+        pixelRatio,
+        markers.includes('smart'),
+        markers.includes('physical'),
+      );
       if (image) {
         target.addImage(id, image, { pixelRatio: image.pixelRatio });
       }
@@ -247,14 +272,35 @@ export function useMapListingTiles(
     if (!map || !isReady || labelKey === undefined || priceStep === undefined) {
       return;
     }
-    map.setLayoutProperty(LISTING_PIN_LAYER_ID, 'icon-image', pinImage(labelKey, priceStep));
+    map.setLayoutProperty(
+      LISTING_PIN_LAYER_ID,
+      'icon-image',
+      pinImage(labelKey, priceStep, badges, physical),
+    );
     map.setLayoutProperty(LISTING_BUBBLE_LAYER_ID, 'icon-image', bubbleImage(labelKey));
     const previous = previousLabelKey.current;
     if (previous !== undefined && previous !== labelKey) {
       removeImagesOf(map, previous);
     }
     previousLabelKey.current = labelKey;
-  }, [map, isReady, labelKey, priceStep]);
+  }, [map, isReady, labelKey, priceStep, badges, physical]);
+
+  useEffect(() => {
+    if (!map || !isReady) return;
+    const sync = () => {
+      if (!map.getLayer(LISTING_PIN_LAYER_ID)) return;
+      const ids = new Set<string>();
+      for (const feature of map.queryRenderedFeatures({ layers: [LISTING_PIN_LAYER_ID] })) {
+        const pin = toPin(feature);
+        if (pin) ids.add(pin.id);
+      }
+      readTiles()?.onVisiblePins?.([...ids].sort().join('|'));
+    };
+    map.on('idle', sync);
+    return () => {
+      map.off('idle', sync);
+    };
+  }, [map, isReady]);
 
   useEffect(() => {
     if (!map || !isReady || hiddenKey === '') {

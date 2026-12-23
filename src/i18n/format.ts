@@ -82,11 +82,16 @@ export function formatPrice(amount: number, currency: Currency, language?: strin
   }).format(amount);
 }
 
-export function formatPriceInThousands(amount: number, currency: Currency): string {
-  const parts = new Intl.NumberFormat(formatLocale(), {
+export function formatPriceInThousands(
+  amount: number,
+  currency: Currency,
+  language?: string,
+): string {
+  const locale = isLocale(language) ? language : currentLocale();
+  const parts = new Intl.NumberFormat(FORMAT_LOCALES[locale], {
     style: 'currency',
     currency,
-    currencyDisplay: PRICE_CURRENCY_DISPLAY[currentLocale()],
+    currencyDisplay: PRICE_CURRENCY_DISPLAY[locale],
     maximumFractionDigits: 0,
   }).formatToParts(Math.round(amount / 1000));
   const lastNumberIndex = parts.findLastIndex((part) => part.type === 'integer');

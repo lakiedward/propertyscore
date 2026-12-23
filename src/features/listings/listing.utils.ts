@@ -8,10 +8,7 @@ import { DEFAULT_TRANSACTION } from '@/config/home-search';
 import type { ListingBounds, ListingFilterValues, ListingVerification } from './listing.types';
 
 export function toTrustKind(verification: ListingVerification): TrustKind {
-  if (verification === 'smartcheck') {
-    return 'online';
-  }
-  return verification;
+  return verification === 'physical' ? 'physical' : 'none';
 }
 
 const BOUNDS_STEP = 10_000;
@@ -80,12 +77,14 @@ export function toTilePin(listing: {
   latitude: number;
   price: number;
   currency: string;
+  has_smart_check?: boolean;
 }): MapTilePin {
   return {
     id: listing.id,
     position: [listing.longitude, listing.latitude],
     price: listing.price,
     currency: listing.currency,
+    hasSmartCheck: listing.has_smart_check === true,
   };
 }
 

@@ -19,6 +19,7 @@ import {
   useState,
   type ReactNode,
   type Ref,
+  type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -138,6 +139,8 @@ export type MapMarkerItem = {
   node: ReactNode;
   anchor?: 'bottom' | 'center' | 'left';
   isRaised?: boolean;
+  above?: HTMLElement;
+  below?: RefObject<HTMLElement | null>;
   onDragEnd?: ((position: LngLat) => void) | undefined;
 };
 
@@ -540,6 +543,8 @@ export function MapCanvas({
         ? markers.map((marker) => (
             <MapMarker
               key={marker.id}
+              above={marker.above}
+              below={marker.below}
               map={map}
               position={marker.position}
               anchor={marker.anchor ?? 'bottom'}
@@ -725,7 +730,11 @@ function addOverlay(map: MapLibreMap, overlay: MapOverlay) {
   });
 }
 
+const PIN_TIP_CLEARANCE = 24;
+
 type MapMarkerProps = {
+  above: HTMLElement | undefined;
+  below: RefObject<HTMLElement | null> | undefined;
   map: MapLibreMap;
   position: LngLat;
   anchor: 'bottom' | 'center' | 'left';
@@ -734,7 +743,16 @@ type MapMarkerProps = {
   children: ReactNode;
 };
 
-function MapMarker({ map, position, anchor, isRaised, onDragEnd, children }: MapMarkerProps) {
+function MapMarker({
+  above,
+  below,
+  map,
+  position,
+  anchor,
+  isRaised,
+  onDragEnd,
+  children,
+}: MapMarkerProps) {
   const [element] = useState(() => document.createElement('div'));
   const [longitude, latitude] = position;
   const isDraggable = onDragEnd !== undefined;
@@ -757,6 +775,33 @@ function MapMarker({ map, position, anchor, isRaised, onDragEnd, children }: Map
       marker.remove();
     };
   }, [map, element, anchor, longitude, latitude, isRaised, isDraggable]);
+
+  useEffect(() => {
+    const bar = above ?? below?.current;
+    if (!bar) return;
+    const container = map.getContainer();
+    const fit = () => {
+      map.off('moveend', fit);
+      if (map.isMoving()) {
+        map.on('moveend', fit);
+        return;
+      }
+      const anchorY = container.getBoundingClientRect().top + map.project([longitude, latitude]).y;
+      const edge = bar.getBoundingClientRect();
+      const shift = above
+        ? Math.ceil(anchorY + PIN_TIP_CLEARANCE - edge.top)
+        : -Math.ceil(edge.bottom + 8 - (anchorY - element.offsetHeight));
+      if (above ? shift > 0 : shift < 0) map.panBy([0, shift], { duration: 0 });
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    observer.observe(bar);
+    observer.observe(container);
+    return () => {
+      observer.disconnect();
+      map.off('moveend', fit);
+    };
+  }, [above, below, map, element, longitude, latitude]);
 
   return createPortal(children, element);
 }

@@ -1,4 +1,19 @@
 {
+  "marker": {
+    "loading": "Se verifică rapoartele…",
+    "unavailable": "Anunțul nu este disponibil pentru Smart Check.",
+    "restricted": "Nu ai un raport finalizat pentru acest punct. Pentru a genera unul nou ai nevoie de acces nelimitat.",
+    "private": "Marcajul apare public pe hartă și în anunț. Raportul și scorul rămân private. Poți retrage marcajul oricând, fără să ștergi raportul.",
+    "visible": "Marcajul Smart Check este vizibil pe hartă și în anunț.",
+    "remove": "Retrage marcajul",
+    "empty": "Nu ai încă un raport finalizat pentru acest punct.",
+    "location": "Folosește punctul anunțului",
+    "retry": "Nu am putut salva schimbarea. Verifică anunțul și încearcă din nou.",
+    "removed": "Marcajul a fost retras. Raportul a rămas în cont.",
+    "choose": "Alege raportul după număr și dată",
+    "consent": "Afișează doar existența raportului Smart Check",
+    "publish": "Afișează marcajul"
+  },
   "list": {
     "add": "Adaugă anunț",
     "label": "Anunțurile tale",

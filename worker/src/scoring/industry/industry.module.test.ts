@@ -4,7 +4,7 @@ import { createSql, type Sql } from '../../db/sql.ts';
 import { createLogger } from '../../lib/logger.ts';
 import { prepareCityCells } from '../../snapshot/snapshot.db.ts';
 import { storeRegisterSites } from './industry.db.ts';
-import { industryModule } from './industry.module.ts';
+import { industryModule, parseIndustryParams, siteContribution } from './industry.module.ts';
 import { buildIndustryReport } from './industry.report.ts';
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -156,5 +156,61 @@ describe.skipIf(!databaseUrl)('industryModule against the local database', () =>
     });
     expect(report.nearest_m).toBeGreaterThan(700);
     expect(report.nearest_m).toBeLessThan(850);
+  });
+});
+
+describe('siteContribution', () => {
+  const baseParams = {
+    dataset: { url: 'https://example.test/eea.zip', version: 'v16', country: 'Romania' },
+    radius_m: 5000,
+    decay: [
+      [300, 3],
+      [1000, 1],
+      [3000, 0.15],
+      [5000, 0],
+    ],
+    k: 0.14,
+    sector_weights: {
+      energy: 1.2,
+      metals: 1.3,
+      chemicals: 1.3,
+      minerals: 1.2,
+      waste_water: 0.8,
+      paper_wood: 0.9,
+      livestock: 0.8,
+      food: 0.6,
+      other: 0.7,
+    },
+    emission_multipliers: { none: 0.6, reported: 1, top: 1.5 },
+    air_pollutants: ['nox'],
+    top_emitter_pollutants: ['nox'],
+    top_emitter_share: 0.1,
+    odour_sectors: ['waste_water'],
+    winter_activities: ['1(c)'],
+    suspect_center_m: 150,
+    near_m: 1000,
+  };
+
+  it('halves the weight of suspect sites in v6 while keeping ok, corrected and v5 at full weight', () => {
+    const v5Params = parseIndustryParams(baseParams);
+    const v6Params = parseIndustryParams({ ...baseParams, suspect_weight_factor: 0.5 });
+    const baseSite = {
+      id: 's1',
+      sector_code: 'metals' as const,
+      is_top_emitter: false,
+      has_air_releases: true,
+    };
+    expect(
+      siteContribution({ ...baseSite, coordinate_status: 'suspect' }, 1000, v6Params).weight,
+    ).toBeCloseTo(0.65);
+    expect(
+      siteContribution({ ...baseSite, coordinate_status: 'ok' }, 1000, v6Params).weight,
+    ).toBeCloseTo(1.3);
+    expect(
+      siteContribution({ ...baseSite, coordinate_status: 'corrected' }, 1000, v6Params).weight,
+    ).toBeCloseTo(1.3);
+    expect(
+      siteContribution({ ...baseSite, coordinate_status: 'suspect' }, 1000, v5Params).weight,
+    ).toBeCloseTo(1.3);
   });
 });

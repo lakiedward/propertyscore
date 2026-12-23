@@ -1,3 +1,4 @@
+import { ListingBadges } from './listing-badges';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeftIcon, MapPinIcon, Share2Icon } from 'lucide-react';
@@ -102,6 +103,7 @@ export function ListingPage({ listingId, viewerId }: ListingPageProps) {
                 {t(`detail.priceEyebrow.${listing.transaction}`)}
               </p>
               <p className="text-price-lg text-brand tabular-nums">{summary.price}</p>
+              <ListingBadges listing={listing} />
             </div>
             {listing.published_at ? (
               <p className="border-t border-border-subtle pt-3 text-caption text-muted-foreground">

@@ -16,10 +16,9 @@ type ListingRow = Pick<
   | 'latitude'
   | 'longitude'
   | 'verification'
-  | 'smartcheck_score'
   | 'photo_path'
   | 'published_at'
->;
+> & { has_smart_check: boolean };
 
 const FIRST_PUBLISHED_AT = Date.UTC(2026, 9, 1, 12);
 
@@ -42,7 +41,7 @@ export function buildListing(overrides: Partial<ListingRow> = {}): ListingRow {
     latitude: 45.7512,
     longitude: 21.2368,
     verification: 'none',
-    smartcheck_score: null,
+    has_smart_check: false,
     photo_path: null,
     published_at: new Date(FIRST_PUBLISHED_AT - sequence * 60_000).toISOString(),
     ...overrides,

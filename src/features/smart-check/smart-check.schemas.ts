@@ -28,6 +28,7 @@ function optionalSearchNumber(name: DetailNumber) {
 }
 
 export const checkSearchSchema = z.object({
+  listing: z.uuid().optional(),
   step: z.enum(CHECK_STEPS).optional().catch(undefined),
   address: z.string().trim().min(1).max(ADDRESS_MAX_LENGTH).optional().catch(undefined),
   lat: z.number().min(-90).max(90).optional().catch(undefined),

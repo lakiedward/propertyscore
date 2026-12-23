@@ -58,6 +58,14 @@ describe('siteWeight', () => {
     expect(siteWeight('food', emissionClass(false, false), WEIGHTS)).toBeCloseTo(0.36);
     expect(siteWeight('energy', emissionClass(true, true), WEIGHTS)).toBeCloseTo(1.8);
   });
+
+  it('scales suspect sites by suspect_weight_factor while keeping ok and corrected at full weight', () => {
+    const v6Weights = { ...WEIGHTS, suspect_weight_factor: 0.5 };
+    expect(siteWeight('metals', 'reported', v6Weights, 'suspect')).toBeCloseTo(0.65);
+    expect(siteWeight('metals', 'reported', v6Weights, 'ok')).toBeCloseTo(1.3);
+    expect(siteWeight('metals', 'reported', v6Weights, 'corrected')).toBeCloseTo(1.3);
+    expect(siteWeight('metals', 'reported', WEIGHTS, 'suspect')).toBeCloseTo(1.3);
+  });
 });
 
 describe('industryScore', () => {

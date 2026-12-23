@@ -451,8 +451,8 @@ select public.listing_map_tile(10, 590, 361, 'sale');
 
 select is(
   current_setting('response.headers', true),
-  '[{"Cache-Control": "public, max-age=60"}]',
-  'A tile can be cached by the browser for a minute'
+  '[{"Cache-Control": "no-store"}]',
+  'Tiles cannot retain withdrawn markers'
 );
 
 select * from finish();
