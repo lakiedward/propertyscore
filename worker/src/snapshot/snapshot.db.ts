@@ -1,5 +1,6 @@
 import { type Sql, withLongStatements } from '../db/sql.ts';
 import { WorkerError } from '../lib/errors.ts';
+import type { SnapshotLock } from './snapshot-lock.ts';
 import { cancelOnStop, throwIfStopped } from './stop.ts';
 
 export type CoveredCity = {
@@ -31,24 +32,24 @@ export async function listCoveredCities(
   return [...rows];
 }
 
-export async function startSnapshot(sql: Sql, period: string): Promise<SnapshotVersion> {
-  const [started] = await sql<{ id: string }[]>`
-    select private.start_score_snapshot(${period}::date) as id
-  `;
-  if (!started)
-    throw new WorkerError('snapshot_not_started', 'start_score_snapshot returned no snapshot');
+export async function startSnapshot(
+  sql: Sql,
+  lock: SnapshotLock,
+  period: string,
+): Promise<SnapshotVersion> {
+  const snapshotId = await lock.start(period);
   try {
     const [row] = await sql<{ period: string; params: Record<string, unknown> }[]>`
       select to_char(s.period, 'YYYY-MM-DD') as period, v.params
       from public.score_snapshots s
       join public.scoring_versions v on v.id = s.scoring_version_id
-      where s.id = ${started.id}
+      where s.id = ${snapshotId}
     `;
     if (!row)
       throw new WorkerError('snapshot_not_readable', 'The started snapshot is not readable');
-    return { snapshotId: started.id, period: row.period, params: row.params };
+    return { snapshotId, period: row.period, params: row.params };
   } catch (error) {
-    await failSnapshot(sql, started.id, 'start_failed');
+    await failSnapshot(sql, snapshotId, 'start_failed');
     throw error;
   }
 }
