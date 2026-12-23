@@ -157,7 +157,11 @@ async function runCommand(
       };
       const result = command.checkpoint
         ? await runCheckpointedSnapshot(options, command.checkpoint.resumeId, env)
-        : await runSnapshot({ ...options, router: reportRouter(env) });
+        : await runSnapshot({
+            ...options,
+            databaseUrl: env.DATABASE_URL,
+            router: reportRouter(env),
+          });
       logger.info('build-snapshot done', {
         snapshot_id: result.snapshotId,
         cities: result.cities,
@@ -303,7 +307,7 @@ async function runSnapshot(options: Parameters<typeof buildSnapshot>[0]) {
 }
 
 async function runCheckpointedSnapshot(
-  options: Omit<Parameters<typeof buildSnapshot>[0], 'router'>,
+  options: Omit<Parameters<typeof buildSnapshot>[0], 'databaseUrl' | 'router'>,
   resumeId: string | null,
   env: Env,
 ) {

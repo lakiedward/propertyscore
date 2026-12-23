@@ -243,6 +243,7 @@ describe.skipIf(!databaseUrl || !hasOsmium())('greenModule against the local dat
 
     const result = await buildSnapshot({
       sql,
+      databaseUrl: databaseUrl ?? '',
       modules: [greenModule],
       period: '2026-11-01',
       citySlugs: ['sibiu'],

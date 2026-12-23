@@ -21,10 +21,12 @@ import {
   prepareCityCells,
   startSnapshot,
 } from './snapshot.db.ts';
+import { createSnapshotLock, type SnapshotLock } from './snapshot-lock.ts';
 import { snapshotInterrupted, throwIfStopped } from './stop.ts';
 
 export type BuildSnapshotOptions = {
   sql: Sql;
+  databaseUrl: string;
   modules: readonly ScoreModule[];
   period: string;
   citySlugs: readonly string[];
@@ -169,12 +171,26 @@ async function scoreSnapshot(
 }
 
 export async function buildSnapshot(options: BuildSnapshotOptions): Promise<BuildSnapshotResult> {
-  const { sql, logger } = options;
   const modules = selectModules(options.modules, options.scoreKeys);
-  const cities = await selectCities(sql, logger, options);
+  const cities = await selectCities(options.sql, options.logger, options);
 
   throwIfStopped(options.signal);
-  const version = await startSnapshot(sql, options.period);
+  const lock = createSnapshotLock(options.databaseUrl, options.logger);
+  try {
+    return await buildLockedSnapshot(options, lock, modules, cities);
+  } finally {
+    await lock.close();
+  }
+}
+
+async function buildLockedSnapshot(
+  options: BuildSnapshotOptions,
+  lock: SnapshotLock,
+  modules: readonly ScoreModule[],
+  cities: CoveredCity[],
+): Promise<BuildSnapshotResult> {
+  const { sql, logger } = options;
+  const version = await startSnapshot(sql, lock, options.period);
   const workDir = join(options.sourcesDir, 'work', version.snapshotId);
   const publication: Publication = {};
   let work: Promise<BuildSnapshotResult> | undefined;

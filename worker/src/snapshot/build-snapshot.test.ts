@@ -1,5 +1,9 @@
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { readFile, rm } from 'node:fs/promises';
+import { once } from 'node:events';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -122,6 +126,7 @@ describe.skipIf(!databaseUrl || !hasOsmium())('buildSnapshot against the local d
   it('publishes a snapshot with the module scores, zone scores and city stats', async () => {
     const result = await buildSnapshot({
       sql,
+      databaseUrl: databaseUrl ?? '',
       modules: [fakeGreenModule],
       period: '2026-11-01',
       citySlugs: ['sibiu'],
@@ -567,6 +572,7 @@ describe.skipIf(!databaseUrl || !hasOsmium())('buildSnapshot against the local d
     await expect(
       buildSnapshot({
         sql,
+        databaseUrl: databaseUrl ?? '',
         modules: [fakeGreenModule],
         period: '2026-11-01',
         citySlugs: ['sibiu', 'timisoara'],
@@ -601,6 +607,7 @@ describe.skipIf(!databaseUrl || !hasOsmium())('buildSnapshot against the local d
       await expect(
         buildSnapshot({
           sql,
+          databaseUrl: databaseUrl ?? '',
           modules: [fakeGreenModule],
           period: '2026-11-01',
           citySlugs: ['sibiu'],
@@ -640,6 +647,7 @@ describe.skipIf(!databaseUrl || !hasOsmium())('buildSnapshot against the local d
     await expect(
       buildSnapshot({
         sql,
+        databaseUrl: databaseUrl ?? '',
         modules: [failing],
         period: '2026-11-01',
         citySlugs: ['sibiu'],
@@ -671,6 +679,7 @@ describe.skipIf(!databaseUrl || !hasOsmium())('buildSnapshot against the local d
     await expect(
       buildSnapshot({
         sql,
+        databaseUrl: databaseUrl ?? '',
         modules: [fakeGreenModule],
         period: '2026-11-01',
         citySlugs: ['sibiu'],
@@ -695,7 +704,7 @@ describe.skipIf(!databaseUrl || !hasOsmium())('buildSnapshot against the local d
       apply(target, thisArg, args: unknown[]) {
         const query = Reflect.apply(target, thisArg, args) as Promise<unknown>;
         const strings = args[0];
-        if (Array.isArray(strings) && strings.join('').includes('start_score_snapshot')) {
+        if (Array.isArray(strings) && strings.join('').includes('join public.scoring_versions')) {
           return query.then((rows) => {
             controller.abort();
             return rows;
@@ -711,6 +720,7 @@ describe.skipIf(!databaseUrl || !hasOsmium())('buildSnapshot against the local d
       await expect(
         buildSnapshot({
           sql: signalOnStart,
+          databaseUrl: databaseUrl ?? '',
           modules: [fakeGreenModule],
           period: '2026-10-01',
           citySlugs: ['sibiu'],
@@ -736,6 +746,73 @@ describe.skipIf(!databaseUrl || !hasOsmium())('buildSnapshot against the local d
     expect(controller.signal.aborted).toBe(true);
     expect(failed).toMatchObject({ status: 'failed', error_code: 'snapshot_interrupted' });
     expect(download).not.toHaveBeenCalled();
+  });
+
+  it('starts the next build after a worker process was killed without a chance to report', async () => {
+    const silentSource = createServer(() => undefined);
+    await new Promise<void>((resolve) => silentSource.listen(0, '127.0.0.1', resolve));
+    const address = silentSource.address();
+    if (address === null || typeof address === 'string') throw new Error('No test port');
+    const killedSourcesDir = await mkdtemp(join(tmpdir(), 'propertyscore-killed-'));
+    const worker = spawn(process.execPath, ['src/main.ts', 'build-snapshot'], {
+      cwd: join(import.meta.dirname, '..', '..'),
+      env: {
+        PATH: process.env.PATH,
+        DATABASE_URL: databaseUrl,
+        SOURCES_DIR: killedSourcesDir,
+        OSM_EXTRACT_URL: `https://127.0.0.1:${address.port}/romania.osm.pbf`,
+      },
+      stdio: 'ignore',
+    });
+    const exited = once(worker, 'exit');
+    const nextBuild = () =>
+      buildSnapshot({
+        sql,
+        databaseUrl: databaseUrl ?? '',
+        modules: [fakeGreenModule],
+        period: '2026-11-01',
+        citySlugs: ['sibiu'],
+        scoreKeys: [],
+        sourcesDir,
+        osmExtract: { url: 'https://example.test/romania.osm.pbf', apiKey: null },
+        router: null,
+        logger: silentLogger,
+      });
+    const readBuilding = () => sql<{ id: string }[]>`
+      select id from public.score_snapshots where status = 'building'
+    `;
+
+    try {
+      await expect.poll(async () => (await readBuilding()).length, { timeout: 20_000 }).toBe(1);
+      const [killed] = await readBuilding();
+      if (!killed) throw new Error('The worker process started no snapshot');
+      created.push(killed.id);
+      await expect(nextBuild()).rejects.toMatchObject({ message: 'snapshot_already_building' });
+
+      worker.kill('SIGKILL');
+      expect(await exited).toEqual([null, 'SIGKILL']);
+      expect(await readBuilding()).toEqual([{ id: killed.id }]);
+      await expect
+        .poll(async () => (await sql`select private.score_snapshot_lock_holders()`).length)
+        .toBe(0);
+
+      const next = await nextBuild();
+      created.push(next.snapshotId);
+      expect(
+        await sql`
+          select id, status, error_code from public.score_snapshots
+          where id in (${killed.id}, ${next.snapshotId})
+          order by started_at
+        `,
+      ).toEqual([
+        { id: killed.id, status: 'failed', error_code: 'abandoned' },
+        { id: next.snapshotId, status: 'ready', error_code: null },
+      ]);
+    } finally {
+      worker.kill('SIGKILL');
+      silentSource.close();
+      await rm(killedSourcesDir, { recursive: true, force: true });
+    }
   });
 
   it('marks the snapshot failed when the build is stopped by a signal', async () => {
@@ -764,6 +841,7 @@ describe.skipIf(!databaseUrl || !hasOsmium())('buildSnapshot against the local d
     await expect(
       buildSnapshot({
         sql,
+        databaseUrl: databaseUrl ?? '',
         modules: [stalled, follower],
         period: '2026-11-01',
         citySlugs: ['sibiu'],
