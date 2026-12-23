@@ -317,7 +317,7 @@ export function ScheduleCalendar() {
           queue={queue}
           inspectors={inspectors.data ?? []}
           cities={cities}
-          isLoading={schedule.isPending || inspectors.isPending}
+          isLoading={schedule.isPending || schedule.isPlaceholderData || inspectors.isPending}
           isError={(schedule.isError && !schedule.data) || (inspectors.isError && !inspectors.data)}
           isQueueLoading={unassigned.isPending}
           isQueueError={unassigned.isError && !unassigned.data}
