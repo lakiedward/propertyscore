@@ -34,6 +34,11 @@
     "ready": "Ready to sign",
     "signedNote": "The consent is signed. You can move on to the questions.",
     "notStartable": "The inspection can start on the visit day, at most one hour early.",
+    "unpublished": {
+      "form": "The form is not published. Tell the administrator.",
+      "agreement": "The agreement is not published. Tell the administrator.",
+      "both": "The form and the agreement are not published. Tell the administrator."
+    },
     "missingChecks_one": "{{count}} checkbox is missing",
     "missingChecks_other": "{{count}} checkboxes are missing",
     "missingSignature": "The signature is missing",

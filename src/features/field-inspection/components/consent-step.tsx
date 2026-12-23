@@ -1,8 +1,9 @@
 import { getRouteApi } from '@tanstack/react-router';
-import { PenLineIcon } from 'lucide-react';
+import { PenLineIcon, TriangleAlertIcon } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SegmentedControl } from '@/components/forms/segmented-control';
+import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FieldLegend, FieldSet } from '@/components/ui/field';
 import { SUPPORTED_LOCALES, type Locale } from '@/i18n/i18n';
@@ -13,6 +14,7 @@ import { oneOf } from '@/lib/utils';
 import { versionLabel } from '@/lib/version-label';
 import { useStartInspection } from '../api/field-inspection.queries';
 import type { Workspace } from '../field-inspection.types';
+import { missingPublication } from '../field-inspection.utils';
 import { ConsentSection } from './consent-section';
 import { SignaturePad } from './signature-pad';
 
@@ -34,6 +36,9 @@ export function ConsentStep({ workspace, firstSection }: ConsentStepProps) {
   const signerTitleId = useId();
   const { inspection, sections, consent } = workspace;
   const isSigned = consent !== null;
+  const hasSections = sections.length > 0;
+  const unpublished = isSigned ? null : missingPublication(workspace);
+  const unpublishedText = unpublished ? t(`consent.unpublished.${unpublished}`) : null;
   const [language, setLanguage] = useState<Locale>(
     oneOf(SUPPORTED_LOCALES, consent?.language ?? '') ?? 'ro',
   );
@@ -61,58 +66,75 @@ export function ConsentStep({ workspace, firstSection }: ConsentStepProps) {
         : signature
           ? null
           : t('consent.missingSignature');
-  const canSign = !isSigned && missingText === null && isStartable && !start.isPending;
+  const canSign =
+    !isSigned &&
+    unpublishedText === null &&
+    missingText === null &&
+    isStartable &&
+    !start.isPending;
   const signedAt = consent ? formatDate(consent.signed_at, TIME) : null;
 
   return (
     <div className="grid grid-cols-1 items-start gap-4 @3xl:grid-cols-[minmax(0,1fr)_340px]">
+      {unpublishedText ? (
+        <Alert tone="warning" className="@3xl:col-span-full">
+          <TriangleAlertIcon aria-hidden />
+          <AlertTitle className="font-bold">{unpublishedText}</AlertTitle>
+        </Alert>
+      ) : null}
       <div className="flex min-w-0 flex-col gap-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-title-xs leading-tight font-extrabold">{t('consent.title')}</h2>
-          <SegmentedControl
-            ariaLabel={t('consent.languageLabel')}
-            value={language}
-            onChange={setLanguage}
-            size="md"
-            options={SUPPORTED_LOCALES.map((option) => ({
-              value: option,
-              label: tCommon(`language.short.${option}`),
-              lang: option,
-            }))}
-          />
+          {hasSections ? (
+            <SegmentedControl
+              ariaLabel={t('consent.languageLabel')}
+              value={language}
+              onChange={setLanguage}
+              size="md"
+              options={SUPPORTED_LOCALES.map((option) => ({
+                value: option,
+                label: tCommon(`language.short.${option}`),
+                lang: option,
+              }))}
+            />
+          ) : null}
         </div>
-        <FieldSet className="min-w-0 gap-3.5">
-          <FieldLegend className="sr-only">{t('consent.title')}</FieldLegend>
-          {sections.map((section, index) => {
-            return (
-              <ConsentSection
-                key={section.id}
-                number={index + 1}
-                language={language}
-                title={localizedText(section.title_ro, section.title_en, language)}
-                text={localizedText(section.text_ro, section.text_en, language)}
-                checkLabel={localizedText(section.check_ro, section.check_en, language)}
-                meta={t('consent.version', {
-                  version:
-                    workspace.consentVersion === null ? '' : versionLabel(workspace.consentVersion),
-                })}
-                isChecked={checked.has(section.id)}
-                isDisabled={isSigned}
-                onCheckedChange={(isChecked) => {
-                  setChecked((current) => {
-                    const next = new Set(current);
-                    if (isChecked) {
-                      next.add(section.id);
-                    } else {
-                      next.delete(section.id);
-                    }
-                    return next;
-                  });
-                }}
-              />
-            );
-          })}
-        </FieldSet>
+        {hasSections ? (
+          <FieldSet className="min-w-0 gap-3.5">
+            <FieldLegend className="sr-only">{t('consent.title')}</FieldLegend>
+            {sections.map((section, index) => {
+              return (
+                <ConsentSection
+                  key={section.id}
+                  number={index + 1}
+                  language={language}
+                  title={localizedText(section.title_ro, section.title_en, language)}
+                  text={localizedText(section.text_ro, section.text_en, language)}
+                  checkLabel={localizedText(section.check_ro, section.check_en, language)}
+                  meta={t('consent.version', {
+                    version:
+                      workspace.consentVersion === null
+                        ? ''
+                        : versionLabel(workspace.consentVersion),
+                  })}
+                  isChecked={checked.has(section.id)}
+                  isDisabled={isSigned || unpublishedText !== null}
+                  onCheckedChange={(isChecked) => {
+                    setChecked((current) => {
+                      const next = new Set(current);
+                      if (isChecked) {
+                        next.add(section.id);
+                      } else {
+                        next.delete(section.id);
+                      }
+                      return next;
+                    });
+                  }}
+                />
+              );
+            })}
+          </FieldSet>
+        ) : null}
       </div>
       <section
         aria-labelledby={signerTitleId}
@@ -143,7 +165,7 @@ export function ConsentStep({ workspace, firstSection }: ConsentStepProps) {
           <p role="status" className="text-small font-bold text-success">
             {t('consent.signedAt', { time: signedAt })}
           </p>
-        ) : (
+        ) : unpublishedText ? null : (
           <SignaturePad
             label={t('consent.signatureLabel')}
             areaLabel={t('consent.signatureArea')}
@@ -189,9 +211,8 @@ export function ConsentStep({ workspace, firstSection }: ConsentStepProps) {
         <p className="text-center text-caption font-bold text-muted-foreground">
           {isSigned
             ? t('consent.signedNote')
-            : !isStartable
-              ? t('consent.notStartable')
-              : (missingText ?? t('consent.ready'))}
+            : (unpublishedText ??
+              (isStartable ? (missingText ?? t('consent.ready')) : t('consent.notStartable')))}
         </p>
       </section>
     </div>
