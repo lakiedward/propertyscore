@@ -4,9 +4,11 @@ import { geocodingQueries } from '@/lib/geocoding/geocoding.queries';
 
 const SEARCH_DELAY_MS = 350;
 const MIN_QUERY_LENGTH = 3;
+export const SLOW_SEARCH_MS = 2000;
 
 export function useAddressSearch(text: string, isEnabled: boolean) {
   const [query, setQuery] = useState('');
+  const [isSlow, setIsSlow] = useState(false);
   const trimmed = text.trim();
 
   useEffect(() => {
@@ -25,11 +27,27 @@ export function useAddressSearch(text: string, isEnabled: boolean) {
     placeholderData: keepPreviousData,
   });
 
+  const isSearching =
+    isEnabled && trimmed.length >= MIN_QUERY_LENGTH && (query !== trimmed || search.isFetching);
+
+  useEffect(() => {
+    if (!isSearching) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setIsSlow(true);
+    }, SLOW_SEARCH_MS);
+    return () => {
+      window.clearTimeout(timer);
+      setIsSlow(false);
+    };
+  }, [isSearching]);
+
   return {
     query,
     matches: canSearch ? (search.data ?? []) : [],
-    isSearching:
-      isEnabled && trimmed.length >= MIN_QUERY_LENGTH && (query !== trimmed || search.isFetching),
+    isSearching,
+    isSlow: isSearching && isSlow,
     isEmpty: canSearch && search.isSuccess && !search.isPlaceholderData && search.data.length === 0,
     isError: canSearch && search.isError,
   };

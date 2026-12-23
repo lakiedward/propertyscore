@@ -69,8 +69,8 @@ function HomeForm({ formId, onSaved, cities }: HomeFormProps) {
   const location = usePinnedAddress({
     address: storedValues.addressText,
     pin: storedPin,
-    onChange: ({ address, pin }) => {
-      const shouldValidate = form.formState.isSubmitted;
+    onChange: ({ address, pin, isResolving }) => {
+      const shouldValidate = form.formState.isSubmitted && !isResolving;
       form.setValue('addressText', address, { shouldValidate });
       form.setValue('pin', pin ? { lng: pin[0], lat: pin[1] } : null, { shouldValidate });
       form.setValue('cityId', inspectionCityIdAt(pin, cities), { shouldValidate });

@@ -73,13 +73,33 @@ describe('usePinnedAddress', () => {
 
     await user.click(screen.getByRole('button', { name: 'fast' }));
 
-    expect(onChange).toHaveBeenNthCalledWith(1, { address: 'Strada Veche 1', pin: FAST_PIN });
+    expect(onChange).toHaveBeenNthCalledWith(1, {
+      address: '',
+      pin: FAST_PIN,
+      isResolving: true,
+    });
     expect(await screen.findByText('Strada Paris 3, Timișoara')).toBeVisible();
     expect(output('state')).toHaveTextContent('idle');
     expect(onChange).toHaveBeenLastCalledWith({
       address: 'Strada Paris 3, Timișoara',
       pin: FAST_PIN,
+      isResolving: false,
     });
+  });
+
+  it('drops the old address as soon as the pin moves', async () => {
+    server.use(
+      http.get(`${env.photonUrl}/reverse`, async () => {
+        await delay('infinite');
+        return HttpResponse.json({ features: [] });
+      }),
+    );
+    const { user } = await renderWithProviders(<Harness onChange={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: 'fast' }));
+
+    expect(output('state')).toHaveTextContent('resolving');
+    expect(output('address')).toBeEmptyDOMElement();
   });
 
   it('clears the address when nothing is found at the pin', async () => {
@@ -91,7 +111,7 @@ describe('usePinnedAddress', () => {
 
     expect(await screen.findByText('notFound')).toBeVisible();
     expect(output('address')).toBeEmptyDOMElement();
-    expect(onChange).toHaveBeenLastCalledWith({ address: '', pin: FAST_PIN });
+    expect(onChange).toHaveBeenLastCalledWith({ address: '', pin: FAST_PIN, isResolving: false });
   });
 
   it('marks a failed lookup after a single request', async () => {
@@ -108,7 +128,7 @@ describe('usePinnedAddress', () => {
 
     expect(await screen.findByText('failed')).toBeVisible();
     server.events.removeListener('request:start', countRequest);
-    expect(onChange).toHaveBeenLastCalledWith({ address: '', pin: FAST_PIN });
+    expect(onChange).toHaveBeenLastCalledWith({ address: '', pin: FAST_PIN, isResolving: false });
     expect(requests.filter((url) => url.includes('/reverse'))).toHaveLength(1);
   });
 
@@ -139,12 +159,16 @@ describe('usePinnedAddress', () => {
       await act(() => vi.advanceTimersByTimeAsync(PHOTON_TIMEOUT_MS));
 
       expect(await screen.findByText('failed')).toBeVisible();
-      expect(onChange).toHaveBeenLastCalledWith({ address: '', pin: FAST_PIN });
+      expect(onChange).toHaveBeenLastCalledWith({ address: '', pin: FAST_PIN, isResolving: false });
 
       await user.click(screen.getByRole('button', { name: 'type' }));
 
       expect(output('state')).toHaveTextContent('idle');
-      expect(onChange).toHaveBeenLastCalledWith({ address: 'Strada Paris', pin: FAST_PIN });
+      expect(onChange).toHaveBeenLastCalledWith({
+        address: 'Strada Paris',
+        pin: FAST_PIN,
+        isResolving: false,
+      });
     } finally {
       vi.useRealTimers();
     }
@@ -241,6 +265,7 @@ describe('usePinnedAddress', () => {
     expect(onChange).toHaveBeenCalledWith({
       address: 'Strada Paris 3, Timișoara',
       pin: PARIS_STREET.position,
+      isResolving: false,
     });
   });
 
@@ -250,7 +275,11 @@ describe('usePinnedAddress', () => {
 
     await user.click(screen.getByRole('button', { name: 'type' }));
 
-    expect(onChange).toHaveBeenCalledWith({ address: 'Strada Paris', pin: null });
+    expect(onChange).toHaveBeenCalledWith({
+      address: 'Strada Paris',
+      pin: null,
+      isResolving: false,
+    });
     expect(await screen.findByText('Strada Paris 3, Timișoara')).toBeVisible();
     expect(output('matches')).toHaveTextContent('Strada Paris 3, Timișoara');
   });
