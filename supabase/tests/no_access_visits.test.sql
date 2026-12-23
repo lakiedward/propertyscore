@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(91);
+select plan(117);
 
 create temporary table fixture as
 select
@@ -54,11 +54,23 @@ $$;
 
 create function pg_temp.outcome(p_id uuid default null) returns private.inspection_visit_outcomes language sql security definer as $$
   select outcomes from private.inspection_visit_outcomes as outcomes
-  where inspection_id = coalesce(p_id, (select id from fixture)) order by created_at desc limit 1;
+  where inspection_id = coalesce(p_id, (select id from fixture)) order by superseded_at desc nulls first, created_at desc limit 1;
 $$;
 
 create function pg_temp.set_informed(p_id uuid, p_at timestamptz) returns void language sql security definer as $$
   update private.inspection_visit_outcomes set informed_at = p_at where inspection_id = p_id;
+$$;
+
+create function pg_temp.report_visit(p_id uuid, p_starts_at timestamptz) returns void language sql security definer as $$
+  select pg_temp.assign_visit(p_id, p_starts_at);
+  insert into private.inspection_access_reports (inspection_id, inspector_id, visit_starts_at, arrived_at, reason, reported_at)
+  select p_id, mihai_id, p_starts_at, p_starts_at, 'nobody_answers', now() from fixture;
+$$;
+
+create function pg_temp.shift_visit(p_from timestamptz, p_to timestamptz) returns void language sql security definer as $$
+  update public.inspections set starts_at = p_to, ends_at = p_to + interval '2 hours' where id = (select id from fixture);
+  update private.inspection_visit_outcomes set visit_starts_at = p_to
+  where inspection_id = (select id from fixture) and visit_starts_at = p_from;
 $$;
 
 create function pg_temp.seen() returns timestamptz language sql as $$
@@ -360,6 +372,139 @@ select pg_temp.sign_in('ion');
 select is((select kind from pg_temp.notice()), 'we_cannot_come', 'The client learns that we cannot come');
 select public.cancel_inspection((select id from fixture));
 select is((select cancel_code from pg_temp.visit()), 'client_cancelled', 'The client gives up');
+
+select pg_temp.sign_in('admin');
+select pg_temp.assign_visit((select id from fixture), (select free_start from fixture));
+select public.resolve_visit((select id from fixture), 'we_cannot_come');
+select lives_ok(
+  $$ select public.reschedule_inspection((select id from fixture), (select free_start from fixture), true) $$,
+  'An administrator puts the visit back at the hour we had cancelled'
+);
+select public.assign_inspector((select id from fixture), (select mihai_id from fixture));
+select pg_temp.shift_visit((select free_start from fixture), now() + interval '1 hour');
+select pg_temp.sign_in('mihai');
+select is_empty(
+  $$ select 1 from public.inspector_cancelled_visits() where id = (select id from fixture) $$,
+  'The same inspector, sent again at that hour, is not told to stay home'
+);
+select pg_temp.sign_in('ion');
+select is((select kind from pg_temp.notice()), null, 'The old decision no longer speaks to the client');
+select public.cancel_inspection((select id from fixture));
+select pg_temp.sign_in('mihai');
+select results_eq(
+  $$ select is_cancelled_by_client from public.inspector_cancelled_visits() where id = (select id from fixture) $$, $$ values (true) $$,
+  'A late cancellation of the new booking still reaches the inspector, once'
+);
+select is(public.inspector_visit_outcome((select id from fixture)), 'cancelled_by_client', 'And names the client');
+select pg_temp.sign_in('admin');
+select isnt(
+  (select inspector_phone from public.admin_cancelled_inspections() where id = (select id from fixture)), null,
+  'The administrator still gets the phone of the inspector'
+);
+
+select pg_temp.assign_visit((select id from fixture), (select free_start from fixture));
+select public.resolve_visit((select id from fixture), 'we_cannot_come');
+select pg_temp.sign_in('ion');
+select public.reschedule_inspection((select id from fixture), (select free_start from fixture) + interval '1 day');
+select lives_ok(
+  $$ select public.reschedule_inspection((select id from fixture), (select free_start from fixture)) $$,
+  'The client chooses another day and then returns to the first hour'
+);
+select pg_temp.sign_in('admin');
+select lives_ok($$ select public.resolve_visit((select id from fixture), 'we_cannot_come') $$, 'That hour can be decided again');
+select is((select count(*)::integer from public.admin_visit_outcomes((select id from fixture))), 2, 'Both decisions stay in the history');
+select is(
+  (select count(*)::integer from public.admin_awaiting_inspections() where id = (select id from fixture)), 1, 'Only the last one is in force'
+);
+
+select pg_temp.report_visit((select id from fixture), now() - interval '20 minutes');
+select pg_temp.report_visit((select other_id from fixture), now() - interval '5 hours');
+select public.resolve_visit((select id from fixture), 'no_access_client', now());
+select public.resolve_visit((select other_id from fixture), 'no_access_client', now());
+select results_eq(
+  $$ select (pg_temp.outcome()).is_counted, (pg_temp.outcome((select other_id from fixture))).is_counted $$, $$ values (true, false) $$,
+  'Deciding the later visit first, only one counts without a warning'
+);
+select public.correct_visit_outcome((pg_temp.outcome((select other_id from fixture))).id, 'no_access_client', 'Alt motiv');
+select is((pg_temp.outcome((select other_id from fixture))).is_counted, false, 'Correcting its reason does not make both count');
+
+select pg_temp.report_visit((select id from fixture), now() - interval '20 minutes');
+select pg_temp.report_visit((select other_id from fixture), now() - interval '5 hours');
+select public.resolve_visit((select other_id from fixture), 'no_access_other', now());
+select public.resolve_visit((select id from fixture), 'no_access_client', now());
+select public.correct_visit_outcome((pg_temp.outcome((select other_id from fixture))).id, 'no_access_client', 'A fost clientul');
+select results_eq(
+  $$ select (pg_temp.outcome()).is_counted, (pg_temp.outcome((select other_id from fixture))).is_counted $$, $$ values (true, false) $$,
+  'An earlier visit corrected later does not count next to one already counted'
+);
+
+select pg_temp.report_visit((select id from fixture), now() - interval '20 minutes');
+select pg_temp.report_visit((select other_id from fixture), now() - interval '3 days');
+select public.resolve_visit((select other_id from fixture), 'no_access_client', now());
+select pg_temp.set_informed((select other_id from fixture), now() - interval '2 days');
+select public.resolve_visit((select id from fixture), 'no_access_client', now());
+select public.correct_visit_outcome((pg_temp.outcome((select other_id from fixture))).id, 'no_access_client', 'Text mai clar');
+select results_eq(
+  $$ select is_counted, informed_at from pg_temp.outcome((select other_id from fixture)) $$, $$ values (true, now() - interval '2 days') $$,
+  'Correcting only the reason keeps the warning'
+);
+select public.correct_visit_outcome((pg_temp.outcome()).id, 'no_access_client', 'Text mai clar');
+select ok((pg_temp.outcome()).is_counted, 'So the second visit still counts after its own correction');
+select public.correct_visit_outcome((pg_temp.outcome((select other_id from fixture))).id, 'we_missed', 'Nu am ajuns noi');
+select results_eq(
+  $$ select is_counted, informed_at from pg_temp.outcome((select other_id from fixture)) $$, $$ values (false, null::timestamptz) $$,
+  'Changing the outcome removes the warning'
+);
+select ok((pg_temp.outcome()).is_counted, 'The other one counts as the first');
+
+select pg_temp.report_visit((select id from fixture), now() - interval '20 minutes');
+select pg_temp.assign_visit((select other_id from fixture), now() + interval '10 days');
+reset role;
+insert into private.inspection_visit_outcomes (inspection_id, visit_starts_at, outcome, is_counted, informed_at, superseded_at)
+select other_id, now() - interval '5 days', 'no_access_client'::public.visit_outcome, true, now() - interval '4 days', now() from fixture
+union all
+select other_id, now() - interval '2 days', 'no_access_client', true, null, now() from fixture;
+create temporary table warning as
+select id from private.inspection_visit_outcomes
+where inspection_id = (select other_id from fixture) and informed_at is not null;
+grant select on warning to authenticated;
+set local role authenticated;
+select public.resolve_visit((select id from fixture), 'no_access_client', now());
+select is((select cancel_code from pg_temp.visit()), 'no_access', 'Warned about the first of two earlier visits, the third counts');
+select public.correct_visit_outcome((select id from warning), 'we_missed', 'Nu am ajuns noi');
+select is((pg_temp.outcome()).is_counted, false, 'Without that warning it no longer counts next to the one the client did not know about');
+select results_eq(
+  $$ select details ->> 'was_counted', details ->> 'is_counted', details ->> 'is_recount'
+     from public.inspection_history((select id from fixture)) where kind = 'visit_corrected' $$,
+  $$ values ('true', 'false', 'true') $$, 'The history says so'
+);
+select is((select status from pg_temp.visit()), 'cancelled', 'A cancelled visit is not opened again');
+
+select pg_temp.report_visit((select id from fixture), now() - interval '20 minutes');
+select throws_ok(
+  $$ select public.resolve_visit((select id from fixture), 'no_access_client', now(), null, now() - interval '30 minutes') $$,
+  'P0001', 'visit_outcome_invalid', 'A call about a delay needs the agreed hour'
+);
+select throws_ok(
+  $$ select public.resolve_visit((select id from fixture), 'no_access_client', now(), null, now() + interval '1 minute', now() + interval '2 minutes') $$,
+  'P0001', 'visit_outcome_invalid', 'The call cannot be in the future'
+);
+select throws_ok(
+  $$ select public.resolve_visit((select id from fixture), 'no_access_client', now(), null, now() - interval '30 minutes', now() + interval '9 days') $$,
+  'P0001', 'visit_outcome_invalid', 'The agreed hour is on the day of the visit'
+);
+
+select pg_temp.assign_visit((select id from fixture), now() - interval '5 minutes');
+select public.cancel_inspection((select id from fixture), 'Nu mai ajungem');
+select isnt(
+  (select inspector_phone from public.admin_cancelled_inspections() where id = (select id from fixture)), null,
+  'Cancelled after the start, the inspector may still be on the way'
+);
+select pg_temp.sign_in('mihai');
+select results_eq(
+  $$ select is_cancelled_by_client from public.inspector_cancelled_visits() where id = (select id from fixture) $$, $$ values (false) $$,
+  'And is told not to travel'
+);
 
 select pg_temp.assign_visit((select id from fixture), now() + interval '30 minutes');
 select pg_temp.sign_in('mihai');

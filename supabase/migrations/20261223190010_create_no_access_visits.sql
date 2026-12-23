@@ -50,7 +50,7 @@ create table private.inspection_access_reports (
   reported_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique (inspection_id, inspector_id, visit_starts_at),
+  superseded_at timestamptz,
   constraint inspection_access_reports_reported_check
     check (reported_at is null or (reason is not null and arrived_at is not null)),
   constraint inspection_access_reports_told_by_reason_check
@@ -60,6 +60,10 @@ create table private.inspection_access_reports (
 comment on table private.inspection_access_reports is 'What an inspector records at the door: arrival, calls and, when there is no access, the reason. One row per inspector and visit time; reported_at is set only while the mark stands. Read and written only through RPCs.';
 comment on column private.inspection_access_reports.arrival_recorded_at is 'Server time when the inspector said they arrived. arrived_at is the time they declare, which they may correct.';
 
+comment on column private.inspection_access_reports.superseded_at is 'Set when the visit moves to another time. The row stays as history and no longer applies, even if the visit returns to the same time.';
+
+create unique index inspection_access_reports_current_idx
+  on private.inspection_access_reports (inspection_id, inspector_id, visit_starts_at) where superseded_at is null;
 create index inspection_access_reports_inspector_id_idx on private.inspection_access_reports (inspector_id);
 
 create trigger inspection_access_reports_set_updated_at
@@ -85,12 +89,17 @@ create table private.inspection_visit_outcomes (
   informed_by uuid references auth.users (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique (inspection_id, visit_starts_at),
+  superseded_at timestamptz,
   constraint inspection_visit_outcomes_counted_check check (not is_counted or outcome = 'no_access_client')
 );
 
-comment on table private.inspection_visit_outcomes is 'One decision of an admin for each visit time that did not take place. Corrections change the row and leave an event. is_counted says the visit counts as no access because of the client. informed_at is when the client opened the message or was told by phone; informed_by is then the client or the admin.';
+comment on table private.inspection_visit_outcomes is 'The decisions of an admin about visits that did not take place, one in force for each booking. Corrections change the row and leave an event. is_counted says the visit counts as no access because of the client. informed_at is when the client opened the message or was told by phone; informed_by is then the client or the admin.';
 
+comment on column private.inspection_visit_outcomes.superseded_at is 'Set when the visit moves to another time. The decision keeps counting and can be corrected, but no longer describes the booking, even if it returns to the same time.';
+
+create unique index inspection_visit_outcomes_current_idx
+  on private.inspection_visit_outcomes (inspection_id) where superseded_at is null;
+create index inspection_visit_outcomes_inspection_id_idx on private.inspection_visit_outcomes (inspection_id);
 create index inspection_visit_outcomes_inspector_id_idx on private.inspection_visit_outcomes (inspector_id);
 create index inspection_visit_outcomes_access_report_id_idx on private.inspection_visit_outcomes (access_report_id);
 create index inspection_visit_outcomes_decided_by_idx on private.inspection_visit_outcomes (decided_by);
@@ -143,6 +152,7 @@ as $$
   from private.inspection_access_reports as reports
   where reports.inspection_id = p_inspection.id
     and reports.visit_starts_at = p_inspection.starts_at
+    and reports.superseded_at is null
     and reports.reported_at is not null
   order by reports.reported_at desc
   limit 1;
@@ -187,7 +197,33 @@ $$;
 
 comment on function private.was_warned_before(public.inspections, timestamptz) is 'Whether the client learned about an earlier counted visit at least 24 hours before this one.';
 
+create function private.has_unwarned_later_count(
+  p_inspection public.inspections,
+  p_visit_starts_at timestamptz,
+  p_outcome_id uuid
+)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from private.inspection_visit_outcomes as outcomes
+    join public.inspections on inspections.id = outcomes.inspection_id
+    where inspections.requested_by = p_inspection.requested_by
+      and outcomes.is_counted
+      and outcomes.id is distinct from p_outcome_id
+      and outcomes.visit_starts_at >= p_visit_starts_at
+      and outcomes.visit_starts_at < p_visit_starts_at + interval '12 months'
+      and not private.was_warned_before(inspections, outcomes.visit_starts_at)
+  );
+$$;
+
+comment on function private.has_unwarned_later_count(public.inspections, timestamptz, uuid) is 'Whether a later visit already counts although the client had not been warned before it. Then an earlier one, decided or corrected afterwards, cannot count as well.';
+
 create function private.counts_as_no_access(
+  p_outcome_id uuid,
   p_inspection public.inspections,
   p_visit_starts_at timestamptz,
   p_outcome public.visit_outcome,
@@ -211,12 +247,76 @@ as $$
     and (
       private.previous_no_access(p_inspection, p_visit_starts_at) is null
       or private.was_warned_before(p_inspection, p_visit_starts_at)
-    ),
+    )
+    and not private.has_unwarned_later_count(p_inspection, p_visit_starts_at, p_outcome_id),
     false
   );
 $$;
 
-comment on function private.counts_as_no_access(public.inspections, timestamptz, public.visit_outcome, private.inspection_access_reports, timestamptz, timestamptz) is 'A visit counts only when the inspector marked it at the door, was not more than 15 minutes late unless the client accepted the later time by phone, and the client had been warned about an earlier one.';
+comment on function private.counts_as_no_access(uuid, public.inspections, timestamptz, public.visit_outcome, private.inspection_access_reports, timestamptz, timestamptz) is 'A visit counts only when the inspector marked it at the door, was not more than 15 minutes late unless the client accepted the later time by phone, and the client had been warned about an earlier one. In whatever order the visits are decided, two of them count only with a warning in between.';
+
+create function private.recount_later_visits(p_inspection public.inspections, p_visit_starts_at timestamptz)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  later record;
+begin
+  for later in
+    select outcomes.id, outcomes.inspection_id, outcomes.visit_starts_at, outcomes.outcome
+    from private.inspection_visit_outcomes as outcomes
+    join public.inspections on inspections.id = outcomes.inspection_id
+    where inspections.requested_by = p_inspection.requested_by
+      and outcomes.is_counted
+      and outcomes.visit_starts_at > p_visit_starts_at
+    order by outcomes.visit_starts_at
+  loop
+    if private.previous_no_access(p_inspection, later.visit_starts_at) is not null
+      and not private.was_warned_before(p_inspection, later.visit_starts_at) then
+      update private.inspection_visit_outcomes as outcomes
+      set is_counted = false, informed_at = null, informed_by = null
+      where outcomes.id = later.id;
+      insert into public.inspection_events (inspection_id, kind, actor_id, details)
+      values (
+        later.inspection_id,
+        'visit_corrected',
+        (select auth.uid()),
+        jsonb_build_object(
+          'from', later.outcome, 'to', later.outcome, 'was_counted', true, 'is_counted', false, 'is_recount', true
+        )
+      );
+    end if;
+  end loop;
+end;
+$$;
+
+comment on function private.recount_later_visits(public.inspections, timestamptz) is 'After an earlier visit stops counting, a later one that counted only thanks to its warning stops counting too. Each change leaves an event.';
+
+create function private.are_late_terms_valid(
+  p_visit_starts_at timestamptz,
+  p_late_call_at timestamptz,
+  p_late_agreed_start timestamptz
+)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select case
+    when p_late_call_at is null and p_late_agreed_start is null then true
+    else coalesce(
+      p_late_call_at <= least(now(), p_late_agreed_start)
+      and p_late_agreed_start > p_visit_starts_at
+      and (p_late_agreed_start at time zone 'Europe/Bucharest')::date
+        = (p_visit_starts_at at time zone 'Europe/Bucharest')::date,
+      false
+    )
+  end;
+$$;
+
+comment on function private.are_late_terms_valid(timestamptz, timestamptz, timestamptz) is 'The call about a later arrival and the agreed time come together: a call already made, before a later time on the day of the visit.';
 
 create function private.settle_visit(p_target public.inspections, p_outcome private.inspection_visit_outcomes)
 returns void
@@ -246,7 +346,10 @@ revoke execute on function private.reply_deadline(timestamptz) from public, anon
 revoke execute on function private.standing_access_report(public.inspections) from public, anon, authenticated;
 revoke execute on function private.previous_no_access(public.inspections, timestamptz) from public, anon, authenticated;
 revoke execute on function private.was_warned_before(public.inspections, timestamptz) from public, anon, authenticated;
-revoke execute on function private.counts_as_no_access(public.inspections, timestamptz, public.visit_outcome, private.inspection_access_reports, timestamptz, timestamptz) from public, anon, authenticated;
+revoke execute on function private.counts_as_no_access(uuid, public.inspections, timestamptz, public.visit_outcome, private.inspection_access_reports, timestamptz, timestamptz) from public, anon, authenticated;
+revoke execute on function private.has_unwarned_later_count(public.inspections, timestamptz, uuid) from public, anon, authenticated;
+revoke execute on function private.recount_later_visits(public.inspections, timestamptz) from public, anon, authenticated;
+revoke execute on function private.are_late_terms_valid(timestamptz, timestamptz, timestamptz) from public, anon, authenticated;
 revoke execute on function private.settle_visit(public.inspections, private.inspection_visit_outcomes) from public, anon, authenticated;
 
 create function public.record_inspection_arrival(p_inspection_id uuid)
@@ -267,7 +370,7 @@ begin
     inspection_id, inspector_id, visit_starts_at, arrival_recorded_at, arrived_at
   )
   values (target.id, target.inspector_id, target.starts_at, now(), now())
-  on conflict (inspection_id, inspector_id, visit_starts_at) do update
+  on conflict (inspection_id, inspector_id, visit_starts_at) where superseded_at is null do update
   set
     arrival_recorded_at = coalesce(reports.arrival_recorded_at, excluded.arrival_recorded_at),
     arrived_at = coalesce(reports.arrived_at, excluded.arrived_at)
@@ -294,7 +397,7 @@ begin
   end if;
   insert into private.inspection_access_reports as reports (inspection_id, inspector_id, visit_starts_at, call_times)
   values (target.id, target.inspector_id, target.starts_at, array[now()])
-  on conflict (inspection_id, inspector_id, visit_starts_at) do update
+  on conflict (inspection_id, inspector_id, visit_starts_at) where superseded_at is null do update
   set call_times = case
     when cardinality(reports.call_times) < 20 then reports.call_times || now()
     else reports.call_times
@@ -334,7 +437,8 @@ begin
   select * into report from private.inspection_access_reports as reports
   where reports.inspection_id = target.id
     and reports.inspector_id = target.inspector_id
-    and reports.visit_starts_at = target.starts_at;
+    and reports.visit_starts_at = target.starts_at
+    and reports.superseded_at is null;
   if report.reported_at is not null then
     return report.id;
   end if;
@@ -373,7 +477,7 @@ begin
     target.id, target.inspector_id, target.starts_at, arrived, calls, p_reason,
     case when p_reason = 'told_cancelled' then p_told_by end, note, now()
   )
-  on conflict (inspection_id, inspector_id, visit_starts_at) do update
+  on conflict (inspection_id, inspector_id, visit_starts_at) where superseded_at is null do update
   set
     arrived_at = excluded.arrived_at,
     call_times = excluded.call_times,
@@ -435,7 +539,8 @@ begin
   select * into report from private.inspection_access_reports as reports
   where reports.inspection_id = target.id
     and reports.inspector_id = target.inspector_id
-    and reports.visit_starts_at = target.starts_at;
+    and reports.visit_starts_at = target.starts_at
+    and reports.superseded_at is null;
   perform private.clear_access_report(report, 'access_report_withdrawn', null);
 end;
 $$;
@@ -498,7 +603,9 @@ begin
   if report.reported_at is distinct from p_access_reported_at then
     raise exception using errcode = 'P0001', message = 'access_report_changed';
   end if;
-  if p_outcome is null or (p_outcome = 'we_cannot_come' and target.starts_at <= now()) then
+  if p_outcome is null
+    or (p_outcome = 'we_cannot_come' and target.starts_at <= now())
+    or not private.are_late_terms_valid(target.starts_at, p_late_call_at, p_late_agreed_start) then
     raise exception using errcode = 'P0001', message = 'visit_outcome_invalid';
   end if;
   if p_outcome <> 'we_cannot_come' and target.starts_at > now() and report.id is null then
@@ -515,7 +622,7 @@ begin
   )
   values (
     target.id, target.starts_at, private.assigned_inspector_of(target.id), report.id, p_outcome,
-    private.counts_as_no_access(target, target.starts_at, p_outcome, report, p_late_call_at, p_late_agreed_start),
+    private.counts_as_no_access(null, target, target.starts_at, p_outcome, report, p_late_call_at, p_late_agreed_start),
     reason, p_late_call_at, p_late_agreed_start, (select auth.uid())
   )
   returning * into decision;
@@ -557,6 +664,8 @@ declare
   before private.inspection_visit_outcomes;
   decision private.inspection_visit_outcomes;
   is_open boolean;
+  counts boolean;
+  is_same boolean;
 begin
   if not private.has_role('admin') then
     raise exception using errcode = '42501', message = 'forbidden';
@@ -567,7 +676,7 @@ begin
   perform pg_advisory_xact_lock(hashtext('propertyscore_no_access'), hashtext(target.requested_by::text));
   select * into before from private.inspection_visit_outcomes as outcomes where outcomes.id = p_outcome_id;
   select * into report from private.inspection_access_reports as reports where reports.id = before.access_report_id;
-  is_open := target.status = 'awaiting_reschedule' and target.starts_at = before.visit_starts_at;
+  is_open := target.status = 'awaiting_reschedule' and before.superseded_at is null;
 
   if clean_reason is null then
     raise exception using errcode = 'P0001', message = 'cancel_reason_required';
@@ -576,24 +685,28 @@ begin
     raise exception using errcode = 'P0001', message = 'cancel_reason_too_long';
   end if;
   if p_outcome is null
+    or not private.are_late_terms_valid(before.visit_starts_at, p_late_call_at, p_late_agreed_start)
     or (p_outcome = 'client_declined' and not is_open)
     or (p_outcome = 'we_cannot_come' and before.visit_starts_at <= before.created_at)
     or (p_outcome in ('no_access_client', 'no_access_other', 'we_missed') and before.visit_starts_at > before.created_at and report.id is null) then
     raise exception using errcode = 'P0001', message = 'visit_outcome_invalid';
   end if;
 
+  counts := private.counts_as_no_access(
+    before.id, target, before.visit_starts_at, p_outcome, report, p_late_call_at, p_late_agreed_start
+  );
+  is_same := p_outcome = before.outcome and counts = before.is_counted;
+
   update private.inspection_visit_outcomes as outcomes
   set
     outcome = p_outcome,
-    is_counted = private.counts_as_no_access(
-      target, before.visit_starts_at, p_outcome, report, p_late_call_at, p_late_agreed_start
-    ),
+    is_counted = counts,
     reason = clean_reason,
     late_call_at = p_late_call_at,
     late_agreed_start = p_late_agreed_start,
     decided_by = (select auth.uid()),
-    informed_at = null,
-    informed_by = null
+    informed_at = case when is_same then before.informed_at end,
+    informed_by = case when is_same then before.informed_by end
   where outcomes.id = before.id
   returning * into decision;
 
@@ -611,13 +724,16 @@ begin
       'note', decision.reason
     ))
   );
+  if before.is_counted and not decision.is_counted then
+    perform private.recount_later_visits(target, before.visit_starts_at);
+  end if;
   if is_open then
     perform private.settle_visit(target, decision);
   end if;
 end;
 $$;
 
-comment on function public.correct_visit_outcome(uuid, public.visit_outcome, text, timestamptz, timestamptz) is 'An admin changes an earlier decision, with a reason; both versions stay in the history. The client has to be informed again, so a warning given for the old decision no longer counts. A cancelled visit is never opened again.';
+comment on function public.correct_visit_outcome(uuid, public.visit_outcome, text, timestamptz, timestamptz) is 'An admin changes an earlier decision, with a reason; both versions stay in the history. When the outcome or the counting changes, the client has to be informed again and a warning given for the old decision no longer counts; correcting only the reason keeps it. A cancelled visit is never opened again.';
 
 create function private.inform_client(p_outcome private.inspection_visit_outcomes, p_is_by_phone boolean)
 returns timestamptz
@@ -656,7 +772,7 @@ begin
     raise exception using errcode = 'P0001', message = 'inspection_not_found';
   end if;
   select * into decision from private.inspection_visit_outcomes as outcomes
-  where outcomes.inspection_id = target.id and outcomes.visit_starts_at = target.starts_at;
+  where outcomes.inspection_id = target.id and outcomes.superseded_at is null;
   if decision.id is null or target.status not in ('awaiting_reschedule', 'cancelled') then
     return null;
   end if;
@@ -727,11 +843,10 @@ set search_path = ''
 as $$
   select p_inspection.status = 'cancelled'
     and p_inspection.started_at is null
-    and p_inspection.cancelled_at < p_inspection.starts_at
     and p_inspection.cancel_code is distinct from 'consent_refused'
     and not exists (
       select 1 from private.inspection_visit_outcomes as outcomes
-      where outcomes.inspection_id = p_inspection.id and outcomes.visit_starts_at = p_inspection.starts_at
+      where outcomes.inspection_id = p_inspection.id and outcomes.superseded_at is null
     )
     and (
       p_inspection.starts_at - p_inspection.cancelled_at < interval '24 hours'
@@ -793,6 +908,18 @@ as $$
     and private.is_active_inspector((select auth.uid()))
     and outcomes.inspector_id = (select auth.uid())
     and outcomes.outcome = 'we_cannot_come'
+    and not (
+      outcomes.superseded_at is not null
+      and inspections.starts_at = outcomes.visit_starts_at
+      and private.assigned_inspector_of(inspections.id) is not distinct from (select auth.uid())
+    )
+    and not exists (
+      select 1 from private.inspection_visit_outcomes as newer
+      where newer.inspection_id = outcomes.inspection_id
+        and newer.visit_starts_at = outcomes.visit_starts_at
+        and newer.inspector_id = outcomes.inspector_id
+        and newer.created_at > outcomes.created_at
+    )
     and (
       outcomes.visit_starts_at - outcomes.created_at < interval '24 hours'
       or (outcomes.created_at at time zone 'Europe/Bucharest')::date
@@ -816,7 +943,7 @@ as $$
       and exists (
         select 1 from private.inspection_visit_outcomes as outcomes
         where outcomes.inspection_id = inspections.id
-          and outcomes.visit_starts_at = inspections.starts_at
+          and outcomes.superseded_at is null
           and outcomes.inspector_id = (select auth.uid())
       ) then 'closed_by_office'
     when inspections.status = 'cancelled' and private.assigned_inspector_of(inspections.id) = (select auth.uid()) then
@@ -853,6 +980,59 @@ as $$
     when p_inspection.client_moved_at is not null then 'reschedule_already_used'
     when p_inspection.starts_at - now() < private.client_reschedule_notice() then 'reschedule_too_late'
   end;
+$$;
+
+create or replace function private.move_inspection(p_target public.inspections, p_starts_at timestamptz, p_details jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  city uuid;
+  slot record;
+  keeps_inspector boolean;
+begin
+  if not private.is_bookable_start(p_starts_at) then
+    raise exception using errcode = 'P0001', message = 'slot_taken';
+  end if;
+
+  select properties.city_id into city from public.properties where properties.id = p_target.property_id;
+  perform private.lock_city_schedule(city);
+
+  keeps_inspector := p_target.inspector_id is not null and private.inspector_is_free(
+    p_target.inspector_id, p_starts_at, p_starts_at + interval '2 hours', p_target.id
+  );
+
+  if not keeps_inspector then
+    select * into slot from private.inspection_slot_counts(city, p_starts_at, p_target.id);
+    if slot.free < 1 then
+      raise exception using errcode = 'P0001', message = 'slot_taken';
+    end if;
+  end if;
+
+  update public.inspections
+  set
+    starts_at = p_starts_at,
+    ends_at = p_starts_at + interval '2 hours',
+    inspector_id = case when keeps_inspector then p_target.inspector_id end,
+    status = case when keeps_inspector then 'inspector_assigned' else 'scheduled' end::public.inspection_status,
+    assigned_at = case when keeps_inspector then p_target.assigned_at end
+  where inspections.id = p_target.id;
+
+  update private.inspection_access_reports set superseded_at = now()
+  where inspection_access_reports.inspection_id = p_target.id and inspection_access_reports.superseded_at is null;
+  update private.inspection_visit_outcomes set superseded_at = now()
+  where inspection_visit_outcomes.inspection_id = p_target.id and inspection_visit_outcomes.superseded_at is null;
+
+  insert into public.inspection_events (inspection_id, kind, actor_id, details)
+  values (
+    p_target.id,
+    'rescheduled',
+    (select auth.uid()),
+    p_details || jsonb_build_object('from', p_target.starts_at, 'to', p_starts_at, 'kept_inspector', keeps_inspector)
+  );
+end;
 $$;
 
 create or replace function public.reschedule_inspection(
@@ -935,7 +1115,7 @@ begin
     when target.status = 'awaiting_reschedule' and exists (
       select 1 from private.inspection_visit_outcomes as outcomes
       where outcomes.inspection_id = target.id
-        and outcomes.visit_starts_at = target.starts_at
+        and outcomes.superseded_at is null
         and now() > private.reply_deadline(outcomes.informed_at)
     ) then 'no_answer'
     else 'cancelled_by_admin'
@@ -1051,6 +1231,7 @@ begin
     where reports.inspection_id = target.id
       and reports.inspector_id = target.inspector_id
       and reports.visit_starts_at = target.starts_at
+      and reports.superseded_at is null
       and reports.reported_at is not null
   ) then
     raise exception using errcode = 'P0001', message = 'access_report_active';
@@ -1104,6 +1285,7 @@ begin
     where reports.inspection_id = target.id
       and reports.inspector_id = target.inspector_id
       and reports.visit_starts_at = target.starts_at
+      and reports.superseded_at is null
       and reports.reported_at is not null
   ) then
     raise exception using errcode = 'P0001', message = 'access_report_active';
@@ -1266,6 +1448,7 @@ as $$
     on reports.inspection_id = inspections.id
     and reports.inspector_id = inspections.inspector_id
     and reports.visit_starts_at = inspections.starts_at
+    and reports.superseded_at is null
   where inspections.inspector_id = (select auth.uid())
     and (select private.is_current_inspector())
     and inspections.status <> 'cancelled'
@@ -1354,6 +1537,7 @@ as $$
     on reports.inspection_id = inspections.id
     and reports.inspector_id = inspections.inspector_id
     and reports.visit_starts_at = inspections.starts_at
+    and reports.superseded_at is null
   where inspections.id = p_inspection_id
     and inspections.inspector_id = (select auth.uid())
     and (select private.is_current_inspector())
@@ -1655,7 +1839,7 @@ as $$
   left join public.profiles as inspector on inspector.id = inspections.inspector_id
   cross join lateral (select private.client_reschedule_block(inspections) as reason) as block
   left join private.inspection_visit_outcomes as outcomes
-    on outcomes.inspection_id = inspections.id and outcomes.visit_starts_at = inspections.starts_at
+    on outcomes.inspection_id = inspections.id and outcomes.superseded_at is null
   cross join lateral (
     select case
       when outcomes.id is null then null
@@ -1733,7 +1917,7 @@ begin
     coalesce(now() > private.reply_deadline(outcomes.informed_at), false)
   from public.inspections
   join private.inspection_visit_outcomes as outcomes
-    on outcomes.inspection_id = inspections.id and outcomes.visit_starts_at = inspections.starts_at
+    on outcomes.inspection_id = inspections.id and outcomes.superseded_at is null
   join public.properties on properties.id = inspections.property_id
   join public.cities on cities.id = properties.city_id
   left join public.profiles as client on client.id = inspections.requested_by
@@ -1805,7 +1989,7 @@ begin
   left join public.profiles as decider on decider.id = outcomes.decided_by
   where outcomes.inspection_id = p_inspection_id
     and private.is_test_account(inspections.requested_by) = (select private.is_test_account(auth.uid()))
-  order by outcomes.visit_starts_at desc;
+  order by outcomes.visit_starts_at desc, outcomes.created_at desc;
 end;
 $$;
 
