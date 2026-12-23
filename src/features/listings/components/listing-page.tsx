@@ -18,7 +18,7 @@ import { FavoriteButton } from './favorite-button';
 
 const LISTING_MAP_ZOOM = 15;
 const LISTING_AREA_RADIUS_M = 300;
-const LISTING_AREA_PADDING = 24;
+const LISTING_AREA_PADDING = { top: 16, right: 16, bottom: 68, left: 16 };
 const LISTING_AREA_STYLE = {
   id: 'listing-area',
   kind: 'fill',
