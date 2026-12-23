@@ -13,6 +13,7 @@ type RescheduleSectionProps = {
   cityId: string;
   cityName: string;
   inspectorName: string | null;
+  asAdmin?: boolean;
   onDone: () => void;
 };
 
@@ -21,6 +22,7 @@ export function RescheduleSection({
   cityId,
   cityName,
   inspectorName,
+  asAdmin = false,
   onDone,
 }: RescheduleSectionProps) {
   const { t } = useTranslation('inspections');
@@ -69,7 +71,7 @@ export function RescheduleSection({
               return;
             }
             reschedule.mutate(
-              { inspectionId, startsAt },
+              { inspectionId, startsAt, asAdmin },
               {
                 onSuccess: () => {
                   toast.success(t('appointments.reschedule.done'));

@@ -66,6 +66,7 @@ export function AdminAppointmentDrawer({
           cityId={inspection.city_id}
           cityName={inspection.city_name}
           inspectorName={inspection.inspector_name}
+          asAdmin
           onDone={() => {
             onModeChange(undefined);
           }}

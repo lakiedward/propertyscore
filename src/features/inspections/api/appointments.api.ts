@@ -21,13 +21,16 @@ export async function listInspectionHistory(inspectionId: string) {
 export async function rescheduleInspection({
   inspectionId,
   startsAt,
+  asAdmin,
 }: {
   inspectionId: string;
   startsAt: string;
+  asAdmin: boolean;
 }) {
   const { error } = await supabase.rpc('reschedule_inspection', {
     p_inspection_id: inspectionId,
     p_starts_at: startsAt,
+    p_as_admin: asAdmin,
   });
   if (error) throw toAppError(error);
 }
