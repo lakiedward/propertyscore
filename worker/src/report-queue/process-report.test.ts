@@ -251,6 +251,91 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
     expect(await processWhileBusy()).toBe(false);
   });
 
+  it('renders a PDF somebody waits for before older ones nobody asked for', async () => {
+    const { storage, uploads } = recordingStorage();
+    const renderReport = vi.fn(() => Promise.resolve(Buffer.from('%PDF-1.7 report')));
+    const reportIds: string[] = [];
+    for (const [index, address] of ['Strada Unu 1, Sibiu', 'Strada Doi 2, Sibiu'].entries()) {
+      const reportId = await orderReport(address);
+      const claim = await claimReport(reportId);
+      await processReport({
+        sql,
+        ...claim,
+        sections: [greenSection],
+        renderReport,
+        storage,
+        logger: silentLogger,
+      });
+      await sql`
+        with aged as (
+          update public.online_reports
+          set generated_at = now() - make_interval(mins => ${10 - index})
+          where id = ${reportId}
+          returning id, generated_at
+        )
+        update private.online_report_pdf_variants v
+        set requested_at = aged.generated_at
+        from aged
+        where v.report_id = aged.id and v.storage_path is null
+      `;
+      reportIds.push(reportId);
+    }
+    const [olderId, waitedForId] = reportIds;
+    const request = () =>
+      sql`select public.request_online_report_pdf_variant(${waitedForId ?? ''}, 'en', ${OWNER_ID})`;
+    const requestedAt = async () => {
+      const [row] = await sql<{ requested_at: Date }[]>`
+        select requested_at from private.online_report_pdf_variants
+        where report_id = ${waitedForId ?? ''} and locale = 'en'
+      `;
+      return row?.requested_at.getTime();
+    };
+
+    await request();
+    const firstRequest = await requestedAt();
+    await request();
+    expect(await requestedAt()).toBe(firstRequest);
+
+    const processNext = (isBusy: boolean) =>
+      processNextReportPdfVariant(sql, renderReport, storage, silentLogger, isBusy);
+    expect(await processNext(true)).toBe(true);
+    expect(uploads.at(-1)?.path).toBe(`${OWNER_ID}/${waitedForId ?? ''}-en.pdf`);
+    expect(await processNext(true)).toBe(false);
+    expect(await processNext(false)).toBe(true);
+    expect(uploads.at(-1)?.path).toBe(`${OWNER_ID}/${olderId ?? ''}-en.pdf`);
+  });
+
+  it('answers a request at once while that PDF is being rendered', async () => {
+    const reportId = await orderReport('Strada Trei 3, Sibiu');
+    const claim = await claimReport(reportId);
+    const { storage } = recordingStorage();
+    await processReport({
+      sql,
+      ...claim,
+      sections: [greenSection],
+      renderReport: () => Promise.resolve(Buffer.from('%PDF-1.7 report')),
+      storage,
+      logger: silentLogger,
+    });
+    const answers: unknown[] = [];
+    const renderWhileAsked = vi.fn(async () => {
+      const [row] = await sql<{ answer: unknown }[]>`
+        select public.request_online_report_pdf_variant(${reportId}, 'en', ${OWNER_ID}) as answer
+      `;
+      answers.push(row?.answer);
+      return Buffer.from('%PDF-1.7 english');
+    });
+
+    expect(await processNextReportPdfVariant(sql, renderWhileAsked, storage, silentLogger)).toBe(
+      true,
+    );
+    expect(answers).toEqual([{ status: 'pending' }]);
+    const [row] = await sql<{ answer: { status: string } }[]>`
+      select public.request_online_report_pdf_variant(${reportId}, 'en', ${OWNER_ID}) as answer
+    `;
+    expect(row?.answer.status).toBe('ready');
+  });
+
   it('replaces the PDF from the saved result even when a section has no data', async () => {
     const reportId = await orderReport('Adresă sintetică pentru PDF, Sibiu');
     const claim = await claimReport(reportId);

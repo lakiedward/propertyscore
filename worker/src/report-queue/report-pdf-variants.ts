@@ -43,7 +43,11 @@ export async function processNextReportPdfVariant(
           or v.requested_at > r.generated_at
           or v.requested_at <= now() - make_interval(secs => ${VARIANT_WAIT_LIMIT_SECONDS})
         )
-      order by v.requested_at, v.report_id, v.locale
+      order by
+        coalesce(v.requested_at > r.generated_at, false) desc,
+        v.requested_at,
+        v.report_id,
+        v.locale
       limit 1
       for update of v skip locked
     `;
