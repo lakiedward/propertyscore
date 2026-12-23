@@ -75,7 +75,7 @@ export function MapCanvas({
         <span key={marker.id}>{marker.node}</span>
       ))}
       {overlays.map((overlay) =>
-        overlay.kind === 'line' && overlay.isVisible && overlay.data.features.length > 0 ? (
+        overlay.kind !== 'circle' && overlay.isVisible && overlay.data.features.length > 0 ? (
           <div key={overlay.id} role="img" aria-label={overlay.id} />
         ) : null,
       )}

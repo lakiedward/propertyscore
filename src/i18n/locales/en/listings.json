@@ -156,9 +156,9 @@
     "description": "Description",
     "location": {
       "title": "Location",
-      "mapLabel": "Map with the approximate position of the home",
+      "mapLabel": "Map with the approximate area of the home",
       "mapError": "The map could not be loaded.",
-      "note": "The position on the map is approximate. Ask the owner for the exact address."
+      "note": "The area on the map is approximate, about 300 m. The exact address is not public."
     },
     "unavailable": {
       "title": "This listing is no longer available",

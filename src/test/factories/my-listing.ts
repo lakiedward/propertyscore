@@ -17,6 +17,7 @@ export function buildMyListing(overrides: Partial<MyListing> = {}): MyListing {
     transaction: 'rent',
     title: `Studio, Dâmbovița ${String(sequence)}`,
     street_label: 'Calea Dâmbovița, 18',
+    public_street: 'Calea Dâmbovița',
     city: 'Timișoara',
     rooms: 1,
     area_m2: 28,

@@ -16,7 +16,7 @@ const MY_LISTING_REVISION_COLUMNS =
   'id, revision_of, status, decisions:listing_decisions(id, decision, message, created_at)' as const;
 
 const MY_LISTING_COLUMNS =
-  `id, owner_id, status, revision_of, transaction, title, street_label, city, rooms, area_m2, price, currency, floor, building_floors, year_built, description, latitude, longitude, ${LISTING_DETAIL_SELECT}, photos:listing_photos(id, path, position, created_at), decisions:listing_decisions(id, decision, reasons, message, created_at)` as const;
+  `id, owner_id, status, revision_of, transaction, title, street_label, public_street, city, rooms, area_m2, price, currency, floor, building_floors, year_built, description, latitude, longitude, ${LISTING_DETAIL_SELECT}, photos:listing_photos(id, path, position, created_at), decisions:listing_decisions(id, decision, reasons, message, created_at)` as const;
 
 export async function listMyListings(ownerId: string, page = 0) {
   const from = page * MY_LISTINGS_PAGE_SIZE;
