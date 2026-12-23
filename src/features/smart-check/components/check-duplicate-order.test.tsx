@@ -22,15 +22,15 @@ async function openPayment(address: string) {
     ),
   );
   const { latitude, longitude } = buildCheckOrder();
-  const { user, router } = await renderAppRoute(
+  const { user, router, queryClient } = await renderAppRoute(
     `/check?step=payment&address=${encodeURIComponent(address)}&lat=${String(latitude)}&lng=${String(longitude)}`,
     { auth: signedInAs('user') },
   );
   const button = await screen.findByRole('button', { name: ro.check.payment.generate });
-  return { user, router, button };
+  return { user, router, queryClient, button };
 }
 
-function recordOrders(answers: (() => Response)[]) {
+function recordOrders(answers: (() => Response | Promise<Response>)[]) {
   const requestIds: string[] = [];
   server.use(
     http.post(supabaseUrl('/rest/v1/rpc/create_online_report'), async ({ request }) => {
@@ -62,6 +62,35 @@ describe('ordering a report', () => {
     await user.click(button);
     expect(await screen.findByText(translateError(new AppError('network', '')))).toBeVisible();
     await user.click(screen.getByRole('button', { name: ro.check.payment.generate }));
+
+    await waitFor(() => {
+      expect(router.state.location.href).toContain(SEEDED_REPORT.id);
+    });
+    expect(requestIds).toHaveLength(2);
+    expect(requestIds[1]).toBe(requestIds[0]);
+  });
+
+  it('repeats the same order when the buyer left before its answer came', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    const pending = new Promise<Response>((resolve) => {
+      answer = resolve;
+    });
+    const requestIds = recordOrders([() => pending]);
+    const { user, router, queryClient, button } = await openPayment('Strada Înapoi 1, Timișoara');
+
+    await user.click(button);
+    await waitFor(() => {
+      expect(requestIds).toHaveLength(1);
+    });
+    await user.click(screen.getByRole('button', { name: ro.check.bar.back }));
+    await user.click(await screen.findByRole('button', { name: ro.check.bar.continueTo.payment }));
+    const next = await screen.findByRole('button', { name: ro.check.payment.generate });
+    answer(HttpResponse.json(SEEDED_REPORT.id));
+    await waitFor(() => {
+      expect(queryClient.isMutating()).toBe(0);
+    });
+    expect(router.state.location.href).not.toContain(SEEDED_REPORT.id);
+    await user.click(next);
 
     await waitFor(() => {
       expect(router.state.location.href).toContain(SEEDED_REPORT.id);

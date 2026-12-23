@@ -19,6 +19,7 @@ import type { CheckDetailsSearch, CheckOrder } from '../smart-check.schemas';
 import type { CoverageRefusal } from '../api/smart-check.api';
 import { useCoverageMessage } from '../hooks/use-coverage-message';
 import { useSubmitLock } from '../hooks/use-submit-lock';
+import { closeOrder } from '../order-request';
 import { CheckOrderSummary } from './check-order-summary';
 import { CheckSummaryBar } from './check-summary-bar';
 import { cn } from '@/lib/utils';
@@ -186,7 +187,13 @@ function SignedInPayment({ access, order, onChangeAddress, onCreated }: SignedIn
         aria-busy={createReport.isPending}
         onClick={() => {
           submitOnce((unlock) => {
-            createReport.mutate(order, { onSuccess: onCreated, onError: unlock });
+            createReport.mutate(order, {
+              onSuccess: (reportId) => {
+                closeOrder(order);
+                onCreated(reportId);
+              },
+              onError: unlock,
+            });
           });
         }}
         className="self-stretch w480:self-start"

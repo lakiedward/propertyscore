@@ -1,4 +1,4 @@
-import { sendOrderOnce } from './order-request';
+import { closeOrder, sendOrderOnce } from './order-request';
 
 function recorder() {
   const requestIds: string[] = [];
@@ -37,11 +37,22 @@ describe('sendOrderOnce', () => {
     expect(requestIds[1]).not.toBe(requestIds[0]);
   });
 
+  it('keeps the request until the buyer has seen the report', async () => {
+    const { requestIds, succeed } = recorder();
+    const order = { address: 'Strada Nevazuta 1' };
+
+    await sendOrderOnce(order, succeed);
+    await sendOrderOnce(order, succeed);
+
+    expect(new Set(requestIds).size).toBe(1);
+  });
+
   it('starts a new request when the same address is ordered again on purpose', async () => {
     const { requestIds, succeed } = recorder();
     const order = { address: 'Strada Intentionat 1' };
 
     await sendOrderOnce(order, succeed);
+    closeOrder(order);
     await sendOrderOnce(order, succeed);
 
     expect(new Set(requestIds).size).toBe(2);

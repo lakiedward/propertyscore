@@ -14,7 +14,7 @@ import type { CheckDetailsSearch, CheckOrder } from '../smart-check.schemas';
 import { useCheckAddressLabels } from '../hooks/use-check-address-labels';
 import { useCoverageCheck } from '../hooks/use-coverage-check';
 import { useSubmitLock } from '../hooks/use-submit-lock';
-import { sendOrderOnce } from '../order-request';
+import { closeOrder, sendOrderOnce } from '../order-request';
 import { CheckOutsideNotice } from './check-outside-notice';
 import { CheckDetailsStep } from './check-details-step';
 import { CheckGeneratingStep } from './check-generating-step';
@@ -94,13 +94,14 @@ function ListingOrder({
   const refusal = coverage.refusalAt(pin);
   const outside = !findCoveredCity(pin);
   const client = useQueryClient();
+  const locale = i18n.resolvedLanguage ?? i18n.language;
+  const listingOrder = { ...details, locale };
+  const listingRequest = { id, updatedAt, ...listingOrder };
   const create = useMutation({
-    mutationFn: () => {
-      const listingOrder = { ...details, locale: order.locale };
-      return sendOrderOnce({ id, updatedAt, ...listingOrder }, (requestId) =>
+    mutationFn: () =>
+      sendOrderOnce(listingRequest, (requestId) =>
         createListingOnlineReport(id, updatedAt, listingOrder, requestId),
-      );
-    },
+      ),
     meta: { silent: true },
     onSuccess: () => client.invalidateQueries({ queryKey: smartCheckQueries.reports() }),
   });
@@ -112,7 +113,7 @@ function ListingOrder({
     address,
     longitude,
     latitude,
-    locale: i18n.resolvedLanguage ?? i18n.language,
+    locale,
   };
   if (create.data) return <CheckGeneratingStep reportId={create.data} order={order} />;
   const stale = isAppError(create.error) && create.error.code === 'conflict';
@@ -204,7 +205,12 @@ function ListingOrder({
               disabled={create.isPending || stale}
               onClick={() => {
                 submitOnce((unlock) => {
-                  create.mutate(undefined, { onError: unlock });
+                  create.mutate(undefined, {
+                    onSuccess: () => {
+                      closeOrder(listingRequest);
+                    },
+                    onError: unlock,
+                  });
                 });
               }}
             >
