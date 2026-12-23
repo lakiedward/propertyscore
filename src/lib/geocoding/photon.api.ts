@@ -8,6 +8,7 @@ const PHOTON_URL = env.photonUrl;
 const ROMANIA_BBOX = '20.2,43.6,29.75,48.3';
 const SEARCH_LIMIT = 12;
 const SUGGESTION_LIMIT = 6;
+const TIMEOUT_ERROR_NAME = 'TimeoutError';
 export const PHOTON_TIMEOUT_MS = 7000;
 
 const photonFeatureSchema = z.object({
@@ -32,7 +33,7 @@ export type PhotonFeature = z.infer<typeof photonFeatureSchema>;
 
 async function fetchPhoton(url: URL, signal: AbortSignal | undefined): Promise<unknown> {
   const controller = new AbortController();
-  const timeoutReason = new DOMException('Photon request timed out', 'TimeoutError');
+  const timeoutReason = new DOMException('Photon request timed out', TIMEOUT_ERROR_NAME);
   const timer = setTimeout(() => {
     controller.abort(timeoutReason);
   }, PHOTON_TIMEOUT_MS);
@@ -61,6 +62,14 @@ async function fetchPhoton(url: URL, signal: AbortSignal | undefined): Promise<u
     clearTimeout(timer);
     signal?.removeEventListener('abort', abortWithCaller);
   }
+}
+
+export function isPhotonTimeout(error: unknown): boolean {
+  return (
+    error instanceof AppError &&
+    error.cause instanceof DOMException &&
+    error.cause.name === TIMEOUT_ERROR_NAME
+  );
 }
 
 async function readPhoton(url: URL, signal: AbortSignal | undefined) {

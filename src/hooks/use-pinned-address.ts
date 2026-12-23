@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { usePrefetchQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import type { LngLat } from '@/components/map/map.config';
 import type { AddressMatch } from '@/lib/geocoding/address-match';
@@ -23,6 +23,7 @@ export function usePinnedAddress({
   onChange,
 }: UsePinnedAddressOptions) {
   const queryClient = useQueryClient();
+  usePrefetchQuery(geocodingQueries.warmUp());
   const [address, setAddressText] = useState(initialAddress);
   const [pin, setPinPosition] = useState(initialPin);
   const [reverseState, setReverseState] = useState<ReverseState>('idle');

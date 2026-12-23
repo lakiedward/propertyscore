@@ -132,6 +132,11 @@ describe('usePinnedAddress', () => {
         expect(requests).toBe(1);
       });
       await act(() => vi.advanceTimersByTimeAsync(PHOTON_TIMEOUT_MS));
+      await waitFor(() => {
+        expect(requests).toBe(2);
+      });
+      expect(output('state')).toHaveTextContent('resolving');
+      await act(() => vi.advanceTimersByTimeAsync(PHOTON_TIMEOUT_MS));
 
       expect(await screen.findByText('failed')).toBeVisible();
       expect(onChange).toHaveBeenLastCalledWith({ address: '', pin: FAST_PIN });
@@ -143,6 +148,52 @@ describe('usePinnedAddress', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('finds the address on the second try after the service was asleep', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let requests = 0;
+      server.use(
+        http.get(`${env.photonUrl}/reverse`, async () => {
+          requests += 1;
+          if (requests === 1) {
+            await delay('infinite');
+          }
+          return HttpResponse.json({ features: [photonFeature(PARIS_STREET)] });
+        }),
+      );
+      const { user } = await renderWithProviders(<Harness onChange={vi.fn()} />);
+
+      await user.click(screen.getByRole('button', { name: 'fast' }));
+      await waitFor(() => {
+        expect(requests).toBe(1);
+      });
+      await act(() => vi.advanceTimersByTimeAsync(PHOTON_TIMEOUT_MS));
+
+      expect(await screen.findByText('Strada Paris 3, Timișoara')).toBeVisible();
+      expect(output('state')).toHaveTextContent('idle');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('wakes the address service before the visitor types', async () => {
+    let requests = 0;
+    server.use(
+      http.get(`${env.photonUrl}/api/`, () => {
+        requests += 1;
+        return HttpResponse.json({ features: [] });
+      }),
+    );
+
+    await renderWithProviders(<Harness onChange={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(requests).toBe(1);
+    });
+    expect(output('address')).toHaveTextContent('Strada Veche 1');
+    expect(output('matches')).toBeEmptyDOMElement();
   });
 
   it('keeps the address of the last pin when an earlier lookup answers late', async () => {
