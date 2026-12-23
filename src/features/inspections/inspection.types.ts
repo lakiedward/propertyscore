@@ -25,7 +25,8 @@ type NullableAgendaColumn =
   | 'year_built'
   | 'latitude'
   | 'longitude'
-  | 'submitted_at';
+  | 'submitted_at'
+  | 'changes_requested_at';
 
 export type AgendaInspection = NullableColumns<AgendaRow, NullableAgendaColumn>;
 

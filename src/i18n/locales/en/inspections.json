@@ -365,7 +365,11 @@
         "unassigned": "Inspector removed",
         "cancelled": "Cancelled",
         "started": "Inspection started",
-        "submitted": "Inspection sent for review"
+        "submitted": "Inspection sent for review",
+        "changes_requested": "Sent back to the inspector",
+        "changes_withdrawn": "Request for changes withdrawn",
+        "resubmitted": "Sent for review again",
+        "approved": "Report approved"
       }
     },
     "locked": "The inspection has taken place. It can no longer be rescheduled or cancelled.",

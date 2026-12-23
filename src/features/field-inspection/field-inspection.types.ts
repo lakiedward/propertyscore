@@ -14,6 +14,8 @@ export type WorkspaceInspection = NullableColumns<
   WorkspaceRow,
   | 'started_at'
   | 'submitted_at'
+  | 'changes_requested_at'
+  | 'approved_at'
   | 'score'
   | 'form_version_id'
   | 'consent_version_id'

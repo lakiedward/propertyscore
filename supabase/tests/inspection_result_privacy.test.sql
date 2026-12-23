@@ -20,6 +20,7 @@ select private.set_test_account((select qa_admin_id from fixture), true);
 
 update public.inspections
 set status = 'completed',
+  review_status = 'submitted',
   started_at = now() - interval '1 hour',
   submitted_at = now(),
   form_version_id = (select id from public.inspection_form_versions where status = 'published'),
@@ -53,7 +54,8 @@ select results_eq(
      where attrelid = 'public.inspections'::regclass and attnum > 0 and not attisdropped
        and not has_column_privilege('authenticated', attrelid, attnum, 'SELECT')
      order by attname $$,
-  $$ values ('category_scores'::text collate "C"), ('completion_confirmed_by'), ('score'), ('updated_at') $$,
+  $$ values ('approved_at'::text collate "C"), ('approved_by'), ('category_scores'), ('changes_requested_at'),
+       ('completion_confirmed_by'), ('resubmitted_at'), ('review_status'), ('review_version'), ('score'), ('updated_at') $$,
   'Signed-in accounts can select every inspection column except the result and the internal timestamps'
 );
 

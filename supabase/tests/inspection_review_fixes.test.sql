@@ -537,6 +537,7 @@ reset role;
 
 update public.inspections
 set status = 'completed',
+  review_status = 'submitted',
   form_version_id = (select id from public.inspection_form_versions where status = 'published'),
   consent_version_id = (select id from public.consent_versions where status = 'published'),
   started_at = now() - interval '2 hours',
