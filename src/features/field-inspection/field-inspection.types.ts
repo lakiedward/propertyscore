@@ -44,6 +44,7 @@ export type WorkspaceReviewNote = Workspace['reviewNotes'][number];
 export type UnsavedAnswer = {
   answer: InspectionAnswer | null;
   note: string;
+  isNoteUnsaved: boolean;
   hasFailed: boolean;
 };
 

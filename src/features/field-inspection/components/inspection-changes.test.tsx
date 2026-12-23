@@ -315,6 +315,26 @@ describe('requested changes', { timeout: 20_000 }, () => {
     await waitFor(() => {
       expect(screen.queryByText(ro.question.unsaved.answer)).not.toBeInTheDocument();
     });
+    expect(problem).toBeChecked();
+  });
+
+  it.each([
+    { edit: '', message: ro.question.unsaved.answer },
+    { edit: ' Uscată.', message: ro.question.unsaved.both },
+  ])('names only what was not saved (note edit: "$edit")', async ({ edit, message }) => {
+    const { user } = await openWorkspace(REQUESTED, {
+      before: [
+        http.post(supabaseUrl('/rest/v1/rpc/save_inspection_answer'), () => HttpResponse.error()),
+      ],
+    });
+
+    const question = await screen.findByRole('article', { name: secondQuestion?.text_ro });
+    if (edit) {
+      await user.type(within(question).getByRole('textbox', { name: ro.question.noteLabel }), edit);
+    }
+    await user.click(within(question).getByRole('radio', { name: ro.question.answers.problem }));
+
+    expect(await within(question).findByText(message)).toBeInTheDocument();
   });
 
   it('scrolls to the question every time its link is pressed', async () => {

@@ -389,11 +389,11 @@ export function QuestionCard({
   );
 }
 
-function unsavedPart({ answer, note }: UnsavedAnswer) {
+function unsavedPart({ answer, isNoteUnsaved }: UnsavedAnswer) {
   if (answer === null) {
     return 'note';
   }
-  return note === '' ? 'answer' : 'both';
+  return isNoteUnsaved ? 'both' : 'answer';
 }
 
 function numberedMedia(media: readonly WorkspaceMedia[]) {

@@ -144,6 +144,34 @@ function withoutSaved(
     : current;
 }
 
+function showAnswer(
+  queryClient: QueryClient,
+  inspectionId: string,
+  questionId: string,
+  shown: Pick<UnsavedAnswer, 'answer' | 'note'>,
+) {
+  queryClient.setQueryData(
+    fieldInspectionQueries.workspace(inspectionId).queryKey,
+    (current: WorkspaceState | undefined) => {
+      if (!current) {
+        return current;
+      }
+      const previous = current.answers.find((answer) => answer.question_id === questionId);
+      return {
+        ...current,
+        answers: [
+          ...current.answers.filter((answer) => answer.question_id !== questionId),
+          {
+            question_id: questionId,
+            answer: shown.answer ?? previous?.answer ?? null,
+            note: shown.note,
+          },
+        ],
+      };
+    },
+  );
+}
+
 export function useStartInspection(inspectionId: string) {
   const invalidate = useInvalidateInspection(inspectionId);
   return useMutation({
@@ -190,34 +218,25 @@ export function useSaveAnswer(inspectionId: string) {
     },
     meta: { silent: true },
     onMutate: async (input) => {
+      const savedNote =
+        queryClient
+          .getQueryData(workspaceKey)
+          ?.answers.find((answer) => answer.question_id === input.questionId)?.note ?? '';
       updateUnsavedAnswers(queryClient, inspectionId, (current) => ({
         ...current,
         [input.questionId]: {
           answer: input.answer ?? current[input.questionId]?.answer ?? null,
           note: input.note,
+          isNoteUnsaved:
+            current[input.questionId]?.isNoteUnsaved === true || input.note !== savedNote,
           hasFailed: false,
         },
       }));
       await queryClient.cancelQueries({ queryKey: workspaceKey });
-      queryClient.setQueryData(workspaceKey, (current: WorkspaceState | undefined) => {
-        if (!current) {
-          return current;
-        }
-        const previous = current.answers.find((answer) => answer.question_id === input.questionId);
-        return {
-          ...current,
-          answers: [
-            ...current.answers.filter((answer) => answer.question_id !== input.questionId),
-            {
-              question_id: input.questionId,
-              answer: input.answer ?? previous?.answer ?? null,
-              note: input.note,
-            },
-          ],
-        };
-      });
+      showAnswer(queryClient, inspectionId, input.questionId, input);
     },
     onSuccess: (sent, input) => {
+      showAnswer(queryClient, inspectionId, input.questionId, sent);
       updateUnsavedAnswers(queryClient, inspectionId, (current) =>
         withoutSaved(current, input.questionId, sent),
       );
@@ -348,6 +367,7 @@ export function useResubmitInspection(inspectionId: string) {
             }));
             throw error;
           }
+          showAnswer(queryClient, inspectionId, questionId, entry);
           updateUnsavedAnswers(queryClient, inspectionId, (current) =>
             withoutSaved(current, questionId, entry),
           );
