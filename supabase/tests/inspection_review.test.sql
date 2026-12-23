@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(98);
+select plan(99);
 
 create temporary table fixture as
 select
@@ -421,6 +421,10 @@ reset role;
 update public.inspector_profiles set is_active = false where user_id = (select mihai_id from fixture);
 set local role authenticated;
 select is((pg_temp.review() ->> 'is_inspector_active')::boolean, false, 'The review page says the inspector is not active');
+select is(
+  pg_temp.review() ->> 'inspector_phone', '+40744210330',
+  'The review page gives the phone of the inspector'
+);
 select throws_ok(
   $$ select public.request_inspection_changes((select id from fixture), pg_temp.version(), '[{"body":"x"}]') $$,
   'P0001', 'inspector_not_active', 'Nothing can be asked from an inactive inspector'

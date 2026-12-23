@@ -758,6 +758,7 @@ begin
     ),
     'client_name', (select full_name from public.profiles where id = target.requested_by),
     'inspector_name', (select full_name from public.profiles where id = target.inspector_id),
+    'inspector_phone', (select phone from public.profiles where id = target.inspector_id),
     'is_inspector_active', private.is_active_inspector(target.inspector_id),
     'score', private.inspection_total_score(target.id),
     'categories', (
