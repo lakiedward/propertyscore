@@ -53,6 +53,7 @@ export function InspectionReviewPage() {
   const { t } = useTranslation('inspectionReview');
   const { inspectionId } = route.useParams();
   const search = route.useSearch();
+  const { user } = route.useRouteContext();
   const isNarrow = useMediaQuery(BELOW_LG_QUERY);
   const { data } = useSuspenseQuery(inspectionReviewQueries.detail(inspectionId));
   const { review, answers, media, consent } = data;
@@ -61,7 +62,10 @@ export function InspectionReviewPage() {
     ...fieldInspectionQueries.photoUrls(paths),
     enabled: paths.length > 0,
   });
-  const { drafts, setDraft, removeDraft, restoreDraft, clearDrafts } = useNoteDrafts(inspectionId);
+  const { drafts, setDraft, removeDraft, restoreDraft, clearDrafts } = useNoteDrafts(
+    user.id,
+    inspectionId,
+  );
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set());
   const [isOnlyChanged, setIsOnlyChanged] = useState(false);
   const [failedPaths, setFailedPaths] = useState<ReadonlySet<string>>(new Set());

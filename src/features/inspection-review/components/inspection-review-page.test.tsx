@@ -310,6 +310,17 @@ describe('InspectionReviewPage', { timeout: 30_000 }, () => {
     server.events.removeAllListeners();
   });
 
+  it('does not show the notes another admin wrote in the same tab', async () => {
+    window.sessionStorage.setItem(
+      'inspection-review-notes:another-admin:d1000000-0000-4000-8000-000000000001',
+      JSON.stringify({ wq1: 'Refă poza' }),
+    );
+    server.use(...reviewDetailHandlers());
+    await openPage();
+
+    expect(await screen.findByRole('button', { name: ro.sendBack.action })).toBeInTheDocument();
+  });
+
   it('withdraws an open request', async () => {
     let review = buildReviewDetail({
       review_status: 'changes_requested',

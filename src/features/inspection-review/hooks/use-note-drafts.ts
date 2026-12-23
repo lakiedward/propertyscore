@@ -2,15 +2,13 @@ import { useState } from 'react';
 import { noteDraftsSchema } from '../inspection-review.schemas';
 import type { NoteDrafts } from '../inspection-review.types';
 
-function storageKey(inspectionId: string) {
-  return `inspection-review-notes:${inspectionId}`;
+function storageKey(adminId: string, inspectionId: string) {
+  return `inspection-review-notes:${adminId}:${inspectionId}`;
 }
 
-function readDrafts(inspectionId: string): NoteDrafts {
+function readDrafts(key: string): NoteDrafts {
   try {
-    const stored: unknown = JSON.parse(
-      window.sessionStorage.getItem(storageKey(inspectionId)) ?? '{}',
-    );
+    const stored: unknown = JSON.parse(window.sessionStorage.getItem(key) ?? '{}');
     const parsed = noteDraftsSchema.safeParse(stored);
     return parsed.success ? parsed.data : {};
   } catch {
@@ -18,24 +16,25 @@ function readDrafts(inspectionId: string): NoteDrafts {
   }
 }
 
-function writeDrafts(inspectionId: string, drafts: NoteDrafts) {
+function writeDrafts(key: string, drafts: NoteDrafts) {
   try {
     if (Object.keys(drafts).length === 0) {
-      window.sessionStorage.removeItem(storageKey(inspectionId));
+      window.sessionStorage.removeItem(key);
     } else {
-      window.sessionStorage.setItem(storageKey(inspectionId), JSON.stringify(drafts));
+      window.sessionStorage.setItem(key, JSON.stringify(drafts));
     }
   } catch {
     return;
   }
 }
 
-export function useNoteDrafts(inspectionId: string) {
-  const [drafts, setDrafts] = useState(() => readDrafts(inspectionId));
+export function useNoteDrafts(adminId: string, inspectionId: string) {
+  const draftsKey = storageKey(adminId, inspectionId);
+  const [drafts, setDrafts] = useState(() => readDrafts(draftsKey));
 
   const update = (next: NoteDrafts) => {
     setDrafts(next);
-    writeDrafts(inspectionId, next);
+    writeDrafts(draftsKey, next);
   };
 
   return {
@@ -47,7 +46,7 @@ export function useNoteDrafts(inspectionId: string) {
       update(Object.fromEntries(Object.entries(drafts).filter(([item]) => item !== key)));
     },
     restoreDraft: (key: string, text: string) => {
-      const current = readDrafts(inspectionId);
+      const current = readDrafts(draftsKey);
       if (!current[key]?.trim()) {
         update({ ...current, [key]: text });
       }
