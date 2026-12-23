@@ -24,15 +24,23 @@ function keepOnOneLine(event: KeyboardEvent<HTMLTextAreaElement>) {
 
 export function GrowingTextInput(props: GrowingTextInputProps) {
   const isPhone = useMediaQuery(BELOW_MD_QUERY);
-  const [growsWhileFocused, setGrowsWhileFocused] = useState<boolean | null>(null);
-  const isGrowing = growsWhileFocused ?? isPhone;
+  const [wasPhone, setWasPhone] = useState(isPhone);
+  const [isGrowing, setIsGrowing] = useState(isPhone);
+  const [isFocused, setIsFocused] = useState(false);
+
+  if (wasPhone !== isPhone) {
+    setWasPhone(isPhone);
+    if (!isFocused) {
+      setIsGrowing(isPhone);
+    }
+  }
 
   const handleFocus = () => {
-    setGrowsWhileFocused(isGrowing);
+    setIsFocused(true);
   };
 
   const handleBlur = () => {
-    setGrowsWhileFocused(null);
+    setIsFocused(false);
     props.onBlur();
   };
 

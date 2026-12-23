@@ -63,11 +63,11 @@ describe('GrowingTextInput', () => {
   });
 
   it.each([
-    { from: 'phone', to: 'tablet', startsOnPhone: true, tagAfter: 'INPUT' },
-    { from: 'tablet', to: 'phone', startsOnPhone: false, tagAfter: 'TEXTAREA' },
+    { from: 'phone', to: 'tablet', startsOnPhone: true },
+    { from: 'tablet', to: 'phone', startsOnPhone: false },
   ])(
     'keeps the focused field while the width goes from $from to $to',
-    async ({ startsOnPhone, tagAfter }) => {
+    async ({ startsOnPhone }) => {
       const phone = matchesQueries(BELOW_MD_QUERY);
       const media = stubMatchMedia(startsOnPhone ? phone : false);
       const handleBlur = vi.fn();
@@ -89,8 +89,24 @@ describe('GrowingTextInput', () => {
       await user.tab();
 
       expect(handleBlur).toHaveBeenCalledTimes(1);
-      expect(screen.getByLabelText('Text').tagName).toBe(tagAfter);
-      expect(screen.getByLabelText('Text')).toHaveValue('Pereți și tavane');
+      expect(screen.getByLabelText('Text')).toBe(field);
+      expect(field).toHaveValue('Pereți și tavane');
     },
   );
+
+  it('follows the width while it is not focused', async () => {
+    const phone = matchesQueries(BELOW_MD_QUERY);
+    const media = stubMatchMedia(phone);
+    await renderWithProviders(<Harness />);
+
+    act(() => {
+      media.change(false);
+    });
+    expect(screen.getByLabelText('Text').tagName).toBe('INPUT');
+
+    act(() => {
+      media.change(phone);
+    });
+    expect(screen.getByLabelText('Text').tagName).toBe('TEXTAREA');
+  });
 });
