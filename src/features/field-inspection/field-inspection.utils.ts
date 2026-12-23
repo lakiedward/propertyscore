@@ -9,6 +9,7 @@ import type {
   WorkspaceCategory,
   WorkspaceMedia,
   WorkspaceQuestion,
+  WorkspaceState,
 } from './field-inspection.types';
 
 export type NumberedQuestion = NumberedQuestionOf<WorkspaceQuestion>;
@@ -34,6 +35,19 @@ export function isMediaMissing(
   return !media.some(
     (item) => item.question_id === question.id && item.kind === question.required_media,
   );
+}
+
+export function missingPublication({
+  formVersionId,
+  consentVersionId,
+}: Pick<WorkspaceState, 'formVersionId' | 'consentVersionId'>) {
+  if (formVersionId === null && consentVersionId === null) {
+    return 'both';
+  }
+  if (formVersionId === null) {
+    return 'form';
+  }
+  return consentVersionId === null ? 'agreement' : null;
 }
 
 export function firstCategoryWith(

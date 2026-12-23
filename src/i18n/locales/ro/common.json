@@ -135,7 +135,7 @@
       "inspection_not_startable": "Inspecția poate începe doar în ziua vizitei, cu cel mult o oră înainte.",
       "consent_incomplete": "Bifează toate secțiunile consimțământului.",
       "signature_missing": "Semnătura nu s-a încărcat. Încearcă din nou.",
-      "form_not_published": "Nu există un formular publicat. Anunță biroul.",
+      "form_not_published": "Formularul sau acordul nu e publicat. Anunță biroul.",
       "inspection_not_in_progress": "Inspecția nu e în lucru.",
       "question_not_in_form": "Întrebarea nu face parte din formularul inspecției.",
       "note_too_long": "Nota are peste 2.000 de caractere.",

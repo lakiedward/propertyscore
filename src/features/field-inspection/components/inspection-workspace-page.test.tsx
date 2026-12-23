@@ -12,6 +12,7 @@ import {
   workspaceSections,
 } from '@/test/msw/handlers/field-inspection';
 import { postgrestErrorResponse } from '@/test/msw/postgrest-error';
+import { postgrestRows } from '@/test/msw/postgrest-rows';
 import { server } from '@/test/msw/server';
 import { supabaseUrl } from '@/test/msw/supabase-url';
 import { renderAppRoute } from '@/test/render';
@@ -503,6 +504,133 @@ describe('InspectionWorkspacePage', { timeout: 20_000 }, () => {
       await user.click(await screen.findByRole('button', { name: ro.confirm.confirm }));
 
       expect(await screen.findByRole('button', { name: ro.confirm.confirming })).toBeDisabled();
+    });
+  });
+
+  describe('while the form or the agreement is not published', () => {
+    const versionHandler = (table: string, getRows: () => readonly object[]) =>
+      http.get(supabaseUrl(`/rest/v1/${table}`), ({ request }) =>
+        postgrestRows(request, getRows()),
+      );
+
+    async function drawSignature(user: ReturnType<typeof userEvent.setup>) {
+      const pad = screen.getByRole('img', { name: ro.consent.signatureArea });
+      await user.pointer([
+        { keys: '[MouseLeft>]', target: pad, coords: { clientX: 10, clientY: 10 } },
+        { target: pad, coords: { clientX: 60, clientY: 40 } },
+        { keys: '[/MouseLeft]', target: pad },
+      ]);
+    }
+
+    it.each([
+      { missing: 'form', formRows: [], consentRows: [{ id: 'cv1', version: 1 }] },
+      { missing: 'agreement', formRows: [{ id: 'wv1' }], consentRows: [] },
+      { missing: 'both', formRows: [], consentRows: [] },
+    ] as const)(
+      'says what is missing ($missing) and does not let the owner sign',
+      async ({ missing, formRows, consentRows }) => {
+        const inspection = buildWorkspaceInspection();
+        server.use(
+          versionHandler('inspection_form_versions', () => formRows),
+          versionHandler('consent_versions', () => consentRows),
+          ...workspaceHandlers({ inspection }),
+        );
+        await renderAppRoute(`/field/inspections/${inspection.id}`, {
+          auth: signedInAs('inspector'),
+        });
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(ro.consent.unpublished[missing]);
+        expect(screen.getByRole('button', { name: ro.consent.sign })).toBeDisabled();
+        expect(
+          screen.queryByRole('img', { name: ro.consent.signatureArea }),
+        ).not.toBeInTheDocument();
+        for (const checkbox of screen.queryAllByRole('checkbox')) {
+          expect(checkbox).toBeDisabled();
+        }
+        expect(screen.getByText(inspection.address_text)).toBeInTheDocument();
+        expect(screen.getByText(inspection.access_phone)).toBeInTheDocument();
+        expect(
+          screen.getAllByRole('link', { name: roCommon.panel.field.nav.agenda })[0],
+        ).toBeInTheDocument();
+      },
+    );
+
+    it('does not call a failed read unpublished', async () => {
+      const inspection = buildWorkspaceInspection();
+      server.use(
+        http.get(supabaseUrl('/rest/v1/consent_versions'), () =>
+          postgrestErrorResponse('XX000', 'boom', 500),
+        ),
+        ...workspaceHandlers({ inspection }),
+      );
+      await renderAppRoute(`/field/inspections/${inspection.id}`, {
+        auth: signedInAs('inspector'),
+      });
+
+      expect(await screen.findByText(roCommon.pages.error.title)).toBeInTheDocument();
+      expect(screen.queryByText(ro.consent.unpublished.agreement)).not.toBeInTheDocument();
+    });
+
+    it('keeps a started inspection open', async () => {
+      const inspection = startedInspection();
+      server.use(
+        versionHandler('inspection_form_versions', () => []),
+        ...workspaceHandlers({ inspection, consent: CONSENT, progress: PROGRESS }),
+      );
+      await renderAppRoute(`/field/inspections/${inspection.id}?section=struct`, {
+        auth: signedInAs('inspector'),
+      });
+
+      expect(
+        await screen.findByRole('article', { name: firstQuestion?.text_ro }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(ro.consent.unpublished.form)).not.toBeInTheDocument();
+    });
+
+    it('warns after the server refuses, then asks for new ticks once a new agreement is out', async () => {
+      stubCanvas();
+      const inspection = buildWorkspaceInspection();
+      let consentRows: readonly object[] = [{ id: 'cv1', version: 1 }];
+      let removed: unknown = null;
+      server.use(
+        versionHandler('consent_versions', () => consentRows),
+        http.post(supabaseUrl('/storage/v1/object/inspection-media/*'), () =>
+          HttpResponse.json({ Key: 'inspection-media/signature.png' }),
+        ),
+        http.delete(supabaseUrl('/storage/v1/object/inspection-media'), async ({ request }) => {
+          removed = await request.json();
+          return HttpResponse.json([]);
+        }),
+        http.post(supabaseUrl('/rest/v1/rpc/start_inspection'), () => {
+          consentRows = [];
+          return postgrestErrorResponse('P0001', 'form_not_published', 400);
+        }),
+        ...workspaceHandlers({ inspection }),
+      );
+      const { queryClient } = await renderAppRoute(`/field/inspections/${inspection.id}`, {
+        auth: signedInAs('inspector'),
+      });
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByRole('checkbox', { name: firstSection?.check_ro }));
+      await drawSignature(user);
+      const sign = screen.getByRole('button', { name: ro.consent.sign });
+      await waitFor(() => {
+        expect(sign).toBeEnabled();
+      });
+      await user.click(sign);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(ro.consent.unpublished.agreement);
+      expect(removed).not.toBeNull();
+
+      consentRows = [{ id: 'cv2', version: 2 }];
+      await queryClient.invalidateQueries();
+
+      expect(
+        await screen.findByRole('checkbox', { name: firstSection?.check_ro }),
+      ).not.toBeChecked();
+      expect(screen.queryByText(ro.consent.unpublished.agreement)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: ro.consent.sign })).toBeDisabled();
     });
   });
 
