@@ -26,7 +26,9 @@ type NullableAgendaColumn =
   | 'latitude'
   | 'longitude'
   | 'submitted_at'
-  | 'changes_requested_at';
+  | 'changes_requested_at'
+  | 'access_reported_at'
+  | 'access_reason';
 
 export type AgendaInspection = NullableColumns<AgendaRow, NullableAgendaColumn>;
 
@@ -95,6 +97,10 @@ export type MyInspection = NullableColumns<
   | 'cancelled_at'
   | 'reschedule_until'
   | 'reschedule_blocked_by'
+  | 'visit_notice'
+  | 'is_notice_open'
+  | 'choose_by'
+  | 'previous_no_access_at'
 >;
 
 export type InspectionEvent = NullableColumns<

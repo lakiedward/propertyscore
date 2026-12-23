@@ -37,6 +37,10 @@ export function buildMyInspection(overrides: Partial<MyInspection> = {}): MyInsp
     can_cancel: true,
     reschedule_until: bucharestDaysFromToday(4, 11).toISOString(),
     reschedule_blocked_by: null,
+    visit_notice: null,
+    is_notice_open: null,
+    choose_by: null,
+    previous_no_access_at: null,
     ...overrides,
   };
 }

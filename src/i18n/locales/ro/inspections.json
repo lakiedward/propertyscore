@@ -34,6 +34,7 @@
     "status": {
       "scheduled": "Programată",
       "inspector_assigned": "De început",
+      "awaiting_reschedule": "Alege altă zi",
       "in_progress": "În lucru",
       "completed": "Trimisă",
       "book_ready": "Book gata",
@@ -330,6 +331,7 @@
     "status": {
       "scheduled": "Programată",
       "inspector_assigned": "Inspector alocat",
+      "awaiting_reschedule": "Alege altă zi",
       "in_progress": "Inspecție în curs",
       "completed": "Efectuată",
       "book_ready": "Book gata",
@@ -372,6 +374,12 @@
         "submitted": "Inspecție trimisă la verificare",
         "changes_requested": "Trimisă înapoi la inspector",
         "changes_withdrawn": "Cerere de completare retrasă",
+        "access_reported": "Marcată fără acces",
+        "access_report_withdrawn": "Marcaj retras de inspector",
+        "access_report_dismissed": "Marcaj înlăturat de birou",
+        "visit_resolved": "Decizie: vizita nu a avut loc",
+        "visit_corrected": "Decizie corectată",
+        "client_informed": "Client anunțat",
         "resubmitted": "Retrimisă la verificare",
         "approved": "Raport aprobat"
       }
