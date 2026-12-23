@@ -126,6 +126,48 @@ describe('InspectionReviewPage', { timeout: 30_000 }, () => {
     expect(screen.queryByText(ro.unsent.title)).not.toBeInTheDocument();
   });
 
+  it('keeps the sent notes in the dialog, without an error, until the page is up to date', async () => {
+    const heldReloads: (() => void)[] = [];
+    let isSent = false;
+    server.use(
+      http.post(supabaseUrl('/rest/v1/rpc/request_inspection_changes'), () => {
+        isSent = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.post(supabaseUrl('/rest/v1/rpc/admin_inspection_review'), async () => {
+        if (!isSent) {
+          return HttpResponse.json(buildReviewDetail());
+        }
+        await new Promise<void>((resolve) => {
+          heldReloads.push(resolve);
+        });
+        return HttpResponse.json(
+          buildReviewDetail({ review_status: 'changes_requested', review_version: 2 }),
+        );
+      }),
+      ...reviewDetailHandlers(),
+    );
+    const { user } = await openPage();
+
+    await user.click(await screen.findByRole('button', { name: ro.sendBack.action }));
+    const dialog = await screen.findByRole('alertdialog');
+    const general = within(dialog).getByRole('textbox', { name: ro.sendBack.general });
+    await user.type(general, 'Baia');
+    await user.click(within(dialog).getByRole('button', { name: ro.sendBack.confirm }));
+    await waitFor(() => {
+      expect(Object.keys(window.sessionStorage)).toEqual([]);
+    });
+
+    expect(within(dialog).getByRole('button', { name: ro.sendBack.pending })).toBeDisabled();
+    expect(general).toHaveValue('Baia');
+    expect(within(dialog).queryByText(ro.sendBack.empty)).not.toBeInTheDocument();
+
+    heldReloads.forEach((finish) => {
+      finish();
+    });
+    expect(await screen.findByRole('button', { name: ro.withdraw.action })).toBeInTheDocument();
+  });
+
   it('does not send the inspection back without a note', async () => {
     let calls = 0;
     server.use(

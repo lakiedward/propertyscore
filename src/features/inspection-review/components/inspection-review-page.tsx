@@ -41,6 +41,11 @@ const route = getRouteApi('/_authenticated/admin/inspections/$inspectionId');
 const SECTION_CLASS =
   'overflow-hidden rounded-lg border border-card bg-card shadow-card-soft' as const;
 
+const UNDO_TOAST = {
+  duration: 10_000,
+  classNames: { actionButton: 'touch-target' },
+} as const;
+
 const NO_URLS: Partial<Record<string, string>> = {};
 
 const STATUS_TONES = {
@@ -270,6 +275,7 @@ export function InspectionReviewPage() {
                       removeDraft(question.id);
                       if (text.trim()) {
                         toast(t('question.noteRemoved', { number: question.number }), {
+                          ...UNDO_TOAST,
                           action: {
                             label: t('question.undoRemove'),
                             onClick: () => {

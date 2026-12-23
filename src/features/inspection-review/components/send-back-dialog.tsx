@@ -34,7 +34,9 @@ export function SendBackDialog({
   const errorMessage = useErrorMessage();
   const [formError, setFormError] = useState<unknown>(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const notes = toNotesPayload(drafts);
+  const [sentDrafts, setSentDrafts] = useState<NoteDrafts>(drafts);
+  const shownDrafts = isPending ? sentDrafts : drafts;
+  const notes = toNotesPayload(shownDrafts);
   const questionNotes = notes.flatMap((note) =>
     note.question_id
       ? [{ id: note.question_id, number: numbers.get(note.question_id) ?? '', body: note.body }]
@@ -43,11 +45,12 @@ export function SendBackDialog({
   const isEmpty = notes.length === 0;
 
   const handleSend = async () => {
-    setIsSubmitted(true);
+    setIsSubmitted(isEmpty);
     setFormError(null);
     if (isEmpty) {
       return;
     }
+    setSentDrafts(drafts);
     try {
       await onSend();
     } catch (error) {
@@ -81,14 +84,14 @@ export function SendBackDialog({
             <AlertTitle className="font-bold">{t('sendBack.inactive')}</AlertTitle>
           </Alert>
         )}
-        {formError ? (
+        {formError && isInspectorActive ? (
           <Alert tone="error">
             <AlertDescription>{errorMessage(formError)}</AlertDescription>
           </Alert>
         ) : null}
         <NoteField
           label={t('sendBack.general')}
-          value={drafts[GENERAL_NOTE_KEY] ?? ''}
+          value={shownDrafts[GENERAL_NOTE_KEY] ?? ''}
           isDisabled={isPending}
           onChange={(text) => {
             onDraftChange(GENERAL_NOTE_KEY, text);
