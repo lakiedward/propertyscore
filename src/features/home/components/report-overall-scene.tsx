@@ -10,10 +10,10 @@ export function ReportOverallScene() {
       aria-hidden
       viewBox="0 0 320 140"
       preserveAspectRatio="xMaxYMax meet"
-      className="pointer-events-none absolute right-0 bottom-0 -z-10 h-28 w-full overflow-visible w820:h-32 w1080:h-44"
+      className="pointer-events-none absolute right-0 bottom-0 -z-10 h-28 w-full overflow-visible w560:h-36 w820:h-40 w1080:h-44"
     >
       <path
-        d="M-400 122C-240 108 -80 126 0 118C62 100 112 112 164 98C214 84 262 66 320 60V140H-400Z"
+        d="M-2400 116C-1900 104 -1400 124 -1000 114C-760 106 -560 126 -400 122C-240 108 -80 126 0 118C62 100 112 112 164 98C214 84 262 66 320 60V140H-2400Z"
         className="fill-on-info-soft opacity-15"
       />
       <rect x="208" y="26" width="50" height="114" rx="3" className="fill-on-info-soft" />
@@ -39,11 +39,11 @@ export function ReportOverallScene() {
       <rect x="298" y="104" width="3.5" height="24" rx="1.75" className="fill-category-green" />
       <circle cx="300" cy="100" r="12" className="fill-category-green-fill" />
       <path
-        d="M-400 128C-260 138 -110 118 0 132C70 116 132 126 192 114C244 104 286 108 320 100V140H-400Z"
+        d="M-2400 132C-1900 120 -1400 138 -1000 126C-760 120 -560 136 -400 128C-260 138 -110 118 0 132C70 116 132 126 192 114C244 104 286 108 320 100V140H-2400Z"
         className="fill-category-green-fill opacity-70"
       />
       <path
-        d="M-400 136C-220 126 -80 142 0 140C88 126 206 136 320 122V140H-400Z"
+        d="M-2400 138C-1900 130 -1400 142 -1000 134C-760 130 -560 140 -400 136C-220 126 -80 142 0 140C88 126 206 136 320 122V140H-2400Z"
         className="fill-category-green-surface"
       />
     </svg>

@@ -139,6 +139,27 @@ describe('ListingsExplorerPage', { timeout: 20_000 }, () => {
     );
   });
 
+  it('scrolls from the map down to the list of homes', async () => {
+    const { user } = await renderAppRoute('/listings');
+    const list = await findCards();
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+
+    await user.click(screen.getByRole('button', { name: explore.controls.scrollToList }));
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView.mock.contexts[0]).toContainElement(list);
+  });
+
+  it('hides the button to the list while the map fills the screen', async () => {
+    const { user } = await renderAppRoute('/listings');
+
+    await user.click(await screen.findByRole('button', { name: explore.controls.fullScreen }));
+
+    expect(
+      screen.queryByRole('button', { name: explore.controls.scrollToList }),
+    ).not.toBeInTheDocument();
+  });
+
   it('explains when the map cannot be drawn and still lists every listing', async () => {
     mapCanvasStubControl.shouldFail = true;
     await renderAppRoute('/listings');

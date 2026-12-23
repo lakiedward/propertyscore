@@ -63,7 +63,8 @@
       "exitFullScreen": "Ieși din ecran complet",
       "showRomania": "Arată toată România",
       "zoomIn": "Mărește harta",
-      "zoomOut": "Micșorează harta"
+      "zoomOut": "Micșorează harta",
+      "scrollToList": "Vezi lista de locuințe"
     },
     "region": {
       "county_one": "Județul {{name}} · {{count}} locuință",

@@ -33,6 +33,7 @@ import {
 } from '@/config/listings-explorer';
 import { BELOW_W760_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { formatNumber, formatPrice, formatPriceInThousands, toCurrency } from '@/i18n/format';
+import { preferredScrollBehavior } from '@/lib/scroll';
 import { cn } from '@/lib/utils';
 import { layoutViewport } from '@/lib/viewport';
 import { listingQueries } from '../api/listings.queries';
@@ -138,6 +139,7 @@ export function ListingsExplorerPage({
     setIsFilterDialogOpen(false);
   }
   const mapRef = useRef<MapCanvasController>(null);
+  const listAreaRef = useRef<HTMLDivElement>(null);
   const mapAreaRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const isFullScreen = isNarrow ? view === 'map' : isDesktopFullScreen;
@@ -505,10 +507,20 @@ export function ListingsExplorerPage({
             onShowRomania={showRomania}
             onZoomIn={() => mapRef.current?.zoomIn()}
             onZoomOut={() => mapRef.current?.zoomOut()}
+            onScrollToList={
+              isNarrow || isFullScreen
+                ? undefined
+                : () => {
+                    listAreaRef.current?.scrollIntoView({
+                      behavior: preferredScrollBehavior(),
+                      block: 'start',
+                    });
+                  }
+            }
           />
         </div>
       ) : null}
-      <div className="page-wrap flex flex-col pt-16 w760:pt-7">
+      <div ref={listAreaRef} className="page-wrap flex flex-col pt-16 w760:pt-7">
         <ListingsExplorerList
           transaction={transaction}
           data={cards.data}

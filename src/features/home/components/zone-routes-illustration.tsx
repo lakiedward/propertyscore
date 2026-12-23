@@ -57,7 +57,7 @@ export function ZoneRoutesIllustration() {
   const isActive = (route: RouteFilter) => filter === ALL || filter === route;
 
   return (
-    <figure className="flex flex-col gap-3">
+    <figure className="@container flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <figcaption className="text-label">{t('deliverables.zone.map.title')}</figcaption>
         <button
@@ -180,18 +180,21 @@ export function ZoneRoutesIllustration() {
           setFilter(oneOf(FILTERS, value) ?? ALL);
         }}
         aria-label={t('deliverables.zone.map.filterLabel')}
-        className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4"
+        className="grid w-full grid-cols-2 gap-2 @xl:grid-cols-4"
       >
         {FILTERS.map((option) => (
           <ToggleGroupItem
             key={option}
             value={option}
-            className="h-auto min-h-touch flex-col items-start gap-0.5 rounded-lg border border-border bg-card px-3 py-2 text-left data-[state=on]:border-primary data-[state=on]:bg-surface-alt"
+            className="h-auto min-h-touch min-w-0 flex-col items-start justify-start gap-0.5 rounded-lg border border-border bg-card px-3 py-2 text-left whitespace-normal data-[state=on]:border-primary data-[state=on]:bg-surface-alt"
           >
-            <span className="flex items-center gap-2 text-small font-bold text-foreground">
+            <span className="flex items-start gap-2 text-small font-bold text-foreground">
               <span
                 aria-hidden
-                className={cn('size-2.5 rounded-full', hueStyle(ROUTE_HUE[option]).dot)}
+                className={cn(
+                  'mt-1.5 size-2.5 shrink-0 rounded-full',
+                  hueStyle(ROUTE_HUE[option]).dot,
+                )}
               />
               {t(`deliverables.zone.map.filters.${option}.name`)}
             </span>

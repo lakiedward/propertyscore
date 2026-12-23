@@ -59,7 +59,8 @@
       "exitFullScreen": "Exit full screen",
       "showRomania": "Show all of Romania",
       "zoomIn": "Zoom in",
-      "zoomOut": "Zoom out"
+      "zoomOut": "Zoom out",
+      "scrollToList": "See the list of homes"
     },
     "region": {
       "county_one": "{{name}} County · {{count}} home",

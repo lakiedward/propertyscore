@@ -6,6 +6,7 @@ export const FONT_SIZES = [
   'section-sm',
   'hero-title',
   'hero-phone',
+  'hero-tablet',
   'band',
   'h1',
   'h2',
