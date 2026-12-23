@@ -60,17 +60,17 @@ Run `import-market-statistics` once in the calendar month. The publishers' agree
 
 ## 6. Data-state check
 
-Run this query in the SQL editor of the Supabase project. It writes nothing. Every row should have `is_ok = true`; `value` shows the date found.
+Run this query in the SQL editor of the Supabase project. It writes nothing. Every row should have `is_ok = true`, with the exceptions listed after the query; `value` shows the date found.
 
-| Check                                         | True when                                                                                            |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `snapshot_ready`                              | the published snapshot is for the current month and uses the active formula                          |
-| `snapshot_not_stuck`                          | no run waits for a checkpoint resume, and no run is `building` without a live worker                 |
-| `osm_extract_uploaded`                        | the extract in the bucket was uploaded no earlier than seven days before the month started           |
-| `snapshot_osm_date`, `snapshot_valhalla_date` | the published snapshot used an extract and tiles no older than ten days before the month started     |
-| `market_statistics_<source>`                  | the source was imported this month                                                                   |
-| `cas_lists_<city>`                            | every list of the city was imported in the last three months; `value` is the date of the oldest list |
-| `emergency_hospitals`                         | the list was updated in the last three months                                                        |
+| Check                                         | True when                                                                                                 |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `snapshot_ready`                              | the published snapshot is for the current month and uses the active formula                               |
+| `snapshot_not_stuck`                          | no run waits for a checkpoint resume, and no run is `building` without a live worker                      |
+| `osm_extract_uploaded`                        | the extract in the bucket was uploaded no earlier than seven days before the month started                |
+| `snapshot_osm_date`, `snapshot_valhalla_date` | the published snapshot used an extract and tiles no older than ten days before the month started          |
+| `market_statistics_<source>`                  | the source was imported this month                                                                        |
+| `cas_lists_<city>`                            | the newest list of every kind was imported in the last three months; `value` is the oldest of their dates |
+| `emergency_hospitals_<city>`                  | the open units of the city were imported again in the last three months                                   |
 
 ```sql
 with month as (
@@ -92,6 +92,12 @@ stuck as (
   from public.score_snapshots
   where routing_pending
     or (status = 'building' and not exists (select 1 from private.score_snapshot_lock_holders()))
+),
+current_cas_lists as (
+  select distinct on (city_id, kind) city_id, kind, list_date, created_at
+  from private.cnas_providers
+  where list_date <= current_date
+  order by city_id, kind, list_date desc, created_at
 ),
 checks as (
   select 1 as position, 'snapshot_ready' as check_name,
@@ -130,24 +136,29 @@ checks as (
   ) as s(source)
   union all
   select 7, 'cas_lists_' || c.slug,
-    min(p.created_at) >= first_day - interval '3 months',
-    min(p.list_date)::text
+    min(l.created_at) >= first_day - interval '3 months',
+    min(l.list_date)::text
   from month
   cross join public.cities c
-  left join private.cnas_providers p on p.city_id = c.id
+  left join current_cas_lists l on l.city_id = c.id
   where c.has_online_coverage
   group by c.slug, first_day
   union all
-  select 8, 'emergency_hospitals',
+  select 8, 'emergency_hospitals_' || c.slug,
     max(h.updated_at) >= first_day - interval '3 months',
     max(h.updated_at)::date::text
   from month
-  left join private.emergency_hospitals h on h.valid_to is null
-  group by first_day
+  cross join public.cities c
+  left join private.emergency_hospitals h on h.city_id = c.id and h.valid_to is null
+  where c.has_online_coverage
+  group by c.slug, first_day
 )
 select check_name, coalesce(is_ok, false) as is_ok, value
 from checks
 order by position, check_name;
 ```
 
-From the 1st of the month until the scheduled run ends, `snapshot_ready`, `snapshot_osm_date` and `snapshot_valhalla_date` can be false because the published snapshot is still last month's.
+Two situations are normal:
+
+- From the 1st of the month until the scheduled run ends, `snapshot_ready`, `snapshot_osm_date` and `snapshot_valhalla_date` can be false because the published snapshot is still last month's.
+- `market_statistics_<source>` is false when the run ended with `unchanged`: the publisher had no new edition, and `value` shows the last month imported.
