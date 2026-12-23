@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(23);
+select plan(26);
 
 create temporary table fixture as
 select
@@ -62,6 +62,13 @@ select throws_ok(
   'P0001', 'slot_taken', 'A time that is not offered is refused'
 );
 select is(pg_temp.moved_at(), null, 'A failed move is not used up');
+select pg_temp.reset_visit((select free_start from fixture));
+select throws_ok(
+  $$ select public.reschedule_inspection((select id from fixture), (select free_start from fixture)) $$,
+  'P0001', 'slot_taken', 'The same time is not a move'
+);
+select is(pg_temp.moved_at(), null, 'Picking the same time does not use up the move');
+select pg_temp.reset_visit(now() + interval '24 hours');
 select lives_ok(
   $$ select public.reschedule_inspection((select id from fixture), (select free_start from fixture)) $$,
   'The client moves the visit once'
@@ -137,6 +144,16 @@ select is(
 select pg_temp.reset_visit(timestamptz '2035-10-28 10:00 Europe/Bucharest');
 select is(
   (select until from pg_temp.rules()), timestamptz '2035-10-27 11:00 Europe/Bucharest', 'The limit is 24 real hours in autumn'
+);
+
+reset role;
+update public.inspections set status = 'scheduled', inspector_id = null, assigned_at = null,
+  cancelled_at = null, cancelled_by = null, cancel_reason = null, cancel_code = null,
+  client_moved_at = now(), starts_at = now() + interval '1 hour', ends_at = now() + interval '3 hours'
+where inspections.id = (select id from fixture);
+select is(
+  (select private.client_reschedule_block(inspections) from public.inspections where inspections.id = (select id from fixture)),
+  'reschedule_already_used', 'Moved already and late: the first reason is the used move'
 );
 
 select * from finish();

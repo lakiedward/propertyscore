@@ -728,7 +728,7 @@ isOneToOne: false
                            },
 "admin_cancelled_inspections":
 { Args: { "p_city_id"?: string,"p_limit"?: number,"p_offset"?: number }; Returns: {
-              "address_text": string,"cancel_code": Database["public"]['Enums']["inspection_cancel_code"],"cancel_reason": string,"cancelled_at": string,"cancelled_by_name": string,"city_id": string,"city_name": string,"client_name": string,"ends_at": string,"id": string,"inspector_name": string,"number": number,"started_at": string,"starts_at": string,"total_count": number
+              "address_text": string,"cancel_code": Database["public"]['Enums']["inspection_cancel_code"],"cancel_reason": string,"cancelled_at": string,"cancelled_by_name": string,"city_id": string,"city_name": string,"client_name": string,"client_phone": string,"ends_at": string,"id": string,"inspector_name": string,"inspector_phone": string,"number": number,"started_at": string,"starts_at": string,"total_count": number
             }[]
                            },
 "admin_inspection_review":
@@ -895,10 +895,18 @@ isOneToOne: false
               "access_name": string,"access_notes": string,"access_phone": string,"access_tags": (string)[],"address_text": string,"answered_count": number,"area_m2": number,"building_floors": number,"changes_requested_at": string,"city_name": string,"ends_at": string,"floor": number,"id": string,"latitude": number,"longitude": number,"number": number,"property_type": Database["public"]['Enums']["listing_property_type"],"question_count": number,"review_status": Database["public"]['Enums']["inspection_review_status"],"starts_at": string,"status": Database["public"]['Enums']["inspection_status"],"submitted_at": string,"year_built": number
             }[]
                            },
+"inspector_cancelled_visits":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "address_text": string,"cancelled_at": string,"city_name": string,"ends_at": string,"id": string,"is_cancelled_by_client": boolean,"number": number,"starts_at": string
+            }[]
+                           },
 "inspector_history":
 { Args: { "p_limit"?: number,"p_offset"?: number }; Returns: {
               "city_name": string,"id": string,"number": number,"review_status": Database["public"]['Enums']["inspection_review_status"],"starts_at": string,"status": Database["public"]['Enums']["inspection_status"],"submitted_at": string,"total_count": number
             }[]
+                           },
+"inspector_visit_outcome":
+{ Args: { "p_inspection_id": string }; Returns: string
                            },
 "inspector_workspace":
 { Args: { "p_inspection_id": string }; Returns: {

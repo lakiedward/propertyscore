@@ -151,7 +151,7 @@
       "city_not_found": "The chosen city no longer exists. Reload the page.",
       "cancel_reason_required": "Write the reason for the cancellation.",
       "cancel_reason_too_long": "The reason can have at most 300 characters.",
-      "inspection_time_passed": "The time of the visit has passed. Choose another day first.",
+      "inspection_time_passed": "The time of the visit has passed. Reschedule the visit first.",
       "inspection_not_missed": "The visit has not started yet. You can move or cancel it from the calendar.",
       "missed_code_invalid": "Choose a reason from the list.",
       "signature_not_removed": "The uploaded signature was not deleted. Try again.",

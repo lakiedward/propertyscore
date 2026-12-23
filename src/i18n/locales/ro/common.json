@@ -151,7 +151,7 @@
       "city_not_found": "Orașul ales nu mai există. Reîncarcă pagina.",
       "cancel_reason_required": "Scrie motivul anulării.",
       "cancel_reason_too_long": "Motivul poate avea cel mult 300 de caractere.",
-      "inspection_time_passed": "Ora vizitei a trecut. Alege întâi altă zi.",
+      "inspection_time_passed": "Ora vizitei a trecut. Reprogramează întâi vizita.",
       "inspection_not_missed": "Vizita nu a început încă. O poți muta sau anula din calendar.",
       "missed_code_invalid": "Alege un motiv din listă.",
       "signature_not_removed": "Semnătura încărcată nu s-a șters. Încearcă din nou.",
