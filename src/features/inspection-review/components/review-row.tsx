@@ -41,14 +41,19 @@ export function ReviewRow({ item, tab }: ReviewRowProps) {
           </span>
           <span className={cn(isResubmitted && 'text-info')}>
             {t(`list.since.${isResubmitted ? 'resubmitted' : tab}`, {
-              when: formatRelative(since),
+              when: formatRelative(since, undefined, 'short'),
             })}
           </span>
         </span>
       </span>
-      <strong className={cn('text-h4 font-extrabold tabular-nums', scoreTone(item.score))}>
-        {item.score === null ? t('noScore') : formatInspectionScore(item.score)}
-      </strong>
+      <span className="flex flex-col items-end">
+        <strong className={cn('text-h4 font-extrabold tabular-nums', scoreTone(item.score))}>
+          {item.score === null ? t('noScore') : formatInspectionScore(item.score)}
+        </strong>
+        {tab === 'changes_requested' ? (
+          <span className="text-meta text-muted-foreground">{t('list.scoreWhenSent')}</span>
+        ) : null}
+      </span>
     </Link>
   );
 }

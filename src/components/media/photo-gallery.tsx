@@ -33,10 +33,11 @@ const ZOOM_BUTTON_CLASS =
 type PhotoGalleryProps = {
   photos: readonly GalleryPhoto[];
   startIndex: number | null;
+  description?: string;
   onClose: () => void;
 };
 
-export function PhotoGallery({ photos, startIndex, onClose }: PhotoGalleryProps) {
+export function PhotoGallery({ photos, startIndex, description, onClose }: PhotoGalleryProps) {
   const { t } = useTranslation();
   const [index, setIndex] = useState<number | null>(startIndex);
   const current = index === null ? undefined : photos[index];
@@ -95,7 +96,7 @@ export function PhotoGallery({ photos, startIndex, onClose }: PhotoGalleryProps)
               : t('photoGallery.title', { count: photos.length })}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            {current ? current.alt : t('photoGallery.description')}
+            {current ? current.alt : (description ?? t('photoGallery.description'))}
           </DialogDescription>
           <div className="flex items-center gap-2">
             {current ? (

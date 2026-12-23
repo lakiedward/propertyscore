@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { privateDraftKey } from '@/lib/session-drafts';
 import { noteDraftsSchema } from '../inspection-review.schemas';
 import type { NoteDrafts } from '../inspection-review.types';
 
 function storageKey(adminId: string, inspectionId: string) {
-  return `inspection-review-notes:${adminId}:${inspectionId}`;
+  return privateDraftKey(`inspection-review-notes:${adminId}:${inspectionId}`);
 }
 
 function readDrafts(key: string): NoteDrafts {

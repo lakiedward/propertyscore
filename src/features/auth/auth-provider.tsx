@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { logger } from '@/lib/logger';
+import { clearPrivateDrafts } from '@/lib/session-drafts';
 import { subscribeToAuthChanges } from './api/auth.api';
 import { AuthContext, createAuthState, type AuthState } from './auth-context';
 
@@ -17,6 +18,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       subscribeToAuthChanges((event, session) => {
         if (event === 'SIGNED_OUT') {
           queryClient.clear();
+          clearPrivateDrafts();
         }
         setAuth(createAuthState(session));
       }),

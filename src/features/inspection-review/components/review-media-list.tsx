@@ -1,5 +1,5 @@
 import { CameraOffIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PhotoGallery } from '@/components/media/photo-gallery';
 import type { ReviewMedia } from '../inspection-review.types';
@@ -19,7 +19,8 @@ export function ReviewMediaList({
   onPhotoFailed,
 }: ReviewMediaListProps) {
   const { t } = useTranslation('inspectionReview');
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const openerRef = useRef<HTMLButtonElement>(null);
   const photos = media.filter((item) => item.kind === 'photo');
   const videos = media.filter((item) => item.kind === 'video');
   const gallery = photos.map((photo, index) => ({
@@ -28,6 +29,9 @@ export function ReviewMediaList({
     smallSrc: thumbUrl(photo.path, urls) ?? '',
     alt: t('media.photo', { index: index + 1, number: questionNumber }),
   }));
+
+  const readablePhotos = gallery.filter((photo) => photo.src !== '');
+  const openIndex = readablePhotos.findIndex((photo) => photo.id === openId);
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -39,8 +43,9 @@ export function ReviewMediaList({
                 src={photo.src}
                 smallSrc={photo.smallSrc}
                 alt={photo.alt}
-                onOpen={() => {
-                  setOpenIndex(index);
+                onOpen={(opener) => {
+                  openerRef.current = opener;
+                  setOpenId(photo.id);
                 }}
                 onFailed={() => {
                   onPhotoFailed(photos[index]?.path ?? photo.id);
@@ -57,12 +62,16 @@ export function ReviewMediaList({
           label={t('media.video', { index: index + 1, number: questionNumber })}
         />
       ))}
-      {openIndex === null ? null : (
+      {openIndex === -1 ? null : (
         <PhotoGallery
-          photos={gallery.filter((photo) => photo.src !== '')}
+          photos={readablePhotos}
           startIndex={openIndex}
+          description={t('media.all', { number: questionNumber })}
           onClose={() => {
-            setOpenIndex(null);
+            setOpenId(null);
+            window.setTimeout(() => {
+              openerRef.current?.focus();
+            });
           }}
         />
       )}
@@ -74,7 +83,7 @@ type PhotoTileProps = {
   src: string;
   smallSrc: string;
   alt: string;
-  onOpen: () => void;
+  onOpen: (opener: HTMLButtonElement) => void;
   onFailed: () => void;
 };
 
@@ -99,7 +108,9 @@ function PhotoTile({ src, smallSrc, alt, onOpen, onFailed }: PhotoTileProps) {
     <button
       type="button"
       aria-label={alt}
-      onClick={onOpen}
+      onClick={(event) => {
+        onOpen(event.currentTarget);
+      }}
       className="block w-full overflow-hidden rounded-md focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
     >
       <img

@@ -5,7 +5,7 @@ import roCommon from '@/i18n/locales/ro/common.json';
 import ro from '@/i18n/locales/ro/inspectionReview.json';
 import { signedInAs } from '@/test/factories/auth';
 import { buildReviewDetail } from '@/test/factories/inspection-review';
-import { reviewDetailHandlers } from '@/test/msw/handlers/inspection-review';
+import { REVIEW_PHOTO, reviewDetailHandlers } from '@/test/msw/handlers/inspection-review';
 import { postgrestErrorResponse } from '@/test/msw/postgrest-error';
 import { server } from '@/test/msw/server';
 import { supabaseUrl } from '@/test/msw/supabase-url';
@@ -261,6 +261,33 @@ describe('InspectionReviewPage', { timeout: 30_000 }, () => {
     expect(screen.getByRole('button', { name: ro.approve.action })).toBeDisabled();
   });
 
+  it('opens the pressed photo when an earlier one is missing from the storage', async () => {
+    server.use(
+      ...reviewDetailHandlers({
+        media: ['gone.webp', 'two.webp', 'three.webp'].map((path, index) => ({
+          ...REVIEW_PHOTO,
+          id: `photo-${String(index)}`,
+          path,
+        })),
+      }),
+    );
+    const { user } = await openPage();
+
+    await openFirstCategory(user);
+    await user.click(await screen.findByRole('button', { name: 'Fotografia 2, întrebarea 01' }));
+
+    const gallery = await screen.findByRole('dialog');
+    expect(
+      within(gallery).getByRole('img', { name: 'Fotografia 2, întrebarea 01' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(ro.approve.blocked.mediaFailed)).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Fotografia 2, întrebarea 01' })).toHaveFocus();
+    });
+  });
+
   it('marks the changed questions, filters them and keeps the older rounds', async () => {
     server.use(
       ...reviewDetailHandlers({
@@ -312,7 +339,7 @@ describe('InspectionReviewPage', { timeout: 30_000 }, () => {
 
   it('does not show the notes another admin wrote in the same tab', async () => {
     window.sessionStorage.setItem(
-      'inspection-review-notes:another-admin:d1000000-0000-4000-8000-000000000001',
+      'private-draft:inspection-review-notes:another-admin:d1000000-0000-4000-8000-000000000001',
       JSON.stringify({ wq1: 'Refă poza' }),
     );
     server.use(...reviewDetailHandlers());

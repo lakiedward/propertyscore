@@ -40,7 +40,8 @@
         "title": "No approved inspections",
         "description": "Approved inspections stay here, read only."
       }
-    }
+    },
+    "scoreWhenSent": "when sent"
   },
   "detail": {
     "back": "Inspections",
@@ -101,7 +102,8 @@
     "photoFailed": "{{photo}}: did not load",
     "video": "Clip {{index}}, question {{number}}",
     "videoFailed": "The clip does not play here.",
-    "openVideo": "Open the clip"
+    "openVideo": "Open the clip",
+    "all": "All photos of question {{number}}"
   },
   "rounds": {
     "title": "Notes sent",
@@ -127,7 +129,7 @@
     "blocked": {
       "missing": "Cannot be approved: answers or photos are missing.",
       "mediaLoading": "Loading the photos…",
-      "mediaFailed": "Some photos did not load."
+      "mediaFailed": "Some photos or clips did not load."
     },
     "unsent_one": "You have {{count}} unsent note. If you approve, the inspector will not get it.",
     "unsent_other": "You have {{count}} unsent notes. If you approve, the inspector will not get them."

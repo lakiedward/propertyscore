@@ -39,9 +39,13 @@ export function formatDateTime(value: Date | string): string {
   return formatDate(value, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-export function formatRelative(value: Date | string, now: Date = new Date()): string {
+export function formatRelative(
+  value: Date | string,
+  now: Date = new Date(),
+  style: Intl.RelativeTimeFormatStyle = 'long',
+): string {
   const diffSeconds = (toDate(value).getTime() - now.getTime()) / 1000;
-  const formatter = new Intl.RelativeTimeFormat(formatLocale(), { numeric: 'auto' });
+  const formatter = new Intl.RelativeTimeFormat(formatLocale(), { numeric: 'auto', style });
   const match = RELATIVE_UNITS.find(({ seconds }) => Math.abs(diffSeconds) >= seconds);
   if (!match) {
     return formatter.format(Math.round(diffSeconds), 'second');

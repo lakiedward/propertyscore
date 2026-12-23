@@ -10,7 +10,7 @@ const signRequestSchema = z.object({ paths: z.array(z.string()) });
 
 const listRequestSchema = z.object({ p_review_status: z.string(), p_offset: z.number() });
 
-const REVIEW_PHOTO = {
+export const REVIEW_PHOTO = {
   id: 'rm1',
   question_id: 'wq1',
   kind: 'photo',
@@ -86,11 +86,15 @@ export function reviewDetailHandlers({
     http.post(supabaseUrl('/storage/v1/object/sign/inspection-media'), async ({ request }) => {
       const { paths } = signRequestSchema.parse(await request.json());
       return HttpResponse.json(
-        paths.map((path) => ({
-          path,
-          signedURL: `/object/sign/inspection-media/${path}?token=t`,
-          error: null,
-        })),
+        paths.map((path) =>
+          path.includes('gone')
+            ? {
+                path,
+                signedURL: null,
+                error: 'Either the object does not exist or you do not have access to it',
+              }
+            : { path, signedURL: `/object/sign/inspection-media/${path}?token=t`, error: null },
+        ),
       );
     }),
   ];

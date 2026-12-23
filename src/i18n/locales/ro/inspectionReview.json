@@ -41,7 +41,8 @@
         "title": "Nicio inspecție aprobată",
         "description": "Inspecțiile aprobate rămân aici, doar pentru citire."
       }
-    }
+    },
+    "scoreWhenSent": "la trimitere"
   },
   "detail": {
     "back": "Inspecții",
@@ -104,7 +105,8 @@
     "photoFailed": "{{photo}}: nu s-a încărcat",
     "video": "Clipul {{index}}, întrebarea {{number}}",
     "videoFailed": "Clipul nu pornește aici.",
-    "openVideo": "Deschide clipul"
+    "openVideo": "Deschide clipul",
+    "all": "Toate fotografiile de la întrebarea {{number}}"
   },
   "rounds": {
     "title": "Observații trimise",
@@ -130,7 +132,7 @@
     "blocked": {
       "missing": "Nu se poate aproba: lipsesc răspunsuri sau poze.",
       "mediaLoading": "Se încarcă pozele…",
-      "mediaFailed": "Unele poze nu s-au încărcat."
+      "mediaFailed": "Unele poze sau clipuri nu s-au încărcat."
     },
     "unsent_one": "Ai {{count}} observație netrimisă. Dacă aprobi, inspectorul nu o primește.",
     "unsent_few": "Ai {{count}} observații netrimise. Dacă aprobi, inspectorul nu le primește.",
