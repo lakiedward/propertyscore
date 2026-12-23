@@ -13,6 +13,8 @@ import type { CheckAccess } from '../check.utils';
 import type { CheckDetailsSearch, CheckOrder } from '../smart-check.schemas';
 import { useCheckAddressLabels } from '../hooks/use-check-address-labels';
 import { useCoverageCheck } from '../hooks/use-coverage-check';
+import { useSubmitLock } from '../hooks/use-submit-lock';
+import { sendOrderOnce } from '../order-request';
 import { CheckOutsideNotice } from './check-outside-notice';
 import { CheckDetailsStep } from './check-details-step';
 import { CheckGeneratingStep } from './check-generating-step';
@@ -93,11 +95,16 @@ function ListingOrder({
   const outside = !findCoveredCity(pin);
   const client = useQueryClient();
   const create = useMutation({
-    mutationFn: () =>
-      createListingOnlineReport(id, updatedAt, { ...details, locale: order.locale }),
+    mutationFn: () => {
+      const listingOrder = { ...details, locale: order.locale };
+      return sendOrderOnce({ id, updatedAt, ...listingOrder }, (requestId) =>
+        createListingOnlineReport(id, updatedAt, listingOrder, requestId),
+      );
+    },
     meta: { silent: true },
     onSuccess: () => client.invalidateQueries({ queryKey: smartCheckQueries.reports() }),
   });
+  const submitOnce = useSubmitLock();
   const message = useErrorMessage();
   const order: CheckOrder = {
     ...details,
@@ -195,7 +202,11 @@ function ListingOrder({
             <Button
               variant="info"
               disabled={create.isPending || stale}
-              onClick={() => create.mutate()}
+              onClick={() => {
+                submitOnce((unlock) => {
+                  create.mutate(undefined, { onError: unlock });
+                });
+              }}
             >
               {create.isPending ? t('check.payment.generating') : t('check.payment.generate')}
             </Button>

@@ -40,7 +40,7 @@ describe('smart-check.api', () => {
       ),
     );
 
-    const error = await caught(createOnlineReport(buildCheckOrder()));
+    const error = await caught(createOnlineReport(buildCheckOrder(), crypto.randomUUID()));
 
     expect(error).toMatchObject({ code: 'validation', reason });
     expect(translateError(error)).toBe(ro.errors.reasons[reason]);

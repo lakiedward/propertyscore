@@ -18,6 +18,7 @@ import type { CheckAccess } from '../check.utils';
 import type { CheckDetailsSearch, CheckOrder } from '../smart-check.schemas';
 import type { CoverageRefusal } from '../api/smart-check.api';
 import { useCoverageMessage } from '../hooks/use-coverage-message';
+import { useSubmitLock } from '../hooks/use-submit-lock';
 import { CheckOrderSummary } from './check-order-summary';
 import { CheckSummaryBar } from './check-summary-bar';
 import { cn } from '@/lib/utils';
@@ -130,6 +131,7 @@ function SignedInPayment({ access, order, onChangeAddress, onCreated }: SignedIn
   const errorMessage = useErrorMessage();
   const coverageMessage = useCoverageMessage();
   const createReport = useCreateOnlineReport();
+  const submitOnce = useSubmitLock();
   const reason = isAppError(createReport.error) ? createReport.error.reason : undefined;
   const coverageReason = reason === undefined ? undefined : COVERAGE_REASONS.get(reason);
 
@@ -183,7 +185,9 @@ function SignedInPayment({ access, order, onChangeAddress, onCreated }: SignedIn
         disabled={createReport.isPending}
         aria-busy={createReport.isPending}
         onClick={() => {
-          createReport.mutate(order, { onSuccess: onCreated });
+          submitOnce((unlock) => {
+            createReport.mutate(order, { onSuccess: onCreated, onError: unlock });
+          });
         }}
         className="self-stretch w480:self-start"
       >
