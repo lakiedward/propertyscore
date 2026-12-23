@@ -71,6 +71,11 @@ const RPC_REASONS: Readonly<Record<string, AppErrorReason>> = {
   outside_coverage: 'outside_coverage',
   city_not_found: 'city_not_found',
   cancel_reason_required: 'cancel_reason_required',
+  cancel_reason_too_long: 'cancel_reason_too_long',
+  inspection_time_passed: 'inspection_time_passed',
+  inspection_not_missed: 'inspection_not_missed',
+  missed_code_invalid: 'missed_code_invalid',
+  signature_not_removed: 'signature_not_removed',
   media_path_taken: 'media_path_taken',
   slot_taken: 'slot_taken',
   invalid_access: 'invalid_access',
@@ -132,6 +137,7 @@ const RPC_FIELDS: Readonly<Partial<Record<AppErrorReason, string>>> = {
   owner_name_required: 'ownerName',
   note_too_long: 'note',
   cancel_reason_required: 'reason',
+  cancel_reason_too_long: 'reason',
 };
 
 const CHECK_CONSTRAINTS: Readonly<Record<string, { reason: AppErrorReason; field: string }>> = {

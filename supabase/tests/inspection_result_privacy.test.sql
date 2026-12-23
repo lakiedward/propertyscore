@@ -54,7 +54,7 @@ select results_eq(
      where attrelid = 'public.inspections'::regclass and attnum > 0 and not attisdropped
        and not has_column_privilege('authenticated', attrelid, attnum, 'SELECT')
      order by attname $$,
-  $$ values ('approved_at'::text collate "C"), ('approved_by'), ('category_scores'), ('changes_requested_at'),
+  $$ values ('approved_at'::text collate "C"), ('approved_by'), ('cancel_code'), ('category_scores'), ('changes_requested_at'),
        ('completion_confirmed_by'), ('resubmitted_at'), ('review_status'), ('review_version'), ('score'), ('updated_at') $$,
   'Signed-in accounts can select every inspection column except the result and the internal timestamps'
 );
