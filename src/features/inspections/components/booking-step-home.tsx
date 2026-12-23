@@ -15,7 +15,6 @@ import { usePinnedAddress } from '@/hooks/use-pinned-address';
 import { formatList } from '@/i18n/format';
 import { useValidationMessage } from '@/i18n/validation';
 import { COVERED_CITIES } from '@/lib/geocoding/address-match';
-import { scrollToElementById } from '@/lib/scroll';
 import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { inspectionQueries } from '../api/inspections.queries';
 import {
@@ -29,6 +28,8 @@ import { useBookingAddressLabels } from '../hooks/use-booking-address-labels';
 import type { InspectionCity } from '../inspection.types';
 import { inspectionCityIdAt } from '../inspection.utils';
 import { BookingHomeDetails } from './booking-home-details';
+
+const DETAIL_FIELDS = ['areaM2', 'yearBuilt', 'floor', 'buildingFloors'] as const;
 
 type BookingStepHomeProps = {
   formId: string;
@@ -93,9 +94,13 @@ function HomeForm({ formId, onSaved, cities }: HomeFormProps) {
       onSaved();
     },
     (errors) => {
-      if (errors.addressText) {
+      if (errors.addressText ?? errors.pin) {
         form.setFocus('addressText');
-        scrollToElementById(`${addressId}-label`);
+        return;
+      }
+      const invalidDetail = DETAIL_FIELDS.find((name) => errors[name]);
+      if (invalidDetail) {
+        form.setFocus(invalidDetail);
       }
     },
   );
@@ -133,7 +138,7 @@ function HomeForm({ formId, onSaved, cities }: HomeFormProps) {
                   tone="physical"
                   labels={labels}
                   location={location}
-                  inputRef={field.ref}
+                  fieldRef={field.ref}
                   addressError={addressError}
                   pinError={addressError === undefined ? pinError : undefined}
                   mapClassName="h-75 sm:h-95"

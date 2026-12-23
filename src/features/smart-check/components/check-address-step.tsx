@@ -8,7 +8,6 @@ import { Field } from '@/components/ui/field';
 import { usePinnedAddress } from '@/hooks/use-pinned-address';
 import { useValidationMessage } from '@/i18n/validation';
 import { findCoveredCity } from '@/lib/geocoding/address-match';
-import { scrollToElementById } from '@/lib/scroll';
 import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { useCheckAddressLabels } from '../hooks/use-check-address-labels';
 import { useCoverageCheck } from '../hooks/use-coverage-check';
@@ -74,9 +73,8 @@ export function CheckAddressStep({
       });
     },
     (errors) => {
-      if (errors.address) {
+      if (errors.address ?? errors.pin) {
         form.setFocus('address');
-        scrollToElementById(`${inputId}-label`);
       }
     },
   );
@@ -111,7 +109,7 @@ export function CheckAddressStep({
                   tone="smartcheck"
                   labels={labels}
                   location={location}
-                  inputRef={field.ref}
+                  fieldRef={field.ref}
                   addressError={addressError}
                   pinError={addressError === undefined ? pinError : undefined}
                   mapClassName="h-72 w767:h-110"

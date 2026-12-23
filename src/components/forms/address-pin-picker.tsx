@@ -1,6 +1,6 @@
 import { cva } from 'class-variance-authority';
 import { LocateFixedIcon, MapPinnedIcon, MoveIcon } from 'lucide-react';
-import { useState, type Ref } from 'react';
+import { useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { AddressAutocomplete } from '@/components/forms/address-autocomplete';
 import { AddressPinMap, type AddressPinTone } from '@/components/map/address-pin-map';
 import {
@@ -10,6 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { FieldError, FieldLabel } from '@/components/ui/field';
 import type { PinnedAddress } from '@/hooks/use-pinned-address';
+import { scrollToElementById } from '@/lib/scroll';
 import { cn } from '@/lib/utils';
 
 const LOCATE_VARIANT = {
@@ -52,6 +53,8 @@ export type AddressPinPickerLabels = AddressPinSummaryLabels & {
   noPin: string;
 };
 
+type AddressFieldHandle = { focus: () => void };
+
 type AddressPinPickerProps = {
   id: string;
   tone: AddressPinTone;
@@ -59,7 +62,7 @@ type AddressPinPickerProps = {
   location: PinnedAddress;
   addressError: string | undefined;
   pinError: string | undefined;
-  inputRef?: Ref<HTMLInputElement>;
+  fieldRef?: Ref<AddressFieldHandle>;
   mapClassName: string;
   labelClassName?: string;
 };
@@ -71,11 +74,23 @@ export function AddressPinPicker({
   location,
   addressError,
   pinError,
-  inputRef,
+  fieldRef,
   mapClassName,
   labelClassName,
 }: AddressPinPickerProps) {
   const [isLocateFailed, setIsLocateFailed] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const labelId = `${id}-label`;
+  useImperativeHandle(
+    fieldRef,
+    () => ({
+      focus: () => {
+        inputRef.current?.focus({ preventScroll: true });
+        scrollToElementById(labelId);
+      },
+    }),
+    [labelId],
+  );
   const { search } = location;
   const isAddressMissing =
     location.pin !== null && location.address === '' && !location.isResolving;
@@ -110,7 +125,7 @@ export function AddressPinPicker({
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <FieldLabel
-          id={`${id}-label`}
+          id={labelId}
           htmlFor={id}
           className={cn('text-label font-bold', labelClassName)}
         >
