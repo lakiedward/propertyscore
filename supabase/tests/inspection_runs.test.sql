@@ -330,11 +330,15 @@ select lives_ok(
   'A complete inspection is submitted'
 );
 
+reset role;
+
 select results_eq(
   $$ select status::text, score, completion_confirmed_by from public.inspections where id = (select today_id from fixture) $$,
   $$ values ('completed'::text, 6.5::numeric, 'Ion Țurcanu'::text) $$,
   'Submitting freezes the score and the owner''s confirmation'
 );
+
+set local role authenticated;
 
 select throws_ok(
   $$ select public.save_inspection_answer((select today_id from fixture), (select plain_question from fixture), 'good') $$,

@@ -151,11 +151,15 @@ select results_eq(
   'The booking is scheduled, unpaid and uses the account name and phone'
 );
 
+reset role;
+
 select is(
   (select kind::text from public.inspection_events),
   'booked',
   'The booking is recorded in the history'
 );
+
+set local role authenticated;
 
 select is(
   (select free from public.inspection_slots((select timisoara from fixture), (select monday_8 from fixture)::date, (select monday_8 from fixture)::date)
