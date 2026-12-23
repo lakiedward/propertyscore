@@ -211,6 +211,46 @@ describe.skipIf(!databaseUrl)('processReport against the local database', () => 
     expect(await readReport(reportId)).toEqual(saved);
   });
 
+  it('holds the second PDF while reports wait, but never past the limit', async () => {
+    const reportId = await orderReport('Piața Mare 3, Sibiu');
+    const claim = await claimReport(reportId);
+    const { storage } = recordingStorage();
+    const renderReport = vi.fn(() => Promise.resolve(Buffer.from('%PDF-1.7 report')));
+    await processReport({
+      sql,
+      ...claim,
+      sections: [greenSection],
+      renderReport,
+      storage,
+      logger: silentLogger,
+    });
+    const processWhileBusy = () =>
+      processNextReportPdfVariant(sql, renderReport, storage, silentLogger, true);
+    const ageVariant = (minutes: number) => sql`
+      with aged as (
+        update public.online_reports
+        set generated_at = now() - make_interval(mins => ${minutes})
+        where id = ${reportId}
+        returning id, generated_at
+      )
+      update private.online_report_pdf_variants v
+      set requested_at = aged.generated_at
+      from aged
+      where v.report_id = aged.id and v.storage_path is null
+    `;
+
+    expect(await processWhileBusy()).toBe(false);
+    await ageVariant(14);
+    expect(await processWhileBusy()).toBe(false);
+    await ageVariant(15);
+    expect(await processWhileBusy()).toBe(true);
+
+    await sql`delete from private.online_report_pdf_variants where report_id = ${reportId}`;
+    await sql`select public.request_online_report_pdf_variant(${reportId}, 'en', ${OWNER_ID})`;
+    expect(await processWhileBusy()).toBe(true);
+    expect(await processWhileBusy()).toBe(false);
+  });
+
   it('replaces the PDF from the saved result even when a section has no data', async () => {
     const reportId = await orderReport('Adresă sintetică pentru PDF, Sibiu');
     const claim = await claimReport(reportId);

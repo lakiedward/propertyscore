@@ -165,6 +165,26 @@ describe('serveReports', () => {
     expect(waitForWork).not.toHaveBeenCalled();
   });
 
+  it('tells the PDF queue whether reports may still be waiting', async () => {
+    const controller = new AbortController();
+    const claim = queueOf(['report-a', 'report-b', null], controller);
+    const processPdfVariant = vi.fn(() => Promise.resolve(false));
+    const waitForWork = vi.fn(() => Promise.resolve());
+    const { logger } = recordingLogger();
+
+    await serveReports({
+      claim,
+      process: () => Promise.resolve(),
+      processPdfVariant,
+      waitForWork,
+      stop: controller.signal,
+      logger,
+    });
+
+    expect(processPdfVariant.mock.calls).toEqual([[true], [true], [false]]);
+    expect(waitForWork).toHaveBeenCalledOnce();
+  });
+
   it('continues processing PDFs when report claiming fails', async () => {
     const controller = new AbortController();
     const { logger, lines } = recordingLogger();
