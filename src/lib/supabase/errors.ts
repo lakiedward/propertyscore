@@ -208,7 +208,7 @@ function isPostgrestLikeError(error: unknown): error is PostgrestLikeError {
 }
 
 function isNetworkFailure(message: string): boolean {
-  return /failed to fetch|network ?error|load failed|fetch failed/i.test(message);
+  return /failed to fetch|network ?error|load failed|fetch failed|timeouterror/i.test(message);
 }
 
 function fromAuthError(error: {

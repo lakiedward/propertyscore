@@ -202,63 +202,65 @@ export function useStartInspection(inspectionId: string) {
   });
 }
 
-export function useSaveAnswer(inspectionId: string) {
+export function useSaveAnswer(inspectionId: string, questionId: string) {
   const queryClient = useQueryClient();
   const workspaceKey = fieldInspectionQueries.workspace(inspectionId).queryKey;
   const unsavedKey = fieldInspectionQueries.unsavedAnswers(inspectionId).queryKey;
   return useMutation({
     mutationKey: [...SAVE_ANSWER_KEY, inspectionId],
-    mutationFn: async (input: {
-      questionId: string;
-      answer: InspectionAnswer | null;
-      note: string;
-    }) => {
-      const unsaved = queryClient.getQueryData(unsavedKey)?.[input.questionId];
+    scope: { id: [...SAVE_ANSWER_KEY, inspectionId, questionId].join(':') },
+    mutationFn: async (input: { answer: InspectionAnswer | null; note: string }) => {
+      const unsaved = queryClient.getQueryData(unsavedKey)?.[questionId];
       const sent = { answer: input.answer ?? unsaved?.answer ?? null, note: input.note };
-      await saveAnswer({ inspectionId, questionId: input.questionId, ...sent });
+      await saveAnswer({ inspectionId, questionId, ...sent });
       return sent;
     },
     meta: { silent: true },
-    onMutate: async (input) => {
+    onMutate: (input) => {
       const savedNote =
         queryClient
           .getQueryData(workspaceKey)
-          ?.answers.find((answer) => answer.question_id === input.questionId)?.note ?? '';
+          ?.answers.find((answer) => answer.question_id === questionId)?.note ?? '';
       updateUnsavedAnswers(queryClient, inspectionId, (current) => ({
         ...current,
-        [input.questionId]: {
-          answer: input.answer ?? current[input.questionId]?.answer ?? null,
+        [questionId]: {
+          answer: input.answer ?? current[questionId]?.answer ?? null,
           note: input.note,
-          isNoteUnsaved:
-            current[input.questionId]?.isNoteUnsaved === true || input.note !== savedNote,
+          isNoteUnsaved: current[questionId]?.isNoteUnsaved === true || input.note !== savedNote,
           hasFailed: false,
         },
       }));
-      await queryClient.cancelQueries({ queryKey: workspaceKey });
-      showAnswer(queryClient, inspectionId, input.questionId, input);
+      showAnswer(queryClient, inspectionId, questionId, input);
     },
-    onSuccess: (sent, input) => {
-      showAnswer(queryClient, inspectionId, input.questionId, sent);
+    onSuccess: (sent) => {
+      const workspace = queryClient.getQueryState(workspaceKey);
+      const isReloading = workspace?.isInvalidated === true || workspace?.fetchStatus !== 'idle';
       updateUnsavedAnswers(queryClient, inspectionId, (current) =>
-        withoutSaved(current, input.questionId, sent),
+        withoutSaved(current, questionId, sent),
       );
+      if (!queryClient.getQueryData(unsavedKey)?.[questionId]) {
+        showAnswer(queryClient, inspectionId, questionId, sent);
+      }
+      if (isReloading) {
+        void queryClient.invalidateQueries({ queryKey: workspaceKey });
+      }
     },
     onError: (error, input) => {
       showEditError(error);
       updateUnsavedAnswers(queryClient, inspectionId, (current) => {
-        const entry = current[input.questionId];
+        const entry = current[questionId];
         return entry?.note === input.note && (input.answer ?? entry.answer) === entry.answer
-          ? { ...current, [input.questionId]: { ...entry, hasFailed: true } }
+          ? { ...current, [questionId]: { ...entry, hasFailed: true } }
           : current;
       });
-      return queryClient.invalidateQueries({ queryKey: workspaceKey });
+      void queryClient.invalidateQueries({ queryKey: workspaceKey });
     },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
+    onSettled: () => {
+      void queryClient.invalidateQueries({
         queryKey: fieldInspectionQueries.progress(inspectionId).queryKey,
       });
       if (queryClient.isMutating({ mutationKey: [...SAVE_ANSWER_KEY, inspectionId] }) <= 1) {
-        await queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: inspectionQueries.all(),
           refetchType: 'none',
         });

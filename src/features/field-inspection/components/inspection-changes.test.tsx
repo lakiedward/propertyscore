@@ -364,6 +364,74 @@ describe('requested changes', { timeout: 20_000 }, () => {
   });
 
   it.each([
+    { name: 'a first choice', isRetry: false, isLost: false },
+    { name: 'a retry', isRetry: true, isLost: false },
+    { name: 'a first choice that fails', isRetry: false, isLost: true },
+  ])('keeps the last answer when it changes during $name', async ({ isRetry, isLost }) => {
+    let isDown = isRetry;
+    let release: (() => void) | undefined;
+    const calls: unknown[] = [];
+    const finished: unknown[] = [];
+    const { user } = await openWorkspace(REQUESTED, {
+      path: '?section=struct',
+      before: [
+        http.get(supabaseUrl('/rest/v1/inspection_answers'), () =>
+          HttpResponse.json([
+            { question_id: 'wq1', answer: finished.at(-1) ?? 'good', note: '' },
+            { question_id: 'wq2', answer: 'acceptable', note: '' },
+          ]),
+        ),
+        http.post(supabaseUrl('/rest/v1/rpc/save_inspection_answer'), async ({ request }) => {
+          if (isDown) {
+            return HttpResponse.error();
+          }
+          const answer: unknown = Reflect.get(Object(await request.json()), 'p_answer');
+          calls.push(answer);
+          if (calls.length === 1) {
+            await new Promise<void>((resolve) => {
+              release = resolve;
+            });
+            if (isLost) {
+              return HttpResponse.error();
+            }
+          }
+          finished.push(answer);
+          return new HttpResponse(null, { status: 204 });
+        }),
+      ],
+    });
+
+    const question = await screen.findByRole('article', { name: firstQuestion?.text_ro });
+    const option = (name: string) => within(question).getByRole('radio', { name });
+    await user.click(option(ro.question.answers.problem));
+    if (isRetry) {
+      await within(question).findByText(ro.question.unsaved.answer);
+      isDown = false;
+      await user.click(within(question).getByRole('button', { name: roCommon.actions.retry }));
+    }
+    await waitFor(() => {
+      expect(calls).toEqual(['problem']);
+    });
+
+    await user.click(option(ro.question.answers.acceptable));
+    expect(option(ro.question.answers.acceptable)).toBeChecked();
+    expect(
+      await within(question).findByText(ro.question.saving, {}, { timeout: 3000 }),
+    ).toBeInTheDocument();
+    expect(calls).toEqual(['problem']);
+
+    release?.();
+    await waitFor(() => {
+      expect(finished).toEqual(isLost ? ['acceptable'] : ['problem', 'acceptable']);
+    });
+    await waitFor(() => {
+      expect(within(question).queryByText(ro.question.saving)).not.toBeInTheDocument();
+    });
+    expect(option(ro.question.answers.acceptable)).toBeChecked();
+    expect(within(question).queryByText(ro.question.unsaved.answer)).not.toBeInTheDocument();
+  });
+
+  it.each([
     { edit: '', message: ro.question.unsaved.answer },
     { edit: ' Uscată.', message: ro.question.unsaved.both },
   ])('names only what was not saved (note edit: "$edit")', async ({ edit, message }) => {

@@ -87,7 +87,8 @@
       "note": "The note was not saved. You can copy it from here.",
       "answer": "The last answer you chose was not saved.",
       "both": "The last answer you chose and the note were not saved. You can copy the note from here."
-    }
+    },
+    "saving": "Not saved yet. Still trying…"
   },
   "section": {
     "weightLine": "{{weight}}% of the grade · {{done}}/{{total}} · grade {{score}}",

@@ -19,6 +19,7 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { localizedText } from '@/i18n/localized';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { cn } from '@/lib/utils';
 import { useAddMedia, useRemoveMedia, useSaveAnswer } from '../api/field-inspection.queries';
 import { photoThumbPath } from '../api/field-inspection.storage';
@@ -36,6 +37,8 @@ import {
 } from '../field-inspection.types';
 import { isMediaMissing, type NumberedQuestion } from '../field-inspection.utils';
 import { useAutosavedNote } from '../hooks/use-autosaved-note';
+
+const SLOW_SAVE_MS = 1500;
 
 const ANSWER_ICONS: Record<InspectionAnswer, LucideIcon> = {
   good: CheckIcon,
@@ -104,14 +107,16 @@ export function QuestionCard({
   const baseId = useId();
   const photoInput = useRef<HTMLInputElement>(null);
   const videoInput = useRef<HTMLInputElement>(null);
-  const saveAnswer = useSaveAnswer(inspectionId);
+  const saveAnswer = useSaveAnswer(inspectionId, question.id);
   const addMedia = useAddMedia(inspectionId);
   const removeMedia = useRemoveMedia(inspectionId);
   const current = (isEditable ? unsaved?.answer : null) ?? answer?.answer ?? null;
   const initialNote = unsaved?.note ?? answer?.note ?? '';
   const { note, setNote, flush } = useAutosavedNote(initialNote, (value) => {
-    saveAnswer.mutate({ questionId: question.id, answer: null, note: value });
+    saveAnswer.mutate({ answer: null, note: value });
   });
+  const isSaving = isEditable && unsaved !== undefined && !unsaved.hasFailed;
+  const isSavingSlowly = useDebouncedValue(isSaving, SLOW_SAVE_MS) && isSaving;
   const [isNoteOpen, setIsNoteOpen] = useState(initialNote !== '');
   const photos = media.filter((item) => item.kind === 'photo');
   const videos = media.filter((item) => item.kind === 'video');
@@ -122,7 +127,7 @@ export function QuestionCard({
     if (value === current) {
       return;
     }
-    saveAnswer.mutate({ questionId: question.id, answer: value, note });
+    saveAnswer.mutate({ answer: value, note });
   };
 
   const upload = (kind: InspectionMediaKind) => (event: ChangeEvent<HTMLInputElement>) => {
@@ -363,6 +368,9 @@ export function QuestionCard({
               ) : null}
             </Field>
           ) : null}
+          <p role="status" className="text-small font-bold text-warning empty:hidden">
+            {isSavingSlowly ? t('question.saving') : null}
+          </p>
           {unsaved?.hasFailed ? (
             <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-small">
               <span className="font-bold text-destructive">

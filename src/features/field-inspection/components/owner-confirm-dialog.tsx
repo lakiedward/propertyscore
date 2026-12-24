@@ -72,10 +72,11 @@ export function OwnerConfirmDialog({
       onOpenChange={handleOpenChange}
       title={t('confirm.title')}
       description={t('confirm.text')}
-      confirmLabel={t('confirm.confirm')}
-      pendingLabel={t(isSaving ? 'resubmit.saving' : 'confirm.confirming')}
+      confirmLabel={t(isSaving ? 'resubmit.saving' : 'confirm.confirm')}
+      pendingLabel={t('confirm.confirming')}
+      isConfirmDisabled={isSaving}
       confirmIcon={CircleCheckIcon}
-      isPending={submit.isPending || isSaving}
+      isPending={submit.isPending}
       formId={formId}
     >
       <form id={formId} onSubmit={(event) => void handleSubmit(event)} noValidate>

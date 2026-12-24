@@ -10,6 +10,8 @@ import {
   type WorkspaceInspection,
 } from '../field-inspection.types';
 
+const SAVE_TIMEOUT_MS = 15_000;
+
 const CATEGORY_COLUMNS = 'id, key, position, name_ro, name_en, icon, weight' as const;
 
 const QUESTION_COLUMNS =
@@ -171,12 +173,14 @@ export async function saveAnswer(input: {
   answer: InspectionAnswer | null;
   note: string;
 }) {
-  const { error } = await supabase.rpc('save_inspection_answer', {
-    p_inspection_id: input.inspectionId,
-    p_question_id: input.questionId,
-    ...(input.answer ? { p_answer: input.answer } : {}),
-    p_note: input.note,
-  });
+  const { error } = await supabase
+    .rpc('save_inspection_answer', {
+      p_inspection_id: input.inspectionId,
+      p_question_id: input.questionId,
+      ...(input.answer ? { p_answer: input.answer } : {}),
+      p_note: input.note,
+    })
+    .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS));
   if (error) throw toAppError(error);
 }
 

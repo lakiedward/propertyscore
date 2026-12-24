@@ -54,10 +54,11 @@ export function ResubmitAction({
         }}
         title={t('resubmit.title')}
         description={t('resubmit.text')}
-        confirmLabel={t('resubmit.action')}
-        pendingLabel={isSaving ? t('resubmit.saving') : t('confirm.confirming')}
+        confirmLabel={t(isSaving ? 'resubmit.saving' : 'resubmit.action')}
+        pendingLabel={t('confirm.confirming')}
+        isConfirmDisabled={isSaving}
         confirmIcon={SendIcon}
-        isPending={resubmit.isPending || isSaving}
+        isPending={resubmit.isPending}
         onConfirm={resubmit.onConfirm}
       >
         {resubmit.error ? (

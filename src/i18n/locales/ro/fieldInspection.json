@@ -89,7 +89,8 @@
       "note": "Nota nu s-a salvat. O poți copia de aici.",
       "answer": "Ultimul răspuns ales nu s-a salvat.",
       "both": "Ultimul răspuns ales și nota nu s-au salvat. Nota o poți copia de aici."
-    }
+    },
+    "saving": "Încă nu s-a salvat. Se încearcă în continuare…"
   },
   "section": {
     "weightLine": "{{weight}}% din notă · {{done}}/{{total}} · notă {{score}}",
