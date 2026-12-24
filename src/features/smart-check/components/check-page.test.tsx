@@ -320,11 +320,13 @@ describe('CheckPage', () => {
       vi.useRealTimers();
     });
 
-    it('shows the search error after one request instead of searching forever', async () => {
+    it('shows the search error after one retry instead of searching forever', async () => {
       let requests = 0;
       server.use(
-        http.get(`${env.photonUrl}/api/`, async () => {
-          requests += 1;
+        http.get(`${env.photonUrl}/api/`, async ({ request }) => {
+          if (new URL(request.url).searchParams.get('q') === 'Strada Paris') {
+            requests += 1;
+          }
           await delay('infinite');
           return HttpResponse.json({ features: [] });
         }),
@@ -338,12 +340,16 @@ describe('CheckPage', () => {
       await waitFor(() => {
         expect(requests).toBe(1);
       });
+      await act(() => vi.advanceTimersByTimeAsync(PHOTON_TIMEOUT_MS));
+      await waitFor(() => {
+        expect(requests).toBe(2);
+      });
       expect(screen.queryByText(roCommon.addressPicker.searchError)).not.toBeInTheDocument();
       await act(() => vi.advanceTimersByTimeAsync(PHOTON_TIMEOUT_MS));
 
       expect(await screen.findByText(roCommon.addressPicker.searchError)).toBeVisible();
       await act(() => vi.advanceTimersByTimeAsync(PHOTON_TIMEOUT_MS * 2));
-      expect(requests).toBe(1);
+      expect(requests).toBe(2);
     });
 
     it('continues with a typed address when the pin address cannot be found', async () => {
@@ -362,6 +368,10 @@ describe('CheckPage', () => {
       expect(screen.getByText(roCommon.addressPicker.resolving)).toBeVisible();
       await waitFor(() => {
         expect(requests).toBe(1);
+      });
+      await act(() => vi.advanceTimersByTimeAsync(PHOTON_TIMEOUT_MS));
+      await waitFor(() => {
+        expect(requests).toBe(2);
       });
       await act(() => vi.advanceTimersByTimeAsync(PHOTON_TIMEOUT_MS));
 
