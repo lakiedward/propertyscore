@@ -1,6 +1,6 @@
 import { cva } from 'class-variance-authority';
 import { LocateFixedIcon, MapPinnedIcon, MoveIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { AddressAutocomplete } from '@/components/forms/address-autocomplete';
 import { AddressPinMap, type AddressPinTone } from '@/components/map/address-pin-map';
 import {
@@ -8,8 +8,9 @@ import {
   type AddressPinSummaryLabels,
 } from '@/components/map/address-pin-summary';
 import { Button } from '@/components/ui/button';
-import { FieldLabel } from '@/components/ui/field';
+import { FieldError, FieldLabel } from '@/components/ui/field';
 import type { PinnedAddress } from '@/hooks/use-pinned-address';
+import { scrollToElementById } from '@/lib/scroll';
 import { cn } from '@/lib/utils';
 
 const LOCATE_VARIANT = {
@@ -39,7 +40,10 @@ export type AddressPinPickerLabels = AddressPinSummaryLabels & {
   label: string;
   placeholder: string;
   empty: (query: string) => string;
+  typeAddress: string;
+  searchSlow: string;
   searchError: string;
+  searchErrorWithPin: string;
   locate: string;
   locateError: string;
   mapLabel: string;
@@ -49,14 +53,16 @@ export type AddressPinPickerLabels = AddressPinSummaryLabels & {
   noPin: string;
 };
 
+type AddressFieldHandle = { focus: () => void };
+
 type AddressPinPickerProps = {
   id: string;
   tone: AddressPinTone;
   labels: AddressPinPickerLabels;
   location: PinnedAddress;
-  isAddressInvalid: boolean;
-  isPinInvalid: boolean;
-  describedBy: string | undefined;
+  addressError: string | undefined;
+  pinError: string | undefined;
+  fieldRef?: Ref<AddressFieldHandle>;
   mapClassName: string;
   labelClassName?: string;
 };
@@ -66,14 +72,41 @@ export function AddressPinPicker({
   tone,
   labels,
   location,
-  isAddressInvalid,
-  isPinInvalid,
-  describedBy,
+  addressError,
+  pinError,
+  fieldRef,
   mapClassName,
   labelClassName,
 }: AddressPinPickerProps) {
   const [isLocateFailed, setIsLocateFailed] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const labelId = `${id}-label`;
+  useImperativeHandle(
+    fieldRef,
+    () => ({
+      focus: () => {
+        inputRef.current?.focus({ preventScroll: true });
+        scrollToElementById(labelId);
+      },
+    }),
+    [labelId],
+  );
   const { search } = location;
+  const isAddressMissing =
+    location.pin !== null && location.address === '' && !location.isResolving;
+  const searchStatus = search.isSlow
+    ? labels.searchSlow
+    : search.isError
+      ? location.pin
+        ? labels.searchErrorWithPin
+        : labels.searchError
+      : undefined;
+  const messageId = `${id}-message`;
+  const pinErrorId = `${id}-pin-error`;
+  const hasMessage = addressError !== undefined || searchStatus !== undefined || isAddressMissing;
+  const describedBy = [hasMessage ? messageId : null, pinError ? pinErrorId : null]
+    .filter((part) => part !== null)
+    .join(' ');
 
   const handleLocate = () => {
     setIsLocateFailed(false);
@@ -92,7 +125,7 @@ export function AddressPinPicker({
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <FieldLabel
-          id={`${id}-label`}
+          id={labelId}
           htmlFor={id}
           className={cn('text-label font-bold', labelClassName)}
         >
@@ -105,15 +138,10 @@ export function AddressPinPicker({
           value={location.address}
           suggestions={search.matches}
           isSearching={search.isSearching}
-          emptyText={
-            search.isError
-              ? labels.searchError
-              : search.isEmpty
-                ? labels.empty(search.query)
-                : undefined
-          }
-          isInvalid={isAddressInvalid}
-          describedBy={describedBy}
+          emptyText={search.isEmpty ? labels.empty(search.query) : undefined}
+          isInvalid={addressError !== undefined}
+          describedBy={describedBy || undefined}
+          inputRef={inputRef}
           onValueChange={location.setAddress}
           onSelect={location.chooseMatch}
           action={
@@ -132,6 +160,14 @@ export function AddressPinPicker({
             ) : null
           }
         />
+        <div id={messageId} className="min-h-lh text-small text-ink-soft">
+          <p role="status">{addressError ? undefined : searchStatus}</p>
+          {addressError ? (
+            <FieldError className="text-small font-semibold">{addressError}</FieldError>
+          ) : searchStatus === undefined && isAddressMissing ? (
+            <p>{labels.typeAddress}</p>
+          ) : null}
+        </div>
         {isLocateFailed ? (
           <p className="text-caption text-muted-foreground">{labels.locateError}</p>
         ) : null}
@@ -144,7 +180,7 @@ export function AddressPinPicker({
         pin={location.pin}
         focusRequest={location.focusRequest}
         isPickable
-        isInvalid={isPinInvalid}
+        isInvalid={pinError !== undefined}
         onPin={(position) => {
           void location.movePin(position);
         }}
@@ -155,6 +191,9 @@ export function AddressPinPicker({
           {labels.mapHint}
         </span>
       </AddressPinMap>
+      <FieldError id={pinErrorId} className="text-small font-semibold">
+        {pinError}
+      </FieldError>
       {location.pin ? (
         <AddressPinSummary
           tone={tone}

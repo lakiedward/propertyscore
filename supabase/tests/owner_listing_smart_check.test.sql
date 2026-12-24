@@ -53,7 +53,7 @@ select public.create_listing_online_report(id, updated_at, 'en', 3::smallint, 53
 select ok((select r.latitude = l.latitude and r.longitude = l.longitude and r.address_text = 'Str. Mare, 1, Sibiu'
   and r.locale = 'en' and r.declared_rooms = 3 and r.declared_floor = 0 and not r.declared_has_elevator
   and r.declared_area_m2 = 53.5 and r.declared_building_floors = 4 and r.declared_construction_year = 1991
-  from public.online_reports r cross join public.listings l where r.id = :'rid' and l.id = 'c0000000-0000-4000-8000-000000000001'),
+  from public.online_reports r cross join public.my_listings l where r.id = :'rid' and l.id = 'c0000000-0000-4000-8000-000000000001'),
   'Exact location and order details');
 select public.create_listing_online_report(id, updated_at, 'en', p_request_id => 'f0000000-0000-4000-8000-000000000003') as requested
 from public.listings where id = 'c0000000-0000-4000-8000-000000000001' \gset

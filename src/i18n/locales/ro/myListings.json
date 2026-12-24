@@ -116,7 +116,9 @@
       "placeholder": "Alege orașul"
     },
     "street": {
-      "placeholder": "de ex. Str. Gheorghe Lazăr, 12"
+      "placeholder": "de ex. Str. Gheorghe Lazăr, 12",
+      "hint": "Numărul nu apare în anunț. Nu îl scrie nici în titlu sau descriere.",
+      "publicLabel": "În anunț apare:"
     },
     "area": {
       "label": "Suprafață utilă"
@@ -139,7 +141,7 @@
       "label": "Descriere"
     },
     "pin": {
-      "hint": "Apasă pe hartă ca să pui pinul la adresa exactă.",
+      "hint": "Apasă pe hartă ca să pui pinul la adresa exactă. În anunț apare doar o zonă de aproximativ 300 m.",
       "mapLabel": "Hartă pentru alegerea locului",
       "mapError": "Harta nu s-a putut încărca. Reîncarcă pagina.",
       "missing": "Alege locul pe hartă."

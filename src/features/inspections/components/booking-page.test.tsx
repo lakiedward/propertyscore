@@ -260,6 +260,35 @@ describe('BookingPage', { timeout: 20_000 }, () => {
     expect(screen.queryByText(ro.booking.details.title)).not.toBeInTheDocument();
   });
 
+  it('leads to the missing area when the address is good', async () => {
+    useBookingStore.getState().chooseHome({ kind: 'new' }, null);
+    const { user } = await renderAppRoute('/inspection?step=2', { auth: signedInAs('user') });
+
+    await user.click(await screen.findByRole('button', { name: STUB_PICK_LABEL }));
+    await waitFor(() => {
+      expect(screen.getByRole('combobox', { name: ro.booking.address.label })).not.toHaveValue('');
+    });
+    await user.click(continueTo('date'));
+
+    const area = screen.getByRole('textbox', { name: ro.booking.details.area });
+    await waitFor(() => {
+      expect(area).toHaveFocus();
+    });
+    expect(area).toBeInvalid();
+  });
+
+  it('leads to the address field when the pin is missing', async () => {
+    useBookingStore.getState().chooseHome({ kind: 'new' }, null);
+    const { user } = await renderAppRoute('/inspection?step=2', { auth: signedInAs('user') });
+
+    const field = await screen.findByRole('combobox', { name: ro.booking.address.label });
+    await user.type(field, 'Strada Mea 5');
+    await user.click(continueTo('date'));
+
+    expect(await screen.findByText(roCommon.validation.pinRequired)).toBeVisible();
+    expect(field).toHaveFocus();
+  });
+
   it('waits for the address of a moved pin before saving the home', async () => {
     server.use(http.get(`${env.photonUrl}/reverse`, () => new Promise<never>(() => undefined)));
     useBookingStore.getState().chooseHome({ kind: 'new' }, null);

@@ -242,3 +242,16 @@ export function investmentSources(investment: InvestmentSection): SourceEntry[] 
   }
   return [...entries.values()];
 }
+
+export const IMOSPOT_INDEX_URL = 'https://www.imospot.ro/indicele-imospot';
+export const IMOSPOT_LICENSE_URLS = {
+  ro: 'https://creativecommons.org/licenses/by/4.0/deed.ro',
+  en: 'https://creativecommons.org/licenses/by/4.0/',
+} as const;
+
+export function imospotEditions(investment: InvestmentSection): string[] {
+  const editions = investmentSources(investment)
+    .filter(({ source }) => source.source === 'imospot_index')
+    .map(({ source }) => source.period.slice(0, 7));
+  return [...new Set(editions)].sort();
+}

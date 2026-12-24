@@ -9,7 +9,7 @@ import { AddressPinPicker } from '@/components/forms/address-pin-picker';
 import { EmptyState } from '@/components/layout/empty-state';
 import type { LngLat } from '@/components/map/map.config';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Field, FieldError } from '@/components/ui/field';
+import { Field } from '@/components/ui/field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePinnedAddress } from '@/hooks/use-pinned-address';
 import { formatList } from '@/i18n/format';
@@ -28,6 +28,8 @@ import { useBookingAddressLabels } from '../hooks/use-booking-address-labels';
 import type { InspectionCity } from '../inspection.types';
 import { inspectionCityIdAt } from '../inspection.utils';
 import { BookingHomeDetails } from './booking-home-details';
+
+const DETAIL_FIELDS = ['areaM2', 'yearBuilt', 'floor', 'buildingFloors'] as const;
 
 type BookingStepHomeProps = {
   formId: string;
@@ -57,20 +59,20 @@ function HomeForm({ formId, onSaved, cities }: HomeFormProps) {
   const prefill = useBookingStore((state) => state.prefill);
   const saveHome = useBookingStore((state) => state.saveHome);
   const addressId = useId();
-  const errorId = useId();
   const storedValues = home ? toHomeFormValues(home) : (prefill ?? toHomeFormValues(null));
   const storedPin: LngLat | null = storedValues.pin
     ? [storedValues.pin.lng, storedValues.pin.lat]
     : null;
   const form = useForm<HomeFormValues>({
     resolver: zodResolver(homeFormSchema),
+    shouldFocusError: false,
     defaultValues: { ...storedValues, cityId: inspectionCityIdAt(storedPin, cities) },
   });
   const location = usePinnedAddress({
     address: storedValues.addressText,
     pin: storedPin,
-    onChange: ({ address, pin }) => {
-      const shouldValidate = form.formState.isSubmitted;
+    onChange: ({ address, pin, isResolving }) => {
+      const shouldValidate = form.formState.isSubmitted && !isResolving;
       form.setValue('addressText', address, { shouldValidate });
       form.setValue('pin', pin ? { lng: pin[0], lat: pin[1] } : null, { shouldValidate });
       form.setValue('cityId', inspectionCityIdAt(pin, cities), { shouldValidate });
@@ -82,14 +84,26 @@ function HomeForm({ formId, onSaved, cities }: HomeFormProps) {
   const isOutside = location.pin !== null && !city;
   const pinError = validationMessage(form.formState.errors.pin?.message);
 
-  const submitHome = form.handleSubmit((values) => {
-    const saved = toBookingHome(values);
-    if (!saved || !isCovered) {
-      return;
-    }
-    saveHome(saved);
-    onSaved();
-  });
+  const submitHome = form.handleSubmit(
+    (values) => {
+      const saved = toBookingHome(values);
+      if (!saved || !isCovered) {
+        return;
+      }
+      saveHome(saved);
+      onSaved();
+    },
+    (errors) => {
+      if (errors.addressText ?? errors.pin) {
+        form.setFocus('addressText');
+        return;
+      }
+      const invalidDetail = DETAIL_FIELDS.find((name) => errors[name]);
+      if (invalidDetail) {
+        form.setFocus(invalidDetail);
+      }
+    },
+  );
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     if (location.isResolving) {
@@ -115,23 +129,20 @@ function HomeForm({ formId, onSaved, cities }: HomeFormProps) {
         <Controller
           name="addressText"
           control={form.control}
-          render={({ fieldState }) => {
-            const message = validationMessage(fieldState.error?.message) ?? pinError;
+          render={({ field, fieldState }) => {
+            const addressError = validationMessage(fieldState.error?.message);
             return (
-              <Field data-invalid={message !== undefined}>
+              <Field data-invalid={(addressError ?? pinError) !== undefined}>
                 <AddressPinPicker
                   id={addressId}
                   tone="physical"
                   labels={labels}
                   location={location}
-                  isAddressInvalid={fieldState.invalid}
-                  isPinInvalid={!fieldState.invalid && pinError !== undefined}
-                  describedBy={message ? errorId : undefined}
+                  fieldRef={field.ref}
+                  addressError={addressError}
+                  pinError={addressError === undefined ? pinError : undefined}
                   mapClassName="h-75 sm:h-95"
                 />
-                <FieldError id={errorId} className="text-small font-semibold">
-                  {message}
-                </FieldError>
               </Field>
             );
           }}

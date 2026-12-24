@@ -1,5 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { usePrefetchQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
 import type { LngLat } from '@/components/map/map.config';
 import type { AddressMatch } from '@/lib/geocoding/address-match';
 import { geocodingQueries } from '@/lib/geocoding/geocoding.queries';
@@ -14,7 +14,7 @@ type PinnedAddressValue = {
 };
 
 type UsePinnedAddressOptions = PinnedAddressValue & {
-  onChange?: (value: PinnedAddressValue) => void;
+  onChange?: (value: PinnedAddressValue & { isResolving: boolean }) => void;
 };
 
 export function usePinnedAddress({
@@ -23,6 +23,7 @@ export function usePinnedAddress({
   onChange,
 }: UsePinnedAddressOptions) {
   const queryClient = useQueryClient();
+  usePrefetchQuery(geocodingQueries.warmUp());
   const [address, setAddressText] = useState(initialAddress);
   const [pin, setPinPosition] = useState(initialPin);
   const [reverseState, setReverseState] = useState<ReverseState>('idle');
@@ -36,12 +37,20 @@ export function usePinnedAddress({
     void queryClient.cancelQueries({ queryKey: geocodingQueries.reverseKey() });
   };
 
+  useEffect(
+    () => () => {
+      requestId.current += 1;
+      void queryClient.cancelQueries({ queryKey: geocodingQueries.reverseKey() });
+    },
+    [queryClient],
+  );
+
   const setAddress = (next: string) => {
     cancelReverse();
     setIsTyping(true);
     setReverseState('idle');
     setAddressText(next);
-    onChange?.({ address: next, pin });
+    onChange?.({ address: next, pin, isResolving: false });
   };
 
   const chooseMatch = (match: AddressMatch) => {
@@ -51,19 +60,20 @@ export function usePinnedAddress({
     setAddressText(match.label);
     setPinPosition(match.position);
     setFocusRequest((current) => current + 1);
-    onChange?.({ address: match.label, pin: match.position });
+    onChange?.({ address: match.label, pin: match.position, isResolving: false });
   };
 
   const movePin = async (position: LngLat, shouldFocus = false) => {
     cancelReverse();
     const current = requestId.current;
     setIsTyping(false);
+    setAddressText('');
     setPinPosition(position);
     if (shouldFocus) {
       setFocusRequest((value) => value + 1);
     }
     setReverseState('resolving');
-    onChange?.({ address, pin: position });
+    onChange?.({ address: '', pin: position, isResolving: true });
     try {
       const match = await queryClient.query(geocodingQueries.reverseAddress(position));
       if (current !== requestId.current) {
@@ -72,15 +82,14 @@ export function usePinnedAddress({
       const nextAddress = match?.label ?? '';
       setAddressText(nextAddress);
       setReverseState(match ? 'idle' : 'notFound');
-      onChange?.({ address: nextAddress, pin: position });
+      onChange?.({ address: nextAddress, pin: position, isResolving: false });
     } catch (error) {
       if (current !== requestId.current) {
         return;
       }
       logger.warn('Reverse geocoding failed', { error });
-      setAddressText('');
       setReverseState('failed');
-      onChange?.({ address: '', pin: position });
+      onChange?.({ address: '', pin: position, isResolving: false });
     }
   };
 
