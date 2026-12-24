@@ -106,7 +106,7 @@
         "title": "Address and pin",
         "text": "The exact address is not shown in the listing. The public sees the street without the number and the area.",
         "points": ["The pin on the right building", "A public circle of about 300 m"],
-        "tip": "A correct pin gives correct distances on the listing."
+        "tip": "Place the pin on the building: it sets the area shown on the listing."
       },
       "contact": {
         "title": "Contact and publishing",

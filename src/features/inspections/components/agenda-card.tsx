@@ -72,7 +72,7 @@ export function AgendaCard({ inspection, showsDay, now }: AgendaCardProps) {
         <AgendaContact inspection={inspection} access={access} tone="light" />
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(8.5rem,100%),1fr))] gap-2.5 border-t border-border-subtle px-5 py-4">
-        <Button asChild variant="outline" size="md" className="w-full">
+        <Button asChild variant="outline" size="md" className="h-auto min-h-10 w-full">
           <a href={directionsUrl(inspection)} target="_blank" rel="noreferrer">
             <NavigationIcon aria-hidden />
             {t('agenda.navigate')}
