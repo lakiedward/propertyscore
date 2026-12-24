@@ -67,7 +67,7 @@
       "priceLabel": "Fixed price",
       "priceNote": "all included · VAT included",
       "duration": "1–2 hours at your home",
-      "reschedule": "One free move, 24 h before",
+      "reschedule": "One free move, at least 24 h before",
       "imageAlt": "PropertyScore inspector checking a window"
     },
     "steps": {
@@ -387,13 +387,14 @@
       "limit": "You can move the visit once, until {{time}} on {{day}}, {{date}} (Romanian time).",
       "confirmNote": "You can move the visit only once. After you confirm, you cannot move it again, but you can cancel it free of charge until the start time.",
       "notMoved": "The visit was not moved. Try again.",
-      "unknown": "We do not know if the visit was moved. Check again when you have signal.",
+      "unknown": "We do not know if the visit was moved to {{date}}. Check again when you have signal.",
       "movedElsewhere": "The visit now has a different time: {{date}}.",
       "cancelledElsewhere": "The visit has been cancelled in the meantime."
     },
     "cancel": {
       "open": "Cancel",
       "title": "Cancel the inspection on {{date}}?",
+      "titleUnsure": "Cancel the inspection?",
       "text": "The time is freed for other clients.",
       "confirm": "Cancel the inspection",
       "pending": "Cancelling…",
@@ -403,6 +404,10 @@
       "unknown": "We do not know if the visit was cancelled. Check again when you have signal."
     },
     "started": "The inspection has already started, so you can no longer cancel it from your account.",
+    "unsure": {
+      "move": "We do not know if the visit was moved.",
+      "cancel": "We do not know if the visit was cancelled."
+    },
     "checkAgain": "Check again",
     "checking": "Checking…"
   },

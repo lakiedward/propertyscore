@@ -73,16 +73,17 @@ export function ClientReschedule({
 }
 
 type RescheduleClosedProps = {
+  tone: 'success' | 'warning';
   text: string;
   onBack: () => void;
 };
 
-export function RescheduleClosed({ text, onBack }: RescheduleClosedProps) {
+export function RescheduleClosed({ tone, text, onBack }: RescheduleClosedProps) {
   const { t } = useTranslation('inspections');
 
   return (
     <>
-      <Alert tone="warning">
+      <Alert tone={tone}>
         <AlertDescription className="text-foreground">{text}</AlertDescription>
       </Alert>
       <Button type="button" variant="secondary" className="self-start" onClick={onBack}>

@@ -1,5 +1,5 @@
 import { CalendarClockIcon, CalendarXIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/feedback/confirm-dialog';
@@ -9,7 +9,13 @@ import { Button } from '@/components/ui/button';
 import { useErrorMessage } from '@/i18n/error-message';
 import { formatBucharestDate } from '@/i18n/format';
 import { isAppError } from '@/lib/errors';
-import { useCancelMyInspection, useMoveMyInspection } from '../api/my-inspection.queries';
+import {
+  moveResult,
+  useCancelMyInspection,
+  useMoveMyInspection,
+  type RequestedMove,
+  type UnconfirmedChange,
+} from '../api/my-inspection.queries';
 import { useAppointmentNotice } from '../hooks/use-appointment-notice';
 import { useBookingText } from '../hooks/use-booking-text';
 import type { AppointmentMode, MyInspection } from '../inspection.types';
@@ -22,6 +28,7 @@ import { InspectionStatusPill } from './inspection-status-pill';
 type AppointmentDrawerProps = {
   userId: string;
   appointment: MyInspection;
+  unconfirmed: UnconfirmedChange | null;
   options: AppointmentOptions;
   mode: AppointmentMode | undefined;
   onModeChange: (mode: AppointmentMode) => void;
@@ -31,6 +38,7 @@ type AppointmentDrawerProps = {
 export function AppointmentDrawer({
   userId,
   appointment,
+  unconfirmed,
   options,
   mode,
   onModeChange,
@@ -43,29 +51,27 @@ export function AppointmentDrawer({
   const move = useMoveMyInspection(userId, appointment.id);
   const cancel = useCancelMyInspection(userId, appointment.id);
   const [startsAt, setStartsAt] = useState<string | null>(null);
-  const [isUnknown, setIsUnknown] = useState(false);
   const isTaken = isAppError(move.error) && move.error.reason === 'slot_taken';
 
-  const send = (isCheck: boolean) => {
-    if (!startsAt || move.isAlreadySending()) {
+  const isChecking = move.isPending && move.variables.isCheck;
+  const isUnknown = isChecking || (move.data === 'unknown' && unconfirmed !== null);
+  const isReadLater = move.data === 'unknown' && unconfirmed === null;
+  const outcome = isReadLater ? moveResult(appointment, move.variables) : move.data;
+
+  const send = (requested: RequestedMove, isCheck: boolean) => {
+    if (move.isAlreadySending()) {
       return;
     }
     move.mutate(
-      {
-        startsAt,
-        previousStartsAt: move.variables?.previousStartsAt ?? appointment.starts_at,
-        isCheck,
-      },
+      { ...requested, isCheck },
       {
         onSuccess: (result) => {
-          setIsUnknown(result === 'unknown');
           if (result === 'moved') {
             toast.success(t('appointments.reschedule.done'));
             onModeChange('details');
           }
         },
         onError: (error) => {
-          setIsUnknown(false);
           if (isAppError(error) && error.reason === 'slot_taken') {
             setStartsAt(null);
           }
@@ -76,13 +82,16 @@ export function AppointmentDrawer({
 
   const leaveReschedule = () => {
     setStartsAt(null);
-    setIsUnknown(false);
-    move.reset();
+    if (unconfirmed?.move) {
+      send(unconfirmed.move, true);
+    } else {
+      move.reset();
+    }
     onModeChange('details');
   };
 
   const changedText =
-    move.data === 'changed'
+    outcome === 'changed'
       ? appointment.status === 'cancelled'
         ? t('appointments.reschedule.cancelledElsewhere')
         : t('appointments.reschedule.movedElsewhere', { date: text.date(appointment.starts_at) })
@@ -95,10 +104,13 @@ export function AppointmentDrawer({
     move.isPending ||
     move.data === 'moved' ||
     isUnknown ||
-    (options.canReschedule && changedText === null);
+    (options.canReschedule && changedText === null && unconfirmed === null && outcome !== 'moved');
+  const unknownMoveText = unconfirmed?.move
+    ? t('appointments.reschedule.unknown', { date: text.date(unconfirmed.move.startsAt) })
+    : null;
   const moveError = isUnknown
-    ? t('appointments.reschedule.unknown')
-    : move.data === 'notMoved'
+    ? unknownMoveText
+    : outcome === 'notMoved'
       ? t('appointments.reschedule.notMoved')
       : move.error && !isTaken
         ? errorMessage(move.error)
@@ -111,7 +123,7 @@ export function AppointmentDrawer({
       })}
       description={t('appointments.drawer.description')}
       onClose={onClose}
-      isBusy={move.isPending || cancel.isPending}
+      isBusy={(move.isPending && !isChecking) || (cancel.isPending && !cancel.variables.isCheck)}
       className="data-[side=right]:sm:max-w-110"
     >
       {mode === 'reschedule' && isPickerShown ? (
@@ -133,21 +145,59 @@ export function AppointmentDrawer({
             move.reset();
           }}
           onConfirm={() => {
-            send(false);
+            if (startsAt) {
+              send(
+                {
+                  startsAt,
+                  previousStartsAt: move.variables?.previousStartsAt ?? appointment.starts_at,
+                },
+                false,
+              );
+            }
           }}
           onCheck={() => {
-            send(true);
+            if (unconfirmed?.move) {
+              send(unconfirmed.move, true);
+            }
           }}
           onBack={leaveReschedule}
         />
-      ) : mode === 'reschedule' && closedText !== null ? (
-        <RescheduleClosed text={closedText} onBack={leaveReschedule} />
+      ) : mode === 'reschedule' && unconfirmed === null && outcome === 'moved' ? (
+        <RescheduleClosed
+          tone="success"
+          text={t('appointments.reschedule.done')}
+          onBack={leaveReschedule}
+        />
+      ) : mode === 'reschedule' && unconfirmed === null && closedText !== null ? (
+        <RescheduleClosed tone="warning" text={closedText} onBack={leaveReschedule} />
       ) : (
         <Details
           appointment={appointment}
           options={options}
+          unconfirmed={unconfirmed}
+          unknownMoveText={unknownMoveText}
+          moveNote={
+            isReadLater && outcome === 'moved' ? (
+              <Alert tone="success">
+                <AlertDescription className="text-foreground">
+                  {t('appointments.reschedule.done')}
+                </AlertDescription>
+              </Alert>
+            ) : outcome === 'notMoved' || changedText !== null ? (
+              <Alert tone="warning">
+                <AlertDescription className="text-foreground">
+                  {changedText ?? t('appointments.reschedule.notMoved')}
+                </AlertDescription>
+              </Alert>
+            ) : null
+          }
+          isCheckingMove={isChecking}
+          onCheckMove={(requested) => {
+            send(requested, true);
+          }}
           cancel={cancel}
           onReschedule={() => {
+            move.reset();
             onModeChange('reschedule');
           }}
           onCancelled={onClose}
@@ -162,27 +212,48 @@ type DetailRowKey = 'date' | 'address' | 'inspector' | 'opener' | 'phone' | 'not
 type DetailsProps = {
   appointment: MyInspection;
   options: AppointmentOptions;
+  unconfirmed: UnconfirmedChange | null;
+  unknownMoveText: string | null;
+  moveNote: ReactNode;
+  isCheckingMove: boolean;
+  onCheckMove: (requested: RequestedMove) => void;
   cancel: ReturnType<typeof useCancelMyInspection>;
   onReschedule: () => void;
   onCancelled: () => void;
 };
 
-function Details({ appointment, options, cancel, onReschedule, onCancelled }: DetailsProps) {
+function Details({
+  appointment,
+  options,
+  unconfirmed,
+  unknownMoveText,
+  moveNote,
+  isCheckingMove,
+  onCheckMove,
+  cancel,
+  onReschedule,
+  onCancelled,
+}: DetailsProps) {
   const { t } = useTranslation('inspections');
   const { t: tCommon } = useTranslation('common');
   const text = useBookingText();
   const noticeText = useAppointmentNotice();
   const errorMessage = useErrorMessage();
   const notice = noticeText(options.notice);
-  const isCancelUnknown = cancel.data === 'unknown';
+  const isCheckingCancel = cancel.isPending && cancel.variables.isCheck;
+  const isChecking = isCheckingMove || isCheckingCancel;
+  const isCancelUnknown = isCheckingCancel || (cancel.data === 'unknown' && unconfirmed !== null);
+  const isStillBooked =
+    cancel.data === 'notCancelled' || (cancel.data === 'unknown' && unconfirmed === null);
   const cancelError = isCancelUnknown
     ? t('appointments.cancel.unknown')
-    : cancel.data === 'notCancelled'
+    : isStillBooked
       ? t('appointments.cancel.notCancelled')
       : cancel.error
         ? errorMessage(cancel.error)
         : null;
   const [isCancelOpen, setIsCancelOpen] = useState(false);
+  const topRef = useRef<HTMLDivElement>(null);
   const dateText = text.date(appointment.starts_at);
   const notes = text.accessNotes(appointment.access_tags, appointment.access_notes);
   const allRows: { key: DetailRowKey; value: string }[] = [
@@ -247,14 +318,68 @@ function Details({ appointment, options, cancel, onReschedule, onCancelled }: De
     },
   ];
 
+  useEffect(() => {
+    topRef.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
+
+  const sendCancel = (isCheck: boolean) => {
+    if (cancel.isAlreadySending()) {
+      return;
+    }
+    cancel.mutate(
+      { isCheck },
+      {
+        onSuccess: (result) => {
+          if (result === 'cancelled') {
+            toast.success(t('appointments.cancel.done'));
+            setIsCancelOpen(false);
+            onCancelled();
+          }
+        },
+      },
+    );
+  };
+
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
+      <div
+        ref={topRef}
+        className="flex scroll-mt-24 flex-wrap items-center justify-between gap-2.5"
+      >
         <span className="font-mono text-small text-muted-foreground">
           {t('appointments.number', { number: appointment.number })}
         </span>
         <InspectionStatusPill status={appointment.status} audience="client" />
       </div>
+      {unconfirmed ? (
+        <Alert tone="warning">
+          <AlertDescription className="flex flex-col items-start gap-2.5 text-foreground">
+            {unconfirmed.isCancel ? t('appointments.cancel.unknown') : unknownMoveText}
+            <Button
+              type="button"
+              variant="secondary"
+              loading={isChecking}
+              onClick={() => {
+                if (unconfirmed.isCancel) {
+                  sendCancel(true);
+                } else if (unconfirmed.move) {
+                  onCheckMove(unconfirmed.move);
+                }
+              }}
+            >
+              {t(isChecking ? 'appointments.checking' : 'appointments.checkAgain')}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : isStillBooked && !isCancelOpen && !isCancelled ? (
+        <Alert tone="warning">
+          <AlertDescription className="text-foreground">
+            {t('appointments.cancel.notCancelled')}
+          </AlertDescription>
+        </Alert>
+      ) : (
+        moveNote
+      )}
       <dl className="flex flex-col">
         {rows.map((row) => (
           <div
@@ -275,7 +400,7 @@ function Details({ appointment, options, cancel, onReschedule, onCancelled }: De
         />
       </div>
       <InspectionHistory inspectionId={appointment.id} />
-      {options.canReschedule && appointment.reschedule_until ? (
+      {unconfirmed ? null : options.canReschedule && appointment.reschedule_until ? (
         <p className="border-t border-border-subtle pt-4 text-small text-muted-foreground">
           {t('appointments.reschedule.limit', {
             day: formatBucharestDate(appointment.reschedule_until, { weekday: 'long' }),
@@ -297,7 +422,7 @@ function Details({ appointment, options, cancel, onReschedule, onCancelled }: De
       ) : null}
       {options.canCancel ? (
         <div className="flex flex-wrap gap-2.5">
-          {options.canReschedule ? (
+          {options.canReschedule && unconfirmed === null ? (
             <Button type="button" variant="secondary" onClick={onReschedule}>
               <CalendarClockIcon aria-hidden />
               {t('appointments.reschedule.open')}
@@ -310,7 +435,11 @@ function Details({ appointment, options, cancel, onReschedule, onCancelled }: De
               cancel.reset();
             }}
             tone={isCancelUnknown ? 'default' : 'destructive'}
-            title={t('appointments.cancel.title', { date: dateText })}
+            title={
+              unconfirmed?.move
+                ? t('appointments.cancel.titleUnsure')
+                : t('appointments.cancel.title', { date: dateText })
+            }
             description={t('appointments.cancel.text')}
             confirmLabel={t(
               isCancelUnknown ? 'appointments.checkAgain' : 'appointments.cancel.confirm',
@@ -322,24 +451,10 @@ function Details({ appointment, options, cancel, onReschedule, onCancelled }: De
             {...(isCancelUnknown ? {} : { confirmIcon: CalendarXIcon })}
             isPending={cancel.isPending}
             onConfirm={() => {
-              if (cancel.isAlreadySending()) {
-                return;
-              }
-              cancel.mutate(
-                { isCheck: isCancelUnknown },
-                {
-                  onSuccess: (result) => {
-                    if (result === 'cancelled') {
-                      toast.success(t('appointments.cancel.done'));
-                      setIsCancelOpen(false);
-                      onCancelled();
-                    }
-                  },
-                },
-              );
+              sendCancel(isCancelUnknown);
             }}
             trigger={
-              <Button type="button" variant="destructive">
+              <Button type="button" variant="destructive" disabled={isChecking && !isCancelOpen}>
                 <CalendarXIcon aria-hidden />
                 {t('appointments.cancel.open')}
               </Button>

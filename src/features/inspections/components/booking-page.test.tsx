@@ -332,6 +332,26 @@ describe('BookingPage', { timeout: 20_000 }, () => {
     });
   });
 
+  it.each([
+    { hours: 23, isMoveOffered: false },
+    { hours: 25, isMoveOffered: true },
+  ])('offers the move only when it is possible, $hours hours before', async (visit) => {
+    const store = useBookingStore.getState();
+    store.chooseHome({ kind: 'property', propertyId: PROPERTY.property_id, listingId: null }, null);
+    store.saveHome(HOME);
+    store.pickStart(new Date(Date.now() + visit.hours * 3_600_000).toISOString());
+    store.saveAccess({ mode: 'self', name: null, phone: null, tags: [], notes: null });
+    await renderAppRoute('/inspection?step=5', { auth: signedInAs('user') });
+
+    await screen.findByRole('checkbox', { name: ro.booking.payment.terms });
+    expect(screen.queryAllByText(ro.booking.payment.termsNote)).toHaveLength(
+      visit.isMoveOffered ? 1 : 0,
+    );
+    expect(screen.queryAllByText(ro.booking.date.lateVisit)).toHaveLength(
+      visit.isMoveOffered ? 0 : 1,
+    );
+  });
+
   it('sends the visitor back to the date step when the hour was just taken', async () => {
     server.use(
       http.post(supabaseUrl('/rest/v1/rpc/book_inspection'), () =>

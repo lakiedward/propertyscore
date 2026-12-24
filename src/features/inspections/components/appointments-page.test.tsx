@@ -167,6 +167,135 @@ describe('AppointmentsPage', { timeout: 20_000 }, () => {
     }
 
     const lost = () => HttpResponse.error();
+    const UNKNOWN_MOVE = /Nu știm dacă vizita s-a mutat pe/u;
+    const LIST_NOTE = ro.appointments.unsure.move;
+
+    async function loseTheMove(isSaved: boolean) {
+      const page = await openMove();
+      page.answerWith(() => {
+        page.setOffline(true);
+        if (isSaved) {
+          page.change({ ...used, starts_at: CHOSEN });
+        }
+        return lost();
+      });
+      await page.confirm();
+      await within(page.drawer).findByText(UNKNOWN_MOVE);
+      const drawer = within(page.drawer);
+      return {
+        ...page,
+        inDrawer: drawer,
+        back: () =>
+          page.user.click(drawer.getByRole('button', { name: ro.appointments.reschedule.back })),
+      };
+    }
+
+    it('keeps the warning in the details and the list until the visits are read again', async () => {
+      const page = await loseTheMove(true);
+      const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+      onTestFinished(() => {
+        scrollIntoView.mockRestore();
+      });
+
+      await page.back();
+
+      expect(await page.inDrawer.findByText(ro.appointments.rows.date)).toBeInTheDocument();
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+      expect(page.inDrawer.getByText(UNKNOWN_MOVE)).toBeInTheDocument();
+      expect(page.inDrawer.queryByText(/Poți muta vizita o singură dată/u)).not.toBeInTheDocument();
+      expect(
+        page.inDrawer.queryByRole('button', { name: ro.appointments.reschedule.open }),
+      ).not.toBeInTheDocument();
+      const check = await page.inDrawer.findByRole('button', { name: ro.appointments.checkAgain });
+      await page.user.click(
+        page.inDrawer.getByRole('button', { name: ro.appointments.cancel.open }),
+      );
+      const dialog = await screen.findByRole('alertdialog');
+      expect(within(dialog).getByText(ro.appointments.cancel.titleUnsure)).toBeInTheDocument();
+      await page.user.click(
+        within(dialog).getByRole('button', { name: ro.appointments.cancel.keep }),
+      );
+      await page.user.keyboard('{Escape}');
+      expect(await screen.findByText(LIST_NOTE)).toBeInTheDocument();
+      expect(check).not.toBeInTheDocument();
+
+      page.setOffline(false);
+
+      await waitFor(
+        () => {
+          expect(screen.queryByText(LIST_NOTE)).not.toBeInTheDocument();
+        },
+        { timeout: 8000 },
+      );
+      expect(screen.getByText(/· 09:30/u)).toBeInTheDocument();
+      expect(page.moves()).toBe(1);
+    });
+
+    it('reads again on the way back and shows a saved move', async () => {
+      const success = vi.spyOn(toast, 'success');
+      const page = await loseTheMove(true);
+      page.setOffline(false);
+
+      await page.back();
+
+      await waitFor(() => {
+        expect(success).toHaveBeenCalledWith(ro.appointments.reschedule.done);
+      });
+      expect(page.inDrawer.getAllByText(/09:30–11:30/u).length).toBeGreaterThan(0);
+      expect(page.inDrawer.queryByText(UNKNOWN_MOVE)).not.toBeInTheDocument();
+    });
+
+    it('reads again on the way back and says the visit was not moved', async () => {
+      const page = await loseTheMove(false);
+      page.setOffline(false);
+
+      await page.back();
+
+      expect(
+        await page.inDrawer.findByText(ro.appointments.reschedule.notMoved),
+      ).toBeInTheDocument();
+      await page.user.click(
+        page.inDrawer.getByRole('button', { name: ro.appointments.reschedule.open }),
+      );
+      expect(
+        await page.inDrawer.findByText(ro.appointments.reschedule.confirmNote),
+      ).toBeInTheDocument();
+      expect(
+        page.inDrawer.queryByText(ro.appointments.reschedule.notMoved),
+      ).not.toBeInTheDocument();
+      expect(page.moves()).toBe(1);
+    });
+
+    it.each([
+      { isSaved: true, text: ro.appointments.reschedule.done },
+      { isSaved: false, text: ro.appointments.reschedule.notMoved },
+    ])(
+      'settles by itself when a later read answers, saved: $isSaved',
+      async ({ isSaved, text }) => {
+        const page = await loseTheMove(isSaved);
+
+        page.setOffline(false);
+
+        expect(await page.inDrawer.findByText(text, {}, { timeout: 8000 })).toBeInTheDocument();
+        expect(page.inDrawer.queryByText(UNKNOWN_MOVE)).not.toBeInTheDocument();
+      },
+    );
+
+    it('shows the confirmed time when only the read after it fails', async () => {
+      const page = await openMove();
+      page.answerWith(() => {
+        page.setOffline(true);
+        return new HttpResponse(null, { status: 204 });
+      });
+
+      await page.confirm();
+
+      expect(
+        await within(page.drawer).findByText(roCommon.errors.reasons.reschedule_already_used),
+      ).toBeInTheDocument();
+      expect(within(page.drawer).getAllByText(/09:30–11:30/u).length).toBeGreaterThan(0);
+      expect(within(page.drawer).queryByText(/11:00–13:00/u)).not.toBeInTheDocument();
+    });
 
     it('says it is the only move, never offers the current time and never promises another', async () => {
       const { drawer } = await openMove();
@@ -224,9 +353,7 @@ describe('AppointmentsPage', { timeout: 20_000 }, () => {
         return lost();
       });
       await page.confirm();
-      expect(
-        await within(page.drawer).findByText(ro.appointments.reschedule.unknown),
-      ).toBeInTheDocument();
+      expect(await within(page.drawer).findByText(UNKNOWN_MOVE)).toHaveTextContent('09:30');
 
       page.setOffline(false);
       page.change({ ...used, starts_at: CHOSEN });
@@ -366,7 +493,7 @@ describe('AppointmentsPage', { timeout: 20_000 }, () => {
       await user.click(
         within(confirm).getByRole('button', { name: ro.appointments.cancel.confirm }),
       );
-      return { confirm };
+      return { confirm, drawer, user };
     }
 
     it('counts it as done when the server cancelled it', async () => {
@@ -387,12 +514,20 @@ describe('AppointmentsPage', { timeout: 20_000 }, () => {
     });
 
     it('does not guess without signal', async () => {
-      const { confirm } = await cancelLost('offline');
+      const { confirm, drawer, user } = await cancelLost('offline');
 
       expect(await within(confirm).findByText(ro.appointments.cancel.unknown)).toBeInTheDocument();
       expect(
         within(confirm).getByRole('button', { name: ro.appointments.checkAgain }),
       ).toBeEnabled();
+
+      await user.click(within(confirm).getByText(roCommon.actions.close, { selector: 'button' }));
+      expect(within(drawer).getByText(ro.appointments.cancel.unknown)).toBeInTheDocument();
+      expect(
+        within(drawer).queryByRole('button', { name: ro.appointments.reschedule.open }),
+      ).not.toBeInTheDocument();
+      await user.keyboard('{Escape}');
+      expect(await screen.findByText(ro.appointments.unsure.cancel)).toBeInTheDocument();
     });
   });
 

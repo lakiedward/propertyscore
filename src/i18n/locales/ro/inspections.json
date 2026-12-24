@@ -67,7 +67,7 @@
       "priceLabel": "Preț fix",
       "priceNote": "totul inclus · TVA inclus",
       "duration": "1–2 ore la tine acasă",
-      "reschedule": "O mutare gratuită, cu 24 h înainte",
+      "reschedule": "O mutare gratuită, cu cel puțin 24 h înainte",
       "imageAlt": "Inspector PropertyScore verificând o fereastră"
     },
     "steps": {
@@ -391,13 +391,14 @@
       "limit": "Poți muta vizita o singură dată, până {{day}}, {{date}}, la {{time}} (ora României).",
       "confirmNote": "Poți muta vizita o singură dată. După ce confirmi, nu o mai poți muta, dar o poți anula gratuit până la ora de început.",
       "notMoved": "Vizita nu s-a mutat. Încearcă din nou.",
-      "unknown": "Nu știm dacă vizita s-a mutat. Verifică din nou când ai semnal.",
+      "unknown": "Nu știm dacă vizita s-a mutat pe {{date}}. Verifică din nou când ai semnal.",
       "movedElsewhere": "Vizita are acum altă oră: {{date}}.",
       "cancelledElsewhere": "Vizita a fost anulată între timp."
     },
     "cancel": {
       "open": "Anulează",
       "title": "Anulezi inspecția din {{date}}?",
+      "titleUnsure": "Anulezi inspecția?",
       "text": "Ora se eliberează pentru alți clienți.",
       "confirm": "Anulează inspecția",
       "pending": "Se anulează…",
@@ -407,6 +408,10 @@
       "unknown": "Nu știm dacă vizita s-a anulat. Verifică din nou când ai semnal."
     },
     "started": "Inspecția a început deja, așa că nu o mai poți anula din cont.",
+    "unsure": {
+      "move": "Nu știm dacă vizita s-a mutat.",
+      "cancel": "Nu știm dacă vizita s-a anulat."
+    },
     "checkAgain": "Verifică din nou",
     "checking": "Se verifică…"
   },
