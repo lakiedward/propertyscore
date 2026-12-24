@@ -100,6 +100,7 @@
       "invalid_access": "Verifică numele și telefonul persoanei care deschide.",
       "property_invalid": "Verifică datele locuinței.",
       "inspection_locked": "Programarea nu mai poate fi schimbată.",
+      "inspection_changed": "Vizita s-a schimbat între timp. Verific-o din nou înainte să o anulezi.",
       "reschedule_already_used": "Ai mutat deja vizita o dată. O poți anula gratuit până la ora de început.",
       "reschedule_too_late": "Vizita se poate muta doar cu cel puțin 24 de ore înainte. O poți anula gratuit până la ora de început.",
       "inspection_not_found": "Programarea nu mai există.",

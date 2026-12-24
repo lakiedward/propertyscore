@@ -800,7 +800,7 @@ isOneToOne: false
             }[]
                            },
 "cancel_inspection":
-{ Args: { "p_inspection_id": string,"p_reason"?: string }; Returns: undefined
+{ Args: { "p_expected_status"?: Database["public"]['Enums']["inspection_status"],"p_inspection_id": string,"p_reason"?: string }; Returns: undefined
                            },
 "check_online_coverage":
 { Args: { "p_lat": number,"p_lng": number }; Returns: {
@@ -884,6 +884,9 @@ isOneToOne: false
                            },
 "inspection_progress":
 { Args: { "p_inspection_id": string }; Returns: Json
+                           },
+"inspection_signature_paths":
+{ Args: { "p_inspection_id": string }; Returns: string[]
                            },
 "inspection_slots":
 { Args: { "p_city_id": string,"p_from": string,"p_to": string }; Returns: {
