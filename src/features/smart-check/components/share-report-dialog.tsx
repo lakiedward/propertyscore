@@ -36,6 +36,7 @@ type ShareReportDialogProps = {
 export function ShareReportDialog({ reportId, isOpen, onOpenChange }: ShareReportDialogProps) {
   const { t } = useTranslation('smartCheck');
   const validityId = useId();
+  const addressNoteId = useId();
   const [expiry, setExpiry] = useState<ShareExpiryOption>('7');
   const [createdUrl, setCreatedUrl] = useState<string | null>(null);
   const activeLink = useQuery({ ...smartCheckQueries.shareLink(reportId), enabled: isOpen });
@@ -122,12 +123,16 @@ export function ShareReportDialog({ reportId, isOpen, onOpenChange }: ShareRepor
         </div>
 
         <div className="flex flex-col gap-2">
+          <p id={addressNoteId} className="text-small text-foreground">
+            {t('report.share.addressNote')}
+          </p>
           <Button
             type="button"
             size="md"
             className="w-full"
             disabled={isBusy}
             aria-busy={createLink.isPending}
+            aria-describedby={addressNoteId}
             onClick={handleCreate}
           >
             <LinkIcon aria-hidden />

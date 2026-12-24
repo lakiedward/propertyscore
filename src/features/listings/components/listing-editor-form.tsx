@@ -206,7 +206,7 @@ export function ListingEditorForm({
         onReorder={photos.reorder}
       />
     ),
-    address: <ListingAddressSection control={form.control} cities={cities} />,
+    address: <ListingAddressSection control={form.control} cities={cities} listing={listing} />,
     text: <ListingTextSection control={form.control} />,
     extras: <ListingExtrasSection control={form.control} />,
     contact: (

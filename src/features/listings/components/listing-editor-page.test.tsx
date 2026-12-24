@@ -74,6 +74,23 @@ describe('ListingEditorPage', { timeout: 20_000 }, () => {
     });
   });
 
+  it('shows the owner the exact address and what the public sees until the address is edited', async () => {
+    const { user } = await renderAppRoute(
+      `/account/listings/${REJECTED?.id ?? ''}?section=address`,
+      {
+        auth: signedInAs(),
+      },
+    );
+
+    const street = await screen.findByRole('textbox', { name: ro.wizard.address.street });
+    expect(street).toHaveValue('Calea Dâmbovița, 18');
+    expect(street).toHaveAccessibleDescription(ro.form.street.hint);
+    expect(screen.getByText('Calea Dâmbovița, Timișoara')).toBeInTheDocument();
+
+    await user.type(street, ' bis');
+    expect(screen.queryByText('Calea Dâmbovița, Timișoara')).not.toBeInTheDocument();
+  });
+
   it('explains when the server finds the listing not complete enough to submit', async () => {
     server.use(
       http.post(supabaseUrl('/rest/v1/rpc/submit_listing'), () =>

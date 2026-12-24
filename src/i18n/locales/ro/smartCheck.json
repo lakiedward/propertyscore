@@ -1416,6 +1416,7 @@
         "30": "30 de zile",
         "never": "Fără expirare"
       },
+      "addressNote": "Oricine are linkul vede adresa exactă și poate descărca raportul în PDF.",
       "create": "Creează link",
       "replace": "Creează un link nou",
       "replaceNote": "Linkul nou îl înlocuiește pe cel activ, care nu va mai merge.",

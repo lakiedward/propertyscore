@@ -6,6 +6,7 @@ import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { LazyMapCanvas } from '@/components/map/lazy-map-canvas';
+import { boundsAround, discAround } from '@/components/report/report-map.utils';
 import { PhotoMosaic } from '@/components/media/photo-mosaic';
 import { FactChip } from '@/components/property/fact-chip';
 import { Button } from '@/components/ui/button';
@@ -16,7 +17,18 @@ import { listingPhotos, publicAddress } from '../listing.utils';
 import { FavoriteButton } from './favorite-button';
 
 const LISTING_MAP_ZOOM = 15;
-const LISTING_MARKER_ID = 'listing';
+const LISTING_AREA_RADIUS_M = 300;
+const LISTING_AREA_PADDING = { top: 16, right: 16, bottom: 68, left: 16 };
+const LISTING_AREA_STYLE = {
+  id: 'listing-area',
+  kind: 'fill',
+  colorToken: '--primary',
+  opacity: 0.16,
+  outlineWidth: 2,
+  outlineColorToken: '--primary',
+  outlineOpacity: 1,
+  isVisible: true,
+} as const;
 
 type ListingPageProps = {
   listingId: string;
@@ -150,14 +162,12 @@ export function ListingPage({ listingId, viewerId }: ListingPageProps) {
               label={t('detail.location.mapLabel')}
               center={position}
               zoom={LISTING_MAP_ZOOM}
-              markers={[
-                {
-                  id: LISTING_MARKER_ID,
-                  position,
-                  node: (
-                    <MapPinIcon aria-hidden className="size-8 fill-cta text-brand drop-shadow-md" />
-                  ),
-                },
+              bounds={boundsAround(position, LISTING_AREA_RADIUS_M)}
+              boundsPadding={LISTING_AREA_PADDING}
+              refitsBoundsOnResize
+              markers={[]}
+              overlays={[
+                { ...LISTING_AREA_STYLE, data: discAround(position, LISTING_AREA_RADIUS_M) },
               ]}
               errorFallback={
                 <p className="p-4 text-small text-muted-foreground">

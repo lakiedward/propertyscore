@@ -112,6 +112,10 @@ describe('MyReportsPage', { timeout: 20_000 }, () => {
     await user.click(await screen.findByRole('button', { name: ro.report.share.action }));
     const dialog = await screen.findByRole('dialog', { name: ro.report.share.title });
     expect(await within(dialog).findByText(ro.report.share.none)).toBeInTheDocument();
+    expect(within(dialog).getByText(ro.report.share.addressNote)).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('button', { name: ro.report.share.create }),
+    ).toHaveAccessibleDescription(ro.report.share.addressNote);
 
     let revokedReportId: unknown;
     server.use(

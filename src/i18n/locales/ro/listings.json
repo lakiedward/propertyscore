@@ -167,9 +167,9 @@
     "description": "Descriere",
     "location": {
       "title": "Localizare",
-      "mapLabel": "Harta cu poziția aproximativă a locuinței",
+      "mapLabel": "Harta cu zona aproximativă a locuinței",
       "mapError": "Harta nu a putut fi încărcată.",
-      "note": "Poziția pe hartă este orientativă. Adresa exactă o afli de la proprietar."
+      "note": "Zona de pe hartă este aproximativă, de circa 300 m. Adresa exactă nu este publică."
     },
     "unavailable": {
       "title": "Anunțul nu mai este disponibil",

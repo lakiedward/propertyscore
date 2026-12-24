@@ -109,7 +109,7 @@
       },
       "location": {
         "title": "Adresă și pin",
-        "text": "Adresa exactă rămâne la noi. Publicul vede doar zona.",
+        "text": "Adresa exactă nu apare în anunț. Publicul vede strada fără număr și zona.",
         "points": ["Pinul pe clădirea corectă", "Cerc public de aproximativ 300 m"],
         "tip": "Pinul corect aduce distanțele corecte pe anunț."
       },
@@ -139,7 +139,7 @@
         "year": "An construcție"
       },
       "mapLabel": "Exemplu · zona Complex, Timișoara",
-      "mapNote": "Cercul e ce vede publicul. Pinul îl vezi doar tu.",
+      "mapNote": "Cercul e ce vede publicul. Pinul îl vezi doar tu și echipa noastră.",
       "phoneLabel": "Telefon de contact",
       "phoneValue": "0744 555 211",
       "submit": "Trimite spre publicare",
@@ -212,7 +212,7 @@
       },
       {
         "q": "Cine vede adresa exactă?",
-        "a": "Doar noi. Pe site apare zona și un cerc de aproximativ 300 m."
+        "a": "Tu și echipa noastră. Dacă partajezi un raport Smart Check, o vede și oricine are linkul. În anunț apar doar strada, fără număr, și o zonă de aproximativ 300 m."
       },
       {
         "q": "Ce se întâmplă dacă anunțul e respins?",
