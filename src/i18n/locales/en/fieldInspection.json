@@ -158,8 +158,8 @@
     "unsaved": "Your change to question {{number}} was not saved, so the inspection was not sent again. Check your connection and try again."
   },
   "withdrawn": {
-    "title": "The request was withdrawn",
-    "text": "The administrator withdrew the request. There is nothing left to complete here."
+    "title": "The request is closed",
+    "text": "The request for changes is closed. There is nothing left to complete here."
   },
   "history": {
     "label": "Sent inspections",

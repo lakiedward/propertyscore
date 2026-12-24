@@ -163,8 +163,8 @@
     "unsaved": "Ce ai schimbat la întrebarea {{number}} nu s-a salvat, deci inspecția nu a fost retrimisă. Verifică internetul și încearcă din nou."
   },
   "withdrawn": {
-    "title": "Cererea a fost retrasă",
-    "text": "Administratorul a retras cererea. Nu mai ai nimic de completat aici."
+    "title": "Cererea e închisă",
+    "text": "Cererea de completare e închisă. Nu mai ai nimic de completat aici."
   },
   "history": {
     "label": "Inspecții trimise",

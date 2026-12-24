@@ -470,7 +470,7 @@ describe('requested changes', { timeout: 20_000 }, () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('says the request was withdrawn and leaves the unsaved text to copy', async () => {
+  it('says the request is closed and leaves the unsaved text to copy', async () => {
     const { user, change } = await openWorkspace(REQUESTED, {
       before: [
         http.post(supabaseUrl('/rest/v1/rpc/save_inspection_answer'), () =>
@@ -493,7 +493,7 @@ describe('requested changes', { timeout: 20_000 }, () => {
     expect(screen.queryByRole('button', { name: ro.resubmit.action })).not.toBeInTheDocument();
   });
 
-  it('says the request was withdrawn when the resubmission comes too late', async () => {
+  it('says the request is closed when the resubmission comes too late', async () => {
     const { user, change } = await openWorkspace(REQUESTED, {
       before: [
         http.post(supabaseUrl('/rest/v1/rpc/resubmit_inspection'), () => {
@@ -507,6 +507,31 @@ describe('requested changes', { timeout: 20_000 }, () => {
 
     expect(await screen.findByText(ro.withdrawn.title)).toBeInTheDocument();
     expect(screen.queryByText(ro.resubmit.done)).not.toBeInTheDocument();
+  });
+
+  it('does not blame the administrator when the answer to a saved resubmission is lost', async () => {
+    let resubmitted = 0;
+    const { user, change } = await openWorkspace(REQUESTED, {
+      before: [
+        http.post(supabaseUrl('/rest/v1/rpc/resubmit_inspection'), () => {
+          resubmitted += 1;
+          change({ ...SUBMITTED });
+          return HttpResponse.error();
+        }),
+      ],
+    });
+
+    await user.click(await confirmResubmit(user));
+
+    expect(await screen.findByText('Cererea e închisă')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.getAllByText('Cererea de completare e închisă. Nu mai ai nimic de completat aici.'),
+      ).toHaveLength(2);
+    });
+    expect(screen.queryByText(/retras/u)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: ro.resubmit.action })).not.toBeInTheDocument();
+    expect(resubmitted).toBe(1);
   });
 
   it.each([
