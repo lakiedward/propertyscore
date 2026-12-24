@@ -94,7 +94,11 @@ describe('AppointmentsPage', { timeout: 20_000 }, () => {
     );
 
     await waitFor(() => {
-      expect(payload).toEqual({ p_inspection_id: UPCOMING.id, p_starts_at: freeSlotIn(2) });
+      expect(payload).toEqual({
+        p_inspection_id: UPCOMING.id,
+        p_starts_at: freeSlotIn(2),
+        p_as_admin: false,
+      });
     });
   });
 

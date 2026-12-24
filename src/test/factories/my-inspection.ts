@@ -33,6 +33,10 @@ export function buildMyInspection(overrides: Partial<MyInspection> = {}): MyInsp
     assigned_at: null,
     cancelled_at: null,
     created_at: '2026-11-18T09:00:00.000Z',
+    can_reschedule: true,
+    can_cancel: true,
+    reschedule_until: bucharestDaysFromToday(4, 11).toISOString(),
+    reschedule_blocked_by: null,
     ...overrides,
   };
 }

@@ -128,7 +128,10 @@ describe('an inspection taken away while the inspector works', { timeout: 20_000
   });
 
   it('locks the page after a refused answer', async () => {
-    const { user, setAccess } = await openWorkspace();
+    const { user, setAccess, queryClient } = await openWorkspace();
+    await waitFor(() => {
+      expect(queryClient.isFetching()).toBe(0);
+    });
     setAccess('gone');
 
     await user.click(

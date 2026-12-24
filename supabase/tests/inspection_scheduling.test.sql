@@ -24,22 +24,22 @@ select
   (select id from public.cities where slug = 'timisoara') as timisoara,
   (select id from public.cities where slug = 'bucuresti') as bucuresti,
   (
-    (date_trunc('week', now() at time zone 'Europe/Bucharest')::date + 7) + time '08:00'
+    (date_trunc('week', now() at time zone 'Europe/Bucharest')::date + 14) + time '08:00'
   ) at time zone 'Europe/Bucharest' as monday_8,
   (
-    (date_trunc('week', now() at time zone 'Europe/Bucharest')::date + 7) + time '09:30'
+    (date_trunc('week', now() at time zone 'Europe/Bucharest')::date + 14) + time '09:30'
   ) at time zone 'Europe/Bucharest' as monday_930,
   (
-    (date_trunc('week', now() at time zone 'Europe/Bucharest')::date + 7) + time '11:00'
+    (date_trunc('week', now() at time zone 'Europe/Bucharest')::date + 14) + time '11:00'
   ) at time zone 'Europe/Bucharest' as monday_11,
   (
-    (date_trunc('week', now() at time zone 'Europe/Bucharest')::date + 7) + time '14:00'
+    (date_trunc('week', now() at time zone 'Europe/Bucharest')::date + 14) + time '14:00'
   ) at time zone 'Europe/Bucharest' as monday_14,
   (
-    (date_trunc('week', now() at time zone 'Europe/Bucharest')::date + 13) + time '09:30'
+    (date_trunc('week', now() at time zone 'Europe/Bucharest')::date + 20) + time '09:30'
   ) at time zone 'Europe/Bucharest' as sunday_930,
   (
-    (date_trunc('week', now() at time zone 'Europe/Bucharest')::date + 7) + time '10:15'
+    (date_trunc('week', now() at time zone 'Europe/Bucharest')::date + 14) + time '10:15'
   ) at time zone 'Europe/Bucharest' as monday_off_grid;
 
 grant select on fixture to authenticated, anon;
@@ -364,6 +364,10 @@ select is(
   3,
   'The client reads the booking history'
 );
+
+reset role;
+update public.inspections set client_moved_at = null;
+set local role authenticated;
 
 select lives_ok(
   $$ select public.reschedule_inspection((select id from public.inspections), (select monday_11 from fixture)) $$,

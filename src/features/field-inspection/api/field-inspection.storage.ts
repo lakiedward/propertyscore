@@ -1,9 +1,19 @@
+import { z } from 'zod';
+import { env } from '@/config/env';
+import { AppError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase/client';
 import { toAppError } from '@/lib/supabase/errors';
 
 const BUCKET = 'inspection-media';
 
-const SIGNED_URL_SECONDS = 3600;
+const fileLinksSchema = z.object({
+  links: z.array(
+    z.object({
+      path: z.string(),
+      signedPath: z.string().startsWith(`/storage/v1/object/sign/${BUCKET}/`),
+    }),
+  ),
+});
 
 export function signaturePath(inspectionId: string) {
   return `${inspectionId}/signature/${crypto.randomUUID()}.png`;
@@ -40,11 +50,19 @@ export async function signInspectionFiles(paths: readonly string[]) {
   if (paths.length === 0) {
     return {};
   }
-  const { data, error } = await supabase.storage
-    .from(BUCKET)
-    .createSignedUrls([...paths], SIGNED_URL_SECONDS);
+  const response = await supabase.functions.invoke<unknown>('inspection-file-links', {
+    body: { paths },
+  });
+  const error: unknown = response.error;
   if (error) throw toAppError(error);
+  const parsed = fileLinksSchema.safeParse(response.data);
+  if (!parsed.success) {
+    throw new AppError('unknown', 'Inspection file links do not match their schema');
+  }
   return Object.fromEntries(
-    data.flatMap((item) => (item.path && item.signedUrl ? [[item.path, item.signedUrl]] : [])),
+    parsed.data.links.map(({ path, signedPath }) => [
+      path,
+      new URL(signedPath, env.VITE_SUPABASE_URL).href,
+    ]),
   );
 }

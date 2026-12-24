@@ -93,6 +93,8 @@ export type MyInspection = NullableColumns<
   | 'inspector_name'
   | 'assigned_at'
   | 'cancelled_at'
+  | 'reschedule_until'
+  | 'reschedule_blocked_by'
 >;
 
 export type InspectionEvent = NullableColumns<

@@ -91,15 +91,14 @@ export function workspaceHandlers({
       supabaseUrl('/rest/v1/rpc/submit_inspection'),
       () => new HttpResponse(null, { status: 204 }),
     ),
-    http.post(supabaseUrl('/storage/v1/object/sign/inspection-media'), async ({ request }) => {
+    http.post(supabaseUrl('/functions/v1/inspection-file-links'), async ({ request }) => {
       const { paths } = signRequestSchema.parse(await request.json());
-      return HttpResponse.json(
-        paths.map((path) => ({
+      return HttpResponse.json({
+        links: paths.map((path) => ({
           path,
-          signedURL: `/object/sign/inspection-media/${path}?token=t`,
-          error: null,
+          signedPath: `/storage/v1/object/sign/inspection-media/${path}?token=t`,
         })),
-      );
+      });
     }),
   ];
 }

@@ -29,6 +29,7 @@ import {
   type WorkspaceState,
 } from '../field-inspection.types';
 import { isSameShownScore } from '../field-inspection.utils';
+import { forgetSignatureUploads, rememberSignatureUpload } from '../signature-uploads';
 import {
   getOpenRequest,
   getProgress,
@@ -67,6 +68,10 @@ const SUBMIT_KEY = ['field-inspection', 'submit'] as const;
 export const CLOSED_TOAST_ID = 'inspection-closed';
 
 const KEPT_ACCESS: InspectionAccess = { isGone: false, hasLostChanges: false };
+
+export function startInspectionKey(inspectionId: string) {
+  return ['field-inspection', 'start', inspectionId];
+}
 
 export const fieldInspectionQueries = {
   all: () => ['field-inspection'] as const,
@@ -366,6 +371,7 @@ function confirmSave(
 export function useStartInspection(inspectionId: string) {
   const invalidate = useInvalidateInspection(inspectionId);
   return useMutation({
+    mutationKey: startInspectionKey(inspectionId),
     mutationFn: async (input: {
       signature: Blob;
       signerName: string;
@@ -373,6 +379,7 @@ export function useStartInspection(inspectionId: string) {
       sectionIds: string[];
     }) => {
       const path = signaturePath(inspectionId);
+      rememberSignatureUpload(inspectionId, path);
       await uploadInspectionFile(path, input.signature, 'image/png');
       try {
         await startInspection({
@@ -386,6 +393,7 @@ export function useStartInspection(inspectionId: string) {
         await removeInspectionFiles([path]).catch(() => undefined);
         throw error;
       }
+      forgetSignatureUploads(inspectionId);
     },
     onSettled: invalidate,
   });

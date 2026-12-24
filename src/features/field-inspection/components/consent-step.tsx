@@ -1,3 +1,4 @@
+import { useIsMutating } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { PenLineIcon, TriangleAlertIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -13,9 +14,11 @@ import { canStartAt } from '@/lib/bucharest-time';
 import { oneOf } from '@/lib/utils';
 import { versionLabel } from '@/lib/version-label';
 import { useStartInspection } from '../api/field-inspection.queries';
+import { refuseConsentKey } from '../api/refuse-consent.queries';
 import type { Workspace } from '../field-inspection.types';
 import { missingPublication } from '../field-inspection.utils';
 import { ConsentSection } from './consent-section';
+import { RefuseConsent } from './refuse-consent';
 import { SignaturePad } from './signature-pad';
 
 const route = getRouteApi('/_authenticated/field/inspections/$inspectionId');
@@ -51,6 +54,7 @@ export function ConsentStep({ workspace, firstSection, isGone }: ConsentStepProp
   );
   const [signature, setSignature] = useState<Blob | null>(null);
   const start = useStartInspection(inspection.id);
+  const isRefusing = useIsMutating({ mutationKey: refuseConsentKey(inspection.id) }) > 0;
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -194,7 +198,7 @@ export function ConsentStep({ workspace, firstSection, isGone }: ConsentStepProp
           variant="cta"
           aria-describedby={statusId}
           className="w-full"
-          disabled={!canSign}
+          disabled={!canSign || isRefusing}
           aria-busy={start.isPending}
           onClick={() => {
             if (!signature) {
@@ -234,6 +238,7 @@ export function ConsentStep({ workspace, firstSection, isGone }: ConsentStepProp
               (isStartable ? (missingText ?? t('consent.ready')) : t('consent.notStartable')))}
         </p>
       </section>
+      {isSigned || isGone ? null : <RefuseConsent inspection={inspection} now={now} />}
     </div>
   );
 }

@@ -7,6 +7,10 @@ export type ReportPdfRequest = {
 export type ReportPdfResponse =
   { status: 'ready'; downloadPath: string } | { status: 'pending' } | { status: 'unavailable' };
 
+export type InspectionFileLinksResponse = {
+  links: { path: string; signedPath: string }[];
+};
+
 export type EdgeFunctionError = {
   error: string;
 };

@@ -46,7 +46,7 @@ export async function getProperty(id: string) {
 - Lists are always paginated with `.range()` and return `{ items, total }` (`count: 'exact'` only when the UI shows a total).
 - Atomic or multi-table writes and business rules go in a Postgres function called with `supabase.rpc()`, not a chain of client calls.
 - Edge Functions are called only here, through `supabase.functions.invoke('<name>', { body })`, with request and response types imported from `supabase/functions/_shared/types.ts`; parse the response with its Zod schema.
-- Storage calls live in `<feature>.storage.ts` with the same throw-`AppError` contract; private files are shown through `createSignedUrl` wrapped in a query so the URL is cached.
+- Storage calls live in `<feature>.storage.ts` with the same throw-`AppError` contract; private files are shown through links an Edge Function signs (`inspection-file-links`, `shared-report-pdf`), wrapped in a query so the URL is cached. The browser never calls `createSignedUrl`: whoever may sign also chooses how long the link lives.
 - Keep the generated `snake_case` field names. Map to another shape only when the UI needs a genuinely different structure, and do it here.
 
 ## TanStack Query
