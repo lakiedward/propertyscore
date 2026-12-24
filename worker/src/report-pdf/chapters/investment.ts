@@ -1,7 +1,9 @@
 import {
   declaredYieldAmounts,
   estimateForArea,
+  historyBarHeights,
   historyRange,
+  historySourceDifference,
   IMOSPOT_INDEX_URL,
   IMOSPOT_LICENSE_URLS,
   imospotEditions,
@@ -16,7 +18,7 @@ import type { ChapterBuilder } from '../chapter.ts';
 import { chapter, chapterHead, footnote } from '../components.ts';
 import { esc, reportFormat, labelFor } from '../format.ts';
 import { icon } from '../icons.ts';
-import { MARKET_SOURCES, MARKET_SOURCE_DETAILS } from '../labels.ts';
+import { MARKET_PUBLISHERS, MARKET_SOURCES, MARKET_SOURCE_DETAILS } from '../labels.ts';
 import type { ReportData, ReportLocale } from '../report-data.ts';
 import { CONTEXT_THEME } from '../theme.ts';
 
@@ -35,7 +37,6 @@ type Interval = {
 const COLOR = CONTEXT_THEME.investment.color;
 const SCALE_MARGIN = 0.25;
 const YIELD_SCALE_PCT = 8;
-const HISTORY_FLOOR = 0.4;
 const HISTORY_BAR_LIMIT_PERCENT = 64;
 const HISTORY_ROOMY_MONTHS = 6;
 
@@ -226,28 +227,57 @@ function yieldCard(
   return `<section class="card ac invY"><div class="ac-h"><div>${eyebrow(t('Randament brut pe an', 'Gross annual yield'))}<h3>${title}</h3></div></div><div class="inv-yb z"><span>${esc(scopeLabel)}${section.yield.is_example ? ` ${exampleTag(locale)}` : ''}</span><div><i style="width:${width}%"></i></div><b>${percent}</b></div>${calculation}<p class="fqx-foot">${icon('info')}<span>${t('Chiria pe 12 luni împărțită la preț, înainte de taxe, reparații și luni fără chiriaș.', "Twelve months' rent divided by the price, before tax, repairs and vacant periods.")}</span></p></section>`;
 }
 
+function historySourceNote(locale: ReportLocale, section: Investment): string {
+  const { t, longMonth } = reportFormat(locale);
+  const difference = historySourceDifference(section);
+  if (!difference) return '';
+  const { history, sale } = difference;
+  const text = t(
+    'Graficul folosește altă sursă decât prețul de la începutul capitolului: {0}, până în {1}. Prețul de la început vine {2}, {3}. Cele două cifre nu se compară direct.',
+    'This chart uses a different source from the price at the start of the chapter: {0}, up to {1}. The price at the start comes {2}, {3}. The two figures are not directly comparable.',
+    t(...MARKET_PUBLISHERS[history.publisher].name),
+    esc(longMonth(history.period)),
+    t(...MARKET_PUBLISHERS[sale.publisher].origin),
+    esc(longMonth(sale.period)),
+  );
+  return `<p class="fqx-foot">${icon('info')}<span>${text}</span></p>`;
+}
+
 function historyCard(locale: ReportLocale, section: Investment): string {
-  const { t, formatNumber, shortMonth, formatEuro, formatMonth, plural } = reportFormat(locale);
+  const { t, formatNumber, shortMonth, monthName, formatEuro, formatMonth, plural } =
+    reportFormat(locale);
   const range = historyRange(section.history?.months ?? []);
   if (!range) return '';
   const { first, last, ordered: months, perM2: change } = range;
-  const values = months.map((month) => month.median_eur_m2);
-  const low = Math.min(...values);
-  const span = Math.max(...values) - low || 1;
+  const heights = historyBarHeights(months);
   const bars = months
     .map((month, index) => {
-      const height =
-        (HISTORY_FLOOR + ((month.median_eur_m2 - low) / span) * (1 - HISTORY_FLOOR)) *
-        HISTORY_BAR_LIMIT_PERCENT;
+      const height = (heights[index] ?? 0) * HISTORY_BAR_LIMIT_PERCENT;
       return `<div class="${index === months.length - 1 ? 'on' : ''}"><b>${formatNumber(month.median_eur_m2)}</b><i style="height:${height.toFixed(1)}%"></i><span>${esc(shortMonth(month.period))}</span></div>`;
     })
     .join('');
-  const direction =
+  const since = esc(monthName(first.period));
+  const amount = formatNumber(Math.abs(change));
+  const title =
     change > 0
-      ? t('a urcat cu', 'rose by')
+      ? t(
+          'Din {0}, prețul cerut a urcat cu {1} €/m²',
+          'Since {0}, the asking price rose by {1} €/m²',
+          since,
+          amount,
+        )
       : change < 0
-        ? t('a scăzut cu', 'fell by')
-        : t('a rămas la fel, cu', 'changed by');
+        ? t(
+            'Din {0}, prețul cerut a scăzut cu {1} €/m²',
+            'Since {0}, the asking price fell by {1} €/m²',
+            since,
+            amount,
+          )
+        : t(
+            'Din {0}, prețul cerut a rămas la fel',
+            'Since {0}, the asking price has not changed',
+            since,
+          );
   const sign = change > 0 ? '+' : change < 0 ? '−' : '';
   const area = section.declared.area_m2;
   const percent = t(
@@ -261,7 +291,7 @@ function historyCard(locale: ReportLocale, section: Investment): string {
     area === null
       ? `<div class="inv-big g"><span>${t('Față de {0}', 'Compared with {0}', esc(shortMonth(first.period)))}</span><b>${sign} ${formatNumber(Math.abs(change))} €/m²</b><small>${percent}</small></div>`
       : `<div class="inv-big g"><span>${t('Pentru {0} m², față de {1}', 'For {0} m², compared with {1}', decimal(locale, area), esc(shortMonth(first.period)))}</span><b>${sign} ${formatEuro(Math.round(Math.abs(change * area) / 100) * 100)}</b><small>${percent}</small></div>`;
-  return `<section class="card ac invX"><div class="ac-h"><div>${eyebrow(t('Istoric · {0} – {1}', 'History · {0} – {1}', formatMonth(first.period), formatMonth(last.period)))}<h3>${t('Din {0}, prețul cerut {1} {2} €/m²', 'Since {0}, the asking price {1} {2} €/m²', esc(shortMonth(first.period)), direction, formatNumber(Math.abs(change)))}</h3></div></div><div class="inv-x1${months.length > HISTORY_ROOMY_MONTHS ? ' dense' : ''}"><div class="inv-hist">${bars}</div>${delta}</div></section>`;
+  return `<section class="card ac invX"><div class="ac-h"><div>${eyebrow(t('Istoric · {0} – {1}', 'History · {0} – {1}', formatMonth(first.period), formatMonth(last.period)))}<h3>${title}</h3></div></div><div class="inv-x1${months.length > HISTORY_ROOMY_MONTHS ? ' dense' : ''}"><div class="inv-hist">${bars}</div>${delta}</div>${historySourceNote(locale, section)}</section>`;
 }
 
 function imospotAttribution(locale: ReportLocale, section: Investment): string {

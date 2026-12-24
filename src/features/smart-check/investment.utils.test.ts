@@ -88,6 +88,22 @@ describe('investment utils', () => {
     expect(historyChange([{ period: '2026-11-01', median_eur_m2: 1984 }])).toBeNull();
   });
 
+  it('keeps a small price difference small and stretches a large one', () => {
+    const heights = (...prices: number[]) =>
+      historyChange(
+        prices.map((price, index) => ({
+          period: `2026-${String(index + 1).padStart(2, '0')}-01`,
+          median_eur_m2: price,
+        })),
+      )?.bars.map(({ height }) => Math.round(height));
+
+    expect(heights(2000, 2000)).toEqual([40, 40]);
+    expect(heights(2000, 2020)).toEqual([40, 46]);
+    expect(heights(2020, 2000)).toEqual([46, 40]);
+    expect(heights(2000, 2200)).toEqual([40, 100]);
+    expect(heights(2000, 2200, 2400)).toEqual([40, 70, 100]);
+  });
+
   it('measures calendar months across missing observations and year boundaries', () => {
     const change = historyChange([
       { period: '2027-01-01', median_eur_m2: 2000 },

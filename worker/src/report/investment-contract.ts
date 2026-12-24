@@ -198,6 +198,40 @@ export function historyRange(months: readonly Month[]) {
   };
 }
 
+const HISTORY_BAR_FLOOR = 0.4;
+const HISTORY_MIN_RANGE = 0.1;
+
+export function historyBarHeights(months: readonly Month[]): number[] {
+  const values = months.map((month) => month.median_eur_m2);
+  const low = Math.min(...values);
+  const range = Math.max(Math.max(...values) - low, low * HISTORY_MIN_RANGE);
+  return values.map(
+    (value) => HISTORY_BAR_FLOOR + ((value - low) / range) * (1 - HISTORY_BAR_FLOOR),
+  );
+}
+
+export type MarketPublisher = 'apartamente_org' | 'imospot_index';
+
+function marketPublisher(source: string): MarketPublisher | null {
+  if (source === 'apartamente_org' || source === 'apartamente_org_index') return 'apartamente_org';
+  return source === 'imospot_index' ? source : null;
+}
+
+export function historySourceDifference(investment: InvestmentSection) {
+  const { history, sale } = investment;
+  const range = history && historyRange(history.months);
+  if (!history?.source || !range || !sale?.source) return null;
+  const historyPublisher = marketPublisher(history.source);
+  const salePublisher = marketPublisher(sale.source.source);
+  if (!historyPublisher || !salePublisher || historyPublisher === salePublisher) return null;
+  return {
+    history: { publisher: historyPublisher, period: range.last.period },
+    sale: { publisher: salePublisher, period: sale.source.period },
+  };
+}
+
+export type HistorySourceDifference = NonNullable<ReturnType<typeof historySourceDifference>>;
+
 type Attribution = {
   role: 'sale' | 'rent' | 'history' | 'yield_sale' | 'yield_rent';
   count: number | null;

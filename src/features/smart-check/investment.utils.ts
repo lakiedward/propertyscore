@@ -1,4 +1,5 @@
 import {
+  historyBarHeights,
   historyRange,
   sampleKind,
   type MarketCountKind,
@@ -27,7 +28,6 @@ export const AREA_MAX = 140;
 const FALLBACK_AREA = 60;
 const CHANGE_STEP_EUR = 100;
 const SCALE_MARGIN = 0.25;
-const BAR_FLOOR_PCT = 40;
 
 export type PriceInterval = {
   key: string;
@@ -115,15 +115,13 @@ export function historyChange(months: readonly Month[]): HistoryChange | null {
   const range = historyRange(months);
   if (!range) return null;
   const { ordered, ...change } = range;
-  const values = ordered.map((month) => month.median_eur_m2);
-  const low = Math.min(...values);
-  const span = Math.max(...values) - low || 1;
+  const heights = historyBarHeights(ordered);
   return {
     ...change,
     bars: ordered.map((month, index) => ({
       period: month.period,
       value: month.median_eur_m2,
-      height: BAR_FLOOR_PCT + ((month.median_eur_m2 - low) / span) * (100 - BAR_FLOOR_PCT),
+      height: (heights[index] ?? 0) * 100,
       isLast: index === ordered.length - 1,
     })),
   };
