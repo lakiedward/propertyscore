@@ -1,7 +1,7 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { NavigationIcon } from 'lucide-react';
-import { useDeferredValue, useId } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SegmentedControl } from '@/components/forms/segmented-control';
 import { EmptyState } from '@/components/layout/empty-state';
@@ -26,15 +26,23 @@ import { AgendaContact } from './agenda-contact';
 
 const route = getRouteApi('/_authenticated/field/');
 
+function agendaOf(day: string) {
+  return inspectionQueries.agenda(agendaRange(bucharestInstant(day)));
+}
+
 export function AgendaPage() {
   const { t } = useTranslation('inspections');
   const { day } = route.useSearch();
   const navigate = route.useNavigate();
   const now = useNow();
-  const agendaDay = useDeferredValue(bucharestDay(now));
-  const { data: inspections } = useSuspenseQuery(
-    inspectionQueries.agenda(agendaRange(bucharestInstant(agendaDay))),
-  );
+  const today = bucharestDay(now);
+  const [loadedDay, setLoadedDay] = useState(today);
+  const loaded = useSuspenseQuery(agendaOf(loadedDay));
+  const current = useQuery(agendaOf(today));
+  if (current.data && loadedDay !== today) {
+    setLoadedDay(today);
+  }
+  const inspections = current.data ?? loaded.data;
   const shown = inspectionsOn(inspections, day, now);
   const next = nextInspection(inspections, now);
   const bounds = agendaDayBounds(day, now);
