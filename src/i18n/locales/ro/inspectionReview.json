@@ -1,0 +1,168 @@
+{
+  "noScore": "–",
+  "resubmitted": "Retrimisă",
+  "tabs": {
+    "label": "Stadiul verificării",
+    "submitted": "De verificat",
+    "changes_requested": "La inspector",
+    "approved": "Aprobate"
+  },
+  "status": {
+    "submitted": "De verificat",
+    "changes_requested": "La inspector",
+    "approved": "Aprobată"
+  },
+  "list": {
+    "description": "Verifici inspecțiile trimise. Clientul vede raportul abia după aprobare.",
+    "title": "#{{number}} · {{address}}",
+    "place": "{{city}} · {{inspector}}",
+    "noInspector": "Fără inspector",
+    "problems_one": "{{count}} problemă",
+    "problems_few": "{{count}} probleme",
+    "problems_other": "{{count}} de probleme",
+    "notApplicable": "{{count}} N/A",
+    "since": {
+      "submitted": "trimisă {{when}}",
+      "resubmitted": "retrimisă {{when}}",
+      "changes_requested": "cerută {{when}}",
+      "approved": "aprobată {{when}}"
+    },
+    "more": "Mai multe",
+    "empty": {
+      "submitted": {
+        "title": "Nimic de verificat",
+        "description": "Inspecțiile trimise de inspectori apar aici."
+      },
+      "changes_requested": {
+        "title": "Nimic la inspector",
+        "description": "Inspecțiile trimise înapoi apar aici până le completează inspectorul."
+      },
+      "approved": {
+        "title": "Nicio inspecție aprobată",
+        "description": "Inspecțiile aprobate rămân aici, doar pentru citire."
+      }
+    },
+    "scoreWhenSent": "la trimitere"
+  },
+  "detail": {
+    "back": "Inspecții",
+    "title": "Inspecția #{{number}}",
+    "address": "{{address}} · {{city}}",
+    "approvedBy": "Aprobată pe {{date}} de {{name}}",
+    "approvedAt": "Aprobată pe {{date}}",
+    "onlyChanged": "Doar cele modificate",
+    "decision": "Rezumat și decizie"
+  },
+  "summary": {
+    "label": "Rezumat",
+    "score": "Nota",
+    "provisionalScore": "Notă provizorie",
+    "notApplicable": "N/A",
+    "ofTotal": "{{count}}/{{total}}",
+    "problems": "Probleme",
+    "missing": "Lipsesc",
+    "details": "Detalii",
+    "area": "{{area}} mp",
+    "floor": "et. {{floor}}/{{floors}}",
+    "year": "{{year}}",
+    "facts": {
+      "inspector": "Inspector",
+      "client": "Client",
+      "home": "Locuința",
+      "visit": "Vizita",
+      "submitted": "Trimisă",
+      "resubmitted": "Retrimisă",
+      "confirmedBy": "Confirmată de"
+    }
+  },
+  "category": {
+    "missing_one": "lipsește {{count}}",
+    "missing_few": "lipsesc {{count}}",
+    "missing_other": "lipsesc {{count}}",
+    "changed_one": "{{count}} modificată",
+    "changed_few": "{{count}} modificate",
+    "changed_other": "{{count}} de modificate"
+  },
+  "question": {
+    "title": "{{number}}. {{text}}",
+    "changed": "Modificată",
+    "inspectorNote": "Nota inspectorului",
+    "missing": {
+      "answer": "Lipsește răspunsul",
+      "photo": "Lipsește fotografia obligatorie",
+      "video": "Lipsește clipul obligatoriu"
+    },
+    "addNote": "Adaugă observație",
+    "addNoteTo": "Adaugă observație la întrebarea {{number}}",
+    "noteLabel": "Observație la întrebarea {{number}}",
+    "removeNote": "Șterge",
+    "removeNoteFrom": "Șterge observația de la întrebarea {{number}}",
+    "noteRemoved": "Observația de la întrebarea {{number}} a fost ștearsă.",
+    "undoRemove": "Anulează"
+  },
+  "media": {
+    "photo": "Fotografia {{index}}, întrebarea {{number}}",
+    "photoFailed": "{{photo}}: nu s-a încărcat",
+    "video": "Clipul {{index}}, întrebarea {{number}}",
+    "videoFailed": "Clipul nu pornește aici.",
+    "openVideo": "Deschide clipul",
+    "all": "Toate fotografiile de la întrebarea {{number}}"
+  },
+  "rounds": {
+    "title": "Observații trimise",
+    "heading": "Runda {{round}} · {{date}}",
+    "round": "Observație, runda {{round}}",
+    "question": "Întrebarea {{number}}",
+    "general": "General"
+  },
+  "agreement": {
+    "title": "Acordul semnat",
+    "signed": "Semnat de {{name}} pe {{date}}",
+    "showSignature": "Arată semnătura",
+    "signatureAlt": "Semnătura: {{name}}"
+  },
+  "approve": {
+    "action": "Aprobă",
+    "title": "Aprobi raportul?",
+    "text": "Clientul îl vede imediat în cont. După aprobare, răspunsurile și nota nu se mai pot modifica.",
+    "check": "Am verificat că pozele și notele nu arată persoane, acte sau alte date personale.",
+    "confirm": "Aprobă raportul",
+    "pending": "Se aprobă…",
+    "done": "Raportul a fost aprobat.",
+    "blocked": {
+      "missing": "Nu se poate aproba: lipsesc răspunsuri sau poze.",
+      "mediaLoading": "Se încarcă pozele…",
+      "mediaFailed": "Unele poze sau clipuri nu s-au încărcat."
+    },
+    "unsent_one": "Ai {{count}} observație netrimisă. Dacă aprobi, inspectorul nu o primește.",
+    "unsent_few": "Ai {{count}} observații netrimise. Dacă aprobi, inspectorul nu le primește.",
+    "unsent_other": "Ai {{count}} de observații netrimise. Dacă aprobi, inspectorul nu le primește."
+  },
+  "sendBack": {
+    "action": "Trimite înapoi",
+    "actionCount": "Trimite înapoi ({{count}})",
+    "title": "Trimiți inspecția înapoi?",
+    "text": "Scrie ce trebuie completat, fără date personale. Clientul nu vede observațiile în cont.",
+    "general": "Observație generală",
+    "questions_one": "{{count}} observație la întrebări",
+    "questions_few": "{{count}} observații la întrebări",
+    "questions_other": "{{count}} de observații la întrebări",
+    "empty": "Scrie cel puțin o observație, aici sau la o întrebare.",
+    "inactive": "Inspectorul nu mai e activ, deci nu poate completa inspecția.",
+    "confirm": "Trimite înapoi",
+    "pending": "Se trimite…",
+    "done": "Inspecția a fost trimisă înapoi la inspector."
+  },
+  "withdraw": {
+    "waiting": "La inspector, trimisă înapoi {{when}}.",
+    "action": "Retrage cererea",
+    "title": "Retragi cererea?",
+    "text": "Inspecția revine la „De verificat”, iar inspectorul nu mai poate completa nimic.",
+    "pending": "Se retrage…",
+    "done": "Cererea a fost retrasă."
+  },
+  "unsent": {
+    "title": "Observațiile tale nu au fost trimise",
+    "discard": "Șterge observațiile"
+  }
+}

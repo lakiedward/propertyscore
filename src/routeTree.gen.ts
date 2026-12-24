@@ -35,7 +35,6 @@ import { Route as AuthenticatedAdminAnalyticsRouteImport } from './routes/_authe
 import { Route as AuthenticatedAdminAppointmentsRouteImport } from './routes/_authenticated/admin/appointments'
 import { Route as AuthenticatedAdminContentRouteImport } from './routes/_authenticated/admin/content'
 import { Route as AuthenticatedAdminFeedbackRouteImport } from './routes/_authenticated/admin/feedback'
-import { Route as AuthenticatedAdminInspectionsRouteImport } from './routes/_authenticated/admin/inspections'
 import { Route as AuthenticatedAdminListingsRouteImport } from './routes/_authenticated/admin/listings'
 import { Route as AuthenticatedAdminPartnersRouteImport } from './routes/_authenticated/admin/partners'
 import { Route as AuthenticatedAdminPaymentsRouteImport } from './routes/_authenticated/admin/payments'
@@ -59,6 +58,8 @@ import { Route as SiteListingsListingIdRouteImport } from './routes/_site/listin
 import { Route as AuthenticatedAccountListingsIndexRouteImport } from './routes/_authenticated/account/listings/index'
 import { Route as AuthenticatedAccountListingsListingIdRouteImport } from './routes/_authenticated/account/listings/$listingId'
 import { Route as AuthenticatedAccountListingsNewRouteImport } from './routes/_authenticated/account/listings/new'
+import { Route as AuthenticatedAdminInspectionsIndexRouteImport } from './routes/_authenticated/admin/inspections/index'
+import { Route as AuthenticatedAdminInspectionsInspectionIdRouteImport } from './routes/_authenticated/admin/inspections/$inspectionId'
 import { Route as AuthenticatedFieldInspectionsInspectionIdRouteImport } from './routes/_authenticated/field/inspections/$inspectionId'
 import { Route as ReportCheckResultReportIdRouteImport } from './routes/_report/check/result.$reportId'
 import { Route as SiteInspectionConfirmationInspectionIdRouteImport } from './routes/_site/inspection/confirmation/$inspectionId'
@@ -202,12 +203,6 @@ const AuthenticatedAdminFeedbackRoute =
     path: '/feedback',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
-const AuthenticatedAdminInspectionsRoute =
-  AuthenticatedAdminInspectionsRouteImport.update({
-    id: '/inspections',
-    path: '/inspections',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
-  } as any)
 const AuthenticatedAdminListingsRoute =
   AuthenticatedAdminListingsRouteImport.update({
     id: '/listings',
@@ -338,6 +333,18 @@ const AuthenticatedAccountListingsNewRoute =
     path: '/listings/new',
     getParentRoute: () => AuthenticatedAccountRouteRoute,
   } as any)
+const AuthenticatedAdminInspectionsIndexRoute =
+  AuthenticatedAdminInspectionsIndexRouteImport.update({
+    id: '/inspections/',
+    path: '/inspections/',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminInspectionsInspectionIdRoute =
+  AuthenticatedAdminInspectionsInspectionIdRouteImport.update({
+    id: '/inspections/$inspectionId',
+    path: '/inspections/$inspectionId',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedFieldInspectionsInspectionIdRoute =
   AuthenticatedFieldInspectionsInspectionIdRouteImport.update({
     id: '/inspections/$inspectionId',
@@ -378,7 +385,6 @@ export interface FileRoutesByFullPath {
   '/admin/appointments': typeof AuthenticatedAdminAppointmentsRoute
   '/admin/content': typeof AuthenticatedAdminContentRoute
   '/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
-  '/admin/inspections': typeof AuthenticatedAdminInspectionsRoute
   '/admin/listings': typeof AuthenticatedAdminListingsRoute
   '/admin/partners': typeof AuthenticatedAdminPartnersRoute
   '/admin/payments': typeof AuthenticatedAdminPaymentsRoute
@@ -403,10 +409,12 @@ export interface FileRoutesByFullPath {
   '/listings/': typeof SiteListingsIndexRoute
   '/account/listings/$listingId': typeof AuthenticatedAccountListingsListingIdRoute
   '/account/listings/new': typeof AuthenticatedAccountListingsNewRoute
+  '/admin/inspections/$inspectionId': typeof AuthenticatedAdminInspectionsInspectionIdRoute
   '/field/inspections/$inspectionId': typeof AuthenticatedFieldInspectionsInspectionIdRoute
   '/check/result/$reportId': typeof ReportCheckResultReportIdRoute
   '/inspection/confirmation/$inspectionId': typeof SiteInspectionConfirmationInspectionIdRoute
   '/account/listings/': typeof AuthenticatedAccountListingsIndexRoute
+  '/admin/inspections/': typeof AuthenticatedAdminInspectionsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof SiteIndexRoute
@@ -426,7 +434,6 @@ export interface FileRoutesByTo {
   '/admin/appointments': typeof AuthenticatedAdminAppointmentsRoute
   '/admin/content': typeof AuthenticatedAdminContentRoute
   '/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
-  '/admin/inspections': typeof AuthenticatedAdminInspectionsRoute
   '/admin/listings': typeof AuthenticatedAdminListingsRoute
   '/admin/partners': typeof AuthenticatedAdminPartnersRoute
   '/admin/payments': typeof AuthenticatedAdminPaymentsRoute
@@ -451,10 +458,12 @@ export interface FileRoutesByTo {
   '/listings': typeof SiteListingsIndexRoute
   '/account/listings/$listingId': typeof AuthenticatedAccountListingsListingIdRoute
   '/account/listings/new': typeof AuthenticatedAccountListingsNewRoute
+  '/admin/inspections/$inspectionId': typeof AuthenticatedAdminInspectionsInspectionIdRoute
   '/field/inspections/$inspectionId': typeof AuthenticatedFieldInspectionsInspectionIdRoute
   '/check/result/$reportId': typeof ReportCheckResultReportIdRoute
   '/inspection/confirmation/$inspectionId': typeof SiteInspectionConfirmationInspectionIdRoute
   '/account/listings': typeof AuthenticatedAccountListingsIndexRoute
+  '/admin/inspections': typeof AuthenticatedAdminInspectionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -482,7 +491,6 @@ export interface FileRoutesById {
   '/_authenticated/admin/appointments': typeof AuthenticatedAdminAppointmentsRoute
   '/_authenticated/admin/content': typeof AuthenticatedAdminContentRoute
   '/_authenticated/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
-  '/_authenticated/admin/inspections': typeof AuthenticatedAdminInspectionsRoute
   '/_authenticated/admin/listings': typeof AuthenticatedAdminListingsRoute
   '/_authenticated/admin/partners': typeof AuthenticatedAdminPartnersRoute
   '/_authenticated/admin/payments': typeof AuthenticatedAdminPaymentsRoute
@@ -507,10 +515,12 @@ export interface FileRoutesById {
   '/_site/listings/': typeof SiteListingsIndexRoute
   '/_authenticated/account/listings/$listingId': typeof AuthenticatedAccountListingsListingIdRoute
   '/_authenticated/account/listings/new': typeof AuthenticatedAccountListingsNewRoute
+  '/_authenticated/admin/inspections/$inspectionId': typeof AuthenticatedAdminInspectionsInspectionIdRoute
   '/_authenticated/field/inspections/$inspectionId': typeof AuthenticatedFieldInspectionsInspectionIdRoute
   '/_report/check/result/$reportId': typeof ReportCheckResultReportIdRoute
   '/_site/inspection/confirmation/$inspectionId': typeof SiteInspectionConfirmationInspectionIdRoute
   '/_authenticated/account/listings/': typeof AuthenticatedAccountListingsIndexRoute
+  '/_authenticated/admin/inspections/': typeof AuthenticatedAdminInspectionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -535,7 +545,6 @@ export interface FileRouteTypes {
     | '/admin/appointments'
     | '/admin/content'
     | '/admin/feedback'
-    | '/admin/inspections'
     | '/admin/listings'
     | '/admin/partners'
     | '/admin/payments'
@@ -560,10 +569,12 @@ export interface FileRouteTypes {
     | '/listings/'
     | '/account/listings/$listingId'
     | '/account/listings/new'
+    | '/admin/inspections/$inspectionId'
     | '/field/inspections/$inspectionId'
     | '/check/result/$reportId'
     | '/inspection/confirmation/$inspectionId'
     | '/account/listings/'
+    | '/admin/inspections/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -583,7 +594,6 @@ export interface FileRouteTypes {
     | '/admin/appointments'
     | '/admin/content'
     | '/admin/feedback'
-    | '/admin/inspections'
     | '/admin/listings'
     | '/admin/partners'
     | '/admin/payments'
@@ -608,10 +618,12 @@ export interface FileRouteTypes {
     | '/listings'
     | '/account/listings/$listingId'
     | '/account/listings/new'
+    | '/admin/inspections/$inspectionId'
     | '/field/inspections/$inspectionId'
     | '/check/result/$reportId'
     | '/inspection/confirmation/$inspectionId'
     | '/account/listings'
+    | '/admin/inspections'
   id:
     | '__root__'
     | '/_authenticated'
@@ -638,7 +650,6 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/appointments'
     | '/_authenticated/admin/content'
     | '/_authenticated/admin/feedback'
-    | '/_authenticated/admin/inspections'
     | '/_authenticated/admin/listings'
     | '/_authenticated/admin/partners'
     | '/_authenticated/admin/payments'
@@ -663,10 +674,12 @@ export interface FileRouteTypes {
     | '/_site/listings/'
     | '/_authenticated/account/listings/$listingId'
     | '/_authenticated/account/listings/new'
+    | '/_authenticated/admin/inspections/$inspectionId'
     | '/_authenticated/field/inspections/$inspectionId'
     | '/_report/check/result/$reportId'
     | '/_site/inspection/confirmation/$inspectionId'
     | '/_authenticated/account/listings/'
+    | '/_authenticated/admin/inspections/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -860,13 +873,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminFeedbackRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
-    '/_authenticated/admin/inspections': {
-      id: '/_authenticated/admin/inspections'
-      path: '/inspections'
-      fullPath: '/admin/inspections'
-      preLoaderRoute: typeof AuthenticatedAdminInspectionsRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
     '/_authenticated/admin/listings': {
       id: '/_authenticated/admin/listings'
       path: '/listings'
@@ -1028,6 +1034,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAccountListingsNewRouteImport
       parentRoute: typeof AuthenticatedAccountRouteRoute
     }
+    '/_authenticated/admin/inspections/': {
+      id: '/_authenticated/admin/inspections/'
+      path: '/inspections'
+      fullPath: '/admin/inspections/'
+      preLoaderRoute: typeof AuthenticatedAdminInspectionsIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/inspections/$inspectionId': {
+      id: '/_authenticated/admin/inspections/$inspectionId'
+      path: '/inspections/$inspectionId'
+      fullPath: '/admin/inspections/$inspectionId'
+      preLoaderRoute: typeof AuthenticatedAdminInspectionsInspectionIdRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/field/inspections/$inspectionId': {
       id: '/_authenticated/field/inspections/$inspectionId'
       path: '/inspections/$inspectionId'
@@ -1094,7 +1114,6 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminAppointmentsRoute: typeof AuthenticatedAdminAppointmentsRoute
   AuthenticatedAdminContentRoute: typeof AuthenticatedAdminContentRoute
   AuthenticatedAdminFeedbackRoute: typeof AuthenticatedAdminFeedbackRoute
-  AuthenticatedAdminInspectionsRoute: typeof AuthenticatedAdminInspectionsRoute
   AuthenticatedAdminListingsRoute: typeof AuthenticatedAdminListingsRoute
   AuthenticatedAdminPartnersRoute: typeof AuthenticatedAdminPartnersRoute
   AuthenticatedAdminPaymentsRoute: typeof AuthenticatedAdminPaymentsRoute
@@ -1104,6 +1123,8 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminSmartCheckRoute: typeof AuthenticatedAdminSmartCheckRoute
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
+  AuthenticatedAdminInspectionsInspectionIdRoute: typeof AuthenticatedAdminInspectionsInspectionIdRoute
+  AuthenticatedAdminInspectionsIndexRoute: typeof AuthenticatedAdminInspectionsIndexRoute
 }
 
 const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren =
@@ -1112,7 +1133,6 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminAppointmentsRoute: AuthenticatedAdminAppointmentsRoute,
     AuthenticatedAdminContentRoute: AuthenticatedAdminContentRoute,
     AuthenticatedAdminFeedbackRoute: AuthenticatedAdminFeedbackRoute,
-    AuthenticatedAdminInspectionsRoute: AuthenticatedAdminInspectionsRoute,
     AuthenticatedAdminListingsRoute: AuthenticatedAdminListingsRoute,
     AuthenticatedAdminPartnersRoute: AuthenticatedAdminPartnersRoute,
     AuthenticatedAdminPaymentsRoute: AuthenticatedAdminPaymentsRoute,
@@ -1122,6 +1142,10 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminSmartCheckRoute: AuthenticatedAdminSmartCheckRoute,
     AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
+    AuthenticatedAdminInspectionsInspectionIdRoute:
+      AuthenticatedAdminInspectionsInspectionIdRoute,
+    AuthenticatedAdminInspectionsIndexRoute:
+      AuthenticatedAdminInspectionsIndexRoute,
   }
 
 const AuthenticatedAdminRouteRouteWithChildren =

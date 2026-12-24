@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
+import { privateDraftKey } from '@/lib/session-drafts';
 import { buildAccessToken, buildSession } from '@/test/factories/auth';
 import { signOut } from './api/auth.api';
 import { useAuth } from './auth-context';
@@ -42,6 +43,7 @@ function renderAuthProvider() {
 describe('AuthProvider', () => {
   afterEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('gives the admin role from the claim in the stored session', async () => {
@@ -102,5 +104,22 @@ describe('AuthProvider', () => {
       expect(screen.getByRole('status', { name: 'user' })).toHaveTextContent('signed-out');
     });
     expect(queryClient.getQueryCache().getAll()).toEqual([]);
+  });
+
+  it('clears only the private drafts of this tab on sign-out', async () => {
+    storeSession(buildSession({ access_token: buildAccessToken() }));
+    sessionStorage.setItem(privateDraftKey('notes'), 'Refă poza');
+    sessionStorage.setItem('map-view', 'kept');
+    renderAuthProvider();
+    expect(await screen.findByRole('status', { name: 'user' })).toHaveTextContent(
+      'ana.ro@example.test',
+    );
+
+    await signOut();
+
+    await waitFor(() => {
+      expect(sessionStorage.getItem(privateDraftKey('notes'))).toBeNull();
+    });
+    expect(sessionStorage.getItem('map-view')).toBe('kept');
   });
 });
