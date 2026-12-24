@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { NavigationIcon } from 'lucide-react';
 import { useId, useState } from 'react';
@@ -7,7 +7,9 @@ import { SegmentedControl } from '@/components/forms/segmented-control';
 import { EmptyState } from '@/components/layout/empty-state';
 import { StatCard } from '@/components/report/stat-card';
 import { Button } from '@/components/ui/button';
+import { useNow } from '@/hooks/use-now';
 import { formatDate, formatNumber } from '@/i18n/format';
+import { bucharestDay, bucharestInstant } from '@/lib/bucharest-time';
 import { inspectionQueries } from '../api/inspections.queries';
 import { useAgendaText } from '../hooks/use-agenda-text';
 import { AGENDA_DAYS, type AgendaInspection } from '../inspection.types';
@@ -24,12 +26,23 @@ import { AgendaContact } from './agenda-contact';
 
 const route = getRouteApi('/_authenticated/field/');
 
+function agendaOf(day: string) {
+  return inspectionQueries.agenda(agendaRange(bucharestInstant(day)));
+}
+
 export function AgendaPage() {
   const { t } = useTranslation('inspections');
   const { day } = route.useSearch();
   const navigate = route.useNavigate();
-  const [now] = useState(() => new Date());
-  const { data: inspections } = useSuspenseQuery(inspectionQueries.agenda(agendaRange(now)));
+  const now = useNow();
+  const today = bucharestDay(now);
+  const [loadedDay, setLoadedDay] = useState(today);
+  const loaded = useSuspenseQuery(agendaOf(loadedDay));
+  const current = useQuery(agendaOf(today));
+  if (current.data && loadedDay !== today) {
+    setLoadedDay(today);
+  }
+  const inspections = current.data ?? loaded.data;
   const shown = inspectionsOn(inspections, day, now);
   const next = nextInspection(inspections, now);
   const bounds = agendaDayBounds(day, now);
