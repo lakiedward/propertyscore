@@ -1,15 +1,16 @@
 import { useIsMutating } from '@tanstack/react-query';
-import { ArrowUpIcon, SendIcon } from 'lucide-react';
+import { SendIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { inspectionEditKeys, useCheckBeforeSending } from '../api/field-inspection.queries';
 import type { SendCheck, Workspace } from '../field-inspection.types';
-import { missingPublication } from '../field-inspection.utils';
+import { isRequestReplaced, missingPublication } from '../field-inspection.utils';
 import { OwnerConfirmDialog } from './owner-confirm-dialog';
 import { ResubmitDialog, type Resubmission } from './resubmit-dialog';
 import { SendNotice } from './send-notice';
+import { ShowRequestButton } from './show-request-button';
 
 type SendActionsProps = {
   workspace: Workspace;
@@ -18,6 +19,8 @@ type SendActionsProps = {
   unsavedNumber: string | undefined;
   describedBy: string | undefined;
   resubmit: Resubmission;
+  isSendPressed: boolean;
+  onSendPressedChange: (isPressed: boolean) => void;
   onShowRequest: (() => void) | null;
 };
 
@@ -28,6 +31,8 @@ export function SendActions({
   unsavedNumber,
   describedBy,
   resubmit,
+  isSendPressed,
+  onSendPressedChange,
   onShowRequest,
 }: SendActionsProps) {
   const { t } = useTranslation('fieldInspection');
@@ -50,6 +55,7 @@ export function SendActions({
   const startSending = () => {
     setHeld(null);
     resubmit.onReset();
+    onSendPressedChange(true);
     check.mutate(
       { requestedAt: isRequested ? inspection.changes_requested_at : null, seenScore: score },
       {
@@ -61,6 +67,9 @@ export function SendActions({
             setHeld(result);
           }
         },
+        onSettled: (result, error) => {
+          onSendPressedChange(isRequestReplaced(result, error));
+        },
       },
     );
   };
@@ -71,10 +80,7 @@ export function SendActions({
         <Alert tone="warning" role="status">
           <AlertDescription className="text-foreground">{t('changes.another')}</AlertDescription>
         </Alert>
-        <Button type="button" className="w-full" onClick={onShowRequest}>
-          <ArrowUpIcon aria-hidden />
-          {t('changes.show')}
-        </Button>
+        <ShowRequestButton shouldFocus={isSendPressed} onClick={onShowRequest} />
       </>
     );
   }

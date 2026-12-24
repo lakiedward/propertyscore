@@ -28,6 +28,13 @@ export function SendNotice({ held, score, unsavedMessage }: SendNoticeProps) {
       </Alert>
     );
   }
+  if (held?.status === 'requestUnread') {
+    return (
+      <Alert tone="error">
+        <AlertDescription>{t('changes.unread')}</AlertDescription>
+      </Alert>
+    );
+  }
   if (held?.status === 'changed' && isSameShownScore(held.to, score)) {
     return (
       <Alert tone="warning">

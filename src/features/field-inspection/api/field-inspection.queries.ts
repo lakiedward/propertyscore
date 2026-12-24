@@ -53,6 +53,8 @@ import {
 
 const FILE_URL_STALE_MS = 1_800_000;
 
+const REQUEST_READ_TIMEOUT_MS = 15_000;
+
 const SAVE_ANSWER_KEY = ['field-inspection', 'save-answer'] as const;
 
 const ADD_MEDIA_KEY = ['field-inspection', 'add-media'] as const;
@@ -347,12 +349,13 @@ export function useSaveAnswer(
   inspectionId: string,
   questionId: string,
   requestedAt: string | null,
-  changedMessage: string,
+  messages: { changed: string; lost: string },
 ) {
   const queryClient = useQueryClient();
   const workspaceKey = fieldInspectionQueries.workspace(inspectionId).queryKey;
   const unsavedKey = fieldInspectionQueries.unsavedAnswers(inspectionId).queryKey;
   const unsavedAnswer = () => queryClient.getQueryData(unsavedKey)?.[questionId];
+  const sayLost = () => toast.warning(messages.lost, { id: `answer-lost-${questionId}` });
 
   const { mutate } = useMutation({
     mutationKey: [...SAVE_ANSWER_KEY, inspectionId],
@@ -395,9 +398,18 @@ export function useSaveAnswer(
       confirmSave(queryClient, inspectionId, questionId, changeId, saved);
     },
     onError: (error, _input, context) => {
-      if (markFailedSave(queryClient, inspectionId, questionId, context?.changeId, error)) {
+      const isLatest = markFailedSave(
+        queryClient,
+        inspectionId,
+        questionId,
+        context?.changeId,
+        error,
+      );
+      if (hasReason(error, 'review_request_changed')) {
+        sayLost();
+      } else if (isLatest) {
         if (hasReason(error, 'answer_changed_elsewhere')) {
-          toast.warning(changedMessage, { id: `answer-changed-${questionId}` });
+          toast.warning(messages.changed, { id: `answer-changed-${questionId}` });
         } else {
           showEditError(error);
         }
@@ -428,6 +440,7 @@ export function useSaveAnswer(
           ...current,
           [questionId]: nextChangeId(),
         }));
+        sayLost();
         return;
       }
       const entry = unsavedAnswer();
@@ -601,7 +614,7 @@ async function checkRequest(
   queryClient: QueryClient,
   inspectionId: string,
   requestedAt: string,
-): Promise<'same' | 'requestChanged' | 'unread'> {
+): Promise<'same' | 'requestChanged' | 'requestUnread'> {
   const query = fieldInspectionQueries.workspace(inspectionId);
   const openRequest = await getOpenRequest(inspectionId).catch(() => requestedAt);
   if (openRequest === requestedAt) {
@@ -609,10 +622,17 @@ async function checkRequest(
   }
   try {
     await queryClient.cancelQueries({ queryKey: query.queryKey });
-    await queryClient.query({ ...query, staleTime: 0, retry: false, networkMode: 'always' });
+    await Promise.race([
+      queryClient.query({ ...query, staleTime: 0, retry: false, networkMode: 'always' }),
+      new Promise((_resolve, reject) => {
+        setTimeout(() => {
+          reject(new AppError('network', 'Reading the new request took too long'));
+        }, REQUEST_READ_TIMEOUT_MS);
+      }),
+    ]);
     return 'requestChanged';
   } catch {
-    return 'unread';
+    return 'requestUnread';
   }
 }
 

@@ -166,6 +166,8 @@
     "textAt": "Administratorul a cerut completări pe {{date}}.",
     "another": "Administratorul a trimis o cerere nouă. Citește-o înainte să retrimiți inspecția.",
     "show": "Vezi cererea nouă",
+    "lostNow": "Administratorul a trimis o cerere nouă. Ce ai schimbat la întrebarea {{number}} nu s-a păstrat.",
+    "unread": "Cererea s-a schimbat, dar nu am putut-o încărca. Inspecția nu a fost trimisă. Verifică internetul și încearcă din nou.",
     "lost": "Ce nu se salvase la cererea anterioară nu s-a păstrat. Întrebări de verificat: {{numbers}}.",
     "question": "Întrebarea {{number}}",
     "general": "Observație generală",

@@ -455,6 +455,7 @@ describe('sending while something else changes', { timeout: 20_000 }, () => {
     await user.click(await screen.findByRole('button', { name: ro.resubmit.action }));
 
     const show = await screen.findByRole('button', { name: ro.changes.show });
+    expect(show).toHaveFocus();
     expect(screen.getByText(ro.changes.another)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: ro.resubmit.action })).not.toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
@@ -486,6 +487,10 @@ describe('sending while something else changes', { timeout: 20_000 }, () => {
     await readAgain();
 
     expect(await screen.findByText(lostAt('01'))).toBeInTheDocument();
+    expect(
+      await screen.findByText(ro.changes.lostNow.replace('{{number}}', '01')),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: ro.changes.show })).not.toHaveFocus();
     await new Promise((resolve) => {
       setTimeout(resolve, 1000);
     });
@@ -531,6 +536,24 @@ describe('sending while something else changes', { timeout: 20_000 }, () => {
     expect(submissions).toEqual([]);
   });
 
+  it('says that the changed request could not be loaded, then shows it on the next try', async () => {
+    const { user, network, changeInspection, submissions } = await openQuestion({
+      overrides: REQUESTED,
+    });
+    await screen.findByText('10,0');
+    changeInspection({ ...REQUESTED, changes_requested_at: OTHER_REQUEST_AT });
+    network.answers = false;
+
+    await user.click(await screen.findByRole('button', { name: ro.resubmit.action }));
+    expect(await screen.findByText(ro.changes.unread, {}, { timeout: 10_000 })).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+    network.answers = true;
+    await user.click(screen.getByRole('button', { name: ro.resubmit.action }));
+    expect(await screen.findByRole('button', { name: ro.changes.show })).toBeInTheDocument();
+    expect(submissions).toEqual([]);
+  });
+
   it('shows another request that arrives while the confirmation is open', async () => {
     const { user, changeInspection, submissions } = await openQuestion({ overrides: REQUESTED });
     await screen.findByText('10,0');
@@ -540,8 +563,11 @@ describe('sending while something else changes', { timeout: 20_000 }, () => {
 
     await user.click(within(dialog).getByRole('button', { name: ro.resubmit.action }));
 
-    expect(await screen.findByRole('button', { name: ro.changes.show })).toBeInTheDocument();
+    const show = await screen.findByRole('button', { name: ro.changes.show });
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(show).toHaveFocus();
+    });
     expect(submissions).toEqual([]);
   });
 
@@ -553,6 +579,9 @@ describe('sending while something else changes', { timeout: 20_000 }, () => {
     await user.click(option(ro.question.answers.problem));
 
     expect(await screen.findByRole('button', { name: ro.changes.show })).toBeInTheDocument();
+    expect(
+      await screen.findByText(ro.changes.lostNow.replace('{{number}}', '01')),
+    ).toBeInTheDocument();
     expect(store.rowOf('wq1').answer).toBe('good');
     await waitFor(() => {
       expect(option(ro.question.answers.good)).toBeChecked();

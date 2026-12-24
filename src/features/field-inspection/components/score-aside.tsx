@@ -30,6 +30,8 @@ type ScoreAsideProps = {
   onRetryProgress: () => void;
   language: string;
   resubmit: Resubmission;
+  isSendPressed: boolean;
+  onSendPressedChange: (isPressed: boolean) => void;
   onShowRequest: (() => void) | null;
 };
 
@@ -42,6 +44,8 @@ export function ScoreAside({
   onRetryProgress,
   language,
   resubmit,
+  isSendPressed,
+  onSendPressedChange,
   onShowRequest,
 }: ScoreAsideProps) {
   const { t } = useTranslation('fieldInspection');
@@ -223,6 +227,8 @@ export function ScoreAside({
           unsavedNumber={firstUnsaved?.question.number}
           describedBy={describedBy}
           resubmit={resubmit}
+          isSendPressed={isSendPressed}
+          onSendPressedChange={onSendPressedChange}
           onShowRequest={onShowRequest}
         />
       ) : null}

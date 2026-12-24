@@ -110,12 +110,10 @@ export function QuestionCard({
   const baseId = useId();
   const photoInput = useRef<HTMLInputElement>(null);
   const videoInput = useRef<HTMLInputElement>(null);
-  const saveAnswer = useSaveAnswer(
-    inspectionId,
-    question.id,
-    requestedAt,
-    t('question.changed.toast', { number: question.number }),
-  );
+  const saveAnswer = useSaveAnswer(inspectionId, question.id, requestedAt, {
+    changed: t('question.changed.toast', { number: question.number }),
+    lost: t('changes.lostNow', { number: question.number }),
+  });
   const addMedia = useAddMedia(inspectionId);
   const removeMedia = useRemoveMedia(inspectionId);
   const current = (isEditable ? unsaved?.answer : null) ?? answer?.answer ?? null;

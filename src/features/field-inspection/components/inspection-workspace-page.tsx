@@ -14,6 +14,7 @@ import { groupQuestionsByCategory } from '@/lib/question-numbering';
 import {
   answerOf,
   firstQuestionWith,
+  isRequestReplaced,
   isWorkspaceEditable,
   splitReviewNotes,
 } from '../field-inspection.utils';
@@ -57,6 +58,7 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
     isRequested ? inspection.changes_requested_at : null,
   );
   const [hasUnreadRequest, setHasUnreadRequest] = useState(false);
+  const [isSendPressed, setIsSendPressed] = useState(false);
   const requestRef = useRef<HTMLElement>(null);
   const resubmit = useResubmitInspection(inspectionId);
   const isResubmitting = useRef(false);
@@ -68,6 +70,9 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
     setHasUnreadRequest(true);
   }
   const isWithdrawn = !isRequested && seenRequestAt !== null && !isResubmitted;
+  if (isWithdrawn && isSendPressed) {
+    setIsSendPressed(false);
+  }
   const withdrawnMessage = isWithdrawn ? t('withdrawn.text') : null;
   useEffect(() => {
     if (withdrawnMessage !== null) {
@@ -172,10 +177,13 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
             void progress.refetch();
           }}
           language={language}
+          isSendPressed={isSendPressed}
+          onSendPressedChange={setIsSendPressed}
           onShowRequest={
             isRequested && hasUnreadRequest
               ? () => {
                   setHasUnreadRequest(false);
+                  setIsSendPressed(false);
                   requestRef.current?.focus({ preventScroll: true });
                   requestRef.current?.scrollIntoView();
                 }
@@ -190,6 +198,7 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
                 return;
               }
               isResubmitting.current = true;
+              setIsSendPressed(true);
               resubmit.mutate(
                 { requestedAt: inspection.changes_requested_at, seenScore },
                 {
@@ -200,8 +209,9 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
                       onHeld(result);
                     }
                   },
-                  onSettled: () => {
+                  onSettled: (result, error) => {
                     isResubmitting.current = false;
+                    setIsSendPressed(isRequestReplaced(result, error));
                   },
                 },
               );
