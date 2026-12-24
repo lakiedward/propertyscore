@@ -40,7 +40,7 @@ export function AgendaPage() {
     <div className="flex flex-col gap-5">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <NextInspection inspection={next} now={now} />
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-2 min-[360px]:gap-3">
           {AGENDA_DAYS.map((statDay) => (
             <StatCard
               key={statDay}
@@ -48,6 +48,7 @@ export function AgendaPage() {
               label={t(`agenda.days.${statDay}`)}
               value={formatNumber(inspectionsOn(inspections, statDay, now).length)}
               hint={t('agenda.statUnit')}
+              className="px-1.5 min-[360px]:px-4"
             />
           ))}
         </div>

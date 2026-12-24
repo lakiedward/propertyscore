@@ -73,7 +73,7 @@ import { ListingsFilterDialog } from './listings-filter-dialog';
 import { ListingsMapFilters } from './listings-map-filters';
 import { ShownCountPill } from './shown-count-pill';
 
-const SHOW_ON_MAP_ZOOM = 16;
+const SHOW_ON_MAP_ZOOM = 15;
 
 const PRICE_STEP = { sale: 1000, rent: 1 } as const satisfies Record<ListingTransaction, number>;
 

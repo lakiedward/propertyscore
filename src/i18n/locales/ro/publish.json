@@ -111,7 +111,7 @@
         "title": "Adresă și pin",
         "text": "Adresa exactă nu apare în anunț. Publicul vede strada fără număr și zona.",
         "points": ["Pinul pe clădirea corectă", "Cerc public de aproximativ 300 m"],
-        "tip": "Pinul corect aduce distanțele corecte pe anunț."
+        "tip": "Pune pinul pe clădire: din el se calculează zona arătată în anunț."
       },
       "contact": {
         "title": "Contact și publicare",
