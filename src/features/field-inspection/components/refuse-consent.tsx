@@ -13,6 +13,7 @@ import { useErrorMessage } from '@/i18n/error-message';
 import { formatDateTime } from '@/i18n/format';
 import { bucharestDay, canStartAt, startWindowOpensAt } from '@/lib/bucharest-time';
 import { startInspectionKey } from '../api/field-inspection.queries';
+import { noAccessKey } from '../api/no-access.queries';
 import {
   refuseConsentKey,
   useForgetVisit,
@@ -33,7 +34,6 @@ export function RefuseConsent({ inspection, now }: RefuseConsentProps) {
   const errorMessage = useErrorMessage();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const titleId = useId();
   const formId = useId();
   const noteId = useId();
   const noteHintId = useId();
@@ -41,6 +41,7 @@ export function RefuseConsent({ inspection, now }: RefuseConsentProps) {
   const [note, setNote] = useState('');
   const [failure, setFailure] = useState<string | null>(null);
   const isSigning = useIsMutating({ mutationKey: startInspectionKey(inspection.id) }) > 0;
+  const isMarking = useIsMutating({ mutationKey: noAccessKey(inspection.id) }) > 0;
   const refuse = useRefuseConsent(inspection);
   const forgetVisit = useForgetVisit(inspection.id);
   const isPossible = canStartAt(inspection.starts_at, now);
@@ -89,7 +90,8 @@ export function RefuseConsent({ inspection, now }: RefuseConsentProps) {
   const handleRefuse = async () => {
     const isBusy =
       queryClient.isMutating({ mutationKey: refuseConsentKey(inspection.id) }) > 0 ||
-      queryClient.isMutating({ mutationKey: startInspectionKey(inspection.id) }) > 0;
+      queryClient.isMutating({ mutationKey: startInspectionKey(inspection.id) }) > 0 ||
+      queryClient.isMutating({ mutationKey: noAccessKey(inspection.id) }) > 0;
     if (isBusy) {
       return;
     }
@@ -98,13 +100,7 @@ export function RefuseConsent({ inspection, now }: RefuseConsentProps) {
   };
 
   return (
-    <section
-      aria-labelledby={titleId}
-      className="flex flex-col gap-2 border-t border-border-subtle pt-4 @3xl:col-span-full"
-    >
-      <h3 id={titleId} className="text-base font-bold">
-        {t('refuse.title')}
-      </h3>
+    <div className="mt-1.5 flex flex-col gap-2 border-t border-border-subtle pt-4">
       <p className="text-small text-muted-foreground">
         {isPastDay
           ? t('refuse.past')
@@ -133,7 +129,7 @@ export function RefuseConsent({ inspection, now }: RefuseConsentProps) {
             type="button"
             variant="outlineDestructive"
             className="w-full self-start sm:w-auto"
-            disabled={!isPossible || isSigning}
+            disabled={!isPossible || isSigning || isMarking}
           >
             <CircleSlashIcon aria-hidden />
             {t('refuse.open')}
@@ -172,6 +168,6 @@ export function RefuseConsent({ inspection, now }: RefuseConsentProps) {
           )}
         </form>
       </ConfirmDialog>
-    </section>
+    </div>
   );
 }

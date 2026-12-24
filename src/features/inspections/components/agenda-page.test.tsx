@@ -80,6 +80,47 @@ describe('AgendaPage', { timeout: 20_000 }, () => {
     expect(within(inProgress).getByRole('link', { name: ro.agenda.continue })).toBeInTheDocument();
   });
 
+  it('shows a visit marked without access and starts with the next one', async () => {
+    vi.setSystemTime(new Date(2026, 10, 24, 10, 0));
+    const marked = buildAgendaInspection({
+      address_text: 'Str. Școlii 12',
+      starts_at: at(24, 9, 30),
+      ends_at: at(24, 11, 30),
+      access_reported_at: at(24, 9, 50),
+      access_reason: 'nobody_answers',
+    });
+    const closed = buildAgendaInspection({
+      address_text: 'Str. Mureș 14',
+      starts_at: at(24, 9, 45),
+      ends_at: at(24, 11, 45),
+      access_reported_at: at(24, 9, 55),
+      access_reason: 'told_cancelled',
+    });
+    const next = buildAgendaInspection({
+      address_text: 'Calea Aradului 52',
+      starts_at: at(24, 10, 30),
+      ends_at: at(24, 12, 30),
+    });
+    server.use(agendaResponse([marked, closed, next]));
+    await renderAppRoute('/field', { auth: signedInAs('inspector') });
+
+    const card = await screen.findByRole('article', { name: 'Str. Școlii 12' });
+    expect(within(card).getByText(ro.agenda.inReview)).toBeInTheDocument();
+    expect(within(card).getByText(ro.agenda.noAccess)).toBeInTheDocument();
+    expect(within(card).queryByRole('link', { name: ro.agenda.start })).not.toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: ro.agenda.openVisit })).toHaveAttribute(
+      'href',
+      `/field/inspections/${marked.id}`,
+    );
+    expect(
+      within(screen.getByRole('article', { name: 'Str. Mureș 14' })).getByText(ro.agenda.notHeld),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: ro.agenda.next.start })).toHaveAttribute(
+      'href',
+      `/field/inspections/${next.id}`,
+    );
+  });
+
   it('keeps unfinished work above the day list, whatever day is chosen', async () => {
     const sentBack = buildAgendaInspection({
       address_text: 'Str. Mureș 14',

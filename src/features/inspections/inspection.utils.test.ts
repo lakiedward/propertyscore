@@ -60,6 +60,18 @@ describe('inspection.utils', () => {
     expect(nextInspection([next], NOW, bucharestDate(2026, 10, 25))).toBeUndefined();
   });
 
+  it('leaves a visit marked without access out of what comes next', () => {
+    const now = new Date('2026-11-24T08:00:00.000Z');
+    const marked = buildAgendaInspection({ access_reported_at: '2026-11-24T07:50:00.000Z' });
+    const next = buildAgendaInspection({
+      starts_at: '2026-11-24T10:00:00.000Z',
+      ends_at: '2026-11-24T12:00:00.000Z',
+    });
+    expect(nextInspection([marked, next], now)).toBe(next);
+    expect(currentInspectionOf([marked, next], now)).toBe(next);
+    expect(currentInspectionOf([marked], now)).toBeUndefined();
+  });
+
   describe('unfinished work', () => {
     const startedToday = buildAgendaInspection({ status: 'in_progress', starts_at: at(24, 13) });
     const assignedToday = buildAgendaInspection({ starts_at: at(24, 9) });

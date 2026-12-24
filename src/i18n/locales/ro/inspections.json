@@ -45,6 +45,10 @@
       "week": "Nu ai inspecții în această săptămână",
       "next": "Următoarea: {{when}}, {{address}}."
     },
+    "inReview": "În verificare",
+    "noAccess": "Fără acces, în verificare la administrator",
+    "notHeld": "Vizita nu a avut loc, în verificare la administrator",
+    "openVisit": "Deschide",
     "startsFrom": "de la {{time}}",
     "inProgress": "În lucru · {{answered}}/{{total}}",
     "continue": "Continuă",

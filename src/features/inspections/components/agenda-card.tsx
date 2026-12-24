@@ -20,6 +20,7 @@ export function AgendaCard({ inspection, showsDay, now }: AgendaCardProps) {
   const { t } = useTranslation('inspections');
   const { facts, access } = useAgendaText(inspection);
   const titleId = useId();
+  const isMarked = inspection.access_reported_at !== null;
   const isDone = inspection.status !== 'inspector_assigned' && inspection.status !== 'in_progress';
   const time = formatDate(
     inspection.starts_at,
@@ -51,14 +52,16 @@ export function AgendaCard({ inspection, showsDay, now }: AgendaCardProps) {
           </div>
           <span className="shrink-0 whitespace-nowrap">
             <InspectionStatusPill
-              status={inspection.status}
+              status={isMarked ? 'awaiting_reschedule' : inspection.status}
               label={
-                inspection.status === 'in_progress'
-                  ? t('agenda.inProgress', {
-                      answered: inspection.answered_count,
-                      total: inspection.question_count,
-                    })
-                  : undefined
+                isMarked
+                  ? t('agenda.inReview')
+                  : inspection.status === 'in_progress'
+                    ? t('agenda.inProgress', {
+                        answered: inspection.answered_count,
+                        total: inspection.question_count,
+                      })
+                    : undefined
               }
             />
           </span>
@@ -68,6 +71,16 @@ export function AgendaCard({ inspection, showsDay, now }: AgendaCardProps) {
             {inspection.address_text}
           </h3>
           <span className="text-small text-muted-foreground">{facts.join(' · ')}</span>
+          {isMarked ? (
+            <span className="text-small font-bold text-warning">
+              {t(
+                inspection.access_reason === 'told_cancelled' ||
+                  inspection.access_reason === 'unsafe'
+                  ? 'agenda.notHeld'
+                  : 'agenda.noAccess',
+              )}
+            </span>
+          ) : null}
         </div>
         <AgendaContact inspection={inspection} access={access} tone="light" />
       </div>

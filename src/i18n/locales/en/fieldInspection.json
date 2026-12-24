@@ -46,6 +46,69 @@
     "missingBoth_one": "{{count}} checkbox and the signature are missing",
     "missingBoth_other": "{{count}} checkboxes and the signature are missing"
   },
+  "early": {
+    "agreed": "The client agreed to start earlier",
+    "time": "Time the client agreed",
+    "hint": "The client has to agree, not only the person who opens the door. Tell them that once you start, they can no longer cancel from their account. If you do not have their number, call the administrator and enter the time they spoke to the client.",
+    "missing": "The client’s agreement to start earlier is missing"
+  },
+  "mark": {
+    "label": "The visit, after it was marked",
+    "noAccess": "No access, being checked by the administrator",
+    "notHeld": "Visit did not take place, being checked by the administrator",
+    "sentAt": "sent at {{time}}",
+    "withdraw": "I got in after all",
+    "withdrawn": "The mark was withdrawn. You can start.",
+    "notSent": "Not sent. The visit stays marked. Try again."
+  },
+  "noAccess": {
+    "open": "I have no access",
+    "arrived": "I’ve arrived",
+    "called": "I’ve just called",
+    "arrivedAt": "You arrived at {{time}}",
+    "calledAt": "You called at {{times}}",
+    "unsent": "not sent",
+    "evidence": "The administrator sees your arrival time and call times as a record of the visit.",
+    "opensAt": "From {{date}} you can record your arrival and missing access here.",
+    "reasonLabel": "What happened?",
+    "reasonMissing": "Choose a reason.",
+    "reason": {
+      "nobody_answers": "Nobody answers",
+      "entry_refused": "I am not allowed in",
+      "told_cancelled": "I was told the inspection is no longer taking place",
+      "nobody_can_sign": "Nobody here can sign",
+      "wrong_address": "Wrong address",
+      "wrong_phone": "Wrong phone number",
+      "unsafe": "Unsafe situation"
+    },
+    "toldBy": "Who told you?",
+    "toldByMissing": "Choose who told you.",
+    "told": {
+      "client": "The client",
+      "other": "Someone else"
+    },
+    "advice": {
+      "nobody_answers": "Call the administrator before you leave.",
+      "entry_refused": "If someone other than the client refused, call the administrator before you leave.",
+      "nobody_can_sign": "If a child opened the door, do not go in, do not ask them to sign and do not write down their details.",
+      "unsafe": "You do not have to wait. Go somewhere safe first, then send this."
+    },
+    "arrivalLabel": "What time did you arrive?",
+    "arrivalMissing": "Enter the time you arrived.",
+    "future": "The time cannot be in the future.",
+    "late": "The time you entered is more than 15 minutes after the visit time. If it is wrong, correct it. If the client accepted the delay by phone, tell the administrator.",
+    "fewCalls": "You recorded fewer than two calls since you arrived. The administrator will see this.",
+    "noteHint": "Write only what happened. No names, phone numbers or health information. {{count}} of {{max}} characters.",
+    "wait": "{{minutes}} min left to wait.",
+    "confirm": "I confirm that I had no access",
+    "confirmNotHeld": "I confirm that the visit did not take place",
+    "pending": "Sending…",
+    "notSent": "Not sent. Your entries stay on the screen while this page is open.",
+    "unknown": "We do not know if it was sent. Try again; it will not be recorded twice.",
+    "dayOver": "The day of the visit is over, so you can no longer send this from here. Call the administrator.",
+    "moved": "The visit was moved to {{date}}. The arrival and calls you recorded are no longer used. Call the administrator if you are at the address.",
+    "keptNote": "Your note, not sent"
+  },
   "refuse": {
     "title": "Can’t start?",
     "text": "If the owner does not agree with the text above, record the refusal here.",

@@ -82,7 +82,9 @@ export function nextInspection(
   const threshold = after ?? now;
   return inspections.find(
     (inspection) =>
-      inspection.status === 'inspector_assigned' && new Date(inspection.ends_at) > threshold,
+      inspection.status === 'inspector_assigned' &&
+      inspection.access_reported_at === null &&
+      new Date(inspection.ends_at) > threshold,
   );
 }
 
@@ -208,7 +210,10 @@ export function currentInspectionOf(
   const { toComplete } = splitAgenda(agenda, now);
   return (
     agenda.find((item) => item.status === 'in_progress' && isToday(item)) ??
-    agenda.find((item) => item.status === 'inspector_assigned' && isToday(item)) ??
+    agenda.find(
+      (item) =>
+        item.status === 'inspector_assigned' && item.access_reported_at === null && isToday(item),
+    ) ??
     toComplete.find((item) => item.status === 'in_progress') ??
     toComplete[0]
   );
