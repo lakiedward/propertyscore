@@ -982,7 +982,7 @@ isOneToOne: false
                            },
 "readable_inspection_files":
 { Args: { "p_paths": (string)[] }; Returns: string[]
-                            },
+                           },
 "record_client_call":
 { Args: { "p_outcome_id": string }; Returns: string
                            },
