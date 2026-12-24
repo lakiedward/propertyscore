@@ -570,6 +570,16 @@
     "reasonCount": "{{count}} of {{max}} characters",
     "saveUncertain": "We don’t know if it was saved. Check your connection and try again.",
     "visitChanged": "The visit has changed in the meantime. We reloaded the list.",
+    "late": {
+      "title": "Cancelled late, call the inspector",
+      "today": "today, {{time}}",
+      "tomorrow": "tomorrow, {{time}}",
+      "noPhone": "Inspector: {{name}} · No phone in the account",
+      "showAll": "Show all ({{count}})",
+      "showLess": "Show fewer",
+      "error": "We could not check the visits cancelled late.",
+      "staleError": "The list may be out of date. We could not check again."
+    },
     "cancelCode": {
       "client_cancelled": "Cancelled by the client",
       "cancelled_by_admin": "Cancelled by an administrator",

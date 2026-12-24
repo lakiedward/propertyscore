@@ -1,3 +1,4 @@
+import { BUCHAREST_TIME_ZONE } from '@/lib/bucharest-time';
 import { currentLocale, isLocale, type Locale } from './i18n';
 
 export type Currency = 'RON' | 'EUR';
@@ -37,6 +38,13 @@ export function formatDate(
 
 export function formatDateTime(value: Date | string): string {
   return formatDate(value, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+export function formatBucharestDate(
+  value: Date | string,
+  options: Intl.DateTimeFormatOptions = { dateStyle: 'medium' },
+): string {
+  return formatDate(value, { ...options, timeZone: BUCHAREST_TIME_ZONE });
 }
 
 export function formatRelative(value: Date | string, now: Date = new Date()): string {

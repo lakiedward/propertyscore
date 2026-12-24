@@ -12,6 +12,7 @@ import { inspectionQueries } from '../../api/inspections.queries';
 import { SCHEDULE_TABS, type ScheduleTab } from '../../inspection.types';
 import { AdminAvailability } from './admin-availability';
 import { CancelledVisits } from './cancelled-visits';
+import { LateCancellations } from './late-cancellations';
 import { MissedVisits } from './missed-visits';
 import { ScheduleCalendar } from './schedule-calendar';
 
@@ -75,6 +76,7 @@ export function AdminSchedulePage() {
           </TabsList>
         }
       />
+      <LateCancellations />
       {SCHEDULE_TABS.map((tab) => {
         const Content = TAB_CONTENT[tab];
         return (

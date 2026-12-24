@@ -25,6 +25,7 @@ import {
   getStartedWork,
   listCancelledInspections,
   listMissedInspections,
+  listRecentlyCancelledInspections,
   resolveMissedInspection,
 } from './missed-visits.api';
 import {
@@ -40,6 +41,8 @@ import {
 } from './schedule.api';
 
 const CITIES_STALE_MS = 3_600_000;
+
+const RECENT_CANCELLATIONS_MS = 60_000;
 
 export const inspectionQueries = {
   all: () => ['inspections'] as const,
@@ -108,6 +111,14 @@ export const inspectionQueries = {
         const loaded = pages.reduce((count, page) => count + page.items.length, 0);
         return loaded < lastPage.total ? loaded : undefined;
       },
+    }),
+  recentlyCancelled: () =>
+    queryOptions({
+      queryKey: [...inspectionQueries.scheduleAll(), 'recently-cancelled'],
+      queryFn: listRecentlyCancelledInspections,
+      networkMode: 'always',
+      staleTime: 0,
+      refetchInterval: RECENT_CANCELLATIONS_MS,
     }),
   startedWork: (inspectionId: string) =>
     queryOptions({

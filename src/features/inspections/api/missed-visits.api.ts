@@ -6,8 +6,11 @@ import type {
   MissedVisitCode,
   StartedWork,
 } from '../inspection.types';
+import { isBeforeLateWindow } from '../late-cancellations.utils';
 
 const CANCELLED_PAGE_SIZE = 20;
+
+const RECENT_PAGE_SIZE = 100;
 
 export async function listMissedInspections() {
   const { data, error } = await supabase.rpc('admin_missed_inspections', {});
@@ -16,14 +19,29 @@ export async function listMissedInspections() {
   return rows;
 }
 
-export async function listCancelledInspections(offset: number) {
+export async function listCancelledInspections(offset: number, limit = CANCELLED_PAGE_SIZE) {
   const { data, error } = await supabase.rpc('admin_cancelled_inspections', {
-    p_limit: CANCELLED_PAGE_SIZE,
+    p_limit: limit,
     p_offset: offset,
   });
   if (error) throw toAppError(error);
   const items: readonly CancelledInspection[] = data;
   return { items, total: items[0]?.total_count ?? 0 };
+}
+
+export async function listRecentlyCancelledInspections() {
+  const now = new Date();
+  const recent = new Map<string, CancelledInspection>();
+  for (let offset = 0; ; offset += RECENT_PAGE_SIZE) {
+    const { items, total } = await listCancelledInspections(offset, RECENT_PAGE_SIZE);
+    for (const visit of items) {
+      recent.set(visit.id, visit);
+    }
+    const oldest = items.at(-1);
+    if (!oldest || isBeforeLateWindow(oldest.cancelled_at, now) || offset + items.length >= total) {
+      return [...recent.values()];
+    }
+  }
 }
 
 export async function getVisitState(inspectionId: string) {
