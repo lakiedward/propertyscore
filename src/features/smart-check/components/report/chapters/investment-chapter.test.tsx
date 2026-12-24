@@ -31,6 +31,24 @@ function withArea(investment: Record<string, unknown>) {
   };
 }
 
+function historyReport(history: string | undefined, sale: string) {
+  return readyReport((investment) => {
+    const current = investment.sale as { source: object };
+    investment.sale = {
+      ...current,
+      median_eur_m2: 1963,
+      source: { ...current.source, source: sale },
+    };
+    investment.history = {
+      ...(history === undefined ? {} : { source: history }),
+      months: [
+        { period: '2026-08-01', median_eur_m2: 1678 },
+        { period: '2026-09-01', median_eur_m2: 1684 },
+      ],
+    };
+  });
+}
+
 describe('InvestmentChapter', () => {
   it('opens with the city price and says the chapter is context, not score', async () => {
     await renderWithProviders(<InvestmentChapter report={readyReport()} onOpenChapter={vi.fn()} />);
@@ -279,5 +297,63 @@ describe('InvestmentChapter', () => {
       locale,
     });
     expect(await screen.findByText(duration)).toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      'ro',
+      'imospot_index',
+      'apartamente_org_index',
+      'Graficul folosește altă sursă decât prețul de la începutul capitolului: apartamente.org, până în septembrie 2026. Prețul de la început vine din Indicele Imospot, noiembrie 2026. Cele două cifre nu se compară direct.',
+    ],
+    [
+      'ro',
+      'apartamente_org',
+      'imospot_index',
+      'Graficul folosește altă sursă decât prețul de la începutul capitolului: Indicele Imospot, până în septembrie 2026. Prețul de la început vine de la apartamente.org, noiembrie 2026. Cele două cifre nu se compară direct.',
+    ],
+    [
+      'en',
+      'imospot_index',
+      'apartamente_org_index',
+      'This chart uses a different source from the price at the start of the chapter: apartamente.org, up to September 2026. The price at the start comes from the Imospot Index, November 2026. The two figures are not directly comparable.',
+    ],
+    [
+      'en',
+      'apartamente_org',
+      'imospot_index',
+      'This chart uses a different source from the price at the start of the chapter: the Imospot Index, up to September 2026. The price at the start comes from apartamente.org, November 2026. The two figures are not directly comparable.',
+    ],
+  ] as const)(
+    'says in %s that the price comes from %s and the chart from %s',
+    async (locale, sale, history, note) => {
+      await renderWithProviders(
+        <InvestmentChapter report={historyReport(history, sale)} onOpenChapter={vi.fn()} />,
+        { locale },
+      );
+
+      expect(await screen.findByText(note)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
+        locale === 'ro' ? /1\.963 €/ : /€1,963/,
+      );
+    },
+  );
+
+  it.each([
+    ['the same source', 'imospot_index'],
+    ['an old report without the chart source', undefined],
+  ] as const)('leaves the source note out for %s', async (_case, history) => {
+    await renderWithProviders(
+      <InvestmentChapter
+        report={historyReport(history, 'imospot_index')}
+        onOpenChapter={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText('Din august, prețul cerut a urcat cu 6 €/m²'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Graficul folosește altă sursă/)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(/1\.963 €/);
   });
 });

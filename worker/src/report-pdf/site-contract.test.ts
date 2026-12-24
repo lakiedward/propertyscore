@@ -358,6 +358,95 @@ describe('report contract with the site', () => {
     expect(html.includes('inv-x1 dense')).toBe(dense);
   });
 
+  it.each([
+    ['small', [2000, 2020], ['25.6', '29.4']],
+    ['large', [2000, 2400], ['25.6', '64.0']],
+    ['missing', [2000, 2000], ['25.6', '25.6']],
+  ] as const)('draws a %s price difference at its real weight', async (_, prices, heights) => {
+    const report = toReportData(await freidorfReport());
+    const history = report.sections.investment?.history;
+    if (!history) throw new Error('Missing Investment history');
+    history.months = prices.map((price, index) => ({
+      period: `2026-0${String(index + 8)}-01`,
+      median_eur_m2: price,
+    }));
+
+    const html = investmentChapter(report)?.html ?? '';
+    expect(
+      [...html.matchAll(/<i style="height:([\d.]+)%"><\/i><span>/g)].map((match) => match[1]),
+    ).toEqual(heights);
+  });
+
+  it.each([
+    ['ro', 'Din august, prețul cerut a rămas la fel</h3>'],
+    ['en', 'Since August, the asking price has not changed</h3>'],
+  ] as const)('says an unchanged price stayed the same in %s', async (locale, title) => {
+    const report = { ...toReportData(await freidorfReport()), locale };
+    const history = report.sections.investment?.history;
+    if (!history) throw new Error('Missing Investment history');
+    history.months = [
+      { period: '2026-08-01', median_eur_m2: 1984 },
+      { period: '2026-11-01', median_eur_m2: 1984 },
+    ];
+
+    expect(investmentChapter(report)?.html).toContain(title);
+  });
+
+  it.each([
+    [
+      'ro',
+      'Graficul folosește altă sursă decât prețul de la începutul capitolului: Indicele Imospot, până în septembrie 2026. Prețul de la început vine de la apartamente.org, noiembrie 2026. Cele două cifre nu se compară direct.',
+    ],
+    [
+      'en',
+      'This chart uses a different source from the price at the start of the chapter: the Imospot Index, up to September 2026. The price at the start comes from apartamente.org, November 2026. The two figures are not directly comparable.',
+    ],
+  ] as const)('explains a history from another source in %s', async (locale, note) => {
+    const report = { ...toReportData(await freidorfReport()), locale };
+    const section = report.sections.investment;
+    if (!section?.sale || !section.history) throw new Error('Missing Investment fixture');
+    section.sale.source = { source: 'apartamente_org', period: '2026-11-01', url: null };
+    section.history = {
+      source: 'imospot_index',
+      months: [
+        { period: '2026-09-01', median_eur_m2: 2188 },
+        { period: '2026-08-01', median_eur_m2: 2143 },
+      ],
+    };
+
+    expect(investmentChapter(report)?.html).toContain(note);
+  });
+
+  it('names Imospot as the source of the price when the chart comes from apartamente.org', async () => {
+    const report = toReportData(await freidorfReport());
+    const section = report.sections.investment;
+    if (!section?.sale || !section.history) throw new Error('Missing Investment fixture');
+    section.sale.source = { source: 'imospot_index', period: '2027-01-01', url: null };
+    section.history.source = 'apartamente_org';
+
+    expect(investmentChapter(report)?.html).toContain(
+      'capitolului: apartamente.org, până în noiembrie 2026. Prețul de la început vine din Indicele Imospot, ianuarie 2027.',
+    );
+  });
+
+  it.each([
+    ['the same source', 'imospot_index', 'imospot_index'],
+    ['two codes of one publisher', 'apartamente_org', 'apartamente_org_index'],
+    ['no history source', 'apartamente_org', undefined],
+    ['no price source', undefined, 'imospot_index'],
+    ['an unknown source', 'other_source', 'imospot_index'],
+  ] as const)('leaves the source note out for %s', async (_, saleSource, historySource) => {
+    const report = toReportData(await freidorfReport());
+    const section = report.sections.investment;
+    if (!section?.sale || !section.history) throw new Error('Missing Investment fixture');
+    section.sale.source = saleSource && { source: saleSource, period: '2026-11-01', url: null };
+    section.history.source = historySource;
+
+    const html = investmentChapter(report)?.html;
+    expect(html).toContain('inv-hist');
+    expect(html).not.toContain('Graficul folosește altă sursă');
+  });
+
   it('uses the singular for an adjacent month in the PDF', async () => {
     const report = toReportData(await freidorfReport());
     const history = report.sections.investment?.history;

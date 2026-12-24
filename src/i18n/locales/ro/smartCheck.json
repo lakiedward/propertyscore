@@ -1197,6 +1197,14 @@
           "basis": "Calcul: 12 × {{rent}} €/m² pe lună ({{rentSource}}, {{rentPeriod}}) ÷ {{sale}} €/m² ({{saleSource}}, {{salePeriod}})."
         },
         "history": {
+          "otherSource": {
+            "apartamente_org": "Graficul folosește altă sursă decât prețul de la începutul capitolului: {{historySource}}, până în {{historyPeriod}}. Prețul de la început vine de la apartamente.org, {{salePeriod}}. Cele două cifre nu se compară direct.",
+            "imospot_index": "Graficul folosește altă sursă decât prețul de la începutul capitolului: {{historySource}}, până în {{historyPeriod}}. Prețul de la început vine din Indicele Imospot, {{salePeriod}}. Cele două cifre nu se compară direct."
+          },
+          "publishers": {
+            "apartamente_org": "apartamente.org",
+            "imospot_index": "Indicele Imospot"
+          },
           "eyebrow": "Istoric · {{first}} – {{last}}",
           "title": {
             "up": "Din {{month}}, prețul cerut a urcat cu {{value}} €/m²",

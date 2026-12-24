@@ -2,6 +2,7 @@ import type { CategoryKey } from '../scoring/categories.ts';
 import type { IconName } from './icons.ts';
 
 import { localize, type Copy } from './format.ts';
+import type { MarketPublisher } from '../report/investment-contract.ts';
 import type { ReportData, ReportLocale } from './report-data.ts';
 
 export const CATEGORY_GROUPS: readonly { title: Copy; keys: readonly CategoryKey[] }[] = [
@@ -358,6 +359,17 @@ export const MARKET_SOURCES: Record<string, Copy> = {
   apartamente_org: ['apartamente.org', 'apartamente.org'],
   apartamente_org_index: ['apartamente.org, indicele lunar', 'apartamente.org monthly index'],
   imospot_index: ['Indicele Imospot', 'Imospot Index'],
+};
+
+export const MARKET_PUBLISHERS: Record<MarketPublisher, { name: Copy; origin: Copy }> = {
+  apartamente_org: {
+    name: ['apartamente.org', 'apartamente.org'],
+    origin: ['de la apartamente.org', 'from apartamente.org'],
+  },
+  imospot_index: {
+    name: ['Indicele Imospot', 'the Imospot Index'],
+    origin: ['din Indicele Imospot', 'from the Imospot Index'],
+  },
 };
 
 export const MARKET_SOURCE_DETAILS: Record<string, Copy> = {
