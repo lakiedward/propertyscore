@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(20);
+select plan(23);
 
 create temporary table fixture as
 select
@@ -143,6 +143,27 @@ select is(
 select is(
   (select path from private.next_cancelled_visit_file((select id::text || '/signature/unused.png' from fixture))), null,
   'The search ends after the last file'
+);
+
+select has_trigger(
+  'private', 'inspection_file_cleanup', 'inspection_file_cleanup_set_updated_at', 'The switch keeps the time of its last change'
+);
+
+select pg_temp.add_file((select id from fixture), 'question/elsewhere.webp');
+select pg_temp.add_file((select id from fixture), 'question/elsewhere-thumb.webp');
+select pg_temp.add_file((select id from fixture), 'signature/elsewhere.png');
+insert into public.inspection_media (inspection_id, question_id, kind, path, mime_type, size_bytes)
+select other_id, question_id, 'photo', id::text || '/question/elsewhere.webp', 'image/webp', 1000 from fixture;
+insert into public.inspection_consents (
+  inspection_id, consent_version_id, language, signer_name, signature_path, sections_snapshot
+)
+select other_id, consent_version_id, 'ro', 'Ion Țurcanu', id::text || '/signature/elsewhere.png', '[]' from fixture;
+select ok(
+  not (pg_temp.leftovers() && array['question/elsewhere.webp', 'question/elsewhere-thumb.webp']),
+  'A photo registered to another visit stays, with its thumbnail'
+);
+select ok(
+  not 'signature/elsewhere.png' = any(pg_temp.leftovers()), 'A signature used in the consent of another visit stays'
 );
 
 select * from finish();
