@@ -1,5 +1,4 @@
 import { useIsMutating } from '@tanstack/react-query';
-import { getRouteApi } from '@tanstack/react-router';
 import { PenLineIcon, TriangleAlertIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,22 +20,18 @@ import { ConsentSection } from './consent-section';
 import { RefuseConsent } from './refuse-consent';
 import { SignaturePad } from './signature-pad';
 
-const route = getRouteApi('/_authenticated/field/inspections/$inspectionId');
-
 const TIME = { hour: '2-digit', minute: '2-digit' } as const;
 
 const CLOCK_TICK_MS = 30_000;
 
 type ConsentStepProps = {
   workspace: Workspace;
-  firstSection: string | undefined;
   isGone: boolean;
 };
 
-export function ConsentStep({ workspace, firstSection, isGone }: ConsentStepProps) {
+export function ConsentStep({ workspace, isGone }: ConsentStepProps) {
   const { t } = useTranslation('fieldInspection');
   const { t: tCommon } = useTranslation('common');
-  const navigate = route.useNavigate();
   const signerTitleId = useId();
   const statusId = useId();
   const signRef = useRef<HTMLButtonElement>(null);
@@ -160,10 +155,14 @@ export function ConsentStep({ workspace, firstSection, isGone }: ConsentStepProp
           {t('consent.signerTitle')}
         </h3>
         <dl className="grid grid-cols-[92px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-small">
-          <dt className="text-muted-foreground">{t('consent.signer')}</dt>
-          <dd className="font-semibold">{consent?.signer_name ?? inspection.access_name}</dd>
-          <dt className="text-muted-foreground">{t('consent.phone')}</dt>
-          <dd className="font-semibold tabular-nums">{inspection.access_phone}</dd>
+          {isGone ? null : (
+            <>
+              <dt className="text-muted-foreground">{t('consent.signer')}</dt>
+              <dd className="font-semibold">{consent?.signer_name ?? inspection.access_name}</dd>
+              <dt className="text-muted-foreground">{t('consent.phone')}</dt>
+              <dd className="font-semibold tabular-nums">{inspection.access_phone}</dd>
+            </>
+          )}
           <dt className="text-muted-foreground">{t('consent.inspector')}</dt>
           <dd className="font-semibold">{inspection.inspector_name}</dd>
           <dt className="text-muted-foreground">{t('consent.date')}</dt>
@@ -181,14 +180,14 @@ export function ConsentStep({ workspace, firstSection, isGone }: ConsentStepProp
           <p role="status" className="text-small font-bold text-success">
             {t('consent.signedAt', { time: signedAt })}
           </p>
-        ) : unpublishedText ? null : (
+        ) : unpublishedText || isGone ? null : (
           <SignaturePad
             label={t('consent.signatureLabel')}
             areaLabel={t('consent.signatureArea')}
             placeholder={t('consent.signaturePlaceholder')}
             clearLabel={t('consent.clear')}
             signer={inspection.access_name}
-            isDisabled={!isStartable || isGone}
+            isDisabled={!isStartable}
             onChange={setSignature}
           />
         )}
@@ -204,19 +203,12 @@ export function ConsentStep({ workspace, firstSection, isGone }: ConsentStepProp
             if (!signature) {
               return;
             }
-            start.mutate(
-              {
-                signature,
-                signerName: inspection.access_name,
-                language,
-                sectionIds: [...checked],
-              },
-              {
-                onSuccess: () => {
-                  void navigate({ search: { section: firstSection } });
-                },
-              },
-            );
+            start.mutate({
+              signature,
+              signerName: inspection.access_name,
+              language,
+              sectionIds: [...checked],
+            });
           }}
         >
           <PenLineIcon aria-hidden />

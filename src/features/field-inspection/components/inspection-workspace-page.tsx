@@ -1,6 +1,6 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { formatDate, formatNumber } from '@/i18n/format';
@@ -40,6 +40,7 @@ type InspectionWorkspaceProps = {
 function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
   const { t, i18n } = useTranslation('fieldInspection');
   const search = route.useSearch();
+  const navigate = route.useNavigate();
   const { data: state } = useSuspenseQuery(fieldInspectionQueries.workspace(inspectionId));
   const { data: content } = useSuspenseQuery(
     fieldInspectionQueries.content(state.formVersionId, state.consentVersionId),
@@ -100,6 +101,16 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
   if (workspace.consentVersionId !== null && workspace.consentVersionId !== agreementVersionId) {
     setAgreementVersionId(workspace.consentVersionId);
   }
+  const wasSigned = useRef(isSigned);
+  const openFirstSection = useEffectEvent(() => {
+    void navigate({ search: { section: defaultSection } });
+  });
+  useEffect(() => {
+    if (isSigned && !wasSigned.current) {
+      openFirstSection();
+    }
+    wasSigned.current = isSigned;
+  }, [isSigned]);
   const section = !isSigned ? CONSENT_SECTION : (search.section ?? openedSection ?? defaultSection);
   const groupIndex = groups.findIndex((group) => group.category.key === section);
   const group = groups[groupIndex];
@@ -111,7 +122,9 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
       ? t('workspace.floor', { floor: inspection.floor, floors: inspection.building_floors })
       : null,
     inspection.year_built === null ? null : t('workspace.year', { year: inspection.year_built }),
-    t('workspace.contact', { name: inspection.access_name, phone: inspection.access_phone }),
+    isGone
+      ? null
+      : t('workspace.contact', { name: inspection.access_name, phone: inspection.access_phone }),
   ].filter((fact): fact is string => fact !== null);
 
   return (
@@ -155,15 +168,12 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
           />
         </div>
         <div className="@container min-w-0">
-          {isGone ? <GoneState hasLostChanges={hasLostChanges} /> : null}
+          {isGone ? (
+            <GoneState inspectionId={inspectionId} hasLostChanges={hasLostChanges} />
+          ) : null}
           {isReadOnly ? <SubmittedState inspection={inspection} isWithdrawn={isWithdrawn} /> : null}
           {section === CONSENT_SECTION || !group ? (
-            <ConsentStep
-              key={agreementVersionId}
-              workspace={workspace}
-              firstSection={defaultSection}
-              isGone={isGone}
-            />
+            <ConsentStep key={agreementVersionId} workspace={workspace} isGone={isGone} />
           ) : (
             <CategorySection
               key={group.category.id}

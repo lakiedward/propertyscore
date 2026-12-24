@@ -57,6 +57,16 @@ export type UnsavedAnswers = Partial<Record<string, UnsavedAnswer>>;
 
 export type LostChanges = Partial<Record<string, number>>;
 
+export const VISIT_OUTCOMES = [
+  'assigned',
+  'cancelled_by_client',
+  'closed_by_office',
+  'consent_refused',
+  'no_longer_assigned',
+] as const;
+
+export type VisitOutcome = (typeof VISIT_OUTCOMES)[number];
+
 export type InspectionAccess = { isGone: boolean; hasLostChanges: boolean };
 
 export type HistoryItem = Database['public']['Functions']['inspector_history']['Returns'][number];

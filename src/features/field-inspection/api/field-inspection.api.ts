@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { Locale } from '@/i18n/i18n';
 import { AppError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase/client';
@@ -5,8 +6,10 @@ import { toAppError } from '@/lib/supabase/errors';
 import { progressSchema } from '../field-inspection.schemas';
 import {
   HISTORY_PAGE_SIZE,
+  VISIT_OUTCOMES,
   type InspectionAnswer,
   type InspectionMediaKind,
+  type VisitOutcome,
   type WorkspaceInspection,
 } from '../field-inspection.types';
 import { nextSaveOrder } from './save-order';
@@ -161,6 +164,14 @@ export async function getProgress(inspectionId: string) {
     .abortSignal(AbortSignal.timeout(REQUEST_TIMEOUT_MS));
   if (error) throw toAppError(error);
   return progressSchema.parse(data);
+}
+
+export async function getVisitOutcome(inspectionId: string): Promise<VisitOutcome | null> {
+  const { data, error } = await supabase
+    .rpc('inspector_visit_outcome', { p_inspection_id: inspectionId })
+    .abortSignal(AbortSignal.timeout(REQUEST_TIMEOUT_MS));
+  if (error) throw toAppError(error);
+  return z.enum(VISIT_OUTCOMES).nullable().catch(null).parse(data);
 }
 
 export async function startInspection(input: {
