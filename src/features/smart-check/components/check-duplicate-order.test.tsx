@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { RouterProvider } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { http, HttpResponse } from 'msw';
 import { z } from 'zod';
@@ -6,7 +8,8 @@ import { Toaster } from '@/components/ui/sonner';
 import { translateError } from '@/i18n/error-message';
 import ro from '@/i18n/locales/ro/smartCheck.json';
 import { AppError } from '@/lib/errors';
-import { signedInAs, TEST_USER_ID } from '@/test/factories/auth';
+import { AuthContext, createAuthState } from '@/features/auth';
+import { buildSession, buildUser, signedInAs, TEST_USER_ID } from '@/test/factories/auth';
 import { buildCheckOrder, buildReportRow } from '@/test/factories/smart-check-report';
 import { SEEDED_REPORT } from '@/test/msw/handlers/smart-check';
 import { server } from '@/test/msw/server';
@@ -14,6 +17,8 @@ import { supabaseUrl } from '@/test/msw/supabase-url';
 import { renderAppRoute } from '@/test/render';
 
 vi.mock('@/components/map/map-canvas', () => import('@/test/mocks/map-canvas'));
+
+const LISTING_ID = 'c1000000-0000-4000-8000-000000000001';
 
 const bodySchema = z.object({ p_request_id: z.uuid() });
 
@@ -24,12 +29,44 @@ async function openPayment(address: string) {
     ),
   );
   const { latitude, longitude } = buildCheckOrder();
-  const { user, router, queryClient } = await renderAppRoute(
+  const { user, router, queryClient, rerender } = await renderAppRoute(
     `/check?step=payment&address=${encodeURIComponent(address)}&lat=${String(latitude)}&lng=${String(longitude)}`,
     { auth: signedInAs('user') },
   );
   const button = await screen.findByRole('button', { name: ro.check.payment.generate });
-  return { user, router, queryClient, button };
+  return { user, router, queryClient, rerender, button };
+}
+
+async function openListingReview() {
+  const { latitude, longitude } = buildCheckOrder();
+  server.use(
+    http.get(supabaseUrl('/rest/v1/smartcheck_unlimited_accounts'), () =>
+      HttpResponse.json([{ user_id: TEST_USER_ID }]),
+    ),
+    http.post(supabaseUrl('/rest/v1/rpc/check_online_coverage'), () =>
+      HttpResponse.json({ covered: true, reason: null }),
+    ),
+    http.post(supabaseUrl('/rest/v1/rpc/get_listing_smart_check'), () =>
+      HttpResponse.json({
+        id: LISTING_ID,
+        title: 'Studio',
+        street_label: 'Strada Test 12',
+        city: 'Timișoara',
+        latitude,
+        longitude,
+        updated_at: '2026-01-01T10:00:00Z',
+        has_smart_check: false,
+        reports: [],
+      }),
+    ),
+  );
+  const { user, router } = await renderAppRoute(`/check?listing=${LISTING_ID}`, {
+    auth: signedInAs('user'),
+  });
+  await user.click(await screen.findByRole('button', { name: ro.listing.confirm }));
+  await user.click(await screen.findByRole('button', { name: ro.check.details.skip }));
+  const button = await screen.findByRole('button', { name: ro.check.payment.generate });
+  return { user, router, button };
 }
 
 function recordOrders(answers: (() => Response | Promise<Response>)[]) {
@@ -120,6 +157,64 @@ describe('ordering a report', () => {
       }
     },
   );
+
+  it('tells an owner who left the listing check that the order went through', async () => {
+    const { pending, answer } = heldAnswer();
+    let requests = 0;
+    server.use(
+      http.post(supabaseUrl('/rest/v1/rpc/create_listing_online_report'), () => {
+        requests += 1;
+        return pending;
+      }),
+    );
+    render(<Toaster />);
+    const { user, router, button } = await openListingReview();
+
+    await user.click(button);
+    await waitFor(() => {
+      expect(requests).toBe(1);
+    });
+    await user.click(screen.getByRole('link', { name: ro.listing.back }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/account/listings');
+      expect(screen.queryByRole('link', { name: ro.listing.back })).not.toBeInTheDocument();
+    });
+    answer();
+
+    expect(await screen.findByText(ro.check.ordered.message)).toBeVisible();
+  }, 20_000);
+
+  it('keeps quiet about the order of another account', async () => {
+    const { pending, answer } = heldAnswer();
+    const requestIds = recordOrders([() => pending]);
+    render(<Toaster />);
+    const { user, router, queryClient, rerender, button } = await openPayment(
+      'Strada Alt Cont 1, Timișoara',
+    );
+
+    await user.click(button);
+    await waitFor(() => {
+      expect(requestIds).toHaveLength(1);
+    });
+    const otherAccount = createAuthState(
+      buildSession({ user: buildUser({ id: 'a0000000-0000-4000-8000-000000000002' }) }),
+      ['user'],
+    );
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <AuthContext value={otherAccount}>
+          <RouterProvider router={router} />
+        </AuthContext>
+      </QueryClientProvider>,
+    );
+    answer();
+    await waitFor(() => {
+      expect(queryClient.isMutating()).toBe(0);
+    });
+
+    expect(router.state.location.href).not.toContain(SEEDED_REPORT.id);
+    expect(screen.queryByText(ro.check.ordered.message)).not.toBeInTheDocument();
+  });
 
   it('sends one order for two clicks without a pause', async () => {
     const requestIds = recordOrders([]);
