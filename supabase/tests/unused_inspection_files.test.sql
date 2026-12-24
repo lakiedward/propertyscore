@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(38);
+select plan(34);
 
 create temporary table fixture as
 select
@@ -224,34 +224,6 @@ select is(
 update private.inspection_file_cleanup set is_paused = true;
 select is(pg_temp.leftovers(), '{}', 'The switch stops the deletion of signatures too');
 update private.inspection_file_cleanup set is_paused = false;
-
-update public.inspections set approved_at = null, approved_by = null, changes_requested_at = null, status = 'completed', review_status = 'submitted'
-where id = (select id from fixture);
-select pg_temp.set_visit((select id from fixture), 'in_progress');
-set local role authenticated;
-set local request.jwt.claims = '{"sub": "a0000000-0000-4000-8000-000000000005", "role": "authenticated", "user_roles": ["inspector"]}';
-delete from storage.objects where bucket_id = 'inspection-media' and name like '%/question/%';
-reset role;
-select is(
-  (select count(*)::integer from storage.objects where bucket_id = 'inspection-media' and name like '%/question/saved.webp'), 1,
-  'The inspector cannot delete the file of a registered photo'
-);
-select is(
-  (select count(*)::integer from storage.objects where bucket_id = 'inspection-media' and name like '%/question/saved-thumb.webp'), 1,
-  'The inspector cannot delete the thumbnail of a registered photo'
-);
-select is(
-  (select count(*)::integer from storage.objects where bucket_id = 'inspection-media' and name like '%/question/lost%'), 0,
-  'The inspector still deletes files that are not registered'
-);
-delete from public.inspection_media where path like '%/question/saved.webp';
-set local role authenticated;
-delete from storage.objects where bucket_id = 'inspection-media' and name like '%/question/%';
-reset role;
-select is(
-  (select count(*)::integer from storage.objects where bucket_id = 'inspection-media' and name like '%/question/%'), 0,
-  'A photo taken out of the visit can be deleted with its thumbnail'
-);
 
 select * from finish();
 rollback;

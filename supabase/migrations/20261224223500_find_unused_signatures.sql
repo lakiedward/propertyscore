@@ -47,28 +47,3 @@ $$;
 comment on function private.next_unused_inspection_file(text) is 'The next file after p_after in inspection-media that nothing uses: any file of a visit cancelled at least an hour ago, and a signature uploaded at least 24 hours ago to any other visit. Never the signature of a saved consent, a registered photo or video, or the thumbnail of a registered photo. An unregistered photo or video of a visit that was not cancelled is not returned. The worker reads one row right before each deletion through the Storage API, so every deletion checks the current state. is_overdue marks a file that could have been deleted for a day.';
 
 revoke execute on function private.next_unused_inspection_file(text) from public, anon, authenticated;
-
-alter policy "Assigned inspectors delete unregistered files of their open inspections"
-  on storage.objects
-  using (
-    bucket_id = 'inspection-media'
-    and not exists (
-      select 1 from public.inspection_media
-      where inspection_media.path in (objects.name, regexp_replace(objects.name, '-thumb\.webp$', '.webp'))
-    )
-    and (
-      (
-        (storage.foldername(objects.name))[2] = 'signature'
-        and exists (
-          select 1 from public.inspections
-          where inspections.id::text = (storage.foldername(objects.name))[1]
-            and inspections.inspector_id = (select auth.uid())
-            and inspections.status = 'inspector_assigned'
-        )
-      )
-      or (
-        (storage.foldername(objects.name))[2] = 'question'
-        and private.can_change_question_files((storage.foldername(objects.name))[1])
-      )
-    )
-  );
