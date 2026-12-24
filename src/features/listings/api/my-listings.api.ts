@@ -21,7 +21,7 @@ const MY_LISTING_COLUMNS =
 export async function listMyListings(ownerId: string, page = 0) {
   const from = page * MY_LISTINGS_PAGE_SIZE;
   const { data, error } = await supabase
-    .from('listings')
+    .from('my_listings')
     .select(MY_LISTING_ROW_COLUMNS)
     .eq('owner_id', ownerId)
     .is('revision_of', null)
@@ -76,7 +76,7 @@ export async function discardListingRevision(revisionId: string) {
 
 export async function getMyListing(id: string, ownerId: string) {
   const { data, error } = await supabase
-    .from('listings')
+    .from('my_listings')
     .select(MY_LISTING_COLUMNS)
     .eq('id', id)
     .eq('owner_id', ownerId)

@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { formatDate } from '@/i18n/format';
 import { listingQueries } from '../api/listings.queries';
 import { useListingPhotoSummary } from '../hooks/use-listing-photo-summary';
-import { listingPhotos } from '../listing.utils';
+import { listingPhotos, publicAddress } from '../listing.utils';
 import { FavoriteButton } from './favorite-button';
 
 const LISTING_MAP_ZOOM = 15;
@@ -28,7 +28,7 @@ export function ListingPage({ listingId, viewerId }: ListingPageProps) {
   const { data: listing } = useSuspenseQuery(listingQueries.detail(listingId, viewerId));
   const summary = useListingPhotoSummary({ ...listing, photos: listingPhotos(listing) });
   const position: [number, number] = [listing.longitude, listing.latitude];
-  const address = t('explore.address', { street: listing.street_label, city: listing.city });
+  const address = publicAddress(listing.street_label, listing.city);
 
   const handleShare = async () => {
     const url = window.location.href;

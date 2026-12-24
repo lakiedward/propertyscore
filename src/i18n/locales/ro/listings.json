@@ -131,7 +131,6 @@
     },
     "showMap": "Hartă",
     "showList": "Listă",
-    "address": "{{street}}, {{city}}",
     "popup": {
       "label": "Locuința selectată",
       "viewListing": "Vezi anunțul"
