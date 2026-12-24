@@ -333,6 +333,31 @@ describe('report contract with the site', () => {
     expect(investmentChapter(report)?.html).not.toContain('CC BY 4.0');
   });
 
+  it.each([
+    [2, false],
+    [4, false],
+    [5, false],
+    [12, true],
+  ] as const)('draws every price of %s months at its own height', async (count, dense) => {
+    const report = toReportData(await freidorfReport());
+    const history = report.sections.investment?.history;
+    if (!history) throw new Error('Missing Investment history');
+    history.months = Array.from({ length: count }, (_, index) => ({
+      period: `2026-${String(index + 1).padStart(2, '0')}-01`,
+      median_eur_m2: 1900 + index * 10,
+    }));
+
+    const html = investmentChapter(report)?.html ?? '';
+    const heights = [...html.matchAll(/<i style="height:([\d.]+)%"><\/i><span>/g)].map((match) =>
+      Number(match[1]),
+    );
+    expect(heights).toHaveLength(count);
+    expect(new Set(heights).size).toBe(count);
+    expect(heights).toEqual([...heights].sort((a, b) => a - b));
+    expect(heights.at(-1)).toBeLessThanOrEqual(64);
+    expect(html.includes('inv-x1 dense')).toBe(dense);
+  });
+
   it('uses the singular for an adjacent month in the PDF', async () => {
     const report = toReportData(await freidorfReport());
     const history = report.sections.investment?.history;
