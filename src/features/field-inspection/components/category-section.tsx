@@ -10,7 +10,6 @@ import type { CategoryProgress, Workspace, WorkspaceReviewNote } from '../field-
 import {
   answerOf,
   formatInspectionScore,
-  isWorkspaceEditable,
   mediaOf,
   questionAnchor,
   type CategoryGroup,
@@ -25,6 +24,7 @@ type CategorySectionProps = {
   next: CategoryGroup | undefined;
   stats: CategoryProgress | undefined;
   language: string;
+  isEditable: boolean;
 };
 
 export function CategorySection({
@@ -35,6 +35,7 @@ export function CategorySection({
   next,
   stats,
   language,
+  isEditable,
 }: CategorySectionProps) {
   const { t } = useTranslation('fieldInspection');
   const titleId = useId();
@@ -47,7 +48,6 @@ export function CategorySection({
     ...fieldInspectionQueries.photoUrls(photoPaths),
     enabled: photoPaths.length > 0,
   });
-  const isEditable = isWorkspaceEditable(inspection);
   const { data: unsavedAnswers } = useQuery(fieldInspectionQueries.unsavedAnswers(inspection.id));
   const nameOf = (item: CategoryGroup) =>
     localizedText(item.category.name_ro, item.category.name_en, language);

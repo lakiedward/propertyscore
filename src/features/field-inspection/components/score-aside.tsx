@@ -29,6 +29,7 @@ type ScoreAsideProps = {
   hasProgressError: boolean;
   onRetryProgress: () => void;
   language: string;
+  isGone: boolean;
   resubmit: Resubmission;
   isSendPressed: boolean;
   onSendPressedChange: (isPressed: boolean) => void;
@@ -43,6 +44,7 @@ export function ScoreAside({
   hasProgressError,
   onRetryProgress,
   language,
+  isGone,
   resubmit,
   isSendPressed,
   onSendPressedChange,
@@ -59,7 +61,8 @@ export function ScoreAside({
   const total = progress?.total ?? groups.reduce((sum, group) => sum + group.questions.length, 0);
   const unanswered = total - answered;
   const missingMedia = progress?.missing_media ?? 0;
-  const isOpen = isWorkspaceEditable(inspection);
+  const isSent = isSigned && !isWorkspaceEditable(inspection);
+  const isOpen = !isGone && isWorkspaceEditable(inspection);
   const { data: unsaved } = useQuery(fieldInspectionQueries.unsavedAnswers(inspection.id));
   const firstUnsaved = firstQuestionWith(
     groups,
@@ -107,7 +110,7 @@ export function ScoreAside({
     <aside aria-label={t('aside.label')} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2 rounded-xl bg-surface-inverse p-4.5 text-on-inverse">
         <span className="text-caption font-bold text-on-photo-faint">
-          {t(isSigned && !isOpen ? 'aside.sent' : 'aside.provisional')}
+          {t(isSent ? 'aside.sent' : 'aside.provisional')}
         </span>
         {hasProgressError ? (
           <div role="alert" className="flex flex-col items-start gap-2">
@@ -218,7 +221,7 @@ export function ScoreAside({
           </ul>
         </section>
       ) : null}
-      {isOpen || !isSigned ? (
+      {isOpen || (!isSigned && !isGone) ? (
         <SendActions
           key={`${inspection.review_status}-${inspection.changes_requested_at ?? ''}`}
           workspace={workspace}
