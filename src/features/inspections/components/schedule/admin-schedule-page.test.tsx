@@ -641,4 +641,100 @@ describe('AdminSchedulePage', { timeout: 20_000 }, () => {
     const sheet = await screen.findByRole('dialog', { name: ro.schedule.queue.heading });
     expect(within(sheet).getByText('Calea Circumvalațiunii 41')).toBeInTheDocument();
   });
+
+  it('says when neither the queue nor the calendar can be loaded and recovers on retry', async () => {
+    let isDown = true;
+    server.use(
+      ALL_DAY_HOURS,
+      http.post(supabaseUrl('/rest/v1/rpc/admin_inspections'), async ({ request }) =>
+        isDown
+          ? HttpResponse.json({ message: 'boom' }, { status: 500 })
+          : HttpResponse.json(
+              inspectionsInRange([QUEUED], (await request.json()) as InspectionsRequest),
+            ),
+      ),
+    );
+    const { user } = await renderAppRoute(`/admin/appointments?date=${dateOf(QUEUED)}`, {
+      auth: signedInAs('admin'),
+    });
+
+    const queue = await screen.findByRole('region', { name: ro.schedule.queue.heading });
+    expect(await within(queue).findByText(ro.schedule.phone.queueError.title)).toBeInTheDocument();
+    expect(await screen.findByText(ro.schedule.phone.calendarError.title)).toBeInTheDocument();
+    expect(screen.queryByText(ro.schedule.queue.empty.text)).not.toBeInTheDocument();
+    expect(screen.queryByText(/alocate$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/fără inspector$/)).not.toBeInTheDocument();
+
+    isDown = false;
+    for (const retry of screen.getAllByRole('button', { name: roCommon.actions.retry })) {
+      await user.click(retry);
+    }
+
+    expect(await within(queue).findByText('Calea Circumvalațiunii 41')).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText(ro.schedule.day.column.replace('{{name}}', 'Mihai Dobre')),
+    ).toBeInTheDocument();
+  });
+
+  it('does not show every inspector as unavailable when their hours cannot be loaded', async () => {
+    server.use(
+      adminInspectionsResponse([QUEUED]),
+      http.get(supabaseUrl('/rest/v1/inspector_weekly_hours'), () =>
+        HttpResponse.json({ message: 'boom' }, { status: 500 }),
+      ),
+    );
+    await renderAppRoute(`/admin/appointments?date=${dateOf(QUEUED)}`, {
+      auth: signedInAs('admin'),
+    });
+
+    expect(await screen.findByText(ro.schedule.phone.calendarError.title)).toBeInTheDocument();
+    expect(screen.queryByText(ro.schedule.day.unavailable)).not.toBeInTheDocument();
+    expect(screen.queryByText(/program de lucru$/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['a computer', () => undefined],
+    ['a phone', onPhone],
+  ])('points on %s to the inspector who has no working hours', async (_screen, setScreen) => {
+    setScreen();
+    server.use(adminInspectionsResponse([]));
+    const { user } = await renderAppRoute('/admin/appointments', { auth: signedInAs('admin') });
+
+    expect(
+      await screen.findByText(ro.schedule.missingHours.title_one.replace('{{count}}', '1')),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('link', {
+        name: ro.schedule.missingHours.open.replace('{{name}}', 'Mihai Dobre'),
+      }),
+    );
+
+    expect(await screen.findByText(roStaff.availability.weekly.title)).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: ro.schedule.tabs.availability })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('stays quiet about hours when every inspector has them', async () => {
+    server.use(adminInspectionsResponse([]), ALL_DAY_HOURS);
+    await renderAppRoute('/admin/appointments', { auth: signedInAs('admin') });
+
+    expect(
+      await screen.findByLabelText(ro.schedule.day.column.replace('{{name}}', 'Mihai Dobre')),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/program de lucru$/)).not.toBeInTheDocument();
+  });
+
+  it('does not say there are no inspectors when they cannot be loaded', async () => {
+    server.use(
+      http.post(supabaseUrl('/rest/v1/rpc/admin_inspectors'), () =>
+        HttpResponse.json({ message: 'boom' }, { status: 500 }),
+      ),
+    );
+    await renderAppRoute('/admin/appointments?tab=availability', { auth: signedInAs('admin') });
+
+    expect(await screen.findByText(ro.schedule.loadError.inspectors)).toBeInTheDocument();
+    expect(screen.queryByText(ro.schedule.availability.empty.title)).not.toBeInTheDocument();
+  });
 });

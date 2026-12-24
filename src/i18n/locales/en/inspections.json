@@ -522,6 +522,19 @@
       "noCity": "No city found."
     },
     "assignTo": "Assign to {{name}}",
+    "loadError": {
+      "inspectors": "We could not load the inspectors",
+      "text": "Check your connection and try again."
+    },
+    "missingHours": {
+      "title_one": "{{count}} inspector has no working hours",
+      "title_other": "{{count}} inspectors have no working hours",
+      "text_one": "They cannot receive visits. Choose the name to set their hours.",
+      "text_other": "They cannot receive visits. Choose a name to set their hours.",
+      "open": "Set working hours: {{name}}",
+      "more_one": "and {{count}} more",
+      "more_other": "and {{count}} more"
+    },
     "resetFilters": "Reset the filters",
     "phone": {
       "calendarLabel": "Bookings calendar",

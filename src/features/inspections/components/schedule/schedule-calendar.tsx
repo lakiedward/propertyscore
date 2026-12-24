@@ -15,6 +15,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { InlineToast } from '@/components/feedback/inline-toast';
 import { BottomSheet } from '@/components/layout/bottom-sheet';
+import { DashboardPanel } from '@/components/report/dashboard-panel';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -38,6 +39,8 @@ import { ScheduleDayBoard } from './schedule-day-board';
 import { ScheduleQueue } from './schedule-queue';
 import { ScheduleDateNav } from './schedule-date-nav';
 import { ScheduleFilters } from './schedule-filters';
+import { ScheduleLoadError } from './schedule-load-error';
+import { ScheduleMissingHours } from './schedule-missing-hours';
 import { SchedulePhoneCalendar } from './schedule-phone-calendar';
 import { ScheduleWeekBoard } from './schedule-week-board';
 
@@ -81,7 +84,7 @@ export function ScheduleCalendar() {
       inspector.is_active && (!search.inspector || inspector.user_id === search.inspector),
   );
   const ids = (inspectors.data ?? []).map((inspector) => inspector.user_id);
-  const ranges = useQuery({ ...inspectionQueries.workingRanges(ids), enabled: !isPhone });
+  const ranges = useQuery(inspectionQueries.workingRanges(ids));
   const blocks = useQuery({
     ...inspectionQueries.blocks(ids, from.toISOString(), to.toISOString()),
     placeholderData: keepPreviousData,
@@ -215,7 +218,29 @@ export function ScheduleCalendar() {
     assignTo(inspection, String(over.id));
   };
 
-  const isLoading = schedule.isPending || inspectors.isPending || unassigned.isPending;
+  const idsWithHours = new Set(ranges.data?.map((range) => range.inspector_id));
+  const withoutHours = ranges.data
+    ? (inspectors.data ?? []).filter(
+        (inspector) => inspector.is_active && !idsWithHours.has(inspector.user_id),
+      )
+    : [];
+  const failedBoardQueries = [
+    schedule,
+    inspectors,
+    ranges,
+    ...(view === 'day' ? [blocks] : []),
+  ].filter((query) => query.isError && !query.data);
+  const isLoading = schedule.isPending || inspectors.isPending || ranges.isPending;
+  const queueFallback = unassigned.isPending ? (
+    <Skeleton className="m-2.5 h-40 rounded-md" />
+  ) : unassigned.isError && !unassigned.data ? (
+    <ScheduleLoadError
+      part="queue"
+      onRetry={() => {
+        void unassigned.refetch();
+      }}
+    />
+  ) : undefined;
   const queueLabel = unassigned.isSuccess
     ? t('schedule.queue.show', { count: queue.length })
     : t('schedule.queue.heading');
@@ -226,6 +251,7 @@ export function ScheduleCalendar() {
     onCityChange: scheduleSearch.changeQueueCity,
     onDayChange: scheduleSearch.changeQueueDay,
     onOpen: scheduleSearch.openSheet,
+    fallback: queueFallback,
   };
   const boardTitle = (
     <span className="flex flex-wrap items-center gap-2">
@@ -310,6 +336,7 @@ export function ScheduleCalendar() {
           }}
         />
       ) : null}
+      <ScheduleMissingHours inspectors={withoutHours} />
       {isPhone ? (
         <SchedulePhoneCalendar
           today={today}
@@ -362,7 +389,22 @@ export function ScheduleCalendar() {
                 </div>
               </aside>
             )}
-            {isLoading ? (
+            {failedBoardQueries.length > 0 ? (
+              <DashboardPanel
+                title={boardTitle}
+                actions={boardActions}
+                toolbar={boardToolbar}
+                isFlush
+                className="min-w-0"
+              >
+                <ScheduleLoadError
+                  part="calendar"
+                  onRetry={() => {
+                    void Promise.all(failedBoardQueries.map((query) => query.refetch()));
+                  }}
+                />
+              </DashboardPanel>
+            ) : isLoading ? (
               <Skeleton className="h-130 rounded-lg" />
             ) : view === 'day' ? (
               <ScheduleDayBoard
@@ -409,7 +451,9 @@ export function ScheduleCalendar() {
           isOpen={isQueueSheetOpen}
           onOpenChange={setIsQueueSheetOpen}
           title={t('schedule.queue.heading')}
-          description={t('schedule.queue.count', { count: queue.length })}
+          description={
+            queueFallback ? undefined : t('schedule.queue.count', { count: queue.length })
+          }
         >
           <ScheduleQueue
             {...queueProps}
