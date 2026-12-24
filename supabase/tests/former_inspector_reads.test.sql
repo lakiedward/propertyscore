@@ -97,7 +97,10 @@ select lives_ok(
   $$ select public.inspection_progress((select id from fixture)) $$, 'An active inspector reads the progress'
 );
 select lives_ok(
-  $$ select public.save_inspection_answer((select id from fixture), (select question_id from fixture), 'good', 'Refăcut') $$,
+  $$ select public.save_inspection_answer(
+    (select id from fixture), (select question_id from fixture), 'good', 'Refăcut',
+    p_changes_requested_at => now() - interval '1 day'
+  ) $$,
   'An active inspector works on the requested changes'
 );
 
