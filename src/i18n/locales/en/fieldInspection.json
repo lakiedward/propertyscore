@@ -223,8 +223,17 @@
     "text": "It is no longer assigned to you or can no longer be opened."
   },
   "gone": {
-    "title": "This inspection is no longer yours.",
+    "title": "This inspection is no longer assigned to you.",
     "lost": "Your latest changes were not saved.",
-    "closed": "You can no longer change anything here."
+    "closed": "You can no longer change anything here.",
+    "reason": {
+      "client": "The client has cancelled the visit",
+      "administrator": "The administrator has closed the visit.",
+      "refused": "The refusal was recorded."
+    },
+    "detail": {
+      "administrator": "Call the administrator if you are at the address.",
+      "refused": "The visit is cancelled."
+    }
   }
 }

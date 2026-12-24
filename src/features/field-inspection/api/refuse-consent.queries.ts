@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { inspectionQueries, type AgendaInspection } from '@/features/inspections';
+import { inspectionQueries } from '@/features/inspections';
 import { isAppError } from '@/lib/errors';
 import type { WorkspaceInspection } from '../field-inspection.types';
 import { forgetSignatureUploads, signatureUploads } from '../signature-uploads';
-import { fieldInspectionQueries } from './field-inspection.queries';
+import { dropFromAgenda, fieldInspectionQueries } from './field-inspection.queries';
 import { removeInspectionFiles } from './field-inspection.storage';
 import { refuseConsent } from './refuse-consent.api';
 
@@ -100,10 +100,7 @@ export function useForgetVisit(inspectionId: string) {
   const queryClient = useQueryClient();
   return {
     dropFromAgenda: () => {
-      queryClient.setQueriesData<readonly AgendaInspection[]>(
-        { queryKey: inspectionQueries.agendaAll() },
-        (visits) => visits?.filter((visit) => visit.id !== inspectionId),
-      );
+      dropFromAgenda(queryClient, inspectionId);
     },
     reload: () => {
       queryClient.removeQueries({

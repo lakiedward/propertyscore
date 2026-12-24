@@ -230,6 +230,15 @@
   "gone": {
     "title": "Inspecția nu mai e la tine.",
     "lost": "Ultimele schimbări nu s-au salvat.",
-    "closed": "Nu mai poți schimba nimic aici."
+    "closed": "Nu mai poți schimba nimic aici.",
+    "reason": {
+      "client": "Clientul a anulat vizita",
+      "administrator": "Administratorul a închis vizita.",
+      "refused": "Refuzul a fost înregistrat."
+    },
+    "detail": {
+      "administrator": "Sună administratorul dacă ești la adresă.",
+      "refused": "Vizita e anulată."
+    }
   }
 }

@@ -7,7 +7,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { inspectionQueries } from '@/features/inspections';
+import { inspectionQueries, type AgendaInspection } from '@/features/inspections';
 import { translateError } from '@/i18n/error-message';
 import { i18n, type Locale } from '@/i18n/i18n';
 import { AppError, isAppError, type AppErrorReason } from '@/lib/errors';
@@ -29,10 +29,12 @@ import {
   type WorkspaceState,
 } from '../field-inspection.types';
 import { isSameShownScore } from '../field-inspection.utils';
+import { goneReason } from '../gone-text';
 import { forgetSignatureUploads, rememberSignatureUpload } from '../signature-uploads';
 import {
   getOpenRequest,
   getProgress,
+  getVisitOutcome,
   getWorkspace,
   getWorkspaceContent,
   listInspectorHistory,
@@ -67,6 +69,8 @@ const SUBMIT_KEY = ['field-inspection', 'submit'] as const;
 
 export const CLOSED_TOAST_ID = 'inspection-closed';
 
+const OUTCOME_FRESH_MS = 30_000;
+
 const KEPT_ACCESS: InspectionAccess = { isGone: false, hasLostChanges: false };
 
 export function startInspectionKey(inspectionId: string) {
@@ -86,11 +90,30 @@ export const fieldInspectionQueries = {
           return workspace;
         } catch (error) {
           if (isAppError(error) && error.code === 'not_found') {
+            if (!isInspectionGone(client, inspectionId)) {
+              client.removeQueries({
+                queryKey: fieldInspectionQueries.outcome(inspectionId).queryKey,
+              });
+              dropFromAgenda(client, inspectionId);
+              void client.invalidateQueries({ queryKey: inspectionQueries.agendaAll() });
+            }
             updateAccess(client, inspectionId, (current) => ({ ...current, isGone: true }));
           }
           throw error;
         }
       },
+    }),
+  outcome: (inspectionId: string) =>
+    queryOptions({
+      queryKey: [...fieldInspectionQueries.all(), 'outcome', inspectionId],
+      queryFn: async ({ client }) => {
+        const outcome = await getVisitOutcome(inspectionId);
+        if (outcome === 'assigned') {
+          await readAgain(client, inspectionId).catch(() => undefined);
+        }
+        return outcome;
+      },
+      networkMode: 'always',
     }),
   progress: (inspectionId: string) =>
     queryOptions({
@@ -144,6 +167,22 @@ export const fieldInspectionQueries = {
       placeholderData: keepPreviousData,
     }),
 };
+
+function readAgain(queryClient: QueryClient, inspectionId: string) {
+  return queryClient.query({
+    ...fieldInspectionQueries.workspace(inspectionId),
+    staleTime: 0,
+    retry: false,
+    networkMode: 'always',
+  });
+}
+
+export function dropFromAgenda(queryClient: QueryClient, inspectionId: string) {
+  queryClient.setQueriesData<readonly AgendaInspection[]>(
+    { queryKey: inspectionQueries.agendaAll() },
+    (visits) => visits?.filter((visit) => visit.id !== inspectionId),
+  );
+}
 
 function useInvalidateInspection(inspectionId: string) {
   const queryClient = useQueryClient();
@@ -200,10 +239,15 @@ async function showEditError(queryClient: QueryClient, inspectionId: string, err
     });
     if (isInspectionGone(queryClient, inspectionId)) {
       updateAccess(queryClient, inspectionId, (current) => ({ ...current, hasLostChanges: true }));
-      toast.warning(i18n.t('fieldInspection:gone.title'), {
-        id: CLOSED_TOAST_ID,
-        description: i18n.t('fieldInspection:gone.lost'),
-      });
+      const reason = goneReason(
+        await queryClient
+          .query({ ...fieldInspectionQueries.outcome(inspectionId), staleTime: OUTCOME_FRESH_MS })
+          .catch(() => null),
+      );
+      toast.warning(
+        i18n.t(reason ? `fieldInspection:gone.reason.${reason}` : 'fieldInspection:gone.title'),
+        { id: CLOSED_TOAST_ID, description: i18n.t('fieldInspection:gone.lost') },
+      );
       return;
     }
   }
@@ -369,6 +413,7 @@ function confirmSave(
 }
 
 export function useStartInspection(inspectionId: string) {
+  const queryClient = useQueryClient();
   const invalidate = useInvalidateInspection(inspectionId);
   return useMutation({
     mutationKey: startInspectionKey(inspectionId),
@@ -380,8 +425,8 @@ export function useStartInspection(inspectionId: string) {
     }) => {
       const path = signaturePath(inspectionId);
       rememberSignatureUpload(inspectionId, path);
-      await uploadInspectionFile(path, input.signature, 'image/png');
       try {
+        await uploadInspectionFile(path, input.signature, 'image/png');
         await startInspection({
           inspectionId,
           signerName: input.signerName,
@@ -390,10 +435,20 @@ export function useStartInspection(inspectionId: string) {
           sectionIds: input.sectionIds,
         });
       } catch (error) {
-        await removeInspectionFiles([path]).catch(() => undefined);
-        throw error;
+        const workspace = await readAgain(queryClient, inspectionId).catch(() => null);
+        if (isInspectionGone(queryClient, inspectionId)) {
+          return 'gone';
+        }
+        if (!workspace) {
+          throw error;
+        }
+        if (!workspace.consent) {
+          await removeInspectionFiles([path]).catch(() => undefined);
+          throw error;
+        }
       }
       forgetSignatureUploads(inspectionId);
+      return 'signed';
     },
     onSettled: invalidate,
   });

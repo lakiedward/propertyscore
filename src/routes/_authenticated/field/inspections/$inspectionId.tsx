@@ -18,7 +18,7 @@ export const Route = createFileRoute('/_authenticated/field/inspections/$inspect
   validateSearch: workspaceSearchSchema,
   beforeLoad: () => loadFeatureNamespaces(['fieldInspection']),
   loader: async ({ context, params }) => {
-    try {
+    const load = async () => {
       const [workspace] = await Promise.all([
         context.queryClient.query({
           ...fieldInspectionQueries.workspace(params.inspectionId),
@@ -31,11 +31,30 @@ export const Route = createFileRoute('/_authenticated/field/inspections/$inspect
       await context.queryClient.query(
         fieldInspectionQueries.content(workspace.formVersionId, workspace.consentVersionId),
       );
+    };
+    const isMissing = (error: unknown) => isAppError(error) && error.code === 'not_found';
+    try {
+      await load();
     } catch (error) {
-      if (isAppError(error) && (error.code === 'not_found' || error.code === 'validation')) {
+      if (isAppError(error) && error.code === 'validation') {
         throw notFound();
       }
-      throw error;
+      if (!isMissing(error)) {
+        throw error;
+      }
+      const outcomeQuery = fieldInspectionQueries.outcome(params.inspectionId);
+      const outcome = await context.queryClient
+        .query({ ...outcomeQuery, staleTime: 0 })
+        .catch(() => null);
+      const isBack =
+        outcome === 'assigned' &&
+        context.queryClient.getQueryState(
+          fieldInspectionQueries.workspace(params.inspectionId).queryKey,
+        )?.status === 'success';
+      if (!isBack) {
+        throw notFound();
+      }
+      await load();
     }
   },
   head: panelPageHead('panel.field.nav.current'),
