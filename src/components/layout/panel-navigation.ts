@@ -32,6 +32,7 @@ type PanelNavItem<TId extends string> = {
   icon: LucideIcon;
   brand?: BrandProduct;
   isExact?: boolean;
+  subpagesOf?: string;
 };
 
 type PanelNavGroup<TGroup extends string, TId extends string> = {
@@ -44,7 +45,12 @@ export const ACCOUNT_NAVIGATION = [
     id: 'activity',
     items: [
       { id: 'overview', to: '/account', icon: LayoutDashboardIcon, isExact: true },
-      { id: 'reports', to: '/account/reports', icon: FileTextIcon },
+      {
+        id: 'reports',
+        to: '/account/reports',
+        icon: FileTextIcon,
+        subpagesOf: '/account/inspections',
+      },
       { id: 'appointments', to: '/account/appointments', icon: CalendarDaysIcon },
       { id: 'requests', to: '/account/requests', icon: InboxIcon },
     ],
@@ -136,6 +142,7 @@ export function findCurrentNavItem(
   const items = groups.flatMap((group) => group.items);
   return (
     items.find((item) => item.to === pathname) ??
-    items.find((item) => !item.isExact && pathname.startsWith(`${item.to}/`))
+    items.find((item) => !item.isExact && pathname.startsWith(`${item.to}/`)) ??
+    items.find((item) => item.subpagesOf && pathname.startsWith(`${item.subpagesOf}/`))
   );
 }

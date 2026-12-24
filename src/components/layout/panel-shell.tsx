@@ -50,6 +50,8 @@ const SIDEBAR_CLASS =
 const SIDEBAR_CONTROL_CLASS =
   'touch-target grid size-10 shrink-0 place-items-center rounded-thumb bg-sidebar-control text-sidebar-icon hover:bg-sidebar-control-hover focus-visible:ring-3 focus-visible:ring-sidebar-ring focus-visible:outline-none';
 
+const CURRENT_LINK_PROPS = { 'data-status': 'active', 'aria-current': 'page' } as const;
+
 const GROUP_TITLE_CLASS =
   'px-2.5 pb-1.5 text-meta leading-copy font-extrabold tracking-[0.1em] text-sidebar-group uppercase';
 
@@ -242,6 +244,8 @@ type SidebarBodyProps = {
 
 function SidebarBody({ groups, navLabel, navCounts, isCollapsed, onNavigate }: SidebarBodyProps) {
   const { t } = useTranslation();
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const currentId = findCurrentNavItem(groups, pathname)?.id;
 
   return (
     <>
@@ -257,6 +261,7 @@ function SidebarBody({ groups, navLabel, navCounts, isCollapsed, onNavigate }: S
                 key={item.id}
                 item={item}
                 count={navCounts?.[item.id]}
+                isCurrent={item.id === currentId}
                 isCollapsed={isCollapsed}
                 onNavigate={onNavigate}
               />
@@ -285,11 +290,12 @@ function SidebarBody({ groups, navLabel, navCounts, isCollapsed, onNavigate }: S
 type SidebarLinkProps = {
   item: ResolvedNavItem;
   count: { value: number; label: string } | undefined;
+  isCurrent: boolean;
   isCollapsed: boolean;
   onNavigate: (() => void) | undefined;
 };
 
-function SidebarLink({ item, count, isCollapsed, onNavigate }: SidebarLinkProps) {
+function SidebarLink({ item, count, isCurrent, isCollapsed, onNavigate }: SidebarLinkProps) {
   const Icon = item.icon;
   const hasCount = count !== undefined && count.value > 0;
 
@@ -299,6 +305,7 @@ function SidebarLink({ item, count, isCollapsed, onNavigate }: SidebarLinkProps)
       activeOptions={{ exact: item.isExact ?? false }}
       onClick={onNavigate}
       title={isCollapsed ? item.label : undefined}
+      {...(isCurrent ? CURRENT_LINK_PROPS : undefined)}
       className={sidebarLinkVariants({ isCollapsed })}
     >
       <span

@@ -36,7 +36,7 @@
       "inspector_assigned": "De început",
       "in_progress": "În lucru",
       "completed": "Trimisă",
-      "book_ready": "Book gata",
+      "book_ready": "Raport gata",
       "cancelled": "Anulată"
     },
     "empty": {
@@ -301,7 +301,7 @@
         "next": "Urmează",
         "visit": "Inspecția",
         "visitMeta": "{{date}} · 1–2 ore",
-        "book": "Book gata",
+        "book": "Raport gata",
         "bookMeta": "în 3 zile lucrătoare"
       },
       "prep": {
@@ -315,6 +315,7 @@
   },
   "appointments": {
     "description": "Inspecțiile tale.",
+    "report": "Vezi raportul",
     "new": "Inspecție nouă",
     "rowEyebrow": "Inspecție fizică · {{time}}",
     "inspector": "Inspector: {{name}}",
@@ -332,7 +333,7 @@
       "inspector_assigned": "Inspector alocat",
       "in_progress": "Inspecție în curs",
       "completed": "Efectuată",
-      "book_ready": "Book gata",
+      "book_ready": "Raport gata",
       "cancelled": "Anulată"
     },
     "drawer": {
@@ -356,7 +357,7 @@
       "visit": "Inspecția",
       "review": "Verificare internă",
       "reviewMeta": "1–2 zile",
-      "book": "Book gata",
+      "book": "Raport gata",
       "cancelled": "Programare anulată"
     },
     "history": {
