@@ -18,6 +18,7 @@ type Look = { tone: 'info' | 'neutral' | 'success' | 'warning' | 'error'; icon: 
 
 const INSPECTOR_LOOK = {
   scheduled: { tone: 'info', icon: CalendarClockIcon },
+  awaiting_reschedule: { tone: 'warning', icon: CalendarClockIcon },
   inspector_assigned: { tone: 'neutral', icon: CircleDashedIcon },
   in_progress: { tone: 'warning', icon: ClipboardPenIcon },
   completed: { tone: 'success', icon: SendIcon },
@@ -27,6 +28,7 @@ const INSPECTOR_LOOK = {
 
 const CLIENT_LOOK = {
   scheduled: { tone: 'info', icon: CalendarCheckIcon },
+  awaiting_reschedule: { tone: 'warning', icon: CalendarClockIcon },
   inspector_assigned: { tone: 'info', icon: UserCheckIcon },
   in_progress: { tone: 'info', icon: ClipboardPenIcon },
   completed: { tone: 'neutral', icon: CheckIcon },

@@ -34,6 +34,7 @@
     "status": {
       "scheduled": "Booked",
       "inspector_assigned": "Not started",
+      "awaiting_reschedule": "Choose another day",
       "in_progress": "In progress",
       "completed": "Submitted",
       "book_ready": "Book ready",
@@ -326,6 +327,7 @@
     "status": {
       "scheduled": "Booked",
       "inspector_assigned": "Inspector assigned",
+      "awaiting_reschedule": "Choose another day",
       "in_progress": "Inspection in progress",
       "completed": "Done",
       "book_ready": "Book ready",
@@ -368,6 +370,12 @@
         "submitted": "Inspection sent for review",
         "changes_requested": "Sent back to the inspector",
         "changes_withdrawn": "Request for changes withdrawn",
+        "access_reported": "Marked as no access",
+        "access_report_withdrawn": "Mark withdrawn by the inspector",
+        "access_report_dismissed": "Mark removed by the office",
+        "visit_resolved": "Decision: the visit did not take place",
+        "visit_corrected": "Decision corrected",
+        "client_informed": "Client informed",
         "resubmitted": "Sent for review again",
         "approved": "Report approved"
       }

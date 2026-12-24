@@ -726,6 +726,11 @@ isOneToOne: false
 "add_inspection_media":
 { Args: { "p_inspection_id": string,"p_kind": Database["public"]['Enums']["inspection_media_kind"],"p_mime_type": string,"p_path": string,"p_question_id": string,"p_size_bytes": number }; Returns: string
                            },
+"admin_awaiting_inspections":
+{ Args: { "p_city_id"?: string }; Returns: {
+              "address_text": string,"choose_by": string,"city_id": string,"city_name": string,"client_name": string,"client_phone": string,"decided_at": string,"decided_by_name": string,"id": string,"informed_at": string,"inspector_name": string,"is_counted": boolean,"is_informed_by_phone": boolean,"is_overdue": boolean,"number": number,"outcome": Database["public"]['Enums']["visit_outcome"],"outcome_id": string,"reason": string,"starts_at": string
+            }[]
+                           },
 "admin_cancelled_inspections":
 { Args: { "p_city_id"?: string,"p_limit"?: number,"p_offset"?: number }; Returns: {
               "address_text": string,"cancel_code": Database["public"]['Enums']["inspection_cancel_code"],"cancel_reason": string,"cancelled_at": string,"cancelled_by_name": string,"city_id": string,"city_name": string,"client_name": string,"client_phone": string,"ends_at": string,"id": string,"inspector_name": string,"inspector_phone": string,"number": number,"started_at": string,"starts_at": string,"total_count": number
@@ -766,7 +771,7 @@ isOneToOne: false
                            },
 "admin_missed_inspections":
 { Args: { "p_city_id"?: string }; Returns: {
-              "access_name": string,"access_phone": string,"address_text": string,"city_id": string,"city_name": string,"client_name": string,"client_phone": string,"ends_at": string,"former_inspector_name": string,"id": string,"inspector_id": string,"inspector_name": string,"number": number,"starts_at": string,"status": Database["public"]['Enums']["inspection_status"]
+              "access_name": string,"access_note": string,"access_phone": string,"access_reason": Database["public"]['Enums']["no_access_reason"],"access_reported_at": string,"address_text": string,"arrival_recorded_at": string,"arrived_at": string,"call_times": (string)[],"city_id": string,"city_name": string,"client_name": string,"client_phone": string,"ends_at": string,"former_inspector_name": string,"id": string,"inspector_id": string,"inspector_name": string,"is_late_arrival": boolean,"number": number,"previous_no_access_at": string,"reported_by_name": string,"starts_at": string,"status": Database["public"]['Enums']["inspection_status"],"told_by": string
             }[]
                            },
 "admin_online_report_counts":
@@ -783,6 +788,11 @@ isOneToOne: false
 "admin_user_role_counts":
 { Args: Record<PropertyKey, never>; Returns: {
               "amount": number,"role": Database["public"]['Enums']["app_role"],"total": number
+            }[]
+                           },
+"admin_visit_outcomes":
+{ Args: { "p_inspection_id": string }; Returns: {
+              "access_note": string,"access_reason": Database["public"]['Enums']["no_access_reason"],"access_reported_at": string,"arrival_recorded_at": string,"arrived_at": string,"call_times": (string)[],"decided_at": string,"decided_by_name": string,"id": string,"informed_at": string,"inspector_name": string,"is_counted": boolean,"late_agreed_start": string,"late_call_at": string,"outcome": Database["public"]['Enums']["visit_outcome"],"reason": string,"told_by": string,"visit_starts_at": string
             }[]
                            },
 "approve_inspection":
@@ -811,6 +821,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "consent_version_id": string,"inspection_count": number
             }[]
+                           },
+"correct_visit_outcome":
+{ Args: { "p_late_agreed_start"?: string,"p_late_call_at"?: string,"p_outcome": Database["public"]['Enums']["visit_outcome"],"p_outcome_id": string,"p_reason": string }; Returns: undefined
                            },
 "create_consent_draft":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -864,6 +877,9 @@ isOneToOne: false
 "discard_listing_revision":
 { Args: { "p_revision_id": string }; Returns: undefined
                            },
+"dismiss_no_access_report":
+{ Args: { "p_inspection_id": string,"p_reason"?: string }; Returns: undefined
+                           },
 "get_listing_smart_check":
 { Args: { "p_listing_id": string }; Returns: Json
                            },
@@ -892,7 +908,7 @@ isOneToOne: false
                            },
 "inspector_agenda":
 { Args: { "p_from": string,"p_to": string }; Returns: {
-              "access_name": string,"access_notes": string,"access_phone": string,"access_tags": (string)[],"address_text": string,"answered_count": number,"area_m2": number,"building_floors": number,"changes_requested_at": string,"city_name": string,"ends_at": string,"floor": number,"id": string,"latitude": number,"longitude": number,"number": number,"property_type": Database["public"]['Enums']["listing_property_type"],"question_count": number,"review_status": Database["public"]['Enums']["inspection_review_status"],"starts_at": string,"status": Database["public"]['Enums']["inspection_status"],"submitted_at": string,"year_built": number
+              "access_name": string,"access_notes": string,"access_phone": string,"access_reason": Database["public"]['Enums']["no_access_reason"],"access_reported_at": string,"access_tags": (string)[],"address_text": string,"answered_count": number,"area_m2": number,"building_floors": number,"changes_requested_at": string,"city_name": string,"ends_at": string,"floor": number,"id": string,"latitude": number,"longitude": number,"number": number,"property_type": Database["public"]['Enums']["listing_property_type"],"question_count": number,"review_status": Database["public"]['Enums']["inspection_review_status"],"starts_at": string,"status": Database["public"]['Enums']["inspection_status"],"submitted_at": string,"year_built": number
             }[]
                            },
 "inspector_cancelled_visits":
@@ -910,7 +926,7 @@ isOneToOne: false
                            },
 "inspector_workspace":
 { Args: { "p_inspection_id": string }; Returns: {
-              "access_name": string,"access_phone": string,"address_text": string,"approved_at": string,"area_m2": number,"building_floors": number,"changes_requested_at": string,"city_name": string,"consent_version_id": string,"ends_at": string,"floor": number,"form_version_id": string,"id": string,"inspector_name": string,"number": number,"property_type": Database["public"]['Enums']["listing_property_type"],"review_status": Database["public"]['Enums']["inspection_review_status"],"score": number,"started_at": string,"starts_at": string,"status": Database["public"]['Enums']["inspection_status"],"submitted_at": string,"year_built": number
+              "access_name": string,"access_phone": string,"access_reason": Database["public"]['Enums']["no_access_reason"],"access_reported_at": string,"address_text": string,"approved_at": string,"area_m2": number,"arrival_recorded_at": string,"arrived_at": string,"building_floors": number,"call_times": (string)[],"changes_requested_at": string,"city_name": string,"consent_version_id": string,"ends_at": string,"floor": number,"form_version_id": string,"id": string,"inspector_name": string,"number": number,"property_type": Database["public"]['Enums']["listing_property_type"],"review_status": Database["public"]['Enums']["inspection_review_status"],"score": number,"started_at": string,"starts_at": string,"status": Database["public"]['Enums']["inspection_status"],"submitted_at": string,"year_built": number
             }[]
                            },
 "list_my_favorite_listings":
@@ -952,8 +968,11 @@ isOneToOne: false
                            },
 "my_inspections":
 { Args: Record<PropertyKey, never>; Returns: {
-              "access_mode": Database["public"]['Enums']["inspection_access_mode"],"access_name": string,"access_notes": string,"access_phone": string,"access_tags": (string)[],"address_text": string,"area_m2": number,"assigned_at": string,"building_floors": number,"can_cancel": boolean,"can_reschedule": boolean,"cancelled_at": string,"city_id": string,"city_name": string,"created_at": string,"currency": string,"ends_at": string,"floor": number,"id": string,"inspector_name": string,"number": number,"payment_status": Database["public"]['Enums']["inspection_payment_status"],"price": number,"property_type": Database["public"]['Enums']["listing_property_type"],"reschedule_blocked_by": string,"reschedule_until": string,"starts_at": string,"status": Database["public"]['Enums']["inspection_status"]
+              "access_mode": Database["public"]['Enums']["inspection_access_mode"],"access_name": string,"access_notes": string,"access_phone": string,"access_tags": (string)[],"address_text": string,"area_m2": number,"assigned_at": string,"building_floors": number,"can_cancel": boolean,"can_reschedule": boolean,"cancelled_at": string,"choose_by": string,"city_id": string,"city_name": string,"created_at": string,"currency": string,"ends_at": string,"floor": number,"id": string,"inspector_name": string,"is_notice_open": boolean,"number": number,"payment_status": Database["public"]['Enums']["inspection_payment_status"],"previous_no_access_at": string,"price": number,"property_type": Database["public"]['Enums']["listing_property_type"],"reschedule_blocked_by": string,"reschedule_until": string,"starts_at": string,"status": Database["public"]['Enums']["inspection_status"],"visit_notice": string
             }[]
+                           },
+"open_visit_notice":
+{ Args: { "p_inspection_id": string }; Returns: string
                            },
 "publish_consent_version":
 { Args: { "p_consent_version_id": string }; Returns: undefined
@@ -963,6 +982,15 @@ isOneToOne: false
                            },
 "readable_inspection_files":
 { Args: { "p_paths": (string)[] }; Returns: string[]
+                           },
+"record_client_call":
+{ Args: { "p_outcome_id": string }; Returns: string
+                           },
+"record_inspection_arrival":
+{ Args: { "p_inspection_id": string }; Returns: string
+                           },
+"record_inspection_call":
+{ Args: { "p_inspection_id": string }; Returns: (string)[]
                            },
 "refuse_inspection_consent":
 { Args: { "p_inspection_id": string,"p_note"?: string }; Returns: undefined
@@ -991,6 +1019,9 @@ isOneToOne: false
 "reorder_listing_photos":
 { Args: { "p_listing_id": string,"p_photo_ids": (string)[] }; Returns: undefined
                            },
+"report_no_access":
+{ Args: { "p_arrived_at"?: string,"p_call_times"?: (string)[],"p_inspection_id": string,"p_note"?: string,"p_reason": Database["public"]['Enums']["no_access_reason"],"p_told_by"?: string }; Returns: string
+                           },
 "request_inspection_changes":
 { Args: { "p_inspection_id": string,"p_notes": Json,"p_review_version": number }; Returns: undefined
                            },
@@ -1010,6 +1041,9 @@ isOneToOne: false
 { Args: { "p_report_id": string,"p_token": string }; Returns: {
               "address_text": string,"created_at": string,"declared_area_m2": number,"declared_building_floors": number,"declared_construction_year": number,"declared_floor": number,"declared_rooms": number,"generated_at": string,"id": string,"latitude": number,"longitude": number,"number": number,"overall_score": number,"result": Json,"status": Database["public"]['Enums']["online_report_status"]
             }[]
+                           },
+"resolve_visit":
+{ Args: { "p_access_reported_at"?: string,"p_inspection_id": string,"p_late_agreed_start"?: string,"p_late_call_at"?: string,"p_outcome": Database["public"]['Enums']["visit_outcome"],"p_reason"?: string }; Returns: undefined
                            },
 "restore_consent_version":
 { Args: { "p_consent_version_id": string }; Returns: string
@@ -1053,7 +1087,7 @@ isOneToOne: false
 { Args: { "p_category_id": string }; Returns: undefined
                            },
 "start_inspection":
-{ Args: { "p_accepted_section_ids": (string)[],"p_inspection_id": string,"p_language": string,"p_latitude"?: number,"p_longitude"?: number,"p_signature_path": string,"p_signer_name": string }; Returns: undefined
+{ Args: { "p_accepted_section_ids": (string)[],"p_client_agreed_at"?: string,"p_inspection_id": string,"p_language": string,"p_latitude"?: number,"p_longitude"?: number,"p_signature_path": string,"p_signer_name": string }; Returns: undefined
                            },
 "start_listing_revision":
 { Args: { "p_listing_id": string }; Returns: string
@@ -1131,10 +1165,13 @@ isOneToOne: false
                            },
 "withdraw_inspection_changes":
 { Args: { "p_inspection_id": string,"p_review_version": number }; Returns: undefined
+                           },
+"withdraw_no_access_report":
+{ Args: { "p_inspection_id": string }; Returns: undefined
                            }
           }
           Enums: {
-            "app_role": "user"|"admin"|"inspector","form_version_status": "draft"|"published"|"archived","inspection_access_mode": "self"|"other","inspection_answer": "good"|"acceptable"|"problem"|"not_applicable","inspection_cancel_code": "client_cancelled"|"cancelled_by_admin"|"account_blocked"|"consent_refused"|"abandoned"|"client_declined"|"inspector_missed"|"no_inspector"|"other","inspection_event_kind": "booked"|"rescheduled"|"assigned"|"unassigned"|"cancelled"|"started"|"submitted"|"changes_requested"|"changes_withdrawn"|"resubmitted"|"approved","inspection_media_kind": "photo"|"video","inspection_payment_method": "card"|"apple_pay"|"google_pay","inspection_payment_status": "unpaid"|"paid"|"refunded","inspection_required_media": "photo"|"video"|"none","inspection_review_status": "not_submitted"|"submitted"|"changes_requested"|"approved","inspection_status": "scheduled"|"inspector_assigned"|"in_progress"|"completed"|"book_ready"|"cancelled","inspector_exception_kind": "day_off"|"leave"|"training"|"other","listing_building_service": "administration"|"cleaning"|"security"|"video_surveillance","listing_building_type": "apartment_block"|"house_villa","listing_comfort": "first"|"second"|"third"|"luxury","listing_cooling": "air_conditioning"|"fan_heaters"|"fan_coils","listing_decision": "approved"|"rejected"|"blocked","listing_decision_reason": "photos"|"personal_data"|"price_area"|"description"|"contact_details"|"duplicate"|"unavailable"|"rules","listing_furnishing": "furnished"|"unfurnished"|"partly_furnished","listing_heating": "building_boiler"|"own_boiler"|"convector"|"infrared_panels"|"district_heating"|"heat_pump"|"solar_panels","listing_house_type": "detached"|"duplex"|"triplex"|"terraced"|"other","listing_interior_condition": "renovated"|"good"|"needs_renovation","listing_partitioning": "detached"|"semi_detached"|"non_detached"|"circular","listing_pets": "allowed"|"not_allowed","listing_pool": "own"|"shared","listing_property_type": "apartment"|"house","listing_status": "draft"|"pending_approval"|"approved"|"rejected"|"blocked"|"suspended","listing_transaction": "sale"|"rent","listing_utility": "water"|"sewerage"|"gas"|"electricity"|"cable_tv"|"internet","listing_verification": "physical"|"smartcheck"|"none","listing_yard": "yard"|"shared_yard"|"garden","online_report_status": "pending_payment"|"queued"|"generating"|"ready"|"failed","scoring_kind": "online"|"inspection","snapshot_status": "building"|"ready"|"failed"|"superseded"
+            "app_role": "user"|"admin"|"inspector","form_version_status": "draft"|"published"|"archived","inspection_access_mode": "self"|"other","inspection_answer": "good"|"acceptable"|"problem"|"not_applicable","inspection_cancel_code": "client_cancelled"|"cancelled_by_admin"|"account_blocked"|"consent_refused"|"abandoned"|"client_declined"|"inspector_missed"|"no_inspector"|"other"|"no_access"|"no_answer","inspection_event_kind": "booked"|"rescheduled"|"assigned"|"unassigned"|"cancelled"|"started"|"submitted"|"changes_requested"|"changes_withdrawn"|"resubmitted"|"approved"|"access_reported"|"access_report_withdrawn"|"access_report_dismissed"|"visit_resolved"|"visit_corrected"|"client_informed","inspection_media_kind": "photo"|"video","inspection_payment_method": "card"|"apple_pay"|"google_pay","inspection_payment_status": "unpaid"|"paid"|"refunded","inspection_required_media": "photo"|"video"|"none","inspection_review_status": "not_submitted"|"submitted"|"changes_requested"|"approved","inspection_status": "scheduled"|"inspector_assigned"|"in_progress"|"completed"|"book_ready"|"cancelled"|"awaiting_reschedule","inspector_exception_kind": "day_off"|"leave"|"training"|"other","listing_building_service": "administration"|"cleaning"|"security"|"video_surveillance","listing_building_type": "apartment_block"|"house_villa","listing_comfort": "first"|"second"|"third"|"luxury","listing_cooling": "air_conditioning"|"fan_heaters"|"fan_coils","listing_decision": "approved"|"rejected"|"blocked","listing_decision_reason": "photos"|"personal_data"|"price_area"|"description"|"contact_details"|"duplicate"|"unavailable"|"rules","listing_furnishing": "furnished"|"unfurnished"|"partly_furnished","listing_heating": "building_boiler"|"own_boiler"|"convector"|"infrared_panels"|"district_heating"|"heat_pump"|"solar_panels","listing_house_type": "detached"|"duplex"|"triplex"|"terraced"|"other","listing_interior_condition": "renovated"|"good"|"needs_renovation","listing_partitioning": "detached"|"semi_detached"|"non_detached"|"circular","listing_pets": "allowed"|"not_allowed","listing_pool": "own"|"shared","listing_property_type": "apartment"|"house","listing_status": "draft"|"pending_approval"|"approved"|"rejected"|"blocked"|"suspended","listing_transaction": "sale"|"rent","listing_utility": "water"|"sewerage"|"gas"|"electricity"|"cable_tv"|"internet","listing_verification": "physical"|"smartcheck"|"none","listing_yard": "yard"|"shared_yard"|"garden","no_access_reason": "nobody_answers"|"entry_refused"|"told_cancelled"|"nobody_can_sign"|"wrong_address"|"wrong_phone"|"unsafe","online_report_status": "pending_payment"|"queued"|"generating"|"ready"|"failed","scoring_kind": "online"|"inspection","snapshot_status": "building"|"ready"|"failed"|"superseded","visit_outcome": "no_access_client"|"no_access_other"|"we_missed"|"we_cannot_come"|"client_declined"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1254,7 +1291,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["user", "admin", "inspector"],"form_version_status": ["draft", "published", "archived"],"inspection_access_mode": ["self", "other"],"inspection_answer": ["good", "acceptable", "problem", "not_applicable"],"inspection_cancel_code": ["client_cancelled", "cancelled_by_admin", "account_blocked", "consent_refused", "abandoned", "client_declined", "inspector_missed", "no_inspector", "other"],"inspection_event_kind": ["booked", "rescheduled", "assigned", "unassigned", "cancelled", "started", "submitted", "changes_requested", "changes_withdrawn", "resubmitted", "approved"],"inspection_media_kind": ["photo", "video"],"inspection_payment_method": ["card", "apple_pay", "google_pay"],"inspection_payment_status": ["unpaid", "paid", "refunded"],"inspection_required_media": ["photo", "video", "none"],"inspection_review_status": ["not_submitted", "submitted", "changes_requested", "approved"],"inspection_status": ["scheduled", "inspector_assigned", "in_progress", "completed", "book_ready", "cancelled"],"inspector_exception_kind": ["day_off", "leave", "training", "other"],"listing_building_service": ["administration", "cleaning", "security", "video_surveillance"],"listing_building_type": ["apartment_block", "house_villa"],"listing_comfort": ["first", "second", "third", "luxury"],"listing_cooling": ["air_conditioning", "fan_heaters", "fan_coils"],"listing_decision": ["approved", "rejected", "blocked"],"listing_decision_reason": ["photos", "personal_data", "price_area", "description", "contact_details", "duplicate", "unavailable", "rules"],"listing_furnishing": ["furnished", "unfurnished", "partly_furnished"],"listing_heating": ["building_boiler", "own_boiler", "convector", "infrared_panels", "district_heating", "heat_pump", "solar_panels"],"listing_house_type": ["detached", "duplex", "triplex", "terraced", "other"],"listing_interior_condition": ["renovated", "good", "needs_renovation"],"listing_partitioning": ["detached", "semi_detached", "non_detached", "circular"],"listing_pets": ["allowed", "not_allowed"],"listing_pool": ["own", "shared"],"listing_property_type": ["apartment", "house"],"listing_status": ["draft", "pending_approval", "approved", "rejected", "blocked", "suspended"],"listing_transaction": ["sale", "rent"],"listing_utility": ["water", "sewerage", "gas", "electricity", "cable_tv", "internet"],"listing_verification": ["physical", "smartcheck", "none"],"listing_yard": ["yard", "shared_yard", "garden"],"online_report_status": ["pending_payment", "queued", "generating", "ready", "failed"],"scoring_kind": ["online", "inspection"],"snapshot_status": ["building", "ready", "failed", "superseded"]
+            "app_role": ["user", "admin", "inspector"],"form_version_status": ["draft", "published", "archived"],"inspection_access_mode": ["self", "other"],"inspection_answer": ["good", "acceptable", "problem", "not_applicable"],"inspection_cancel_code": ["client_cancelled", "cancelled_by_admin", "account_blocked", "consent_refused", "abandoned", "client_declined", "inspector_missed", "no_inspector", "other", "no_access", "no_answer"],"inspection_event_kind": ["booked", "rescheduled", "assigned", "unassigned", "cancelled", "started", "submitted", "changes_requested", "changes_withdrawn", "resubmitted", "approved", "access_reported", "access_report_withdrawn", "access_report_dismissed", "visit_resolved", "visit_corrected", "client_informed"],"inspection_media_kind": ["photo", "video"],"inspection_payment_method": ["card", "apple_pay", "google_pay"],"inspection_payment_status": ["unpaid", "paid", "refunded"],"inspection_required_media": ["photo", "video", "none"],"inspection_review_status": ["not_submitted", "submitted", "changes_requested", "approved"],"inspection_status": ["scheduled", "inspector_assigned", "in_progress", "completed", "book_ready", "cancelled", "awaiting_reschedule"],"inspector_exception_kind": ["day_off", "leave", "training", "other"],"listing_building_service": ["administration", "cleaning", "security", "video_surveillance"],"listing_building_type": ["apartment_block", "house_villa"],"listing_comfort": ["first", "second", "third", "luxury"],"listing_cooling": ["air_conditioning", "fan_heaters", "fan_coils"],"listing_decision": ["approved", "rejected", "blocked"],"listing_decision_reason": ["photos", "personal_data", "price_area", "description", "contact_details", "duplicate", "unavailable", "rules"],"listing_furnishing": ["furnished", "unfurnished", "partly_furnished"],"listing_heating": ["building_boiler", "own_boiler", "convector", "infrared_panels", "district_heating", "heat_pump", "solar_panels"],"listing_house_type": ["detached", "duplex", "triplex", "terraced", "other"],"listing_interior_condition": ["renovated", "good", "needs_renovation"],"listing_partitioning": ["detached", "semi_detached", "non_detached", "circular"],"listing_pets": ["allowed", "not_allowed"],"listing_pool": ["own", "shared"],"listing_property_type": ["apartment", "house"],"listing_status": ["draft", "pending_approval", "approved", "rejected", "blocked", "suspended"],"listing_transaction": ["sale", "rent"],"listing_utility": ["water", "sewerage", "gas", "electricity", "cable_tv", "internet"],"listing_verification": ["physical", "smartcheck", "none"],"listing_yard": ["yard", "shared_yard", "garden"],"no_access_reason": ["nobody_answers", "entry_refused", "told_cancelled", "nobody_can_sign", "wrong_address", "wrong_phone", "unsafe"],"online_report_status": ["pending_payment", "queued", "generating", "ready", "failed"],"scoring_kind": ["online", "inspection"],"snapshot_status": ["building", "ready", "failed", "superseded"],"visit_outcome": ["no_access_client", "no_access_other", "we_missed", "we_cannot_come", "client_declined"]
           }
         }
 } as const

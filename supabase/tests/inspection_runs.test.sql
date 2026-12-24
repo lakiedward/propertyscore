@@ -19,6 +19,9 @@ select
   (select id from public.inspection_form_questions where key = 'umez-3'
    and form_version_id = (select id from public.inspection_form_versions where status = 'published')) as plain_question;
 
+update public.inspections set starts_at = now(), ends_at = now() + interval '2 hours'
+where id = (select today_id from fixture);
+
 insert into storage.objects (bucket_id, name, metadata)
 values
   ('inspection-media', 'd0000000-0000-4000-8000-000000000005/signature/owner.png',
