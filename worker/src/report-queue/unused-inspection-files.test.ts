@@ -6,9 +6,9 @@ import { WorkerError } from '../lib/errors.ts';
 import { createLogger } from '../lib/logger.ts';
 import {
   createInspectionFileDeletion,
-  deleteCancelledVisitFiles,
-  serveCancelledVisitFiles,
-} from './cancelled-visit-files.ts';
+  deleteUnusedInspectionFiles,
+  serveUnusedInspectionFiles,
+} from './unused-inspection-files.ts';
 
 function recordingLogger() {
   const lines: Record<string, unknown>[] = [];
@@ -49,6 +49,27 @@ describe('createInspectionFileDeletion', () => {
     const { deleteFile } = deletionWith(() => Promise.resolve(new Response('[]')));
 
     await expect(deleteFile('visit/question/lost.webp', running())).resolves.toBe(false);
+  });
+
+  it('does not take the deletion of another file for its own', async () => {
+    const { deleteFile } = deletionWith(() =>
+      Promise.resolve(new Response('[{"name":"visit/question/lost-thumb.webp"}]')),
+    );
+
+    await expect(deleteFile('visit/question/lost.webp', running())).resolves.toBe(false);
+  });
+
+  it('gives up on a Storage that does not answer for 30 seconds', async () => {
+    const limit = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
+    const { fetch, deleteFile } = deletionWith(() => Promise.resolve(new Response('[]')));
+
+    await deleteFile('a', running());
+    limit.abort();
+
+    expect(timeout).toHaveBeenCalledWith(30_000);
+    expect(fetch.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+    timeout.mockRestore();
   });
 
   it('does not trust an answer it cannot read', async () => {
@@ -94,7 +115,7 @@ describe('createInspectionFileDeletion', () => {
   });
 });
 
-describe('serveCancelledVisitFiles', () => {
+describe('serveUnusedInspectionFiles', () => {
   const failingSql = (error: Error) => vi.fn(() => Promise.reject(error)) as unknown as Sql;
 
   it('waits for its migration without an error and tries again', async () => {
@@ -106,7 +127,7 @@ describe('serveCancelledVisitFiles', () => {
     });
     const missing = Object.assign(new Error('function does not exist'), { code: '42883' });
 
-    await serveCancelledVisitFiles(failingSql(missing), vi.fn(), wait, stop.signal, logger);
+    await serveUnusedInspectionFiles(failingSql(missing), vi.fn(), wait, stop.signal, logger);
 
     expect(wait).toHaveBeenCalledTimes(2);
     expect(lines.map(({ level }) => level)).toEqual(['info', 'info']);
@@ -120,7 +141,7 @@ describe('serveCancelledVisitFiles', () => {
       return Promise.resolve();
     });
 
-    await serveCancelledVisitFiles(
+    await serveUnusedInspectionFiles(
       failingSql(new Error('connection lost')),
       vi.fn(),
       wait,
@@ -134,13 +155,14 @@ describe('serveCancelledVisitFiles', () => {
 
 const databaseUrl = process.env.DATABASE_URL;
 
-describe.skipIf(!databaseUrl)('deleteCancelledVisitFiles', () => {
+describe.skipIf(!databaseUrl)('deleteUnusedInspectionFiles', () => {
   const ownerId = randomUUID();
   const propertyId = randomUUID();
   const cancelledId = randomUUID();
   const openId = randomUUID();
   const lost = [`${cancelledId}/question/a.webp`, `${cancelledId}/signature/b.png`];
   const kept = `${openId}/question/c.webp`;
+  const openSignature = `${openId}/signature/d.png`;
   let sql: Sql;
 
   const removeObject = async (path: string) => {
@@ -194,7 +216,7 @@ describe.skipIf(!databaseUrl)('deleteCancelledVisitFiles', () => {
   });
 
   afterEach(async () => {
-    for (const path of [...lost, kept]) await removeObject(path);
+    for (const path of [...lost, kept, openSignature]) await removeObject(path);
   });
 
   afterAll(async () => {
@@ -206,12 +228,47 @@ describe.skipIf(!databaseUrl)('deleteCancelledVisitFiles', () => {
   it('deletes only the files of the cancelled visit and logs no path', async () => {
     const { lines, logger } = recordingLogger();
 
-    const result = await deleteCancelledVisitFiles(sql, deleteObject, running(), logger);
+    const result = await deleteUnusedInspectionFiles(sql, deleteObject, running(), logger);
 
     expect(result).toEqual({ deleted: 2, gone: 0, failed: 0, overdue: 0 });
     expect(await storedPaths()).toEqual([kept]);
     expect(lines).toMatchObject([{ level: 'info', deleted: 2, failed: 0 }]);
     expect(JSON.stringify(lines)).not.toContain(cancelledId);
+  });
+
+  it('deletes a signature that an open visit has not used for a day', async () => {
+    const { logger } = recordingLogger();
+    await sql`
+      insert into storage.objects (bucket_id, name, created_at)
+      values ('inspection-media', ${openSignature}, now() - interval '25 hours')
+    `;
+    const deleteFile = vi.fn(deleteObject);
+
+    const result = await deleteUnusedInspectionFiles(sql, deleteFile, running(), logger);
+
+    expect(result).toEqual({ deleted: 3, gone: 0, failed: 0, overdue: 0 });
+    expect(deleteFile.mock.calls.map(([path]) => path)).toContain(openSignature);
+    expect(await storedPaths()).toEqual([kept]);
+  });
+
+  it('names the failure when the database cannot say whether the file stayed', async () => {
+    const { lines, logger } = recordingLogger();
+    const answers = [
+      Promise.resolve([{ path: 'visit/question/a.webp', is_overdue: false }]),
+      Promise.reject(new Error('connection lost')),
+      Promise.resolve([]),
+    ];
+    const flaky = vi.fn(() => answers.shift()) as unknown as Sql;
+
+    const result = await deleteUnusedInspectionFiles(
+      flaky,
+      () => Promise.resolve(false),
+      running(),
+      logger,
+    );
+
+    expect(result.failed).toBe(1);
+    expect(lines).toMatchObject([{ level: 'warn', codes: 'inspection_file_check_failed' }]);
   });
 
   it('goes past a failed deletion and finishes it in the next run', async () => {
@@ -220,13 +277,13 @@ describe.skipIf(!databaseUrl)('deleteCancelledVisitFiles', () => {
       .fn(deleteObject)
       .mockRejectedValueOnce(new WorkerError('inspection_file_delete_http_503', 'Storage refused'));
 
-    const first = await deleteCancelledVisitFiles(sql, failOnce, running(), logger);
+    const first = await deleteUnusedInspectionFiles(sql, failOnce, running(), logger);
 
     expect(first).toEqual({ deleted: 1, gone: 0, failed: 1, overdue: 0 });
     expect(await storedPaths()).toEqual([lost[0], kept].sort());
     expect(lines).toMatchObject([{ level: 'warn', codes: 'inspection_file_delete_http_503' }]);
 
-    const second = await deleteCancelledVisitFiles(sql, failOnce, running(), logger);
+    const second = await deleteUnusedInspectionFiles(sql, failOnce, running(), logger);
 
     expect(second).toEqual({ deleted: 1, gone: 0, failed: 0, overdue: 0 });
     expect(await storedPaths()).toEqual([kept]);
@@ -234,10 +291,10 @@ describe.skipIf(!databaseUrl)('deleteCancelledVisitFiles', () => {
 
   it('deletes an upload that ended after an earlier run', async () => {
     const { logger } = recordingLogger();
-    await deleteCancelledVisitFiles(sql, deleteObject, running(), logger);
+    await deleteUnusedInspectionFiles(sql, deleteObject, running(), logger);
     await sql`insert into storage.objects (bucket_id, name) values ('inspection-media', ${lost[0] ?? ''})`;
 
-    const result = await deleteCancelledVisitFiles(sql, deleteObject, running(), logger);
+    const result = await deleteUnusedInspectionFiles(sql, deleteObject, running(), logger);
 
     expect(result.deleted).toBe(1);
     expect(await storedPaths()).toEqual([kept]);
@@ -251,7 +308,7 @@ describe.skipIf(!databaseUrl)('deleteCancelledVisitFiles', () => {
     `;
     const refuse = () => Promise.reject(new WorkerError('refused', 'Storage refused'));
 
-    const result = await deleteCancelledVisitFiles(sql, refuse, running(), logger);
+    const result = await deleteUnusedInspectionFiles(sql, refuse, running(), logger);
 
     expect(result).toEqual({ deleted: 0, gone: 0, failed: 2, overdue: 1 });
     expect(lines).toMatchObject([{ level: 'error', overdue: 1, codes: 'refused' }]);
@@ -269,7 +326,7 @@ describe.skipIf(!databaseUrl)('deleteCancelledVisitFiles', () => {
       where bucket_id = 'inspection-media' and name = ${lost[0] ?? ''}
     `;
 
-    const result = await deleteCancelledVisitFiles(sql, keyWithoutAccess, running(), logger);
+    const result = await deleteUnusedInspectionFiles(sql, keyWithoutAccess, running(), logger);
 
     expect(result).toEqual({ deleted: 0, gone: 0, failed: 2, overdue: 1 });
     expect(await storedPaths()).toHaveLength(3);
@@ -283,7 +340,7 @@ describe.skipIf(!databaseUrl)('deleteCancelledVisitFiles', () => {
       return false;
     };
 
-    const result = await deleteCancelledVisitFiles(sql, deletedElsewhere, running(), logger);
+    const result = await deleteUnusedInspectionFiles(sql, deletedElsewhere, running(), logger);
 
     expect(result).toEqual({ deleted: 0, gone: 2, failed: 0, overdue: 0 });
     expect(lines).toMatchObject([{ level: 'info', deleted: 0, gone: 2 }]);
@@ -297,7 +354,7 @@ describe.skipIf(!databaseUrl)('deleteCancelledVisitFiles', () => {
       return Promise.reject(new WorkerError('inspection_file_delete_failed', 'aborted'));
     };
 
-    const result = await deleteCancelledVisitFiles(sql, interrupted, stop.signal, logger);
+    const result = await deleteUnusedInspectionFiles(sql, interrupted, stop.signal, logger);
 
     expect(result).toEqual({ deleted: 0, gone: 0, failed: 0, overdue: 0 });
     expect(lines).toEqual([]);
@@ -311,7 +368,7 @@ describe.skipIf(!databaseUrl)('deleteCancelledVisitFiles', () => {
       return true;
     };
 
-    const result = await deleteCancelledVisitFiles(
+    const result = await deleteUnusedInspectionFiles(
       sql,
       deleteAndStop,
       stop.signal,
