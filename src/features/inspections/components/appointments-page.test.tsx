@@ -45,6 +45,23 @@ describe('AppointmentsPage', { timeout: 20_000 }, () => {
     ).toHaveAttribute('href', '/inspection');
   });
 
+  it.each([
+    { status: 'book_ready' as const, links: 1 },
+    { status: 'completed' as const, links: 0 },
+  ])('offers the report only after approval ($status)', async ({ status, links }) => {
+    const inspection = { ...DONE, status };
+    server.use(myInspectionsResponse([inspection]));
+    await renderAppRoute(`/account/appointments?sheet=${inspection.id}`, {
+      auth: signedInAs('user'),
+    });
+
+    const drawer = await screen.findByRole('dialog');
+    const found = within(drawer).queryAllByRole('link', { name: ro.appointments.report });
+    expect(found.map((link) => link.getAttribute('href'))).toEqual(
+      Array.from({ length: links }, () => `/account/inspections/${inspection.id}`),
+    );
+  });
+
   it('cancels an upcoming inspection after confirming', async () => {
     let payload: unknown;
     server.use(

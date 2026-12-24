@@ -1,4 +1,5 @@
-import { CalendarClockIcon, CalendarXIcon } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { CalendarClockIcon, CalendarXIcon, FileTextIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -151,6 +152,14 @@ function Details({ appointment, canChange, onReschedule, onCancelled }: DetailsP
         </span>
         <InspectionStatusPill status={appointment.status} audience="client" />
       </div>
+      {appointment.status === 'book_ready' ? (
+        <Button asChild className="w-full">
+          <Link to="/account/inspections/$inspectionId" params={{ inspectionId: appointment.id }}>
+            <FileTextIcon aria-hidden />
+            {t('appointments.report')}
+          </Link>
+        </Button>
+      ) : null}
       <dl className="flex flex-col">
         {rows.map((row) => (
           <div

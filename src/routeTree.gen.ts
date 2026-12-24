@@ -56,6 +56,7 @@ import { Route as PublicPasswordResetNewRouteImport } from './routes/_public/pas
 import { Route as SiteInspectionIndexRouteImport } from './routes/_site/inspection/index'
 import { Route as SiteListingsIndexRouteImport } from './routes/_site/listings/index'
 import { Route as SiteListingsListingIdRouteImport } from './routes/_site/listings/$listingId'
+import { Route as AuthenticatedAccountInspectionsInspectionIdRouteImport } from './routes/_authenticated/account/inspections.$inspectionId'
 import { Route as AuthenticatedAccountListingsIndexRouteImport } from './routes/_authenticated/account/listings/index'
 import { Route as AuthenticatedAccountListingsListingIdRouteImport } from './routes/_authenticated/account/listings/$listingId'
 import { Route as AuthenticatedAccountListingsNewRouteImport } from './routes/_authenticated/account/listings/new'
@@ -320,6 +321,12 @@ const SiteListingsListingIdRoute = SiteListingsListingIdRouteImport.update({
   path: '/listings/$listingId',
   getParentRoute: () => SiteRouteRoute,
 } as any)
+const AuthenticatedAccountInspectionsInspectionIdRoute =
+  AuthenticatedAccountInspectionsInspectionIdRouteImport.update({
+    id: '/inspections/$inspectionId',
+    path: '/inspections/$inspectionId',
+    getParentRoute: () => AuthenticatedAccountRouteRoute,
+  } as any)
 const AuthenticatedAccountListingsIndexRoute =
   AuthenticatedAccountListingsIndexRouteImport.update({
     id: '/listings/',
@@ -401,6 +408,7 @@ export interface FileRoutesByFullPath {
   '/password-reset/': typeof PublicPasswordResetIndexRoute
   '/inspection/': typeof SiteInspectionIndexRoute
   '/listings/': typeof SiteListingsIndexRoute
+  '/account/inspections/$inspectionId': typeof AuthenticatedAccountInspectionsInspectionIdRoute
   '/account/listings/$listingId': typeof AuthenticatedAccountListingsListingIdRoute
   '/account/listings/new': typeof AuthenticatedAccountListingsNewRoute
   '/field/inspections/$inspectionId': typeof AuthenticatedFieldInspectionsInspectionIdRoute
@@ -449,6 +457,7 @@ export interface FileRoutesByTo {
   '/password-reset': typeof PublicPasswordResetIndexRoute
   '/inspection': typeof SiteInspectionIndexRoute
   '/listings': typeof SiteListingsIndexRoute
+  '/account/inspections/$inspectionId': typeof AuthenticatedAccountInspectionsInspectionIdRoute
   '/account/listings/$listingId': typeof AuthenticatedAccountListingsListingIdRoute
   '/account/listings/new': typeof AuthenticatedAccountListingsNewRoute
   '/field/inspections/$inspectionId': typeof AuthenticatedFieldInspectionsInspectionIdRoute
@@ -505,6 +514,7 @@ export interface FileRoutesById {
   '/_public/password-reset/': typeof PublicPasswordResetIndexRoute
   '/_site/inspection/': typeof SiteInspectionIndexRoute
   '/_site/listings/': typeof SiteListingsIndexRoute
+  '/_authenticated/account/inspections/$inspectionId': typeof AuthenticatedAccountInspectionsInspectionIdRoute
   '/_authenticated/account/listings/$listingId': typeof AuthenticatedAccountListingsListingIdRoute
   '/_authenticated/account/listings/new': typeof AuthenticatedAccountListingsNewRoute
   '/_authenticated/field/inspections/$inspectionId': typeof AuthenticatedFieldInspectionsInspectionIdRoute
@@ -558,6 +568,7 @@ export interface FileRouteTypes {
     | '/password-reset/'
     | '/inspection/'
     | '/listings/'
+    | '/account/inspections/$inspectionId'
     | '/account/listings/$listingId'
     | '/account/listings/new'
     | '/field/inspections/$inspectionId'
@@ -606,6 +617,7 @@ export interface FileRouteTypes {
     | '/password-reset'
     | '/inspection'
     | '/listings'
+    | '/account/inspections/$inspectionId'
     | '/account/listings/$listingId'
     | '/account/listings/new'
     | '/field/inspections/$inspectionId'
@@ -661,6 +673,7 @@ export interface FileRouteTypes {
     | '/_public/password-reset/'
     | '/_site/inspection/'
     | '/_site/listings/'
+    | '/_authenticated/account/inspections/$inspectionId'
     | '/_authenticated/account/listings/$listingId'
     | '/_authenticated/account/listings/new'
     | '/_authenticated/field/inspections/$inspectionId'
@@ -1007,6 +1020,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteListingsListingIdRouteImport
       parentRoute: typeof SiteRouteRoute
     }
+    '/_authenticated/account/inspections/$inspectionId': {
+      id: '/_authenticated/account/inspections/$inspectionId'
+      path: '/inspections/$inspectionId'
+      fullPath: '/account/inspections/$inspectionId'
+      preLoaderRoute: typeof AuthenticatedAccountInspectionsInspectionIdRouteImport
+      parentRoute: typeof AuthenticatedAccountRouteRoute
+    }
     '/_authenticated/account/listings/': {
       id: '/_authenticated/account/listings/'
       path: '/listings'
@@ -1061,6 +1081,7 @@ interface AuthenticatedAccountRouteRouteChildren {
   AuthenticatedAccountRequestsRoute: typeof AuthenticatedAccountRequestsRoute
   AuthenticatedAccountSettingsRoute: typeof AuthenticatedAccountSettingsRoute
   AuthenticatedAccountIndexRoute: typeof AuthenticatedAccountIndexRoute
+  AuthenticatedAccountInspectionsInspectionIdRoute: typeof AuthenticatedAccountInspectionsInspectionIdRoute
   AuthenticatedAccountListingsListingIdRoute: typeof AuthenticatedAccountListingsListingIdRoute
   AuthenticatedAccountListingsNewRoute: typeof AuthenticatedAccountListingsNewRoute
   AuthenticatedAccountListingsIndexRoute: typeof AuthenticatedAccountListingsIndexRoute
@@ -1077,6 +1098,8 @@ const AuthenticatedAccountRouteRouteChildren: AuthenticatedAccountRouteRouteChil
     AuthenticatedAccountRequestsRoute: AuthenticatedAccountRequestsRoute,
     AuthenticatedAccountSettingsRoute: AuthenticatedAccountSettingsRoute,
     AuthenticatedAccountIndexRoute: AuthenticatedAccountIndexRoute,
+    AuthenticatedAccountInspectionsInspectionIdRoute:
+      AuthenticatedAccountInspectionsInspectionIdRoute,
     AuthenticatedAccountListingsListingIdRoute:
       AuthenticatedAccountListingsListingIdRoute,
     AuthenticatedAccountListingsNewRoute: AuthenticatedAccountListingsNewRoute,

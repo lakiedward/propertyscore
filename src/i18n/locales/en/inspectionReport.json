@@ -1,0 +1,56 @@
+{
+  "pageTitle": "Inspection report",
+  "back": "Back to reports",
+  "number": "PS-I-{{number}}",
+  "visited": "Visited on {{date}}",
+  "visitedBy": "Visited on {{date}} by {{name}}",
+  "disclaimer": "Visual inspection carried out on {{date}}, without dismantling anything. It describes only what could be seen and checked at that time. Hidden defects may exist. It does not replace a structural or technical survey, a property valuation or a check of the legal documents.",
+  "score": {
+    "label": "Score",
+    "outOf": "/10",
+    "none": "No score",
+    "about": "The score is calculated from the inspector's answers and checked by our team. It is not a guarantee."
+  },
+  "categories": {
+    "title": "What we checked",
+    "problems_one": "{{count}} problem",
+    "problems_other": "{{count}} problems",
+    "acceptable_one": "{{count}} “Acceptable” answer",
+    "acceptable_other": "{{count}} “Acceptable” answers",
+    "noProblems": "No “Problem” answers",
+    "notApplicable": "Not applicable"
+  },
+  "question": {
+    "title": "{{number}}. {{text}}",
+    "note": "Inspector's note",
+    "answers": {
+      "good": "Good",
+      "acceptable": "Acceptable",
+      "problem": "Problem",
+      "not_applicable": "Not applicable"
+    }
+  },
+  "photos": {
+    "alt": "Photo {{index}} for question {{number}}",
+    "open": "Enlarge: {{photo}}",
+    "missing": "{{photo}} could not be loaded",
+    "error": "We could not load the photos."
+  },
+  "agreement": {
+    "view": "View the signed agreement",
+    "title": "Inspection agreement",
+    "signedOn": "Signed on screen on {{date}}",
+    "hiddenText": "The text appears here only if you signed it, using the name on the booking.",
+    "signer": "Signed by {{name}}"
+  },
+  "unavailable": {
+    "title": "This report is not available",
+    "text": "It appears here after the inspection is done and checked by our team. See its progress in your bookings.",
+    "action": "My bookings"
+  },
+  "list": {
+    "title": "Property Fizic inspections",
+    "meta": "PS-I-{{number}} · {{date}}",
+    "error": "We could not load the inspection reports."
+  }
+}

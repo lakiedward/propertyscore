@@ -36,7 +36,7 @@
       "inspector_assigned": "Not started",
       "in_progress": "In progress",
       "completed": "Submitted",
-      "book_ready": "Book ready",
+      "book_ready": "Report ready",
       "cancelled": "Cancelled"
     },
     "empty": {
@@ -297,7 +297,7 @@
         "next": "Next",
         "visit": "The inspection",
         "visitMeta": "{{date}} · 1–2 hours",
-        "book": "Book ready",
+        "book": "Report ready",
         "bookMeta": "within 3 working days"
       },
       "prep": {
@@ -311,6 +311,7 @@
   },
   "appointments": {
     "description": "Your inspections.",
+    "report": "View report",
     "new": "New inspection",
     "rowEyebrow": "Physical inspection · {{time}}",
     "inspector": "Inspector: {{name}}",
@@ -328,7 +329,7 @@
       "inspector_assigned": "Inspector assigned",
       "in_progress": "Inspection in progress",
       "completed": "Done",
-      "book_ready": "Book ready",
+      "book_ready": "Report ready",
       "cancelled": "Cancelled"
     },
     "drawer": {
@@ -352,7 +353,7 @@
       "visit": "The inspection",
       "review": "Internal review",
       "reviewMeta": "1–2 days",
-      "book": "Book ready",
+      "book": "Report ready",
       "cancelled": "Booking cancelled"
     },
     "history": {

@@ -1,0 +1,58 @@
+{
+  "pageTitle": "Raportul inspecției",
+  "back": "Înapoi la rapoarte",
+  "number": "PS-I-{{number}}",
+  "visited": "Vizitată pe {{date}}",
+  "visitedBy": "Vizitată pe {{date}} de {{name}}",
+  "disclaimer": "Inspecție vizuală făcută pe {{date}}, fără demontări. Descrie doar ce s-a putut vedea și verifica atunci. Pot exista defecte ascunse. Nu înlocuiește o expertiză tehnică, o evaluare a prețului sau o verificare a actelor.",
+  "score": {
+    "label": "Nota",
+    "outOf": "/10",
+    "none": "Fără notă",
+    "about": "Nota se calculează din răspunsurile inspectorului și e verificată de echipa noastră. Nu este o garanție."
+  },
+  "categories": {
+    "title": "Ce am verificat",
+    "problems_one": "{{count}} problemă",
+    "problems_few": "{{count}} probleme",
+    "problems_other": "{{count}} de probleme",
+    "acceptable_one": "{{count}} răspuns „Acceptabil”",
+    "acceptable_few": "{{count}} răspunsuri „Acceptabil”",
+    "acceptable_other": "{{count}} de răspunsuri „Acceptabil”",
+    "noProblems": "Niciun răspuns „Problemă”",
+    "notApplicable": "Nu se aplică"
+  },
+  "question": {
+    "title": "{{number}}. {{text}}",
+    "note": "Observația inspectorului",
+    "answers": {
+      "good": "Bine",
+      "acceptable": "Acceptabil",
+      "problem": "Problemă",
+      "not_applicable": "Nu se aplică"
+    }
+  },
+  "photos": {
+    "alt": "Fotografia {{index}} la întrebarea {{number}}",
+    "open": "Mărește: {{photo}}",
+    "missing": "{{photo}} nu s-a putut încărca",
+    "error": "Nu am putut încărca fotografiile."
+  },
+  "agreement": {
+    "view": "Vezi acordul semnat",
+    "title": "Acordul pentru inspecție",
+    "signedOn": "Semnat pe ecran la {{date}}",
+    "hiddenText": "Textul apare aici doar dacă l-ai semnat tu, cu numele din programare.",
+    "signer": "Semnat de {{name}}"
+  },
+  "unavailable": {
+    "title": "Raportul nu e disponibil",
+    "text": "Apare aici după ce inspecția e făcută și verificată de echipa noastră. Vezi stadiul în programările tale.",
+    "action": "Programările mele"
+  },
+  "list": {
+    "title": "Inspecții Property Fizic",
+    "meta": "PS-I-{{number}} · {{date}}",
+    "error": "Nu am putut încărca rapoartele de inspecție."
+  }
+}
