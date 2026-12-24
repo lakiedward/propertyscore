@@ -11,7 +11,7 @@ import {
 } from '../field-inspection.types';
 import { nextSaveOrder } from './save-order';
 
-const SAVE_TIMEOUT_MS = 15_000;
+const REQUEST_TIMEOUT_MS = 15_000;
 
 const CATEGORY_COLUMNS = 'id, key, position, name_ro, name_en, icon, weight' as const;
 
@@ -144,9 +144,9 @@ export async function getWorkspaceContent(
 }
 
 export async function getProgress(inspectionId: string) {
-  const { data, error } = await supabase.rpc('inspection_progress', {
-    p_inspection_id: inspectionId,
-  });
+  const { data, error } = await supabase
+    .rpc('inspection_progress', { p_inspection_id: inspectionId })
+    .abortSignal(AbortSignal.timeout(REQUEST_TIMEOUT_MS));
   if (error) throw toAppError(error);
   return progressSchema.parse(data);
 }
@@ -186,7 +186,7 @@ export async function saveAnswer(input: {
       p_tab_id: tabId,
       p_sequence: sequence,
     })
-    .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS));
+    .abortSignal(AbortSignal.timeout(REQUEST_TIMEOUT_MS));
   if (error) throw toAppError(error);
   return data;
 }

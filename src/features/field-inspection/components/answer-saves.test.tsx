@@ -132,14 +132,34 @@ async function openQuestion(options: QuestionOptions = {}) {
   const store = answerStore();
   const calls: SaveCall[] = [];
   const submissions: unknown[] = [];
-  const network = { saves: true, progress: true };
+  const network = { saves: true, progress: true, photos: options.photos };
+  let reading: Promise<void> | undefined;
   const mediaMissing = () =>
-    options.photos === 0 && store.rowOf('wq1').answer !== 'not_applicable' ? 1 : 0;
+    network.photos === 0 && store.rowOf('wq1').answer !== 'not_applicable' ? 1 : 0;
   server.use(
     http.post(supabaseUrl('/rest/v1/rpc/inspector_workspace'), () =>
       HttpResponse.json([inspection]),
     ),
-    http.get(supabaseUrl('/rest/v1/inspection_answers'), () => HttpResponse.json(store.rows())),
+    http.get(supabaseUrl('/rest/v1/inspection_answers'), async () => {
+      const rows = structuredClone(store.rows());
+      await reading;
+      return HttpResponse.json(rows);
+    }),
+    http.get(supabaseUrl('/rest/v1/inspection_media'), () =>
+      HttpResponse.json(
+        network.photos
+          ? [
+              {
+                id: 'm1',
+                question_id: 'wq1',
+                kind: 'photo',
+                path: `${inspection.id}/question/photo-1.webp`,
+                created_at: OPEN.started_at,
+              },
+            ]
+          : [],
+      ),
+    ),
     http.post(supabaseUrl('/rest/v1/rpc/save_inspection_answer'), async ({ request }) => {
       const call: unknown = await request.json();
       if (!isSaveCall(call)) {
@@ -191,6 +211,19 @@ async function openQuestion(options: QuestionOptions = {}) {
     submissions,
     network,
     question,
+    holdReads: () => {
+      let release: (() => void) | undefined;
+      reading = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return () => {
+        reading = undefined;
+        release?.();
+      };
+    },
+    changeInspection: (next: Partial<WorkspaceInspection>) => {
+      inspection = buildWorkspaceInspection(next);
+    },
     option: (name: string) => within(question).getByRole('radio', { name }),
     readAgain: () =>
       act(() =>
@@ -327,6 +360,83 @@ describe.each(FLOWS)(
   },
 );
 
+describe('sending while something else changes', { timeout: 20_000 }, () => {
+  afterEach(() => {
+    toast.dismiss();
+  });
+
+  it('keeps a newer saved answer when the save started by the button fails', async () => {
+    let release: (() => void) | undefined;
+    const { user, network, option, question, store, calls, submissions } = await openQuestion({
+      interrupt: async (_call, count) => {
+        if (count === 1) {
+          await new Promise<void>((resolve) => {
+            release = resolve;
+          });
+          return HttpResponse.error();
+        }
+        return undefined;
+      },
+    });
+    network.saves = false;
+    await user.click(option(ro.question.answers.problem));
+    await within(question).findByText(ro.question.unsaved.answer);
+    network.saves = true;
+
+    await user.click(await screen.findByRole('button', { name: ro.aside.submit }));
+    await waitFor(() => {
+      expect(calls).toHaveLength(1);
+    });
+    await user.click(option(ro.question.answers.acceptable));
+    await waitFor(() => {
+      expect(store.rowOf('wq1').answer).toBe('acceptable');
+    });
+    release?.();
+
+    expect(await screen.findByText(gradeChanged('10,0', '8,5'))).toBeInTheDocument();
+    expect(option(ro.question.answers.acceptable)).toBeChecked();
+    expect(within(question).queryByText(ro.question.unsaved.answer)).not.toBeInTheDocument();
+    expect(store.rowOf('wq1')).toMatchObject({ answer: 'acceptable', version: 2 });
+    expect(submissions).toEqual([]);
+  });
+
+  it('does not open the confirmation by itself when a new request arrives', async () => {
+    const { user, changeInspection, readAgain, submissions } = await openQuestion({
+      overrides: REQUESTED,
+    });
+    await screen.findByText('10,0');
+    await user.click(await screen.findByRole('button', { name: ro.resubmit.action }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: ro.resubmit.action }));
+    await screen.findByText(ro.submitted.text);
+
+    changeInspection({ ...REQUESTED, changes_requested_at: '2026-11-26T11:00:00.000Z' });
+    await readAgain();
+
+    expect(await screen.findByRole('button', { name: ro.resubmit.action })).toBeEnabled();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(submissions).toHaveLength(1);
+  });
+
+  it('says what is missing when the photo was removed elsewhere', async () => {
+    const { user, network, submissions } = await openQuestion({ photos: 1 });
+    await screen.findByText('10,0');
+    expect(screen.queryByText(ro.aside.missingTitle)).not.toBeInTheDocument();
+    network.photos = 0;
+
+    await user.click(await screen.findByRole('button', { name: ro.aside.submit }));
+
+    expect(await screen.findByText(ro.aside.missingTitle)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('link', {
+        name: ro.aside.missingMedia_one.replace('{{count}}', '1'),
+      }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText(ro.question.missingPhoto)).toBeInTheDocument();
+    expect(submissions).toEqual([]);
+  });
+});
+
 describe('answer saves', { timeout: 20_000 }, () => {
   afterEach(() => {
     toast.dismiss();
@@ -363,10 +473,10 @@ describe('answer saves', { timeout: 20_000 }, () => {
 
   it('keeps the newer answer when an abandoned save reaches the server later', async () => {
     const abandon = new AbortController();
-    vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(abandon.signal);
     const { user, calls, option, store, question, readAgain } = await openQuestion({
       interrupt: (_call, count) => (count === 1 ? new Promise(() => undefined) : undefined),
     });
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(abandon.signal);
 
     await user.click(option(ro.question.answers.problem));
     await waitFor(() => {
@@ -443,6 +553,71 @@ describe('answer saves', { timeout: 20_000 }, () => {
     });
     expect(screen.getByRole('button', { name: ro.aside.submit })).toBeEnabled();
     expect(submissions).toEqual([]);
+  });
+
+  it('shows the other version when the answer to the own save comes late', async () => {
+    let release: (() => void) | undefined;
+    const { user, option, store, question, readAgain } = await openQuestion({
+      interrupt: async (call, count) => {
+        if (count > 1) {
+          return undefined;
+        }
+        const version = store.apply(call);
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return HttpResponse.json(version);
+      },
+    });
+    await user.click(option(ro.question.answers.acceptable));
+    await waitFor(() => {
+      expect(store.rowOf('wq1').version).toBe(2);
+    });
+    store.changeElsewhere('problem', 'De pe telefon.');
+    await readAgain();
+    release?.();
+
+    await waitFor(() => {
+      expect(option(ro.question.answers.problem)).toBeChecked();
+    });
+    const note = await within(question).findByRole('textbox', { name: ro.question.noteLabel });
+    expect(note).toHaveValue('De pe telefon.');
+    await user.type(note, ' Și de aici.');
+    await user.tab();
+    await waitFor(() => {
+      expect(store.rowOf('wq1')).toMatchObject({
+        answer: 'problem',
+        note: 'De pe telefon. Și de aici.',
+      });
+    });
+  });
+
+  it('offers the choice only with what was read after the refusal', async () => {
+    const { user, network, option, store, question, holdReads } = await openQuestion();
+    store.changeElsewhere('acceptable', 'De pe telefon.');
+    network.saves = false;
+    await user.click(option(ro.question.answers.problem));
+    const retry = await within(question).findByRole('button', { name: roCommon.actions.retry });
+    network.saves = true;
+    const release = holdReads();
+    await user.click(retry);
+
+    expect(await within(question).findByText(ro.question.changed.text)).toBeInTheDocument();
+    expect(
+      within(question).queryByRole('button', { name: ro.question.changed.keepOwn }),
+    ).not.toBeInTheDocument();
+    release();
+
+    expect(
+      await within(question).findByText(
+        ro.question.changed.savedNote.replace('{{note}}', 'De pe telefon.'),
+      ),
+    ).toBeInTheDocument();
+    await user.click(within(question).getByRole('button', { name: ro.question.changed.takeSaved }));
+    expect(within(question).getByRole('textbox', { name: ro.question.noteLabel })).toHaveValue(
+      'De pe telefon.',
+    );
+    expect(option(ro.question.answers.acceptable)).toBeChecked();
   });
 
   it('takes the saved answer and note without sending anything', async () => {

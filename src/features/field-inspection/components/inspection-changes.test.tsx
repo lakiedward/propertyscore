@@ -399,7 +399,7 @@ describe('requested changes', { timeout: 20_000 }, () => {
             }
           }
           finished.push(answer);
-          return HttpResponse.json(2);
+          return HttpResponse.json(1 + finished.length);
         }),
       ],
     });

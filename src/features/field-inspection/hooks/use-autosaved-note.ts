@@ -17,6 +17,10 @@ type AutosavedNoteOptions = {
 export function useAutosavedNote({ saved, unsavedNote, save }: AutosavedNoteOptions) {
   const [note, setNote] = useState(unsavedNote ?? saved.note);
   const [base, setBase] = useState({ note, version: saved.version });
+  const [sentNote, setSentNote] = useState(note);
+  if (unsavedNote !== undefined && unsavedNote !== sentNote) {
+    setSentNote(unsavedNote);
+  }
   const debounced = useDebouncedValue(note, NOTE_SAVE_DELAY_MS);
   const lastSaved = useRef(note);
   const latest = useRef(note);
@@ -27,9 +31,10 @@ export function useAutosavedNote({ saved, unsavedNote, save }: AutosavedNoteOpti
   const takeSaved = () => {
     setBase({ note: saved.note, version: saved.version });
     setNote(saved.note);
+    setSentNote(saved.note);
   };
 
-  const isUntouched = unsavedNote === undefined && (note === base.note || note === saved.note);
+  const isUntouched = unsavedNote === undefined && (note === sentNote || note === saved.note);
   if (isUntouched && saved.version > base.version) {
     takeSaved();
   }

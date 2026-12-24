@@ -1,25 +1,34 @@
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import type { WorkspaceAnswer } from '../field-inspection.types';
+import { fieldInspectionQueries } from '../api/field-inspection.queries';
+import type { UnsavedAnswer, WorkspaceAnswer } from '../field-inspection.types';
 
 type ChangedElsewhereProps = {
-  saved: WorkspaceAnswer | null;
+  inspectionId: string;
+  answer: WorkspaceAnswer | undefined;
+  unsaved: UnsavedAnswer;
   note: string;
   onKeepOwn: (savedVersion: number) => void;
   onTakeSaved: () => void;
-  onReadAgain: () => void;
 };
 
 export function ChangedElsewhere({
-  saved,
+  inspectionId,
+  answer,
+  unsaved,
   note,
   onKeepOwn,
   onTakeSaved,
-  onReadAgain,
 }: ChangedElsewhereProps) {
   const { t } = useTranslation('fieldInspection');
   const { t: tCommon } = useTranslation('common');
+  const { dataUpdatedAt, isFetching, refetch } = useQuery(
+    fieldInspectionQueries.workspace(inspectionId),
+  );
+  const isReadAgain = dataUpdatedAt >= unsaved.refusedAt;
+  const saved = isReadAgain && answer && answer.version > unsaved.baseVersion ? answer : null;
 
   return (
     <Alert tone="warning" className="gap-2 px-3 py-3">
@@ -60,12 +69,16 @@ export function ChangedElsewhere({
             </Button>
           </div>
         </>
+      ) : isFetching ? (
+        <span role="status" className="text-small text-muted-foreground">
+          {tCommon('pages.loading')}
+        </span>
       ) : (
         <Button
           type="button"
           variant="outline"
           className="min-h-11 justify-self-start"
-          onClick={onReadAgain}
+          onClick={() => void refetch()}
         >
           {tCommon('actions.retry')}
         </Button>

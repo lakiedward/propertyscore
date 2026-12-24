@@ -47,6 +47,7 @@ export type UnsavedAnswer = {
   isNoteUnsaved: boolean;
   hasFailed: boolean;
   isChangedElsewhere: boolean;
+  refusedAt: number;
   baseVersion: number;
   changeId: number;
   requestedAt: string | null;

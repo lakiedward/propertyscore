@@ -260,6 +260,21 @@ export function QuestionCard({
             );
           })}
         </ToggleGroup>
+        {isChangedElsewhere ? (
+          <ChangedElsewhere
+            inspectionId={inspectionId}
+            answer={answer}
+            unsaved={unsaved}
+            note={note}
+            onKeepOwn={(version) => {
+              saveAnswer.keepOwn(note, version);
+            }}
+            onTakeSaved={() => {
+              saveAnswer.takeSaved();
+              takeSaved();
+            }}
+          />
+        ) : null}
       </div>
       {isEditable || media.length > 0 || isMissing || isNoteShown || unsaved?.hasFailed ? (
         <div className="flex flex-col gap-3 border-t border-border-subtle bg-background px-4.5 py-3">
@@ -383,20 +398,7 @@ export function QuestionCard({
           <p role="status" className="text-small font-bold text-warning empty:hidden">
             {isSavingSlowly ? t('question.saving') : null}
           </p>
-          {isChangedElsewhere ? (
-            <ChangedElsewhere
-              saved={answer !== undefined && answer.version > unsaved.baseVersion ? answer : null}
-              note={note}
-              onKeepOwn={(version) => {
-                saveAnswer.keepOwn(note, version);
-              }}
-              onTakeSaved={() => {
-                saveAnswer.takeSaved();
-                takeSaved();
-              }}
-              onReadAgain={saveAnswer.readSaved}
-            />
-          ) : unsaved?.hasFailed ? (
+          {!isChangedElsewhere && unsaved?.hasFailed ? (
             <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-small">
               <span className="font-bold text-destructive">
                 {t(`question.${isEditable ? 'unsaved' : 'unsavedClosed'}.${unsavedPart(unsaved)}`)}
