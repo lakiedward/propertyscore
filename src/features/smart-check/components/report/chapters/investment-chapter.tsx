@@ -7,6 +7,7 @@ import {
   declaredYieldAmounts,
   estimateForArea,
   historyChange,
+  historySourceDifference,
   initialArea,
   isCityWide,
   rentEstimateForArea,
@@ -133,7 +134,13 @@ export function InvestmentChapter({ report }: ReportChapterProps) {
           )}
         </div>
       </div>
-      {change ? <InvestmentHistoryCard change={change} area={area} /> : null}
+      {change ? (
+        <InvestmentHistoryCard
+          change={change}
+          area={area}
+          sourceDifference={historySourceDifference(investment)}
+        />
+      ) : null}
       <InvestmentSourcesCard
         investment={investment}
         marketName={marketName}

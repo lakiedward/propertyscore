@@ -9,6 +9,7 @@ import type { ReportResult } from './report.types';
 export {
   declaredYieldAmounts,
   estimateForArea,
+  historySourceDifference,
   IMOSPOT_INDEX_URL,
   IMOSPOT_LICENSE_URLS,
   imospotEditions,
@@ -16,6 +17,7 @@ export {
   isCityWide,
   rentEstimateForArea,
   yieldScope,
+  type HistorySourceDifference,
   type InvestmentYieldBasis,
 } from '../../../worker/src/report/investment-contract.ts';
 

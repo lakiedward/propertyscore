@@ -1181,6 +1181,14 @@
           "basis": "Calculation: 12 × €{{rent}}/m² per month ({{rentSource}}, {{rentPeriod}}) ÷ €{{sale}}/m² ({{saleSource}}, {{salePeriod}})."
         },
         "history": {
+          "otherSource": {
+            "apartamente_org": "This chart uses a different source from the price at the start of the chapter: {{historySource}}, up to {{historyPeriod}}. The price at the start comes from apartamente.org, {{salePeriod}}. The two figures are not directly comparable.",
+            "imospot_index": "This chart uses a different source from the price at the start of the chapter: {{historySource}}, up to {{historyPeriod}}. The price at the start comes from the Imospot Index, {{salePeriod}}. The two figures are not directly comparable."
+          },
+          "publishers": {
+            "apartamente_org": "apartamente.org",
+            "imospot_index": "the Imospot Index"
+          },
           "eyebrow": "History · {{first}} – {{last}}",
           "title": {
             "up": "Since {{month}}, the asking price rose by €{{value}}/m²",
