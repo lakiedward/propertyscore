@@ -10,6 +10,7 @@ import { AvailabilityEditor } from '@/features/staff';
 import { inspectionQueries } from '../../api/inspections.queries';
 import { CityFilterSelect } from './city-filter-select';
 import { inspectorOption } from './inspector-option';
+import { ScheduleLoadError } from './schedule-load-error';
 
 const route = getRouteApi('/_authenticated/admin/appointments');
 
@@ -24,7 +25,17 @@ export function AdminAvailability() {
   if (inspectors.isPending) {
     return <Skeleton className="h-115 rounded-lg" />;
   }
-  const all = inspectors.data ?? [];
+  if (!inspectors.data) {
+    return (
+      <ScheduleLoadError
+        part="inspectors"
+        onRetry={() => {
+          void inspectors.refetch();
+        }}
+      />
+    );
+  }
+  const all = inspectors.data;
   if (all.length === 0) {
     return (
       <EmptyState

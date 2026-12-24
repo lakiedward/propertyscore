@@ -5,7 +5,7 @@ import {
   PanelLeftCloseIcon,
   RotateCcwIcon,
 } from 'lucide-react';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DatePicker } from '@/components/forms/date-picker';
 import { EmptyState } from '@/components/layout/empty-state';
@@ -34,6 +34,7 @@ type ScheduleQueueProps = {
   onOpen: (inspectionId: string) => void;
   onHide?: () => void;
   layout?: 'panel' | 'sheet';
+  fallback?: ReactNode;
 };
 
 export function ScheduleQueue({
@@ -48,6 +49,7 @@ export function ScheduleQueue({
   onOpen,
   onHide,
   layout = 'panel',
+  fallback,
 }: ScheduleQueueProps) {
   const { t } = useTranslation('inspections');
   const cityPickerId = useId();
@@ -159,6 +161,9 @@ export function ScheduleQueue({
     );
 
   if (layout === 'sheet') {
+    if (fallback) {
+      return fallback;
+    }
     return (
       <div className="flex flex-col">
         <div className="border-b border-border-subtle px-4 py-3.5">{filters}</div>
@@ -170,7 +175,7 @@ export function ScheduleQueue({
   return (
     <DashboardPanel
       title={t('schedule.queue.heading')}
-      subtitle={t('schedule.queue.count', { count })}
+      subtitle={fallback ? undefined : t('schedule.queue.count', { count })}
       isFlush
       isScrollable
       className="h-full max-h-[75svh] lg:max-h-none"
@@ -189,9 +194,9 @@ export function ScheduleQueue({
           </Button>
         ) : undefined
       }
-      toolbar={filters}
+      toolbar={fallback ? undefined : filters}
     >
-      {list}
+      {fallback ?? list}
     </DashboardPanel>
   );
 }

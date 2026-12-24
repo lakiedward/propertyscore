@@ -530,6 +530,22 @@
       "noCity": "Niciun oraș găsit."
     },
     "assignTo": "Alocă lui {{name}}",
+    "loadError": {
+      "inspectors": "Nu am putut încărca inspectorii",
+      "text": "Verifică conexiunea și încearcă din nou."
+    },
+    "missingHours": {
+      "title_one": "{{count}} inspector nu are program de lucru",
+      "title_few": "{{count}} inspectori nu au program de lucru",
+      "title_other": "{{count}} de inspectori nu au program de lucru",
+      "text_one": "Nu poate primi vizite. Alege numele ca să îi setezi orele.",
+      "text_few": "Nu pot primi vizite. Alege un nume ca să îi setezi orele.",
+      "text_other": "Nu pot primi vizite. Alege un nume ca să îi setezi orele.",
+      "open": "Setează programul: {{name}}",
+      "more_one": "și încă {{count}}",
+      "more_few": "și încă {{count}}",
+      "more_other": "și încă {{count}}"
+    },
     "resetFilters": "Resetează filtrele",
     "phone": {
       "calendarLabel": "Calendarul programărilor",
