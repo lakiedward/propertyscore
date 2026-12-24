@@ -1197,6 +1197,7 @@
           "open": "Open",
           "note": "These are asking prices in listings, not sale prices.",
           "exampleNote": "Figures marked “example” are replaced by the first import.",
+          "imospot": "Source: <index>Imospot Index (Indicele Imospot)</index>, Imospot.ro, {{edition}} edition, licensed under <license>CC BY 4.0</license>. Data processed by PropertyScore: we selected and rounded the figures and calculated estimates from them. Imospot has not reviewed or endorsed this report.",
           "names": {
             "apartamente_org": "apartamente.org, apartment prices",
             "apartamente_org_index": "apartamente.org, monthly index",

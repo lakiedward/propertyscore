@@ -58,6 +58,11 @@ function createReportFormat(locale: ReportLocale) {
     year: 'numeric',
     timeZone: 'UTC',
   });
+  const longMonthFormatter = new Intl.DateTimeFormat(intlLocale, {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
   const shortMonthFormatter = new Intl.DateTimeFormat(intlLocale, {
     month: 'short',
     timeZone: 'UTC',
@@ -111,6 +116,11 @@ function createReportFormat(locale: ReportLocale) {
     return Number.isNaN(date.getTime()) ? period : monthFormatter.format(date);
   }
 
+  function longMonth(period: string): string {
+    const date = new Date(`${period.slice(0, 7)}-01T00:00:00Z`);
+    return Number.isNaN(date.getTime()) ? period : longMonthFormatter.format(date);
+  }
+
   function shortMonth(period: string): string {
     const date = new Date(`${period.slice(0, 7)}-01T00:00:00Z`);
     return Number.isNaN(date.getTime())
@@ -150,6 +160,7 @@ function createReportFormat(locale: ReportLocale) {
     formatDate,
     longDate,
     formatMonth,
+    longMonth,
     shortMonth,
     formatSourceDate,
     plural,

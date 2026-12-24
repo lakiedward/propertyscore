@@ -131,6 +131,36 @@ describe('InvestmentChapter', () => {
     ).toBeInTheDocument();
   });
 
+  it('credits the Imospot index with its edition, license and processing', async () => {
+    await renderWithProviders(
+      <InvestmentChapter
+        report={readyReport((investment) => {
+          investment.sale = {
+            ...(investment.sale as object),
+            source: {
+              source: 'imospot_index',
+              period: '2026-11-01',
+              url: 'https://www.imospot.ro/indicele-imospot',
+            },
+          };
+        })}
+        onOpenChapter={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByRole('link', { name: 'CC BY 4.0' })).toHaveAttribute(
+      'href',
+      'https://creativecommons.org/licenses/by/4.0/deed.ro',
+    );
+    expect(screen.getByRole('link', { name: 'Indicele Imospot' })).toHaveAttribute(
+      'href',
+      'https://www.imospot.ro/indicele-imospot',
+    );
+    expect(screen.getByText(/ediția noiembrie 2026/)).toHaveTextContent(
+      'Date prelucrate de PropertyScore: am selectat și rotunjit cifrele și am calculat estimări pe baza lor. Imospot nu a verificat și nu susține acest raport.',
+    );
+  });
+
   it('marks example figures and explains they are replaced by the first import', async () => {
     await renderWithProviders(
       <InvestmentChapter
