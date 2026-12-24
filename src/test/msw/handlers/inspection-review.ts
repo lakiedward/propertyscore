@@ -83,19 +83,16 @@ export function reviewDetailHandlers({
           : REVIEW_CONSENT,
       ]),
     ),
-    http.post(supabaseUrl('/storage/v1/object/sign/inspection-media'), async ({ request }) => {
+    http.post(supabaseUrl('/functions/v1/inspection-file-links'), async ({ request }) => {
       const { paths } = signRequestSchema.parse(await request.json());
-      return HttpResponse.json(
-        paths.map((path) =>
-          path.includes('gone')
-            ? {
-                path,
-                signedURL: null,
-                error: 'Either the object does not exist or you do not have access to it',
-              }
-            : { path, signedURL: `/object/sign/inspection-media/${path}?token=t`, error: null },
-        ),
-      );
+      return HttpResponse.json({
+        links: paths
+          .filter((path) => !path.includes('gone'))
+          .map((path) => ({
+            path,
+            signedPath: `/storage/v1/object/sign/inspection-media/${path}?token=t`,
+          })),
+      });
     }),
   ];
 }
