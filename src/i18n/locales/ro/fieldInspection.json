@@ -42,6 +42,27 @@
     "missingBoth_few": "Lipsesc {{count}} bife și semnătura",
     "missingBoth_other": "Lipsesc {{count}} de bife și semnătura"
   },
+  "refuse": {
+    "title": "Nu poți începe?",
+    "text": "Dacă proprietarul nu e de acord cu textul de mai sus, înregistrează refuzul aici.",
+    "open": "Proprietarul refuză acordul",
+    "opensAt": "Dacă proprietarul nu e de acord, poți înregistra refuzul de la {{date}}.",
+    "past": "Vizita a trecut. Anunță administratorul.",
+    "dialogTitle": "Proprietarul refuză acordul?",
+    "dialogText": "Vizita se anulează și iese din agenda ta. Nu o mai poți porni după aceea.",
+    "note": "Notă (opțional)",
+    "noteHint": "O vede numai administratorul. {{count}} din {{max}} de caractere.",
+    "confirm": "Înregistrează refuzul",
+    "pending": "Se înregistrează…",
+    "done": "Refuzul a fost înregistrat. Vizita e anulată.",
+    "unavailable": "Vizita nu mai e disponibilă.",
+    "started": "Inspecția a început deja.",
+    "moved": "Vizita a fost mutată: {{date}}.",
+    "stuckSignature": "Semnătura încărcată mai devreme nu s-a putut șterge, așa că refuzul nu s-a salvat. Anunță administratorul.",
+    "unknown": "Nu știm dacă refuzul s-a salvat. Verifică din nou când ai semnal.",
+    "notSaved": "Refuzul nu s-a salvat. Încearcă din nou.",
+    "signatureNotDeleted": "Refuzul nu s-a salvat, pentru că semnătura încărcată mai devreme nu s-a șters. Încearcă din nou când ai semnal. Dacă tot nu merge, anunță administratorul."
+  },
   "question": {
     "requirement": {
       "photo": "Fotografie obligatorie",

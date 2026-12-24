@@ -9,6 +9,7 @@ import {
   type InspectionMediaKind,
   type WorkspaceState,
 } from '../field-inspection.types';
+import { forgetSignatureUploads, rememberSignatureUpload } from '../signature-uploads';
 import {
   getProgress,
   getWorkspace,
@@ -34,6 +35,10 @@ const FILE_URL_STALE_MS = 1_800_000;
 const SAVE_ANSWER_KEY = ['field-inspection', 'save-answer'] as const;
 
 const ADD_MEDIA_KEY = ['field-inspection', 'add-media'] as const;
+
+export function startInspectionKey(inspectionId: string) {
+  return ['field-inspection', 'start', inspectionId];
+}
 
 export const fieldInspectionQueries = {
   all: () => ['field-inspection'] as const,
@@ -80,6 +85,7 @@ function useInvalidateInspection(inspectionId: string) {
 export function useStartInspection(inspectionId: string) {
   const invalidate = useInvalidateInspection(inspectionId);
   return useMutation({
+    mutationKey: startInspectionKey(inspectionId),
     mutationFn: async (input: {
       signature: Blob;
       signerName: string;
@@ -87,6 +93,7 @@ export function useStartInspection(inspectionId: string) {
       sectionIds: string[];
     }) => {
       const path = signaturePath(inspectionId);
+      rememberSignatureUpload(inspectionId, path);
       await uploadInspectionFile(path, input.signature, 'image/png');
       try {
         await startInspection({
@@ -100,6 +107,7 @@ export function useStartInspection(inspectionId: string) {
         await removeInspectionFiles([path]).catch(() => undefined);
         throw error;
       }
+      forgetSignatureUploads(inspectionId);
     },
     onSettled: invalidate,
   });
