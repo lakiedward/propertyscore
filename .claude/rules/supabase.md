@@ -79,8 +79,8 @@ create policy "Owners can update their properties"
 
 - Buckets are private unless their content is truly public; size limit and allowed MIME types are set on the bucket in a migration.
 - Object paths are `<owner_id>/<entity_id>/<filename>`, except for a bucket whose files belong to a shared record rather than to one owner: `inspection-media` uses `<inspection_id>/<signature|question>/<filename>` and its policies check access through the inspection (the assigned inspector, an admin); `storage.objects` policies check `(storage.foldername(name))[1] = (select auth.uid())::text`, live in migrations and have pgTAP tests.
-- An upload the app never registered is left behind when the visit is cancelled, because the inspector loses access with it. The `reports` worker deletes those files (`private.next_cancelled_visit_file`, `.claude/rules/worker.md`). A new column that points to a file in `inspection-media` must be added to that function in the same migration, or the file is deleted when the visit is cancelled.
 - A server-only bucket (source files only the worker reads with a secret key, such as `source-extracts`) is private and has no `storage.objects` policies at all; its pgTAP test proves that `anon` and `authenticated` see no object in it, get `42501` on upload and change or delete nothing.
+- An upload the app never registered is left behind when the visit is cancelled, because the inspector loses access with it. The `reports` worker deletes those files (`private.next_cancelled_visit_file`, `.claude/rules/worker.md`). A new column that points to a file in `inspection-media` must be added to that function in the same migration, or the file is deleted when the visit is cancelled.
 
 ## Edge Functions
 
