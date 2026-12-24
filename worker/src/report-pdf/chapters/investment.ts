@@ -289,8 +289,8 @@ function historyCard(locale: ReportLocale, section: Investment): string {
   );
   const delta =
     area === null
-      ? `<div class="inv-big g"><span>${t('Față de {0}', 'Compared with {0}', esc(shortMonth(first.period)))}</span><b>${sign} ${formatNumber(Math.abs(change))} €/m²</b><small>${percent}</small></div>`
-      : `<div class="inv-big g"><span>${t('Pentru {0} m², față de {1}', 'For {0} m², compared with {1}', decimal(locale, area), esc(shortMonth(first.period)))}</span><b>${sign} ${formatEuro(Math.round(Math.abs(change * area) / 100) * 100)}</b><small>${percent}</small></div>`;
+      ? `<div class="inv-big g"><span>${t('Față de {0}', 'Compared with {0}', since)}</span><b>${sign} ${formatNumber(Math.abs(change))} €/m²</b><small>${percent}</small></div>`
+      : `<div class="inv-big g"><span>${t('Pentru {0} m², față de {1}', 'For {0} m², compared with {1}', decimal(locale, area), since)}</span><b>${sign} ${formatEuro(Math.round(Math.abs(change * area) / 100) * 100)}</b><small>${percent}</small></div>`;
   return `<section class="card ac invX"><div class="ac-h"><div>${eyebrow(t('Istoric · {0} – {1}', 'History · {0} – {1}', formatMonth(first.period), formatMonth(last.period)))}<h3>${title}</h3></div></div><div class="inv-x1${months.length > HISTORY_ROOMY_MONTHS ? ' dense' : ''}"><div class="inv-hist">${bars}</div>${delta}</div>${historySourceNote(locale, section)}</section>`;
 }
 
