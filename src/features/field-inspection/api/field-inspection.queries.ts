@@ -18,12 +18,16 @@ import {
   PHOTO_THUMB_MAX_EDGE,
   type InspectionAnswer,
   type InspectionMediaKind,
+  type Progress,
+  type SendCheck,
+  type SendResult,
   type UnsavedAnswer,
   type UnsavedAnswers,
   type WorkspaceAnswer,
   type WorkspaceInspection,
   type WorkspaceState,
 } from '../field-inspection.types';
+import { isSameShownScore } from '../field-inspection.utils';
 import {
   getProgress,
   getWorkspace,
@@ -491,16 +495,78 @@ async function saveUnsavedAnswers(queryClient: QueryClient, inspectionId: string
   }
 }
 
+function waitForEdits(queryClient: QueryClient, inspectionId: string) {
+  const isIdle = () =>
+    inspectionEditKeys(inspectionId).every(
+      (mutationKey) => queryClient.isMutating({ mutationKey }) === 0,
+    );
+  return new Promise<void>((resolve) => {
+    if (isIdle()) {
+      resolve();
+      return;
+    }
+    const unsubscribe = queryClient.getMutationCache().subscribe(() => {
+      if (isIdle()) {
+        unsubscribe();
+        resolve();
+      }
+    });
+  });
+}
+
+async function checkBeforeSending(
+  queryClient: QueryClient,
+  inspectionId: string,
+  seenScore: number | null,
+): Promise<SendCheck> {
+  await waitForEdits(queryClient, inspectionId);
+  await saveUnsavedAnswers(queryClient, inspectionId);
+  const query = fieldInspectionQueries.progress(inspectionId);
+  let progress: Progress;
+  try {
+    await queryClient.cancelQueries({ queryKey: query.queryKey });
+    progress = await queryClient.query({ ...query, staleTime: 0, networkMode: 'always' });
+  } catch {
+    return { status: 'unread' };
+  }
+  if (progress.answered < progress.total || progress.missing_media > 0) {
+    return { status: 'incomplete' };
+  }
+  return isSameShownScore(seenScore, progress.score)
+    ? { status: 'ready', score: progress.score }
+    : { status: 'changed', from: seenScore, to: progress.score };
+}
+
+export function useCheckBeforeSending(inspectionId: string) {
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateInspection(inspectionId);
+  return useMutation({
+    mutationFn: (seenScore: number | null) =>
+      checkBeforeSending(queryClient, inspectionId, seenScore),
+    networkMode: 'always',
+    meta: { silent: true },
+    onError: invalidate,
+  });
+}
+
 export function useSubmitInspection(inspectionId: string) {
   const queryClient = useQueryClient();
   const invalidate = useInvalidateInspection(inspectionId);
   const mutationKey = [...SUBMIT_KEY, inspectionId];
   const submit = useMutation({
     mutationKey,
-    mutationFn: async (ownerName: string) => {
-      await saveUnsavedAnswers(queryClient, inspectionId);
-      await submitInspection({ inspectionId, ownerName });
+    mutationFn: async (input: {
+      ownerName: string;
+      seenScore: number | null;
+    }): Promise<SendResult> => {
+      const check = await checkBeforeSending(queryClient, inspectionId, input.seenScore);
+      if (check.status !== 'ready') {
+        return check;
+      }
+      await submitInspection({ inspectionId, ownerName: input.ownerName });
+      return { status: 'sent' };
     },
+    networkMode: 'always',
     meta: { silent: true },
     onSettled: invalidate,
   });
@@ -511,11 +577,18 @@ export function useResubmitInspection(inspectionId: string) {
   const queryClient = useQueryClient();
   const invalidate = useInvalidateInspection(inspectionId);
   return useMutation({
-    mutationFn: async (requestedAt: string | null) => {
-      await saveUnsavedAnswers(queryClient, inspectionId);
+    mutationFn: async (input: {
+      requestedAt: string | null;
+      seenScore: number | null;
+    }): Promise<SendResult> => {
+      const check = await checkBeforeSending(queryClient, inspectionId, input.seenScore);
+      if (check.status !== 'ready') {
+        return check;
+      }
       await resubmitInspection(inspectionId);
-      return requestedAt;
+      return { status: 'sent' };
     },
+    networkMode: 'always',
     meta: { silent: true },
     onSettled: invalidate,
   });

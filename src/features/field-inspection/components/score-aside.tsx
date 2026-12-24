@@ -6,8 +6,12 @@ import { localizedText } from '@/i18n/localized';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { fieldInspectionQueries, inspectionEditKeys } from '../api/field-inspection.queries';
-import type { Progress, Workspace } from '../field-inspection.types';
+import {
+  fieldInspectionQueries,
+  inspectionEditKeys,
+  useCheckBeforeSending,
+} from '../api/field-inspection.queries';
+import type { Progress, SendCheck, Workspace } from '../field-inspection.types';
 import {
   answerOf,
   firstQuestionWith,
@@ -20,7 +24,8 @@ import {
 } from '../field-inspection.utils';
 import { OwnerConfirmDialog } from './owner-confirm-dialog';
 import { QuestionLink } from './question-link';
-import { ResubmitAction, type Resubmission } from './resubmit-action';
+import { ResubmitDialog, type Resubmission } from './resubmit-dialog';
+import { SendNotice } from './send-notice';
 
 type ScoreAsideProps = {
   workspace: Workspace;
@@ -46,6 +51,9 @@ export function ScoreAside({
   const { t } = useTranslation('fieldInspection');
   const { t: tCommon } = useTranslation('common');
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [held, setHeld] = useState<SendCheck | null>(null);
+  const [checkedScore, setCheckedScore] = useState<number | null>(null);
+  const check = useCheckBeforeSending(workspace.inspection.id);
   const breakdownId = useId();
   const missingId = useId();
   const { inspection, answers, media } = workspace;
@@ -101,7 +109,28 @@ export function ScoreAside({
         }
       : null,
   ].filter((item) => item !== null);
+  const score = progress?.score ?? null;
+  const unsavedMessage =
+    check.isError && firstUnsaved
+      ? t(isRequested ? 'resubmit.unsaved' : 'confirm.unsaved', {
+          number: firstUnsaved.question.number,
+        })
+      : null;
   const describedBy = isSigned && missing.length > 0 ? missingId : undefined;
+
+  const startSending = () => {
+    setHeld(null);
+    check.mutate(score, {
+      onSuccess: (result) => {
+        if (result.status === 'ready') {
+          setCheckedScore(result.score);
+          setIsConfirmOpen(true);
+        } else {
+          setHeld(result);
+        }
+      },
+    });
+  };
 
   return (
     <aside aria-label={t('aside.label')} className="flex flex-col gap-4">
@@ -210,39 +239,47 @@ export function ScoreAside({
           </ul>
         </section>
       ) : null}
-      {isRequested ? (
-        <ResubmitAction
-          resubmit={resubmit}
-          unsavedNumber={firstUnsaved?.question.number}
-          isSaving={isSaving}
-          isDisabled={!canSubmit}
-          describedBy={describedBy}
-        />
-      ) : isOpen || !isSigned ? (
+      {isOpen || !isSigned ? (
         <>
+          <SendNotice held={held} score={score} unsavedMessage={unsavedMessage} />
           <Button
             type="button"
             className="w-full"
-            disabled={!canSubmit}
+            disabled={!canSubmit || check.isPending}
+            aria-busy={check.isPending}
             aria-describedby={describedBy}
-            onClick={() => {
-              setIsConfirmOpen(true);
-            }}
+            onClick={startSending}
           >
             <SendIcon aria-hidden />
-            {t('aside.submit')}
+            {check.isPending
+              ? t('resubmit.saving')
+              : t(isRequested ? 'resubmit.action' : 'aside.submit')}
           </Button>
           {isSigned || missingPublication(workspace) ? null : (
             <p className="text-center text-caption text-muted-foreground">{t('aside.notSigned')}</p>
           )}
-          <OwnerConfirmDialog
-            inspectionId={inspection.id}
-            ownerName={workspace.consent?.signer_name ?? inspection.access_name}
-            unsavedNumber={firstUnsaved?.question.number}
-            isSaving={isSaving}
-            isOpen={isConfirmOpen}
-            onOpenChange={setIsConfirmOpen}
-          />
+          {isRequested ? (
+            <ResubmitDialog
+              resubmit={resubmit}
+              seenScore={checkedScore}
+              unsavedNumber={firstUnsaved?.question.number}
+              isSaving={isSaving}
+              isOpen={isConfirmOpen}
+              onOpenChange={setIsConfirmOpen}
+              onHeld={setHeld}
+            />
+          ) : (
+            <OwnerConfirmDialog
+              inspectionId={inspection.id}
+              ownerName={workspace.consent?.signer_name ?? inspection.access_name}
+              seenScore={checkedScore}
+              unsavedNumber={firstUnsaved?.question.number}
+              isSaving={isSaving}
+              isOpen={isConfirmOpen}
+              onOpenChange={setIsConfirmOpen}
+              onHeld={setHeld}
+            />
+          )}
         </>
       ) : null}
     </aside>

@@ -225,11 +225,11 @@ describe('requested changes', { timeout: 20_000 }, () => {
     await user.tab();
     expect(await screen.findByText(ro.question.unsaved.note)).toBeInTheDocument();
 
-    await user.click(await confirmResubmit(user));
-    const dialog = screen.getByRole('alertdialog', { name: ro.resubmit.title });
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      ro.resubmit.unsaved.replace('{{number}}', '02'),
-    );
+    await user.click(await resubmitButton());
+    expect(
+      await screen.findByText(ro.resubmit.unsaved.replace('{{number}}', '02')),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(resubmitted).toBe(0);
     expect(note).toHaveValue('O pată mică. Uscată.');
   });
@@ -265,16 +265,14 @@ describe('requested changes', { timeout: 20_000 }, () => {
       within(question).getByRole('radio', { name: ro.question.answers.acceptable }),
     ).toBeChecked();
 
-    const confirm = await confirmResubmit(user);
-    await user.click(confirm);
-    const dialog = screen.getByRole('alertdialog', { name: ro.resubmit.title });
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      ro.resubmit.unsaved.replace('{{number}}', '01'),
-    );
+    await user.click(await resubmitButton());
+    expect(
+      await screen.findByText(ro.resubmit.unsaved.replace('{{number}}', '01')),
+    ).toBeInTheDocument();
     expect(calls).toEqual([]);
 
     isDown = false;
-    await user.click(within(dialog).getByRole('button', { name: ro.resubmit.action }));
+    await user.click(await confirmResubmit(user));
     await waitFor(() => {
       expect(calls).toEqual([
         expect.objectContaining({ p_question_id: 'wq1', p_answer: 'acceptable' }),
@@ -346,14 +344,14 @@ describe('requested changes', { timeout: 20_000 }, () => {
     expect(await within(question).findByText(ro.question.unsaved.answer)).toBeInTheDocument();
 
     await user.click(await screen.findByRole('button', { name: ro.aside.submit }));
-    const dialog = await screen.findByRole('alertdialog', { name: ro.confirm.title });
-    await user.click(within(dialog).getByRole('button', { name: ro.confirm.confirm }));
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      ro.confirm.unsaved.replace('{{number}}', '01'),
-    );
+    expect(
+      await screen.findByText(ro.confirm.unsaved.replace('{{number}}', '01')),
+    ).toBeInTheDocument();
     expect(calls).toEqual([]);
 
     isDown = false;
+    await user.click(await screen.findByRole('button', { name: ro.aside.submit }));
+    const dialog = await screen.findByRole('alertdialog', { name: ro.confirm.title });
     await user.dblClick(within(dialog).getByRole('button', { name: ro.confirm.confirm }));
     await waitFor(() => {
       expect(calls).toEqual([

@@ -91,19 +91,62 @@ function isSaveCall(value: unknown): value is SaveCall {
   return typeof value === 'object' && value !== null && 'p_sequence' in value;
 }
 
+const POINTS: Record<string, number> = { good: 10, acceptable: 7, problem: 3 };
+
+function progressOf(rows: readonly StoredAnswer[], missingMedia: number) {
+  const graded = rows.flatMap(({ answer }) => POINTS[answer] ?? []);
+  return {
+    answered: rows.length,
+    total: rows.length,
+    photos: 1,
+    videos: 0,
+    missing_media: missingMedia,
+    score: graded.length === 0 ? null : graded.reduce((sum, item) => sum + item) / graded.length,
+    categories: [],
+  };
+}
+
+const REQUESTED = {
+  ...OPEN,
+  status: 'completed',
+  review_status: 'changes_requested',
+  submitted_at: '2026-11-26T09:00:00.000Z',
+  changes_requested_at: '2026-11-26T10:00:00.000Z',
+} as const;
+
+const FLOWS = [
+  { name: 'the first submission', overrides: OPEN, action: ro.aside.submit },
+  { name: 'a resubmission', overrides: REQUESTED, action: ro.resubmit.action },
+];
+
 type Interrupt = (call: SaveCall, count: number) => Promise<Response | undefined> | undefined;
 
-async function openQuestion(options: { interrupt?: Interrupt } = {}) {
-  const inspection: WorkspaceInspection = buildWorkspaceInspection(OPEN);
+type QuestionOptions = {
+  interrupt?: Interrupt;
+  overrides?: Partial<WorkspaceInspection>;
+  photos?: number;
+};
+
+async function openQuestion(options: QuestionOptions = {}) {
+  let inspection = buildWorkspaceInspection(options.overrides ?? OPEN);
   const store = answerStore();
   const calls: SaveCall[] = [];
   const submissions: unknown[] = [];
+  const network = { saves: true, progress: true };
+  const mediaMissing = () =>
+    options.photos === 0 && store.rowOf('wq1').answer !== 'not_applicable' ? 1 : 0;
   server.use(
+    http.post(supabaseUrl('/rest/v1/rpc/inspector_workspace'), () =>
+      HttpResponse.json([inspection]),
+    ),
     http.get(supabaseUrl('/rest/v1/inspection_answers'), () => HttpResponse.json(store.rows())),
     http.post(supabaseUrl('/rest/v1/rpc/save_inspection_answer'), async ({ request }) => {
       const call: unknown = await request.json();
       if (!isSaveCall(call)) {
         return postgrestErrorResponse('P0001', 'answer_order_invalid', 400);
+      }
+      if (!network.saves) {
+        return HttpResponse.error();
       }
       calls.push(call);
       const interrupted = await options.interrupt?.(call, calls.length);
@@ -117,20 +160,22 @@ async function openQuestion(options: { interrupt?: Interrupt } = {}) {
     }),
     http.post(supabaseUrl('/rest/v1/rpc/submit_inspection'), async ({ request }) => {
       submissions.push(await request.json());
+      inspection = buildWorkspaceInspection({ ...REQUESTED, review_status: 'submitted' });
       return new HttpResponse(null, { status: 204 });
     }),
+    http.post(supabaseUrl('/rest/v1/rpc/resubmit_inspection'), async ({ request }) => {
+      submissions.push(await request.json());
+      inspection = buildWorkspaceInspection({ ...REQUESTED, review_status: 'submitted' });
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.post(supabaseUrl('/rest/v1/rpc/inspection_progress'), () =>
+      network.progress
+        ? HttpResponse.json(progressOf(store.rows(), mediaMissing()))
+        : HttpResponse.error(),
+    ),
     ...workspaceHandlers({
       inspection,
       consent: { language: 'ro', signer_name: 'D. Popescu', signed_at: OPEN.started_at },
-      progress: {
-        answered: 2,
-        total: 2,
-        photos: 1,
-        videos: 0,
-        missing_media: 0,
-        score: 8.5,
-        categories: [],
-      },
     }),
   );
   const { queryClient } = await renderAppRoute(
@@ -144,6 +189,7 @@ async function openQuestion(options: { interrupt?: Interrupt } = {}) {
     store,
     calls,
     submissions,
+    network,
     question,
     option: (name: string) => within(question).getByRole('radio', { name }),
     readAgain: () =>
@@ -154,6 +200,132 @@ async function openQuestion(options: { interrupt?: Interrupt } = {}) {
       ),
   };
 }
+
+function gradeChanged(from: string, to: string) {
+  return ro.aside.gradeChanged.replace('{{from}}', from).replace('{{to}}', to);
+}
+
+describe.each(FLOWS)(
+  'the grade seen before $name',
+  { timeout: 20_000 },
+  ({ overrides, action }) => {
+    const send = () => screen.findByRole('button', { name: action });
+    const confirm = () =>
+      screen.findByRole('alertdialog').then((dialog) =>
+        within(dialog).getByRole('button', {
+          name: action === ro.aside.submit ? ro.confirm.confirm : ro.resubmit.action,
+        }),
+      );
+
+    afterEach(() => {
+      toast.dismiss();
+    });
+
+    it('is shown again when an unsaved answer changes it, then sent once', async () => {
+      const { user, network, option, question, submissions, store } = await openQuestion({
+        overrides,
+      });
+      await screen.findByText('10,0');
+      network.saves = false;
+      await user.click(option(ro.question.answers.problem));
+      await within(question).findByText(ro.question.unsaved.answer);
+
+      network.saves = true;
+      await user.click(await send());
+      expect(await screen.findByText(gradeChanged('10,0', '6,5'))).toBeInTheDocument();
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      expect(store.rowOf('wq1').answer).toBe('problem');
+      expect(submissions).toEqual([]);
+
+      await user.click(await send());
+      await user.dblClick(await confirm());
+      await waitFor(() => {
+        expect(submissions).toHaveLength(1);
+      });
+    });
+
+    it('is not repeated when only a note was lost', async () => {
+      const { user, network, question, submissions, store } = await openQuestion({ overrides });
+      await screen.findByText('10,0');
+      network.saves = false;
+      await user.click(within(question).getByRole('button', { name: ro.question.addNote }));
+      await user.type(within(question).getByRole('textbox', { name: ro.question.noteLabel }), 'Ok');
+      await user.tab();
+      await within(question).findByText(ro.question.unsaved.note);
+
+      network.saves = true;
+      await user.click(await send());
+      await user.click(await confirm());
+      await waitFor(() => {
+        expect(submissions).toHaveLength(1);
+      });
+      expect(store.rowOf('wq1').note).toBe('Ok');
+    });
+
+    it('stops everything when it cannot be read again', async () => {
+      const { user, network, submissions } = await openQuestion({ overrides });
+      await screen.findByText('10,0');
+      network.progress = false;
+
+      await user.click(await send());
+      expect(
+        await screen.findByText(ro.aside.gradeUnread, {}, { timeout: 10_000 }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      expect(submissions).toEqual([]);
+    });
+
+    it('gives way to what is missing when an answer now needs a photo', async () => {
+      const { user, network, option, question, submissions, store } = await openQuestion({
+        overrides,
+        photos: 0,
+        interrupt: () => undefined,
+      });
+      await user.click(option(ro.question.answers.not_applicable));
+      await waitFor(async () => {
+        expect(await send()).toBeEnabled();
+      });
+      network.saves = false;
+      await user.click(option(ro.question.answers.good));
+      await within(question).findByText(ro.question.unsaved.answer);
+
+      network.saves = true;
+      await user.click(await send());
+      await waitFor(() => {
+        expect(store.rowOf('wq1').answer).toBe('good');
+      });
+      expect(await screen.findByText(ro.aside.missingTitle)).toBeInTheDocument();
+      expect(await send()).toBeDisabled();
+      expect(submissions).toEqual([]);
+    });
+
+    it('is checked once more when it changes while the dialog is open', async () => {
+      const { user, submissions, store } = await openQuestion({ overrides });
+      await screen.findByText('10,0');
+      await user.click(await send());
+      const button = await confirm();
+      store.changeElsewhere('problem', '');
+      await user.click(button);
+
+      if (action === ro.aside.submit) {
+        const dialog = await screen.findByRole('alertdialog', { name: ro.confirm.heldTitle });
+        expect(dialog).toHaveTextContent(ro.confirm.heldText);
+        expect(dialog.textContent).not.toMatch(/\d/u);
+        expect(within(dialog).getAllByRole('button')).toHaveLength(1);
+        await user.click(within(dialog).getByRole('button', { name: ro.confirm.back }));
+      }
+      expect(await screen.findByText(gradeChanged('10,0', '6,5'))).toBeInTheDocument();
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      expect(submissions).toEqual([]);
+
+      await user.click(await send());
+      await user.click(await confirm());
+      await waitFor(() => {
+        expect(submissions).toHaveLength(1);
+      });
+    });
+  },
+);
 
 describe('answer saves', { timeout: 20_000 }, () => {
   afterEach(() => {

@@ -58,6 +58,14 @@ export type HistoryItem = Database['public']['Functions']['inspector_history']['
 
 export type Progress = Awaited<ReturnType<typeof getProgress>>;
 
+export type SendCheck =
+  | { status: 'ready'; score: number | null }
+  | { status: 'changed'; from: number | null; to: number | null }
+  | { status: 'incomplete' }
+  | { status: 'unread' };
+
+export type SendResult = { status: 'sent' } | SendCheck;
+
 export type CategoryProgress = Progress['categories'][number];
 
 export const CONSENT_SECTION = 'consent';

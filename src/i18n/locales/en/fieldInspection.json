@@ -125,7 +125,10 @@
     "missingMedia_other": "{{count}} required photos or clips",
     "submit": "Send for review",
     "notSigned": "Sign the agreement to start.",
-    "sent": "Grade sent"
+    "sent": "Grade sent",
+    "gradeChanged": "Your latest changes were saved and the provisional grade changed: {{from}} → {{to}}. The inspection was not sent. Check the grade and send again.",
+    "noGrade": "no grade",
+    "gradeUnread": "We could not check the grade, so the inspection was not sent. Check your connection and try again."
   },
   "confirm": {
     "title": "The owner confirms completion",
@@ -133,6 +136,9 @@
     "ownerName": "Owner's name",
     "confirm": "Confirm, the inspection is over",
     "confirming": "Sending…",
+    "heldTitle": "The inspection was not sent",
+    "heldText": "The inspector needs to check it once more.",
+    "back": "Back to the inspection",
     "unsaved": "Your change to question {{number}} was not saved, so the inspection was not sent. Check your connection and try again."
   },
   "submitted": {
