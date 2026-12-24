@@ -25,6 +25,9 @@ create temporary table ids (name text primary key, id uuid);
 grant select on fixture to authenticated, anon;
 grant select, insert on ids to authenticated;
 
+update public.inspections set starts_at = now(), ends_at = now() + interval '2 hours'
+where id = (select today_id from fixture);
+
 insert into storage.objects (bucket_id, name, metadata)
 select 'inspection-media', 'd0000000-0000-4000-8000-000000000005/signature/owner.png',
   '{"mimetype": "image/png", "size": 2000}'::jsonb

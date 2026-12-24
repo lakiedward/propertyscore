@@ -29,6 +29,8 @@ export function buildAgendaInspection(overrides: Partial<AgendaInspection> = {})
     submitted_at: null,
     review_status: 'not_submitted',
     changes_requested_at: null,
+    access_reported_at: null,
+    access_reason: null,
     ...overrides,
   };
 }
