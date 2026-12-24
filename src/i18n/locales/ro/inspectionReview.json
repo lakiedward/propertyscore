@@ -17,6 +17,7 @@
     "title": "#{{number}} · {{address}}",
     "place": "{{city}} · {{inspector}}",
     "noInspector": "Fără inspector",
+    "inactiveInspector": "Inspector inactiv",
     "problems_one": "{{count}} problemă",
     "problems_few": "{{count}} probleme",
     "problems_other": "{{count}} de probleme",
@@ -161,6 +162,11 @@
     "text": "Inspecția revine la „De verificat”, iar inspectorul nu mai poate completa nimic.",
     "pending": "Se retrage…",
     "done": "Cererea a fost retrasă."
+  },
+  "inactiveInspector": {
+    "withdraw": "Inspectorul nu mai e activ, deci nu poate completa inspecția. Retrage cererea ca să decizi tu.",
+    "reactivateToComplete": "Nu se poate aproba: lipsesc răspunsuri, poze sau clipuri, iar inspectorul nu mai e activ. Din „<users>Utilizatori</users>”, deblochează-i contul sau dă-i din nou rolul de inspector, ca să poată completa inspecția.",
+    "reactivateToSendBack": "Nu se poate aproba: lipsesc răspunsuri, poze sau clipuri, iar inspectorul nu mai e activ. Din „<users>Utilizatori</users>”, deblochează-i contul sau dă-i din nou rolul de inspector, apoi trimite inspecția înapoi."
   },
   "unsent": {
     "title": "Observațiile tale nu au fost trimise",
