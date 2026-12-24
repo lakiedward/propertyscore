@@ -1,4 +1,10 @@
-import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  useIsMutating,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
 import type { AgendaRange } from '../inspection.types';
 import {
   cancelInspection,
@@ -15,6 +21,12 @@ import {
   listMyBookableProperties,
 } from './booking.api';
 import { listInspectorAgenda } from './inspections.api';
+import {
+  getStartedWork,
+  listCancelledInspections,
+  listMissedInspections,
+  resolveMissedInspection,
+} from './missed-visits.api';
 import {
   assignInspector,
   cancelInspectionAsAdmin,
@@ -82,6 +94,28 @@ export const inspectionQueries = {
       queryKey: [...inspectionQueries.scheduleAll(), 'unassigned-count'],
       queryFn: countUnassignedInspections,
     }),
+  missed: () =>
+    queryOptions({
+      queryKey: [...inspectionQueries.scheduleAll(), 'missed'],
+      queryFn: listMissedInspections,
+    }),
+  cancelled: () =>
+    infiniteQueryOptions({
+      queryKey: [...inspectionQueries.scheduleAll(), 'cancelled'],
+      queryFn: ({ pageParam }) => listCancelledInspections(pageParam),
+      initialPageParam: 0,
+      getNextPageParam: (lastPage, pages) => {
+        const loaded = pages.reduce((count, page) => count + page.items.length, 0);
+        return loaded < lastPage.total ? loaded : undefined;
+      },
+    }),
+  startedWork: (inspectionId: string) =>
+    queryOptions({
+      queryKey: [...inspectionQueries.scheduleAll(), 'started-work', inspectionId],
+      queryFn: () => getStartedWork(inspectionId),
+      staleTime: 0,
+      networkMode: 'always',
+    }),
   inspectors: (cityId: string | null) =>
     queryOptions({
       queryKey: [...inspectionQueries.scheduleAll(), 'inspectors', cityId],
@@ -110,7 +144,7 @@ export const inspectionQueries = {
     }),
 };
 
-function useInvalidateBookingChanges() {
+export function useInvalidateBookingChanges() {
   const queryClient = useQueryClient();
   return () =>
     Promise.all(
@@ -172,6 +206,29 @@ export function useCancelInspectionAsAdmin() {
   const invalidate = useInvalidateBookingChanges();
   return useMutation({
     mutationFn: cancelInspectionAsAdmin,
-    onSuccess: invalidate,
+    networkMode: 'always',
+    meta: { silent: true },
+    onSuccess: () => {
+      void invalidate();
+    },
+  });
+}
+
+const RESOLVE_MISSED_KEY = ['inspections', 'resolve-missed'] as const;
+
+export function useIsResolvingMissed() {
+  return useIsMutating({ mutationKey: RESOLVE_MISSED_KEY }) > 0;
+}
+
+export function useResolveMissedInspection() {
+  const invalidate = useInvalidateBookingChanges();
+  return useMutation({
+    mutationKey: RESOLVE_MISSED_KEY,
+    mutationFn: resolveMissedInspection,
+    networkMode: 'always',
+    meta: { silent: true },
+    onSuccess: () => {
+      void invalidate();
+    },
   });
 }

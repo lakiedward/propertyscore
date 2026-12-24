@@ -398,6 +398,8 @@
     "tabs": {
       "label": "Sections",
       "calendar": "Calendar",
+      "missed": "Past time",
+      "cancelled": "Cancelled",
       "availability": "Availability"
     },
     "toolbar": {
@@ -502,9 +504,20 @@
     },
     "cancel": {
       "title": "Cancel inspection PS-I-{{number}}",
-      "text": "Online payment is not active, so there is nothing to refund. The client sees the reason in their account.",
-      "reason": "Reason (the client sees it)",
-      "back": "Back"
+      "text": "Online payment is not active, so there is nothing to refund. The client gets no message and does not see the reason in their account, so call them.",
+      "reason": "Reason (write it as if the client will read it)",
+      "back": "Back",
+      "startedText": "The inspection has started. If you cancel it, the inspector can no longer continue. The client gets no message and does not see the reason in their account, so call them.",
+      "startedMeanwhile": "The inspector has just started the inspection. Nothing was cancelled. Read what can no longer be used and confirm again if you want to cancel it.",
+      "lostWork": "These can no longer be used: {{answers}} and {{files}}.",
+      "answers_one": "{{count}} answer",
+      "answers_other": "{{count}} answers",
+      "files_one": "{{count}} photo or clip",
+      "files_other": "{{count}} photos and clips",
+      "lostWorkUnknown": "We could not count the answers and photos already taken. If you cancel, they can no longer be used.",
+      "lostWorkLoading": "Counting the answers and photos already taken…",
+      "checkFailed": "We could not check whether the inspection has started. Nothing was cancelled. Try again.",
+      "nothingLost": "The inspection has no answers and no photos yet."
     },
     "availability": {
       "description": "The hours when <name>{{name}}</name> can take new bookings, every week.",
@@ -553,6 +566,62 @@
         "title": "We could not load the bookings to assign",
         "text": "Check your connection and reload the page."
       }
+    },
+    "reasonCount": "{{count}} of {{max}} characters",
+    "saveUncertain": "We don’t know if it was saved. Check your connection and try again.",
+    "visitChanged": "The visit has changed in the meantime. We reloaded the list.",
+    "cancelCode": {
+      "client_cancelled": "Cancelled by the client",
+      "cancelled_by_admin": "Cancelled by an administrator",
+      "account_blocked": "The client’s account was blocked",
+      "consent_refused": "The owner refused the agreement",
+      "abandoned": "Inspection started, not finished",
+      "client_declined": "The client decided not to go ahead",
+      "inspector_missed": "The inspector did not arrive",
+      "no_inspector": "No inspector was assigned",
+      "other": "Another reason"
+    },
+    "missed": {
+      "description": "Visits whose time passed without starting. Pick another day or cancel them.",
+      "error": "We could not load the visits with a past time",
+      "empty": {
+        "title": "No visits with a past time",
+        "text": "Every visit so far has started or has been resolved."
+      },
+      "resolve": "Resolve",
+      "resolveLabel": "Resolve visit PS-I-{{number}}",
+      "sheetDescription": "Move or cancel the visit that did not take place.",
+      "formerInspector": "Inspector removed: {{name}}",
+      "sectionTitle": "The time of the visit has passed",
+      "ended": "The visit did not start and its time is over.",
+      "running": "The visit time has begun, but the inspector has not started the inspection.",
+      "open": "The visit did not take place",
+      "formTitle": "The visit did not take place",
+      "actionLabel": "What to do with the visit",
+      "action": {
+        "move": "Another day",
+        "cancel": "Cancel the visit"
+      },
+      "code": "Why it did not take place",
+      "chooseCode": "Choose the reason",
+      "moveReason": "Details (only administrators see them)",
+      "callFirst": "Have you spoken to the client? They get no message from us.",
+      "move": "Move the visit",
+      "movedKept": "The visit was moved. The inspector stayed the same.",
+      "movedUnassigned": "The visit was moved. It has no inspector, assign one."
+    },
+    "cancelled": {
+      "error": "We could not load the cancelled visits",
+      "moreError": "We could not load more visits. Try again.",
+      "empty": {
+        "title": "No cancelled visits",
+        "text": "Cancelled visits show up here, with their reason."
+      },
+      "more": "Show more",
+      "reason": "Reason: {{reason}}",
+      "visit": "The visit was {{date}}",
+      "by": "Cancelled on {{date}} · {{name}}",
+      "details": "Details of visit PS-I-{{number}}"
     }
   }
 }

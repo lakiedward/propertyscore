@@ -1,7 +1,9 @@
 import type { LngLat } from '@/components/map/map.config';
 import { bucharestDay, bucharestInstant } from '@/lib/bucharest-time';
 import { shiftDateKey } from '@/lib/date-keys';
+import { isAppError, type AppErrorReason } from '@/lib/errors';
 import { findCoveredCity } from '@/lib/geocoding/address-match';
+import type { Json } from '@/lib/supabase/database.types';
 import type { HomeFormValues } from './booking.schemas';
 import type { HomeChoice } from './booking.store';
 import type {
@@ -74,6 +76,20 @@ export function directionsUrl(inspection: AgendaInspection): string {
 
 export function phoneHref(phone: string): string {
   return `tel:${phone.replace(/\s/g, '')}`;
+}
+
+const CHANGED_VISIT_REASONS: readonly (AppErrorReason | undefined)[] = [
+  'inspection_locked',
+  'inspection_not_missed',
+  'inspection_not_found',
+];
+
+export function isVisitChanged(error: unknown): boolean {
+  return isAppError(error) && CHANGED_VISIT_REASONS.includes(error.reason);
+}
+
+export function isSaveUncertain(error: unknown): boolean {
+  return !isAppError(error) || error.code === 'network' || error.code === 'unknown';
 }
 
 export function knownAccessTags(tags: readonly string[]): AccessTag[] {
@@ -191,4 +207,15 @@ export function currentInspectionOf(
 export function inspectionCityIdAt(pin: LngLat | null, cities: readonly InspectionCity[]): string {
   const covered = pin ? findCoveredCity(pin) : undefined;
   return covered ? (cities.find((city) => city.slug === covered.slug)?.id ?? '') : '';
+}
+
+export function historyNote(details: Json): { code?: string; note?: string } {
+  if (details === null || typeof details !== 'object' || Array.isArray(details)) {
+    return {};
+  }
+  const { code, note } = details;
+  return {
+    ...(typeof code === 'string' ? { code } : {}),
+    ...(typeof note === 'string' && note !== '' ? { note } : {}),
+  };
 }

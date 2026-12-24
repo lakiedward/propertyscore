@@ -213,6 +213,35 @@ describe('AdminSchedulePage', { timeout: 20_000 }, () => {
     });
   });
 
+  it('proposes another day when a visit whose time passed is assigned', async () => {
+    const past = buildAdminInspection({
+      starts_at: bucharestDaysFromToday(-1, 14).toISOString(),
+      ends_at: bucharestDaysFromToday(-1, 16).toISOString(),
+    });
+    server.use(
+      adminInspectionsResponse([past]),
+      ALL_DAY_HOURS,
+      http.post(supabaseUrl('/rest/v1/rpc/assign_inspector'), () =>
+        HttpResponse.json(
+          { code: 'P0001', message: 'inspection_time_passed', details: null, hint: null },
+          { status: 400 },
+        ),
+      ),
+    );
+    const { user } = await renderAppRoute('/admin/appointments', { auth: signedInAs('admin') });
+
+    await user.click(await screen.findByRole('button', { name: /Calea Circumvalațiunii 41/ }));
+    await user.click(
+      await screen.findByRole('button', {
+        name: new RegExp(ro.schedule.assignTo.replace('{{name}}', 'Mihai Dobre')),
+      }),
+    );
+
+    expect(
+      await screen.findByRole('form', { name: ro.schedule.missed.formTitle }),
+    ).toBeInTheDocument();
+  });
+
   it('shows why an inspector who does not work then cannot take the booking', async () => {
     server.use(adminInspectionsResponse([QUEUED]));
     const { user } = await renderAppRoute('/admin/appointments', { auth: signedInAs('admin') });

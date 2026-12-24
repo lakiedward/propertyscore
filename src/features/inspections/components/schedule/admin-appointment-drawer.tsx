@@ -1,28 +1,17 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import { CalendarClockIcon, CalendarXIcon, UserMinusIcon } from 'lucide-react';
+import { CalendarClockIcon, UserMinusIcon } from 'lucide-react';
 import { useId, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ConfirmDialog } from '@/components/feedback/confirm-dialog';
 import { SearchSelect } from '@/components/forms/search-select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
-import { Textarea } from '@/components/ui/textarea';
 import { useErrorMessage } from '@/i18n/error-message';
 import { formatDate, formatPrice, toCurrency } from '@/i18n/format';
-import { useValidationMessage } from '@/i18n/validation';
 import {
   useAssignInspector,
-  useCancelInspectionAsAdmin,
+  useIsResolvingMissed,
   useUnassignInspector,
 } from '../../api/inspections.queries';
-import {
-  CANCEL_REASON_MAX,
-  cancelReasonSchema,
-  type CancelReasonValues,
-} from '../../booking.schemas';
 import { useBookingText } from '../../hooks/use-booking-text';
 import { useFreeInspectors } from '../../hooks/use-free-inspectors';
 import type { AdminInspection, AppointmentMode } from '../../inspection.types';
@@ -30,7 +19,9 @@ import { AppointmentSheet } from '../appointment-sheet';
 import { InspectionHistory } from '../inspection-history';
 import { InspectionStatusPill } from '../inspection-status-pill';
 import { RescheduleSection } from '../reschedule-section';
+import { CancelVisitDialog } from './cancel-visit-dialog';
 import { inspectorOption } from './inspector-option';
+import { MissedVisitForm } from './missed-visit-form';
 
 type RowKey = 'date' | 'address' | 'client' | 'opener' | 'notes' | 'payment';
 
@@ -48,8 +39,11 @@ export function AdminAppointmentDrawer({
   onClose,
 }: AdminAppointmentDrawerProps) {
   const { t } = useTranslation('inspections');
+  const isResolving = useIsResolvingMissed();
   const isOpenForChanges =
     inspection.status === 'scheduled' || inspection.status === 'inspector_assigned';
+  const [now] = useState(() => Date.now());
+  const isPastStart = isOpenForChanges && Date.parse(inspection.starts_at) <= now;
 
   return (
     <AppointmentSheet
@@ -57,10 +51,21 @@ export function AdminAppointmentDrawer({
         date: formatDate(inspection.starts_at, { day: 'numeric', month: 'short' }),
       })}
       description={t('schedule.drawer.description')}
-      onClose={onClose}
+      onClose={() => {
+        if (!isResolving) {
+          onClose();
+        }
+      }}
       className="data-[side=right]:sm:w-full data-[side=right]:sm:max-w-160"
     >
-      {mode === 'reschedule' && isOpenForChanges ? (
+      {mode === 'missed' && isPastStart ? (
+        <MissedVisitForm
+          visit={inspection}
+          onDone={() => {
+            onModeChange(undefined);
+          }}
+        />
+      ) : mode === 'reschedule' && isOpenForChanges && !isPastStart ? (
         <RescheduleSection
           inspectionId={inspection.id}
           cityId={inspection.city_id}
@@ -75,6 +80,11 @@ export function AdminAppointmentDrawer({
         <Details
           inspection={inspection}
           isOpenForChanges={isOpenForChanges}
+          isPastStart={isPastStart}
+          isPastEnd={Date.parse(inspection.ends_at) <= now}
+          onMissed={() => {
+            onModeChange('missed');
+          }}
           onReschedule={() => {
             onModeChange('reschedule');
           }}
@@ -88,11 +98,22 @@ export function AdminAppointmentDrawer({
 type DetailsProps = {
   inspection: AdminInspection;
   isOpenForChanges: boolean;
+  isPastStart: boolean;
+  isPastEnd: boolean;
+  onMissed: () => void;
   onReschedule: () => void;
   onCancelled: () => void;
 };
 
-function Details({ inspection, isOpenForChanges, onReschedule, onCancelled }: DetailsProps) {
+function Details({
+  inspection,
+  isOpenForChanges,
+  isPastStart,
+  isPastEnd,
+  onMissed,
+  onReschedule,
+  onCancelled,
+}: DetailsProps) {
   const { t } = useTranslation('inspections');
   const text = useBookingText();
   const bookingTitleId = useId();
@@ -153,33 +174,53 @@ function Details({ inspection, isOpenForChanges, onReschedule, onCancelled }: De
             </div>
           ))}
       </dl>
-      {isOpenForChanges ? (
-        <>
-          <AssignInspector key={inspection.inspector_id} inspection={inspection} />
-          <section
-            aria-labelledby={bookingTitleId}
-            className="flex flex-col gap-3 rounded-lg border border-card bg-card p-4 shadow-card-soft"
-          >
-            <h3 id={bookingTitleId} className="text-body-sm font-bold">
-              {t('schedule.drawer.booking')}
-            </h3>
-            <div className="grid gap-2 sm:grid-cols-2">
+      {isOpenForChanges && !isPastEnd ? (
+        <AssignInspector key={inspection.inspector_id} inspection={inspection} />
+      ) : null}
+      {isOpenForChanges || inspection.status === 'in_progress' ? (
+        <section
+          aria-labelledby={bookingTitleId}
+          className="flex flex-col gap-3 rounded-lg border border-card bg-card p-4 shadow-card-soft"
+        >
+          <h3 id={bookingTitleId} className="text-body-sm font-bold">
+            {isPastStart ? t('schedule.missed.sectionTitle') : t('schedule.drawer.booking')}
+          </h3>
+          {isPastStart ? (
+            <>
+              <p className="text-small text-muted-foreground">
+                {isPastEnd ? t('schedule.missed.ended') : t('schedule.missed.running')}
+              </p>
               <Button
                 type="button"
                 variant="outline"
                 size="md"
                 className="touch-target max-sm:h-control"
-                onClick={onReschedule}
+                onClick={onMissed}
               >
                 <CalendarClockIcon aria-hidden />
-                {t('appointments.reschedule.open')}
+                {t('schedule.missed.open')}
               </Button>
-              <CancelDialog inspection={inspection} onCancelled={onCancelled} />
+            </>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {isOpenForChanges ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  className="touch-target max-sm:h-control"
+                  onClick={onReschedule}
+                >
+                  <CalendarClockIcon aria-hidden />
+                  {t('appointments.reschedule.open')}
+                </Button>
+              ) : null}
+              <CancelVisitDialog inspection={inspection} onCancelled={onCancelled} />
             </div>
-          </section>
-        </>
+          )}
+        </section>
       ) : null}
-      <InspectionHistory inspectionId={inspection.id} />
+      <InspectionHistory inspectionId={inspection.id} asAdmin />
     </>
   );
 }
@@ -273,89 +314,5 @@ function AssignInspector({ inspection }: AssignInspectorProps) {
         </Alert>
       ) : null}
     </section>
-  );
-}
-
-type CancelDialogProps = {
-  inspection: AdminInspection;
-  onCancelled: () => void;
-};
-
-function CancelDialog({ inspection, onCancelled }: CancelDialogProps) {
-  const { t } = useTranslation('inspections');
-  const validationMessage = useValidationMessage();
-  const formId = useId();
-  const reasonId = useId();
-  const [isOpen, setIsOpen] = useState(false);
-  const cancel = useCancelInspectionAsAdmin();
-  const form = useForm<CancelReasonValues>({
-    resolver: zodResolver(cancelReasonSchema),
-    defaultValues: { reason: '' },
-  });
-
-  const handleOpenChange = (open: boolean) => {
-    if (!open) {
-      form.reset();
-    }
-    setIsOpen(open);
-  };
-
-  const handleSubmit = form.handleSubmit((values) => {
-    cancel.mutate(
-      { inspectionId: inspection.id, reason: values.reason },
-      {
-        onSuccess: () => {
-          toast.success(t('appointments.cancel.done'));
-          setIsOpen(false);
-          onCancelled();
-        },
-      },
-    );
-  });
-
-  return (
-    <ConfirmDialog
-      isOpen={isOpen}
-      onOpenChange={handleOpenChange}
-      tone="destructive"
-      title={t('schedule.cancel.title', { number: inspection.number })}
-      description={t('schedule.cancel.text')}
-      confirmLabel={t('appointments.cancel.confirm')}
-      pendingLabel={t('appointments.cancel.pending')}
-      cancelLabel={t('schedule.cancel.back')}
-      confirmIcon={CalendarXIcon}
-      isPending={cancel.isPending}
-      formId={formId}
-      trigger={
-        <Button
-          type="button"
-          variant="outlineDestructive"
-          size="md"
-          className="touch-target max-sm:h-control"
-        >
-          <CalendarXIcon aria-hidden />
-          {t('schedule.drawer.cancel')}
-        </Button>
-      }
-    >
-      <form id={formId} onSubmit={(event) => void handleSubmit(event)} noValidate>
-        <Controller
-          name="reason"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor={reasonId}>{t('schedule.cancel.reason')}</FieldLabel>
-              <Textarea
-                {...field}
-                id={reasonId}
-                maxLength={CANCEL_REASON_MAX}
-                aria-invalid={fieldState.invalid}
-              />
-              <FieldError>{validationMessage(fieldState.error?.message)}</FieldError>
-            </Field>
-          )}
-        />
-      </form>
-    </ConfirmDialog>
   );
 }

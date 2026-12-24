@@ -102,7 +102,7 @@ export type InspectionEvent = NullableColumns<
   'actor_name'
 >;
 
-export const APPOINTMENT_MODES = ['details', 'reschedule'] as const;
+export const APPOINTMENT_MODES = ['details', 'reschedule', 'missed'] as const;
 
 export type AppointmentMode = (typeof APPOINTMENT_MODES)[number];
 
@@ -125,7 +125,44 @@ export type AdminInspector = NullableColumns<
   'full_name' | 'phone'
 >;
 
-export const SCHEDULE_TABS = ['calendar', 'availability'] as const;
+export const SCHEDULE_TABS = ['calendar', 'missed', 'cancelled', 'availability'] as const;
+
+export type ScheduleTab = (typeof SCHEDULE_TABS)[number];
+
+export type MissedInspection = NullableColumns<
+  Functions['admin_missed_inspections']['Returns'][number],
+  | 'access_name'
+  | 'access_phone'
+  | 'client_name'
+  | 'client_phone'
+  | 'former_inspector_name'
+  | 'inspector_id'
+  | 'inspector_name'
+>;
+
+export type CancelledInspection = NullableColumns<
+  Functions['admin_cancelled_inspections']['Returns'][number],
+  | 'cancel_reason'
+  | 'cancelled_by_name'
+  | 'client_name'
+  | 'client_phone'
+  | 'inspector_name'
+  | 'inspector_phone'
+  | 'started_at'
+>;
+
+export const MISSED_VISIT_ACTIONS = ['move', 'cancel'] as const;
+
+export type MissedVisitAction = (typeof MISSED_VISIT_ACTIONS)[number];
+
+export const MISSED_VISIT_CODES = {
+  move: ['inspector_missed', 'no_inspector', 'other'],
+  cancel: ['inspector_missed', 'no_inspector', 'client_declined', 'other'],
+} as const satisfies Record<MissedVisitAction, readonly Enums<'inspection_cancel_code'>[]>;
+
+export type MissedVisitCode = (typeof MISSED_VISIT_CODES)[MissedVisitAction][number];
+
+export type StartedWork = { answers: number; files: number };
 
 export const SCHEDULE_VIEWS = ['day', 'week'] as const;
 
