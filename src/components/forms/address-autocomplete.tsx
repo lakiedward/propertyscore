@@ -1,5 +1,5 @@
 import { LoaderCircleIcon, MapPinIcon, SearchIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 import {
   Command,
   CommandEmpty,
@@ -26,6 +26,7 @@ type AddressAutocompleteProps<Suggestion extends AddressSuggestion> = {
   emptyText: string | undefined;
   isInvalid?: boolean;
   describedBy?: string | undefined;
+  inputRef?: Ref<HTMLInputElement> | undefined;
   action?: ReactNode;
   onValueChange: (value: string) => void;
   onSelect: (suggestion: Suggestion) => void;
@@ -57,6 +58,7 @@ export function AddressAutocomplete<Suggestion extends AddressSuggestion>({
   emptyText,
   isInvalid = false,
   describedBy,
+  inputRef,
   action,
   onValueChange,
   onSelect,
@@ -76,6 +78,7 @@ export function AddressAutocomplete<Suggestion extends AddressSuggestion>({
           <SearchIcon aria-hidden className="size-5 shrink-0 text-muted-foreground" />
         )}
         <CommandInput
+          ref={inputRef}
           id={id}
           value={value}
           placeholder={placeholder}

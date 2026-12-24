@@ -555,6 +555,7 @@
     "empty": "We can't find “{{query}}”. Check the spelling or add the city, e.g. “Strada Mărășești 6, Timișoara”.",
     "searchSlow": "Looking up the address… This can take a few seconds.",
     "searchError": "Address search is not responding right now. Place the pin on the map and type the address yourself.",
+    "searchErrorWithPin": "Address search is not responding right now. The pin is set; check the address you typed and continue.",
     "locate": "Use my location",
     "locateError": "We couldn't get your location. Search for the address or tap the map.",
     "mapLabel": "Map with the home's pin",
