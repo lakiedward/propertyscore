@@ -65,8 +65,7 @@ export function ConsentStep({ workspace, firstSection }: ConsentStepProps) {
         : signature
           ? null
           : t('consent.missingSignature');
-  const canSign =
-    !isSigned && missingText === null && isStartable && !start.isPending && !isRefusing;
+  const canSign = !isSigned && missingText === null && isStartable && !start.isPending;
   const signedAt = consent ? formatDate(consent.signed_at, TIME) : null;
 
   return (
@@ -163,7 +162,7 @@ export function ConsentStep({ workspace, firstSection }: ConsentStepProps) {
           type="button"
           variant="cta"
           className="w-full"
-          disabled={!canSign}
+          disabled={!canSign || isRefusing}
           aria-busy={start.isPending}
           onClick={() => {
             if (!signature) {
