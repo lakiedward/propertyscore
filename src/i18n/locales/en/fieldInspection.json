@@ -40,6 +40,27 @@
     "missingBoth_one": "{{count}} checkbox and the signature are missing",
     "missingBoth_other": "{{count}} checkboxes and the signature are missing"
   },
+  "refuse": {
+    "title": "Can’t start?",
+    "text": "If the owner does not agree with the text above, record the refusal here.",
+    "open": "The owner refuses the agreement",
+    "opensAt": "If the owner does not agree, you can record the refusal from {{date}}.",
+    "past": "The visit has passed. Tell the administrator.",
+    "dialogTitle": "Does the owner refuse the agreement?",
+    "dialogText": "The visit is cancelled and leaves your agenda. You can’t start it after that.",
+    "note": "Note (optional)",
+    "noteHint": "Only the administrator sees it. {{count}} of {{max}} characters.",
+    "confirm": "Record the refusal",
+    "pending": "Recording…",
+    "done": "The refusal was recorded. The visit is cancelled.",
+    "unavailable": "The visit is no longer available.",
+    "started": "The inspection has already started.",
+    "moved": "The visit was moved: {{date}}.",
+    "stuckSignature": "The signature uploaded earlier could not be deleted, so the refusal was not saved. Tell the administrator.",
+    "unknown": "We don’t know if the refusal was saved. Check again when you have signal.",
+    "notSaved": "The refusal was not saved. Try again.",
+    "signatureNotDeleted": "The refusal was not saved because the signature uploaded earlier was not deleted. Try again when you have signal. If it still fails, tell the administrator."
+  },
   "question": {
     "requirement": {
       "photo": "Photo required",

@@ -35,9 +35,14 @@ export function SignaturePad({
     if (!canvas) {
       return undefined;
     }
+    let drawnWidth: number | null = null;
     const resize = () => {
       const ratio = window.devicePixelRatio || 1;
       const width = canvas.clientWidth;
+      if (width === drawnWidth) {
+        return;
+      }
+      drawnWidth = width;
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(PAD_HEIGHT * ratio);
       const context = canvas.getContext('2d');
