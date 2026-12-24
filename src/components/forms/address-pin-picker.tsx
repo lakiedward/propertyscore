@@ -39,6 +39,8 @@ export type AddressPinPickerLabels = AddressPinSummaryLabels & {
   label: string;
   placeholder: string;
   empty: (query: string) => string;
+  typeAddress: string;
+  searchSlow: string;
   searchError: string;
   locate: string;
   locateError: string;
@@ -74,6 +76,15 @@ export function AddressPinPicker({
 }: AddressPinPickerProps) {
   const [isLocateFailed, setIsLocateFailed] = useState(false);
   const { search } = location;
+  const isAddressMissing =
+    location.pin !== null && location.address === '' && !location.isResolving;
+  const fieldStatus = search.isSlow
+    ? labels.searchSlow
+    : search.isError
+      ? labels.searchError
+      : isAddressMissing
+        ? labels.typeAddress
+        : undefined;
 
   const handleLocate = () => {
     setIsLocateFailed(false);
@@ -105,13 +116,7 @@ export function AddressPinPicker({
           value={location.address}
           suggestions={search.matches}
           isSearching={search.isSearching}
-          emptyText={
-            search.isError
-              ? labels.searchError
-              : search.isEmpty
-                ? labels.empty(search.query)
-                : undefined
-          }
+          emptyText={search.isEmpty ? labels.empty(search.query) : undefined}
           isInvalid={isAddressInvalid}
           describedBy={describedBy}
           onValueChange={location.setAddress}
@@ -132,6 +137,9 @@ export function AddressPinPicker({
             ) : null
           }
         />
+        <p role="status" className="text-small text-ink-soft empty:sr-only">
+          {fieldStatus}
+        </p>
         {isLocateFailed ? (
           <p className="text-caption text-muted-foreground">{labels.locateError}</p>
         ) : null}

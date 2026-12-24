@@ -13,6 +13,7 @@ export function useAddressPinPickerLabels({
     manualHint,
     placeholder: t('addressPicker.placeholder'),
     empty: (query) => t('addressPicker.empty', { query }),
+    searchSlow: t('addressPicker.searchSlow'),
     searchError: t('addressPicker.searchError'),
     locate: t('addressPicker.locate'),
     locateError: t('addressPicker.locateError'),
@@ -25,5 +26,6 @@ export function useAddressPinPickerLabels({
     resolving: t('addressPicker.resolving'),
     noReverse: t('addressPicker.noReverse'),
     addressMissing: t('addressPicker.addressMissing'),
+    typeAddress: t('addressPicker.typeAddress'),
   };
 }

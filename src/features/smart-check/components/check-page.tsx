@@ -25,10 +25,13 @@ const route = getRouteApi('/_site/check');
 
 type Location = { address: string; pin: LngLat };
 
+function pinOf(search: CheckSearch): LngLat | null {
+  return search.lat !== undefined && search.lng !== undefined ? [search.lng, search.lat] : null;
+}
+
 function locationOf(search: CheckSearch): Location | undefined {
-  return search.address !== undefined && search.lat !== undefined && search.lng !== undefined
-    ? { address: search.address, pin: [search.lng, search.lat] }
-    : undefined;
+  const pin = pinOf(search);
+  return search.address !== undefined && pin ? { address: search.address, pin } : undefined;
 }
 
 function detailsOf(search: CheckSearch): CheckDetailsSearch {
@@ -94,7 +97,7 @@ export function CheckPage() {
   };
 
   const withLocation = ({ address, pin }: Location): Partial<CheckSearch> => ({
-    address,
+    address: address.trim() || undefined,
     lng: pin[0],
     lat: pin[1],
   });
@@ -134,8 +137,8 @@ export function CheckPage() {
             <CheckAddressStep
               priceRon={priceRon}
               details={details}
-              initialAddress={location?.address ?? ''}
-              initialPin={location?.pin ?? null}
+              initialAddress={search.address ?? ''}
+              initialPin={pinOf(search)}
               onContinue={(next) => {
                 goTo('confirm', withLocation(next));
               }}

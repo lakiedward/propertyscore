@@ -51,8 +51,8 @@ export function CheckAddressStep({
   const location = usePinnedAddress({
     address: initialAddress,
     pin: initialPin,
-    onChange: ({ address, pin }) => {
-      const shouldValidate = form.formState.isSubmitted;
+    onChange: ({ address, pin, isResolving }) => {
+      const shouldValidate = form.formState.isSubmitted && !isResolving;
       form.setValue('address', address, { shouldValidate });
       form.setValue('pin', pin ? { lng: pin[0], lat: pin[1] } : null, { shouldValidate });
     },

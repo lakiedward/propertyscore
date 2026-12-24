@@ -553,6 +553,7 @@
   "addressPicker": {
     "placeholder": "Street, number and city",
     "empty": "We can't find “{{query}}”. Check the spelling or add the city, e.g. “Strada Mărășești 6, Timișoara”.",
+    "searchSlow": "Looking up the address… This can take a few seconds.",
     "searchError": "Address search is not responding right now. Place the pin on the map and type the address yourself.",
     "locate": "Use my location",
     "locateError": "We couldn't get your location. Search for the address or tap the map.",
@@ -565,6 +566,7 @@
     "resolving": "Looking up the pin's address…",
     "noReverse": "We found no address exactly here. Type it yourself.",
     "addressMissing": "No address yet",
+    "typeAddress": "The pin is set. Type its address or move the pin.",
     "outsideTitle": "This address is not in a covered city"
   }
 }
