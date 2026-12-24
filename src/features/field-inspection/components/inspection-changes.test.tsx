@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { toast } from 'sonner';
@@ -496,6 +496,54 @@ describe('requested changes', { timeout: 20_000 }, () => {
     expect(kept).toHaveAttribute('readonly');
     expect(await screen.findByText(ro.question.unsavedClosed.note)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: ro.resubmit.action })).not.toBeInTheDocument();
+  });
+
+  it('drops the unsaved answer and note of a withdrawn request once a new one arrives', async () => {
+    let isClosed = false;
+    const calls: unknown[] = [];
+    const { user, change, queryClient } = await openWorkspace(REQUESTED, {
+      before: [
+        http.post(supabaseUrl('/rest/v1/rpc/save_inspection_answer'), async ({ request }) => {
+          if (isClosed) {
+            return postgrestErrorResponse('P0001', 'inspection_not_in_progress', 400);
+          }
+          calls.push(await request.json());
+          return HttpResponse.json(2);
+        }),
+        http.post(supabaseUrl('/rest/v1/rpc/resubmit_inspection'), () => {
+          calls.push('resubmit');
+          return new HttpResponse(null, { status: 204 });
+        }),
+      ],
+    });
+    const question = await screen.findByRole('article', { name: secondQuestion?.text_ro });
+    const note = () => screen.getByRole('textbox', { name: ro.question.noteLabel });
+    const option = (name: string) =>
+      within(screen.getByRole('article', { name: secondQuestion?.text_ro })).getByRole('radio', {
+        name,
+      });
+
+    isClosed = true;
+    change({ ...REQUESTED, ...SUBMITTED });
+    await user.type(note(), ' Uscată.');
+    await user.click(within(question).getByRole('radio', { name: ro.question.answers.problem }));
+    expect(await screen.findByText(ro.withdrawn.title)).toBeInTheDocument();
+    expect(note()).toHaveValue('O pată mică. Uscată.');
+
+    isClosed = false;
+    change({ ...REQUESTED, changes_requested_at: '2026-11-26T09:45:00.000Z' });
+    await act(() => queryClient.invalidateQueries());
+
+    await waitFor(() => {
+      expect(note()).toHaveValue('O pată mică.');
+    });
+    expect(option(ro.question.answers.acceptable)).toBeChecked();
+    expect(screen.queryByText(ro.question.unsaved.both)).not.toBeInTheDocument();
+
+    await user.click(await confirmResubmit(user));
+    await waitFor(() => {
+      expect(calls).toEqual(['resubmit']);
+    });
   });
 
   it('says the request is closed when the resubmission comes too late', async () => {

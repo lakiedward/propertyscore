@@ -21,6 +21,7 @@ import {
   type UnsavedAnswer,
   type UnsavedAnswers,
   type WorkspaceAnswer,
+  type WorkspaceInspection,
   type WorkspaceState,
 } from '../field-inspection.types';
 import {
@@ -62,7 +63,11 @@ export const fieldInspectionQueries = {
   workspace: (inspectionId: string) =>
     queryOptions({
       queryKey: [...fieldInspectionQueries.all(), 'workspace', inspectionId],
-      queryFn: () => getWorkspace(inspectionId),
+      queryFn: async ({ client }) => {
+        const workspace = await getWorkspace(inspectionId);
+        dropAnswersOfEarlierRequests(client, workspace.inspection);
+        return workspace;
+      },
     }),
   progress: (inspectionId: string) =>
     queryOptions({
@@ -138,6 +143,19 @@ function updateUnsavedAnswers(
     fieldInspectionQueries.unsavedAnswers(inspectionId).queryKey,
     (current: UnsavedAnswers | undefined) => update(current ?? {}),
   );
+}
+
+function dropAnswersOfEarlierRequests(queryClient: QueryClient, inspection: WorkspaceInspection) {
+  if (inspection.review_status !== 'changes_requested') {
+    return;
+  }
+  updateUnsavedAnswers(queryClient, inspection.id, (current) => {
+    const entries = Object.entries(current);
+    const kept = entries.filter(
+      ([, entry]) => entry?.requestedAt === inspection.changes_requested_at,
+    );
+    return kept.length === entries.length ? current : Object.fromEntries(kept);
+  });
 }
 
 function withoutQuestion(current: UnsavedAnswers, questionId: string): UnsavedAnswers {
@@ -274,10 +292,9 @@ export function useSaveAnswer(inspectionId: string, questionId: string, changedM
     meta: { silent: true },
     onMutate: (input) => {
       const changeId = nextChangeId();
+      const workspace = queryClient.getQueryData(workspaceKey);
       const savedNote =
-        queryClient
-          .getQueryData(workspaceKey)
-          ?.answers.find((answer) => answer.question_id === questionId)?.note ?? '';
+        workspace?.answers.find((answer) => answer.question_id === questionId)?.note ?? '';
       updateUnsavedAnswers(queryClient, inspectionId, (current) => ({
         ...current,
         [questionId]: {
@@ -288,6 +305,7 @@ export function useSaveAnswer(inspectionId: string, questionId: string, changedM
           isChangedElsewhere: false,
           baseVersion: current[questionId]?.baseVersion ?? input.baseVersion,
           changeId,
+          requestedAt: workspace?.inspection.changes_requested_at ?? null,
         },
       }));
       showAnswer(queryClient, inspectionId, questionId, input);

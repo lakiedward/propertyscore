@@ -49,6 +49,7 @@ export type UnsavedAnswer = {
   isChangedElsewhere: boolean;
   baseVersion: number;
   changeId: number;
+  requestedAt: string | null;
 };
 
 export type UnsavedAnswers = Partial<Record<string, UnsavedAnswer>>;
