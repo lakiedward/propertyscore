@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import type { Sql } from '../db/sql.ts';
 import { errorCode, WorkerError } from '../lib/errors.ts';
 import type { Logger } from '../lib/logger.ts';
@@ -8,7 +10,9 @@ const DELETE_TIMEOUT_MS = 30_000;
 const CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
 const UNDEFINED_FUNCTION = '42883';
 
-export type DeleteInspectionFile = (path: string) => Promise<void>;
+const deletedFilesSchema = z.array(z.object({ name: z.string() }));
+
+export type DeleteInspectionFile = (path: string, stop: AbortSignal) => Promise<boolean>;
 
 export type InspectionFileStorageOptions = {
   supabaseUrl: string;
@@ -16,14 +20,19 @@ export type InspectionFileStorageOptions = {
   fetch?: typeof fetch;
 };
 
-export type CleanupResult = { deleted: number; failed: number; overdue: number };
+export type CleanupResult = {
+  deleted: number;
+  gone: number;
+  failed: number;
+  overdue: number;
+};
 
 export function createInspectionFileDeletion(
   options: InspectionFileStorageOptions,
 ): DeleteInspectionFile {
   const send = options.fetch ?? fetch;
   const url = `${options.supabaseUrl.replace(/\/+$/u, '')}/storage/v1/object/${INSPECTION_BUCKET}`;
-  return async (path) => {
+  return async (path, stop) => {
     const response = await send(url, {
       method: 'DELETE',
       headers: {
@@ -32,20 +41,37 @@ export function createInspectionFileDeletion(
         'content-type': 'application/json',
       },
       body: JSON.stringify({ prefixes: [path] }),
-      signal: AbortSignal.timeout(DELETE_TIMEOUT_MS),
+      signal: AbortSignal.any([stop, AbortSignal.timeout(DELETE_TIMEOUT_MS)]),
     }).catch((error: unknown) => {
       throw new WorkerError('inspection_file_delete_failed', 'Storage could not be reached', {
         cause: error,
       });
     });
-    await response.body?.cancel();
     if (!response.ok) {
+      await response.body?.cancel();
       throw new WorkerError(
         `inspection_file_delete_http_${String(response.status)}`,
         'Storage refused to delete an inspection file',
       );
     }
+    const files = deletedFilesSchema.safeParse(await response.json().catch(() => null));
+    if (!files.success) {
+      throw new WorkerError(
+        'inspection_file_delete_unreadable',
+        'Storage answered a deletion without the list of deleted files',
+      );
+    }
+    return files.data.some(({ name }) => name === path);
   };
+}
+
+async function isStored(sql: Sql, path: string): Promise<boolean> {
+  const [file] = await sql<{ stored: boolean }[]>`
+    select exists (
+      select 1 from storage.objects where bucket_id = ${INSPECTION_BUCKET} and name = ${path}
+    ) as stored
+  `;
+  return file?.stored ?? true;
 }
 
 export async function deleteCancelledVisitFiles(
@@ -54,25 +80,35 @@ export async function deleteCancelledVisitFiles(
   stop: AbortSignal,
   logger: Logger,
 ): Promise<CleanupResult> {
-  const result: CleanupResult = { deleted: 0, failed: 0, overdue: 0 };
+  const result: CleanupResult = { deleted: 0, gone: 0, failed: 0, overdue: 0 };
   const failureCodes = new Set<string>();
+  const isRunning = () => !stop.aborted;
   let after: string | null = null;
-  while (!stop.aborted) {
+  while (isRunning()) {
     const [file]: { path: string; is_overdue: boolean }[] = await sql<
       { path: string; is_overdue: boolean }[]
     >`select path, is_overdue from private.next_cancelled_visit_file(${after})`;
     if (!file) break;
     after = file.path;
     try {
-      await deleteFile(file.path);
-      result.deleted += 1;
+      if (await deleteFile(file.path, stop)) {
+        result.deleted += 1;
+      } else if (await isStored(sql, file.path)) {
+        throw new WorkerError(
+          'inspection_file_not_deleted',
+          'Storage accepted the deletion but kept the file, as it does for a key without access',
+        );
+      } else {
+        result.gone += 1;
+      }
     } catch (error) {
+      if (!isRunning()) break;
       result.failed += 1;
       if (file.is_overdue) result.overdue += 1;
       failureCodes.add(errorCode(error));
     }
   }
-  if (result.deleted > 0 || result.failed > 0) {
+  if (result.deleted > 0 || result.gone > 0 || result.failed > 0) {
     const details = { ...result, codes: [...failureCodes].join(' ') };
     if (result.overdue > 0) logger.error('cancelled visit files cannot be deleted', details);
     else if (result.failed > 0) logger.warn('cancelled visit files left for the next run', details);
