@@ -32,6 +32,7 @@ type SaveCall = {
   p_base_version: number;
   p_tab_id: string;
   p_sequence: number;
+  p_changes_requested_at?: string;
 };
 
 type StoredAnswer = {
@@ -91,6 +92,12 @@ function isSaveCall(value: unknown): value is SaveCall {
   return typeof value === 'object' && value !== null && 'p_sequence' in value;
 }
 
+function requestIn(call: unknown) {
+  return typeof call === 'object' && call !== null && 'p_changes_requested_at' in call
+    ? call.p_changes_requested_at
+    : undefined;
+}
+
 const POINTS: Record<string, number> = { good: 10, acceptable: 7, problem: 3 };
 
 function progressOf(rows: readonly StoredAnswer[], missingMedia: number) {
@@ -114,6 +121,8 @@ const REQUESTED = {
   changes_requested_at: '2026-11-26T10:00:00.000Z',
 } as const;
 
+const OTHER_REQUEST_AT = '2026-11-26T11:00:00.123456+00:00';
+
 const FLOWS = [
   { name: 'the first submission', overrides: OPEN, action: ro.aside.submit },
   { name: 'a resubmission', overrides: REQUESTED, action: ro.resubmit.action },
@@ -132,8 +141,11 @@ async function openQuestion(options: QuestionOptions = {}) {
   const store = answerStore();
   const calls: SaveCall[] = [];
   const submissions: unknown[] = [];
-  const network = { saves: true, progress: true, photos: options.photos };
+  const network = { saves: true, answers: true, progress: true, photos: options.photos };
   let reading: Promise<void> | undefined;
+  const isOtherRequest = (call: unknown) =>
+    inspection.review_status === 'changes_requested' &&
+    requestIn(call) !== inspection.changes_requested_at;
   const mediaMissing = () =>
     network.photos === 0 && store.rowOf('wq1').answer !== 'not_applicable' ? 1 : 0;
   server.use(
@@ -143,7 +155,7 @@ async function openQuestion(options: QuestionOptions = {}) {
     http.get(supabaseUrl('/rest/v1/inspection_answers'), async () => {
       const rows = structuredClone(store.rows());
       await reading;
-      return HttpResponse.json(rows);
+      return network.answers ? HttpResponse.json(rows) : HttpResponse.error();
     }),
     http.get(supabaseUrl('/rest/v1/inspection_media'), () =>
       HttpResponse.json(
@@ -173,6 +185,9 @@ async function openQuestion(options: QuestionOptions = {}) {
       if (interrupted) {
         return interrupted;
       }
+      if (isOtherRequest(call)) {
+        return postgrestErrorResponse('P0001', 'review_request_changed', 400);
+      }
       const result = store.apply(call);
       return typeof result === 'number'
         ? HttpResponse.json(result)
@@ -184,7 +199,11 @@ async function openQuestion(options: QuestionOptions = {}) {
       return new HttpResponse(null, { status: 204 });
     }),
     http.post(supabaseUrl('/rest/v1/rpc/resubmit_inspection'), async ({ request }) => {
-      submissions.push(await request.json());
+      const call: unknown = await request.json();
+      if (isOtherRequest(call)) {
+        return postgrestErrorResponse('P0001', 'review_request_changed', 400);
+      }
+      submissions.push(call);
       inspection = buildWorkspaceInspection({ ...REQUESTED, review_status: 'submitted' });
       return new HttpResponse(null, { status: 204 });
     }),
@@ -413,9 +432,92 @@ describe('sending while something else changes', { timeout: 20_000 }, () => {
     changeInspection({ ...REQUESTED, changes_requested_at: '2026-11-26T11:00:00.000Z' });
     await readAgain();
 
+    await user.click(await screen.findByRole('button', { name: ro.changes.show }));
     expect(await screen.findByRole('button', { name: ro.resubmit.action })).toBeEnabled();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(submissions).toHaveLength(1);
+  });
+
+  it('shows another request before anything is saved or sent for it', async () => {
+    const { user, network, option, question, calls, changeInspection, submissions, store } =
+      await openQuestion({ overrides: REQUESTED });
+    await screen.findByText('10,0');
+    network.saves = false;
+    await user.click(option(ro.question.answers.problem));
+    await within(question).findByText(ro.question.unsaved.answer);
+    network.saves = true;
+    changeInspection({ ...REQUESTED, changes_requested_at: OTHER_REQUEST_AT });
+
+    await user.click(await screen.findByRole('button', { name: ro.resubmit.action }));
+
+    const show = await screen.findByRole('button', { name: ro.changes.show });
+    expect(screen.getByText(ro.changes.another)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: ro.resubmit.action })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(calls).toEqual([]);
+    expect(store.rowOf('wq1').answer).toBe('good');
+
+    await user.click(show);
+    expect(screen.getByRole('region', { name: ro.changes.title })).toHaveFocus();
+    await user.click(await screen.findByRole('button', { name: ro.resubmit.action }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: ro.resubmit.action }));
+    await waitFor(() => {
+      expect(submissions.map(requestIn)).toEqual([OTHER_REQUEST_AT]);
+    });
+  });
+
+  it('shows the closed request when it was withdrawn before the button was pressed', async () => {
+    const { user, changeInspection, submissions } = await openQuestion({ overrides: REQUESTED });
+    await screen.findByText('10,0');
+    changeInspection({ ...REQUESTED, review_status: 'submitted' });
+
+    await user.click(await screen.findByRole('button', { name: ro.resubmit.action }));
+
+    expect(await screen.findByText(ro.withdrawn.title)).toBeInTheDocument();
+    expect(submissions).toEqual([]);
+  });
+
+  it('shows another request that arrives while the confirmation is open', async () => {
+    const { user, changeInspection, submissions } = await openQuestion({ overrides: REQUESTED });
+    await screen.findByText('10,0');
+    await user.click(await screen.findByRole('button', { name: ro.resubmit.action }));
+    const dialog = await screen.findByRole('alertdialog');
+    changeInspection({ ...REQUESTED, changes_requested_at: OTHER_REQUEST_AT });
+
+    await user.click(within(dialog).getByRole('button', { name: ro.resubmit.action }));
+
+    expect(await screen.findByRole('button', { name: ro.changes.show })).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(submissions).toEqual([]);
+  });
+
+  it('shows another request when the server refuses a late save', async () => {
+    const { user, option, changeInspection, store } = await openQuestion({ overrides: REQUESTED });
+    await screen.findByText('10,0');
+    changeInspection({ ...REQUESTED, changes_requested_at: OTHER_REQUEST_AT });
+
+    await user.click(option(ro.question.answers.problem));
+
+    expect(await screen.findByRole('button', { name: ro.changes.show })).toBeInTheDocument();
+    expect(store.rowOf('wq1').answer).toBe('good');
+    await waitFor(() => {
+      expect(option(ro.question.answers.good)).toBeChecked();
+    });
+  });
+
+  it('shows the answers behind a grade changed on another phone', async () => {
+    const { user, option, store, submissions } = await openQuestion({ overrides: REQUESTED });
+    await screen.findByText('10,0');
+    store.changeElsewhere('problem', '');
+
+    await user.click(await screen.findByRole('button', { name: ro.resubmit.action }));
+
+    expect(await screen.findByText(gradeChanged('10,0', '6,5'))).toBeInTheDocument();
+    await waitFor(() => {
+      expect(option(ro.question.answers.problem)).toBeChecked();
+    });
+    expect(submissions).toEqual([]);
   });
 
   it('says what is missing when the photo was removed elsewhere', async () => {
@@ -618,6 +720,38 @@ describe('answer saves', { timeout: 20_000 }, () => {
       'De pe telefon.',
     );
     expect(option(ro.question.answers.acceptable)).toBeChecked();
+  });
+
+  it('shows the answer changed elsewhere together with the same note', async () => {
+    const { user, option, store, question } = await openQuestion();
+    await user.click(within(question).getByRole('button', { name: ro.question.addNote }));
+    store.changeElsewhere('problem', 'Fisură.');
+    await user.type(
+      within(question).getByRole('textbox', { name: ro.question.noteLabel }),
+      'Fisură.',
+    );
+    await user.tab();
+
+    await waitFor(() => {
+      expect(option(ro.question.answers.problem)).toBeChecked();
+    });
+    expect(within(question).queryByText(ro.question.changed.text)).not.toBeInTheDocument();
+  });
+
+  it('says that the saved answer could not be read', async () => {
+    const { user, network, option, store, question } = await openQuestion();
+    store.changeElsewhere('acceptable', '');
+    network.answers = false;
+    await user.click(option(ro.question.answers.problem));
+
+    expect(
+      await within(question).findByText(ro.question.changed.loadError, {}, { timeout: 10_000 }),
+    ).toBeInTheDocument();
+    network.answers = true;
+    await user.click(within(question).getByRole('button', { name: roCommon.actions.retry }));
+    expect(
+      await within(question).findByRole('button', { name: ro.question.changed.keepOwn }),
+    ).toBeInTheDocument();
   });
 
   it('takes the saved answer and note without sending anything', async () => {

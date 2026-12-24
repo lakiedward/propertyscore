@@ -63,6 +63,7 @@ export type SendCheck =
   | { status: 'ready'; score: number | null }
   | { status: 'changed'; from: number | null; to: number | null }
   | { status: 'incomplete' }
+  | { status: 'requestChanged' }
   | { status: 'unread' };
 
 export type SendResult = { status: 'sent' } | SendCheck;

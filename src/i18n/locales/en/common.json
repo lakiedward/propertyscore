@@ -148,6 +148,7 @@
       "owner_name_required": "Write the owner's name.",
       "inspection_changes_not_requested": "The request for changes is no longer open.",
       "answer_save_outdated": "There is already a newer answer.",
+      "review_request_changed": "The administrator sent another request. Read it before you continue.",
       "answer_changed_elsewhere": "The inspection was not sent. The answer or the note for the report was changed in another tab or on another phone. Choose at the question what stays.",
       "inspection_incomplete": "Some questions are unanswered or required media is missing.",
       "inspector_has_open_inspection": "The inspector has an inspection in progress. Wait until it is sent before removing them.",

@@ -43,15 +43,27 @@ async function publishedId(table: 'inspection_form_versions' | 'consent_versions
   return data?.id ?? null;
 }
 
-export async function getWorkspace(inspectionId: string) {
-  const { data: rows, error } = await supabase.rpc('inspector_workspace', {
-    p_inspection_id: inspectionId,
-  });
+async function getWorkspaceInspection(inspectionId: string, signal?: AbortSignal) {
+  const query = supabase.rpc('inspector_workspace', { p_inspection_id: inspectionId });
+  const { data: rows, error } = await (signal ? query.abortSignal(signal) : query);
   if (error) throw toAppError(error);
   const inspection: WorkspaceInspection | undefined = rows[0];
   if (!inspection) {
     throw new AppError('not_found', 'Inspection not found for this inspector');
   }
+  return inspection;
+}
+
+export async function getOpenRequest(inspectionId: string) {
+  const inspection = await getWorkspaceInspection(
+    inspectionId,
+    AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  );
+  return inspection.review_status === 'changes_requested' ? inspection.changes_requested_at : null;
+}
+
+export async function getWorkspace(inspectionId: string) {
+  const inspection = await getWorkspaceInspection(inspectionId);
 
   const [formVersionId, consentVersionId, answers, media, consent, reviewNotes] = await Promise.all(
     [
@@ -174,6 +186,7 @@ export async function saveAnswer(input: {
   answer: InspectionAnswer | null;
   note: string;
   baseVersion: number;
+  requestedAt: string | null;
 }) {
   const { tabId, sequence } = nextSaveOrder();
   const { data, error } = await supabase
@@ -185,6 +198,7 @@ export async function saveAnswer(input: {
       p_base_version: input.baseVersion,
       p_tab_id: tabId,
       p_sequence: sequence,
+      ...(input.requestedAt === null ? {} : { p_changes_requested_at: input.requestedAt }),
     })
     .abortSignal(AbortSignal.timeout(REQUEST_TIMEOUT_MS));
   if (error) throw toAppError(error);
@@ -225,8 +239,11 @@ export async function submitInspection(input: { inspectionId: string; ownerName:
   if (error) throw toAppError(error);
 }
 
-export async function resubmitInspection(inspectionId: string) {
-  const { error } = await supabase.rpc('resubmit_inspection', { p_inspection_id: inspectionId });
+export async function resubmitInspection(inspectionId: string, requestedAt: string | null) {
+  const { error } = await supabase.rpc('resubmit_inspection', {
+    p_inspection_id: inspectionId,
+    ...(requestedAt === null ? {} : { p_changes_requested_at: requestedAt }),
+  });
   if (error) throw toAppError(error);
 }
 

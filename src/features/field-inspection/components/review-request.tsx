@@ -1,5 +1,5 @@
 import { ArrowRightIcon, MessageSquareWarningIcon } from 'lucide-react';
-import { useId } from 'react';
+import { useId, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CollapsibleSection } from '@/components/layout/collapsible-section';
 import { CollapsibleSectionTrigger } from '@/components/layout/collapsible-section-trigger';
@@ -10,13 +10,20 @@ import { splitReviewNotes, type CategoryGroup } from '../field-inspection.utils'
 import { QuestionLink } from './question-link';
 
 type ReviewRequestProps = {
+  ref: Ref<HTMLElement>;
   inspectionId: string;
   requestedAt: string | null;
   notes: readonly WorkspaceReviewNote[];
   groups: readonly CategoryGroup[];
 };
 
-export function ReviewRequest({ inspectionId, requestedAt, notes, groups }: ReviewRequestProps) {
+export function ReviewRequest({
+  ref,
+  inspectionId,
+  requestedAt,
+  notes,
+  groups,
+}: ReviewRequestProps) {
   const { t } = useTranslation('fieldInspection');
   const titleId = useId();
   const { current, earlier } = splitReviewNotes(notes, groups);
@@ -32,8 +39,10 @@ export function ReviewRequest({ inspectionId, requestedAt, notes, groups }: Revi
 
   return (
     <section
+      ref={ref}
+      tabIndex={-1}
       aria-labelledby={titleId}
-      className="flex flex-col gap-3 rounded-xl border border-warning-border bg-warning-surface p-4"
+      className="flex scroll-mt-4 flex-col gap-3 rounded-xl border border-warning-border bg-warning-surface p-4 outline-none focus-visible:ring-3 focus-visible:ring-ring"
     >
       <div className="flex items-start gap-2.5">
         <MessageSquareWarningIcon aria-hidden className="mt-0.5 size-5 shrink-0 text-warning" />

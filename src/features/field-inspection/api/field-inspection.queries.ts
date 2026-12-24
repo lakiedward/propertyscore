@@ -28,6 +28,7 @@ import {
 } from '../field-inspection.types';
 import { isSameShownScore } from '../field-inspection.utils';
 import {
+  getOpenRequest,
   getProgress,
   getWorkspace,
   getWorkspaceContent,
@@ -256,7 +257,7 @@ function confirmSave(
   updateUnsavedAnswers(queryClient, inspectionId, (current) =>
     afterSave(current, questionId, changeId, version),
   );
-  if (isReloading || version === null || (isNewer && !isWhole)) {
+  if (isReloading || version === null || (isNewer && saved.answer === null)) {
     void queryClient.invalidateQueries({ queryKey });
   }
 }
@@ -302,6 +303,8 @@ type AnswerChange = {
   baseVersion: number;
 };
 
+type SentAnswerChange = AnswerChange & { requestedAt: string | null };
+
 export function useSaveAnswer(inspectionId: string, questionId: string, changedMessage: string) {
   const queryClient = useQueryClient();
   const workspaceKey = fieldInspectionQueries.workspace(inspectionId).queryKey;
@@ -311,7 +314,7 @@ export function useSaveAnswer(inspectionId: string, questionId: string, changedM
   const { mutate } = useMutation({
     mutationKey: [...SAVE_ANSWER_KEY, inspectionId],
     scope: { id: [...SAVE_ANSWER_KEY, inspectionId, questionId].join(':') },
-    mutationFn: async (input: AnswerChange) => {
+    mutationFn: async (input: SentAnswerChange) => {
       const unsaved = unsavedAnswer();
       const sent = { answer: input.answer ?? unsaved?.answer ?? null, note: input.note };
       const version = await sendAnswer({
@@ -319,6 +322,7 @@ export function useSaveAnswer(inspectionId: string, questionId: string, changedM
         questionId,
         ...sent,
         baseVersion: unsaved?.baseVersion ?? input.baseVersion,
+        requestedAt: input.requestedAt,
       });
       return { ...sent, version };
     },
@@ -339,7 +343,7 @@ export function useSaveAnswer(inspectionId: string, questionId: string, changedM
           refusedAt: 0,
           baseVersion: current[questionId]?.baseVersion ?? input.baseVersion,
           changeId,
-          requestedAt: workspace?.inspection.changes_requested_at ?? null,
+          requestedAt: input.requestedAt,
         },
       }));
       return { changeId };
@@ -374,7 +378,8 @@ export function useSaveAnswer(inspectionId: string, questionId: string, changedM
     save: (input: AnswerChange) => {
       const entry = unsavedAnswer();
       if (!entry?.isChangedElsewhere) {
-        mutate(input);
+        const shown = queryClient.getQueryData(workspaceKey)?.inspection.changes_requested_at;
+        mutate({ ...input, requestedAt: entry ? entry.requestedAt : (shown ?? null) });
         return;
       }
       updateUnsavedAnswers(queryClient, inspectionId, (current) => ({
@@ -394,7 +399,12 @@ export function useSaveAnswer(inspectionId: string, questionId: string, changedM
           ...current,
           [questionId]: { ...entry, baseVersion: savedVersion },
         }));
-        mutate({ answer: null, note, baseVersion: savedVersion });
+        mutate({
+          answer: null,
+          note,
+          baseVersion: savedVersion,
+          requestedAt: entry.requestedAt,
+        });
       }
     },
     takeSaved: () => {
@@ -489,9 +499,16 @@ async function saveUnsavedAnswers(queryClient: QueryClient, inspectionId: string
   }
   for (const [questionId, entry] of unsaved) {
     if (entry) {
-      const { answer, note, baseVersion, changeId } = entry;
+      const { answer, note, baseVersion, changeId, requestedAt } = entry;
       try {
-        const version = await sendAnswer({ inspectionId, questionId, answer, note, baseVersion });
+        const version = await sendAnswer({
+          inspectionId,
+          questionId,
+          answer,
+          note,
+          baseVersion,
+          requestedAt,
+        });
         confirmSave(queryClient, inspectionId, questionId, changeId, { answer, note, version });
       } catch (error) {
         if (markFailedSave(queryClient, inspectionId, questionId, changeId, error)) {
@@ -522,11 +539,41 @@ function waitForEdits(queryClient: QueryClient, inspectionId: string) {
   });
 }
 
+type Seen = {
+  requestedAt: string | null;
+  seenScore: number | null;
+};
+
+async function checkRequest(
+  queryClient: QueryClient,
+  inspectionId: string,
+  requestedAt: string,
+): Promise<'same' | 'requestChanged' | 'unread'> {
+  const query = fieldInspectionQueries.workspace(inspectionId);
+  const openRequest = await getOpenRequest(inspectionId).catch(() => requestedAt);
+  if (openRequest === requestedAt) {
+    return 'same';
+  }
+  try {
+    await queryClient.cancelQueries({ queryKey: query.queryKey });
+    await queryClient.query({ ...query, staleTime: 0, retry: false, networkMode: 'always' });
+    return 'requestChanged';
+  } catch {
+    return 'unread';
+  }
+}
+
 async function checkBeforeSending(
   queryClient: QueryClient,
   inspectionId: string,
-  seenScore: number | null,
+  { requestedAt, seenScore }: Seen,
 ): Promise<SendCheck> {
+  if (requestedAt !== null) {
+    const status = await checkRequest(queryClient, inspectionId, requestedAt);
+    if (status !== 'same') {
+      return { status };
+    }
+  }
   await saveUnsavedAnswers(queryClient, inspectionId);
   const query = fieldInspectionQueries.progress(inspectionId);
   let progress: Progress;
@@ -547,17 +594,20 @@ async function checkBeforeSending(
     });
     return { status: 'incomplete' };
   }
-  return isSameShownScore(seenScore, progress.score)
-    ? { status: 'ready', score: progress.score }
-    : { status: 'changed', from: seenScore, to: progress.score };
+  if (isSameShownScore(seenScore, progress.score)) {
+    return { status: 'ready', score: progress.score };
+  }
+  void queryClient.invalidateQueries({
+    queryKey: fieldInspectionQueries.workspace(inspectionId).queryKey,
+  });
+  return { status: 'changed', from: seenScore, to: progress.score };
 }
 
 export function useCheckBeforeSending(inspectionId: string) {
   const queryClient = useQueryClient();
   const invalidate = useInvalidateInspection(inspectionId);
   return useMutation({
-    mutationFn: (seenScore: number | null) =>
-      checkBeforeSending(queryClient, inspectionId, seenScore),
+    mutationFn: (seen: Seen) => checkBeforeSending(queryClient, inspectionId, seen),
     networkMode: 'always',
     meta: { silent: true },
     onError: invalidate,
@@ -574,7 +624,10 @@ export function useSubmitInspection(inspectionId: string) {
       ownerName: string;
       seenScore: number | null;
     }): Promise<SendResult> => {
-      const check = await checkBeforeSending(queryClient, inspectionId, input.seenScore);
+      const check = await checkBeforeSending(queryClient, inspectionId, {
+        requestedAt: null,
+        seenScore: input.seenScore,
+      });
       if (check.status !== 'ready') {
         return check;
       }
@@ -592,15 +645,12 @@ export function useResubmitInspection(inspectionId: string) {
   const queryClient = useQueryClient();
   const invalidate = useInvalidateInspection(inspectionId);
   return useMutation({
-    mutationFn: async (input: {
-      requestedAt: string | null;
-      seenScore: number | null;
-    }): Promise<SendResult> => {
-      const check = await checkBeforeSending(queryClient, inspectionId, input.seenScore);
+    mutationFn: async (input: Seen): Promise<SendResult> => {
+      const check = await checkBeforeSending(queryClient, inspectionId, input);
       if (check.status !== 'ready') {
         return check;
       }
-      await resubmitInspection(inspectionId);
+      await resubmitInspection(inspectionId, input.requestedAt);
       return { status: 'sent' };
     },
     networkMode: 'always',

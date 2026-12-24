@@ -1,7 +1,8 @@
 import { useIsMutating } from '@tanstack/react-query';
-import { SendIcon } from 'lucide-react';
+import { ArrowUpIcon, SendIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { inspectionEditKeys, useCheckBeforeSending } from '../api/field-inspection.queries';
 import type { SendCheck, Workspace } from '../field-inspection.types';
@@ -17,6 +18,7 @@ type SendActionsProps = {
   unsavedNumber: string | undefined;
   describedBy: string | undefined;
   resubmit: Resubmission;
+  onShowRequest: (() => void) | null;
 };
 
 export function SendActions({
@@ -26,6 +28,7 @@ export function SendActions({
   unsavedNumber,
   describedBy,
   resubmit,
+  onShowRequest,
 }: SendActionsProps) {
   const { t } = useTranslation('fieldInspection');
   const { inspection, consent } = workspace;
@@ -47,17 +50,34 @@ export function SendActions({
   const startSending = () => {
     setHeld(null);
     resubmit.onReset();
-    check.mutate(score, {
-      onSuccess: (result) => {
-        if (result.status === 'ready') {
-          setCheckedScore(result.score);
-          setIsConfirmOpen(true);
-        } else {
-          setHeld(result);
-        }
+    check.mutate(
+      { requestedAt: isRequested ? inspection.changes_requested_at : null, seenScore: score },
+      {
+        onSuccess: (result) => {
+          if (result.status === 'ready') {
+            setCheckedScore(result.score);
+            setIsConfirmOpen(true);
+          } else {
+            setHeld(result);
+          }
+        },
       },
-    });
+    );
   };
+
+  if (onShowRequest) {
+    return (
+      <>
+        <Alert tone="warning">
+          <AlertDescription className="text-foreground">{t('changes.another')}</AlertDescription>
+        </Alert>
+        <Button type="button" className="w-full" onClick={onShowRequest}>
+          <ArrowUpIcon aria-hidden />
+          {t('changes.show')}
+        </Button>
+      </>
+    );
+  }
 
   return (
     <>

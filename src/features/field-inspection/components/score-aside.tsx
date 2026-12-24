@@ -30,6 +30,7 @@ type ScoreAsideProps = {
   onRetryProgress: () => void;
   language: string;
   resubmit: Resubmission;
+  onShowRequest: (() => void) | null;
 };
 
 export function ScoreAside({
@@ -41,11 +42,13 @@ export function ScoreAside({
   onRetryProgress,
   language,
   resubmit,
+  onShowRequest,
 }: ScoreAsideProps) {
   const { t } = useTranslation('fieldInspection');
   const { t: tCommon } = useTranslation('common');
   const breakdownId = useId();
   const missingId = useId();
+  const missingTitleId = useId();
   const { inspection, answers, media } = workspace;
   const isSigned = workspace.consent !== null;
   const answered = progress?.answered ?? 0;
@@ -180,10 +183,11 @@ export function ScoreAside({
       </section>
       {isSigned && isOpen && missing.length > 0 ? (
         <section
-          aria-labelledby={missingId}
+          id={missingId}
+          aria-labelledby={missingTitleId}
           className="flex flex-col gap-1 rounded-lg bg-warning-surface p-3"
         >
-          <h2 id={missingId} className="text-small font-bold text-warning">
+          <h2 id={missingTitleId} className="text-small font-bold text-warning">
             {t('aside.missingTitle')}
           </h2>
           <ul className="flex flex-col">
@@ -219,6 +223,7 @@ export function ScoreAside({
           unsavedNumber={firstUnsaved?.question.number}
           describedBy={describedBy}
           resubmit={resubmit}
+          onShowRequest={onShowRequest}
         />
       ) : null}
     </aside>

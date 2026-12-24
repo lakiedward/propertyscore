@@ -56,6 +56,8 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
   const [seenRequestAt, setSeenRequestAt] = useState(
     isRequested ? inspection.changes_requested_at : null,
   );
+  const [hasUnreadRequest, setHasUnreadRequest] = useState(false);
+  const requestRef = useRef<HTMLElement>(null);
   const resubmit = useResubmitInspection(inspectionId);
   const isResubmitting = useRef(false);
   const isResubmitted =
@@ -63,6 +65,7 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
     resubmit.variables?.requestedAt === seenRequestAt;
   if (isRequested && seenRequestAt !== inspection.changes_requested_at) {
     setSeenRequestAt(inspection.changes_requested_at);
+    setHasUnreadRequest(true);
   }
   const isWithdrawn = !isRequested && seenRequestAt !== null && !isResubmitted;
   const withdrawnMessage = isWithdrawn ? t('withdrawn.text') : null;
@@ -118,6 +121,7 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
       </header>
       {isRequested ? (
         <ReviewRequest
+          ref={requestRef}
           inspectionId={inspectionId}
           requestedAt={inspection.changes_requested_at}
           notes={workspace.reviewNotes}
@@ -168,6 +172,15 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
             void progress.refetch();
           }}
           language={language}
+          onShowRequest={
+            isRequested && hasUnreadRequest
+              ? () => {
+                  setHasUnreadRequest(false);
+                  requestRef.current?.focus({ preventScroll: true });
+                  requestRef.current?.scrollIntoView();
+                }
+              : null
+          }
           resubmit={{
             isPending: resubmit.isPending,
             error: resubmit.error,
