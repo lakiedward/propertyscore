@@ -1,26 +1,25 @@
-import { useIsMutating, useQuery } from '@tanstack/react-query';
-import { SendIcon, SquareIcon } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { SquareIcon } from 'lucide-react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { localizedText } from '@/i18n/localized';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { fieldInspectionQueries, inspectionEditKeys } from '../api/field-inspection.queries';
-import type { Progress, Workspace } from '../field-inspection.types';
+import { fieldInspectionQueries } from '../api/field-inspection.queries';
+import type { Progress, Workspace, WorkspaceQuestion } from '../field-inspection.types';
 import {
   answerOf,
   firstQuestionWith,
   formatInspectionScore,
   isMediaMissing,
   isWorkspaceEditable,
-  missingPublication,
   scoreTone,
   type CategoryGroup,
 } from '../field-inspection.utils';
-import { OwnerConfirmDialog } from './owner-confirm-dialog';
 import { QuestionLink } from './question-link';
-import { ResubmitAction, type Resubmission } from './resubmit-action';
+import type { Resubmission } from './resubmit-dialog';
+import { SendActions } from './send-actions';
 
 type ScoreAsideProps = {
   workspace: Workspace;
@@ -45,7 +44,6 @@ export function ScoreAside({
 }: ScoreAsideProps) {
   const { t } = useTranslation('fieldInspection');
   const { t: tCommon } = useTranslation('common');
-  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const breakdownId = useId();
   const missingId = useId();
   const { inspection, answers, media } = workspace;
@@ -55,33 +53,40 @@ export function ScoreAside({
   const unanswered = total - answered;
   const missingMedia = progress?.missing_media ?? 0;
   const isOpen = isWorkspaceEditable(inspection);
-  const isRequested = inspection.review_status === 'changes_requested';
-  const editKeys = inspectionEditKeys(inspection.id).map((key) => JSON.stringify(key));
-  const isSaving =
-    useIsMutating({
-      predicate: (mutation) => editKeys.includes(JSON.stringify(mutation.options.mutationKey)),
-    }) > 0;
-  const canSubmit = isOpen && unanswered === 0 && missingMedia === 0;
   const { data: unsaved } = useQuery(fieldInspectionQueries.unsavedAnswers(inspection.id));
   const firstUnsaved = firstQuestionWith(
     groups,
-    (question) => unsaved[question.id]?.hasFailed === true,
+    (question) =>
+      unsaved[question.id]?.hasFailed === true && !unsaved[question.id]?.isChangedElsewhere,
   );
+  const firstChanged = firstQuestionWith(
+    groups,
+    (question) => unsaved[question.id]?.isChangedElsewhere === true,
+  );
+  const chosenAnswer = (question: WorkspaceQuestion) =>
+    unsaved[question.id]?.answer ?? answerOf(answers, question.id)?.answer;
   const firstUnanswered =
-    firstQuestionWith(groups, (question) => !answerOf(answers, question.id)?.answer) ??
-    firstUnsaved;
+    firstQuestionWith(groups, (question) => !chosenAnswer(question)) ?? firstUnsaved;
   const firstMissingMedia = firstQuestionWith(groups, (question) =>
-    isMediaMissing(question, answerOf(answers, question.id)?.answer, media),
+    isMediaMissing(question, chosenAnswer(question), media),
   );
+  const canSubmit = isOpen && unanswered === 0 && missingMedia === 0 && !firstChanged;
   const missing = [
-    unanswered > 0 && firstUnanswered
+    firstChanged
+      ? {
+          key: 'changed',
+          label: t('aside.changed', { number: firstChanged.question.number }),
+          place: firstChanged,
+        }
+      : null,
+    unanswered > 0 && progress
       ? {
           key: 'answers',
           label: t('aside.unanswered', { count: unanswered }),
           place: firstUnanswered,
         }
       : null,
-    missingMedia > 0 && firstMissingMedia
+    missingMedia > 0
       ? {
           key: 'media',
           label: t('aside.missingMedia', { count: missingMedia }),
@@ -184,54 +189,37 @@ export function ScoreAside({
           <ul className="flex flex-col">
             {missing.map((item) => (
               <li key={item.key}>
-                <QuestionLink
-                  inspectionId={inspection.id}
-                  section={item.place.category.key}
-                  questionId={item.place.question.id}
-                  className="flex min-h-11 items-center gap-2 rounded-sm text-small font-semibold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
-                >
-                  <SquareIcon aria-hidden className="size-4 text-warning" />
-                  {item.label}
-                </QuestionLink>
+                {item.place ? (
+                  <QuestionLink
+                    inspectionId={inspection.id}
+                    section={item.place.category.key}
+                    questionId={item.place.question.id}
+                    className="flex min-h-11 items-center gap-2 rounded-sm text-small font-semibold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
+                  >
+                    <SquareIcon aria-hidden className="size-4 text-warning" />
+                    {item.label}
+                  </QuestionLink>
+                ) : (
+                  <span className="flex min-h-11 items-center gap-2 text-small font-semibold">
+                    <SquareIcon aria-hidden className="size-4 text-warning" />
+                    {item.label}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
         </section>
       ) : null}
-      {isRequested ? (
-        <ResubmitAction
-          resubmit={resubmit}
+      {isOpen || !isSigned ? (
+        <SendActions
+          key={`${inspection.review_status}-${inspection.changes_requested_at ?? ''}`}
+          workspace={workspace}
+          score={progress?.score ?? null}
+          canSubmit={canSubmit}
           unsavedNumber={firstUnsaved?.question.number}
-          isSaving={isSaving}
-          isDisabled={!canSubmit}
           describedBy={describedBy}
+          resubmit={resubmit}
         />
-      ) : isOpen || !isSigned ? (
-        <>
-          <Button
-            type="button"
-            className="w-full"
-            disabled={!canSubmit}
-            aria-describedby={describedBy}
-            onClick={() => {
-              setIsConfirmOpen(true);
-            }}
-          >
-            <SendIcon aria-hidden />
-            {t('aside.submit')}
-          </Button>
-          {isSigned || missingPublication(workspace) ? null : (
-            <p className="text-center text-caption text-muted-foreground">{t('aside.notSigned')}</p>
-          )}
-          <OwnerConfirmDialog
-            inspectionId={inspection.id}
-            ownerName={workspace.consent?.signer_name ?? inspection.access_name}
-            unsavedNumber={firstUnsaved?.question.number}
-            isSaving={isSaving}
-            isOpen={isConfirmOpen}
-            onOpenChange={setIsConfirmOpen}
-          />
-        </>
       ) : null}
     </aside>
   );

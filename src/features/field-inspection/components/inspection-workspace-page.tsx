@@ -59,7 +59,8 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
   const resubmit = useResubmitInspection(inspectionId);
   const isResubmitting = useRef(false);
   const isResubmitted =
-    (resubmit.isPending || resubmit.isSuccess) && resubmit.variables === seenRequestAt;
+    (resubmit.isPending || resubmit.data?.status === 'sent') &&
+    resubmit.variables?.requestedAt === seenRequestAt;
   if (isRequested && seenRequestAt !== inspection.changes_requested_at) {
     setSeenRequestAt(inspection.changes_requested_at);
   }
@@ -171,19 +172,26 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
             isPending: resubmit.isPending,
             error: resubmit.error,
             onReset: resubmit.reset,
-            onConfirm: () => {
+            onConfirm: (seenScore, onHeld) => {
               if (isResubmitting.current) {
                 return;
               }
               isResubmitting.current = true;
-              resubmit.mutate(inspection.changes_requested_at, {
-                onSuccess: () => {
-                  toast.success(t('resubmit.done'));
+              resubmit.mutate(
+                { requestedAt: inspection.changes_requested_at, seenScore },
+                {
+                  onSuccess: (result) => {
+                    if (result.status === 'sent') {
+                      toast.success(t('resubmit.done'));
+                    } else {
+                      onHeld(result);
+                    }
+                  },
+                  onSettled: () => {
+                    isResubmitting.current = false;
+                  },
                 },
-                onSettled: () => {
-                  isResubmitting.current = false;
-                },
-              });
+              );
             },
           }}
         />

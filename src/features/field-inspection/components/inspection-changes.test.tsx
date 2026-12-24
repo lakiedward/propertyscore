@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { toast } from 'sonner';
@@ -182,7 +182,7 @@ describe('requested changes', { timeout: 20_000 }, () => {
       before: [
         http.post(supabaseUrl('/rest/v1/rpc/save_inspection_answer'), async ({ request }) => {
           calls.push(`save:${String(Reflect.get(Object(await request.json()), 'p_note'))}`);
-          return new HttpResponse(null, { status: 204 });
+          return HttpResponse.json(2);
         }),
         http.post(supabaseUrl('/rest/v1/rpc/resubmit_inspection'), () => {
           calls.push('resubmit');
@@ -225,11 +225,11 @@ describe('requested changes', { timeout: 20_000 }, () => {
     await user.tab();
     expect(await screen.findByText(ro.question.unsaved.note)).toBeInTheDocument();
 
-    await user.click(await confirmResubmit(user));
-    const dialog = screen.getByRole('alertdialog', { name: ro.resubmit.title });
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      ro.resubmit.unsaved.replace('{{number}}', '02'),
-    );
+    await user.click(await resubmitButton());
+    expect(
+      await screen.findByText(ro.resubmit.unsaved.replace('{{number}}', '02')),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(resubmitted).toBe(0);
     expect(note).toHaveValue('O pată mică. Uscată.');
   });
@@ -248,7 +248,7 @@ describe('requested changes', { timeout: 20_000 }, () => {
             return HttpResponse.error();
           }
           calls.push(await request.json());
-          return new HttpResponse(null, { status: 204 });
+          return HttpResponse.json(2);
         }),
         http.post(supabaseUrl('/rest/v1/rpc/resubmit_inspection'), () => {
           calls.push('resubmit');
@@ -265,16 +265,14 @@ describe('requested changes', { timeout: 20_000 }, () => {
       within(question).getByRole('radio', { name: ro.question.answers.acceptable }),
     ).toBeChecked();
 
-    const confirm = await confirmResubmit(user);
-    await user.click(confirm);
-    const dialog = screen.getByRole('alertdialog', { name: ro.resubmit.title });
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      ro.resubmit.unsaved.replace('{{number}}', '01'),
-    );
+    await user.click(await resubmitButton());
+    expect(
+      await screen.findByText(ro.resubmit.unsaved.replace('{{number}}', '01')),
+    ).toBeInTheDocument();
     expect(calls).toEqual([]);
 
     isDown = false;
-    await user.click(within(dialog).getByRole('button', { name: ro.resubmit.action }));
+    await user.click(await confirmResubmit(user));
     await waitFor(() => {
       expect(calls).toEqual([
         expect.objectContaining({ p_question_id: 'wq1', p_answer: 'acceptable' }),
@@ -294,7 +292,7 @@ describe('requested changes', { timeout: 20_000 }, () => {
             return HttpResponse.error();
           }
           saved.push(await request.json());
-          return new HttpResponse(null, { status: 204 });
+          return HttpResponse.json(2);
         }),
       ],
     });
@@ -331,7 +329,7 @@ describe('requested changes', { timeout: 20_000 }, () => {
               return HttpResponse.error();
             }
             calls.push(await request.json());
-            return new HttpResponse(null, { status: 204 });
+            return HttpResponse.json(2);
           }),
           http.post(supabaseUrl('/rest/v1/rpc/submit_inspection'), () => {
             calls.push('submit');
@@ -346,14 +344,14 @@ describe('requested changes', { timeout: 20_000 }, () => {
     expect(await within(question).findByText(ro.question.unsaved.answer)).toBeInTheDocument();
 
     await user.click(await screen.findByRole('button', { name: ro.aside.submit }));
-    const dialog = await screen.findByRole('alertdialog', { name: ro.confirm.title });
-    await user.click(within(dialog).getByRole('button', { name: ro.confirm.confirm }));
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      ro.confirm.unsaved.replace('{{number}}', '01'),
-    );
+    expect(
+      await screen.findByText(ro.confirm.unsaved.replace('{{number}}', '01')),
+    ).toBeInTheDocument();
     expect(calls).toEqual([]);
 
     isDown = false;
+    await user.click(await screen.findByRole('button', { name: ro.aside.submit }));
+    const dialog = await screen.findByRole('alertdialog', { name: ro.confirm.title });
     await user.dblClick(within(dialog).getByRole('button', { name: ro.confirm.confirm }));
     await waitFor(() => {
       expect(calls).toEqual([
@@ -377,8 +375,13 @@ describe('requested changes', { timeout: 20_000 }, () => {
       before: [
         http.get(supabaseUrl('/rest/v1/inspection_answers'), () =>
           HttpResponse.json([
-            { question_id: 'wq1', answer: finished.at(-1) ?? 'good', note: '' },
-            { question_id: 'wq2', answer: 'acceptable', note: '' },
+            {
+              question_id: 'wq1',
+              answer: finished.at(-1) ?? 'good',
+              note: '',
+              version: 1 + finished.length,
+            },
+            { question_id: 'wq2', answer: 'acceptable', note: '', version: 1 },
           ]),
         ),
         http.post(supabaseUrl('/rest/v1/rpc/save_inspection_answer'), async ({ request }) => {
@@ -396,7 +399,7 @@ describe('requested changes', { timeout: 20_000 }, () => {
             }
           }
           finished.push(answer);
-          return new HttpResponse(null, { status: 204 });
+          return HttpResponse.json(1 + finished.length);
         }),
       ],
     });
@@ -491,6 +494,54 @@ describe('requested changes', { timeout: 20_000 }, () => {
     expect(kept).toHaveAttribute('readonly');
     expect(await screen.findByText(ro.question.unsavedClosed.note)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: ro.resubmit.action })).not.toBeInTheDocument();
+  });
+
+  it('drops the unsaved answer and note of a withdrawn request once a new one arrives', async () => {
+    let isClosed = false;
+    const calls: unknown[] = [];
+    const { user, change, queryClient } = await openWorkspace(REQUESTED, {
+      before: [
+        http.post(supabaseUrl('/rest/v1/rpc/save_inspection_answer'), async ({ request }) => {
+          if (isClosed) {
+            return postgrestErrorResponse('P0001', 'inspection_not_in_progress', 400);
+          }
+          calls.push(await request.json());
+          return HttpResponse.json(2);
+        }),
+        http.post(supabaseUrl('/rest/v1/rpc/resubmit_inspection'), () => {
+          calls.push('resubmit');
+          return new HttpResponse(null, { status: 204 });
+        }),
+      ],
+    });
+    const question = await screen.findByRole('article', { name: secondQuestion?.text_ro });
+    const note = () => screen.getByRole('textbox', { name: ro.question.noteLabel });
+    const option = (name: string) =>
+      within(screen.getByRole('article', { name: secondQuestion?.text_ro })).getByRole('radio', {
+        name,
+      });
+
+    isClosed = true;
+    change({ ...REQUESTED, ...SUBMITTED });
+    await user.type(note(), ' Uscată.');
+    await user.click(within(question).getByRole('radio', { name: ro.question.answers.problem }));
+    expect(await screen.findByText(ro.withdrawn.title)).toBeInTheDocument();
+    expect(note()).toHaveValue('O pată mică. Uscată.');
+
+    isClosed = false;
+    change({ ...REQUESTED, changes_requested_at: '2026-11-26T09:45:00.000Z' });
+    await act(() => queryClient.invalidateQueries());
+
+    await waitFor(() => {
+      expect(note()).toHaveValue('O pată mică.');
+    });
+    expect(option(ro.question.answers.acceptable)).toBeChecked();
+    expect(screen.queryByText(ro.question.unsaved.both)).not.toBeInTheDocument();
+
+    await user.click(await confirmResubmit(user));
+    await waitFor(() => {
+      expect(calls).toEqual(['resubmit']);
+    });
   });
 
   it('says the request is closed when the resubmission comes too late', async () => {

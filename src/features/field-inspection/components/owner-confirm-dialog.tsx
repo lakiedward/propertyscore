@@ -5,6 +5,15 @@ import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@/components/feedback/confirm-dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useErrorMessage } from '@/i18n/error-message';
@@ -12,28 +21,34 @@ import { useValidationMessage } from '@/i18n/validation';
 import { applyServerErrors } from '@/lib/forms';
 import { useSubmitInspection } from '../api/field-inspection.queries';
 import { ownerConfirmSchema, type OwnerConfirmValues } from '../field-inspection.schemas';
+import type { SendCheck } from '../field-inspection.types';
 
 type OwnerConfirmDialogProps = {
   inspectionId: string;
   ownerName: string;
+  seenScore: number | null;
   unsavedNumber: string | undefined;
   isSaving: boolean;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
+  onHeld: (check: SendCheck) => void;
 };
 
 export function OwnerConfirmDialog({
   inspectionId,
   ownerName,
+  seenScore,
   unsavedNumber,
   isSaving,
   isOpen,
   onOpenChange,
+  onHeld,
 }: OwnerConfirmDialogProps) {
   const { t } = useTranslation('fieldInspection');
   const validationMessage = useValidationMessage();
   const errorMessage = useErrorMessage();
   const [formError, setFormError] = useState<unknown>(null);
+  const [held, setHeld] = useState<SendCheck['status'] | null>(null);
   const formId = useId();
   const nameId = useId();
   const submit = useSubmitInspection(inspectionId);
@@ -47,24 +62,52 @@ export function OwnerConfirmDialog({
       return;
     }
     setFormError(null);
-    submit.mutate(values.ownerName, {
-      onSuccess: () => {
-        onOpenChange(false);
+    setHeld(null);
+    submit.mutate(
+      { ownerName: values.ownerName, seenScore },
+      {
+        onSuccess: (result) => {
+          if (result.status === 'sent') {
+            onOpenChange(false);
+            return;
+          }
+          setHeld(result.status);
+          if (result.status !== 'unread') {
+            onHeld(result);
+          }
+        },
+        onError: (error) => {
+          if (!applyServerErrors(form, error)) {
+            setFormError(error);
+          }
+        },
       },
-      onError: (error) => {
-        if (!applyServerErrors(form, error)) {
-          setFormError(error);
-        }
-      },
-    });
+    );
   });
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
       setFormError(null);
+      setHeld(null);
     }
     onOpenChange(open);
   };
+
+  if (held === 'changed' || held === 'incomplete') {
+    return (
+      <AlertDialog open={isOpen} onOpenChange={handleOpenChange}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('confirm.heldTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('confirm.heldText')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel type="button">{t('confirm.back')}</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    );
+  }
 
   return (
     <ConfirmDialog
@@ -88,6 +131,11 @@ export function OwnerConfirmDialog({
                   ? errorMessage(formError)
                   : t('confirm.unsaved', { number: unsavedNumber })}
               </AlertDescription>
+            </Alert>
+          ) : null}
+          {held === 'unread' ? (
+            <Alert tone="error">
+              <AlertDescription>{t('aside.gradeUnread')}</AlertDescription>
             </Alert>
           ) : null}
           <Controller

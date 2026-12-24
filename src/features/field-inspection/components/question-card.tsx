@@ -37,6 +37,7 @@ import {
 } from '../field-inspection.types';
 import { isMediaMissing, type NumberedQuestion } from '../field-inspection.utils';
 import { useAutosavedNote } from '../hooks/use-autosaved-note';
+import { ChangedElsewhere } from './changed-elsewhere';
 
 const SLOW_SAVE_MS = 1500;
 
@@ -107,17 +108,27 @@ export function QuestionCard({
   const baseId = useId();
   const photoInput = useRef<HTMLInputElement>(null);
   const videoInput = useRef<HTMLInputElement>(null);
-  const saveAnswer = useSaveAnswer(inspectionId, question.id);
+  const saveAnswer = useSaveAnswer(
+    inspectionId,
+    question.id,
+    t('question.changed.toast', { number: question.number }),
+  );
   const addMedia = useAddMedia(inspectionId);
   const removeMedia = useRemoveMedia(inspectionId);
   const current = (isEditable ? unsaved?.answer : null) ?? answer?.answer ?? null;
-  const initialNote = unsaved?.note ?? answer?.note ?? '';
-  const { note, setNote, flush } = useAutosavedNote(initialNote, (value) => {
-    saveAnswer.mutate({ answer: null, note: value });
+  const saved = { note: answer?.note ?? '', version: answer?.version ?? 0 };
+  const { note, setNote, flush, baseVersion, takeSaved } = useAutosavedNote({
+    saved,
+    unsavedNote: unsaved?.note,
+    save: (value, version) => {
+      saveAnswer.save({ answer: null, note: value, baseVersion: version });
+    },
   });
+  const isChangedElsewhere = isEditable && unsaved?.isChangedElsewhere === true;
   const isSaving = isEditable && unsaved !== undefined && !unsaved.hasFailed;
   const isSavingSlowly = useDebouncedValue(isSaving, SLOW_SAVE_MS) && isSaving;
-  const [isNoteOpen, setIsNoteOpen] = useState(initialNote !== '');
+  const [isNoteOpen, setIsNoteOpen] = useState(false);
+  const isNoteShown = isNoteOpen || note !== '';
   const photos = media.filter((item) => item.kind === 'photo');
   const videos = media.filter((item) => item.kind === 'video');
   const isMissing = current !== null && isMediaMissing(question, current, media);
@@ -127,7 +138,7 @@ export function QuestionCard({
     if (value === current) {
       return;
     }
-    saveAnswer.mutate({ answer: value, note });
+    saveAnswer.save({ answer: value, note, baseVersion });
   };
 
   const upload = (kind: InspectionMediaKind) => (event: ChangeEvent<HTMLInputElement>) => {
@@ -249,8 +260,23 @@ export function QuestionCard({
             );
           })}
         </ToggleGroup>
+        {isChangedElsewhere ? (
+          <ChangedElsewhere
+            inspectionId={inspectionId}
+            answer={answer}
+            unsaved={unsaved}
+            note={note}
+            onKeepOwn={(version) => {
+              saveAnswer.keepOwn(note, version);
+            }}
+            onTakeSaved={() => {
+              saveAnswer.takeSaved();
+              takeSaved();
+            }}
+          />
+        ) : null}
       </div>
-      {isEditable || media.length > 0 || isMissing || isNoteOpen || unsaved?.hasFailed ? (
+      {isEditable || media.length > 0 || isMissing || isNoteShown || unsaved?.hasFailed ? (
         <div className="flex flex-col gap-3 border-t border-border-subtle bg-background px-4.5 py-3">
           {isEditable ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -278,7 +304,7 @@ export function QuestionCard({
                   {t('question.uploading')}
                 </span>
               ) : null}
-              {!isNoteOpen ? (
+              {!isNoteShown ? (
                 <Button
                   type="button"
                   variant="ghost"
@@ -342,7 +368,7 @@ export function QuestionCard({
                 : t('question.missingPhoto')}
             </p>
           ) : null}
-          {isNoteOpen ? (
+          {isNoteShown ? (
             <Field>
               <FieldLabel htmlFor={`${baseId}-note`}>{t('question.noteLabel')}</FieldLabel>
               <Textarea
@@ -358,6 +384,7 @@ export function QuestionCard({
                   }
                 }}
                 onChange={(event) => {
+                  setIsNoteOpen(true);
                   setNote(event.target.value);
                 }}
               />
@@ -371,7 +398,7 @@ export function QuestionCard({
           <p role="status" className="text-small font-bold text-warning empty:hidden">
             {isSavingSlowly ? t('question.saving') : null}
           </p>
-          {unsaved?.hasFailed ? (
+          {!isChangedElsewhere && unsaved?.hasFailed ? (
             <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-small">
               <span className="font-bold text-destructive">
                 {t(`question.${isEditable ? 'unsaved' : 'unsavedClosed'}.${unsavedPart(unsaved)}`)}

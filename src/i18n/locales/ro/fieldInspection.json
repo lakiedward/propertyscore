@@ -90,7 +90,17 @@
       "answer": "Ultimul răspuns ales nu s-a salvat.",
       "both": "Ultimul răspuns ales și nota nu s-au salvat. Nota o poți copia de aici."
     },
-    "saving": "Încă nu s-a salvat. Se încearcă în continuare…"
+    "saving": "Încă nu s-a salvat. Se încearcă în continuare…",
+    "changed": {
+      "text": "Răspunsul sau nota pentru raport s-a schimbat în alt tab sau pe alt telefon. Ce ai aici nu s-a salvat. Alege ce rămâne, cealaltă variantă se pierde.",
+      "savedAnswer": "Salvat acum: {{answer}}",
+      "none": "fără răspuns",
+      "savedNote": "Nota pentru raport salvată: {{note}}",
+      "noNote": "niciuna",
+      "keepOwn": "Păstrează ce am aici",
+      "takeSaved": "Folosește ce e salvat",
+      "toast": "Întrebarea {{number}}: răspunsul sau nota s-a schimbat în alt tab sau pe alt telefon."
+    }
   },
   "section": {
     "weightLine": "{{weight}}% din notă · {{done}}/{{total}} · notă {{score}}",
@@ -110,6 +120,7 @@
     "howNote": "Media ponderată a categoriilor cu răspunsuri.",
     "weight": "{{weight}}%",
     "missingTitle": "Mai lipsesc",
+    "changed": "Întrebarea {{number}}: alege ce rămâne",
     "unanswered_one": "{{count}} întrebare fără răspuns",
     "unanswered_few": "{{count}} întrebări fără răspuns",
     "unanswered_other": "{{count}} de întrebări fără răspuns",
@@ -118,7 +129,10 @@
     "missingMedia_other": "{{count}} de foto sau clipuri obligatorii",
     "submit": "Trimite la review",
     "notSigned": "Semnează acordul ca să începi.",
-    "sent": "Nota trimisă"
+    "sent": "Nota trimisă",
+    "gradeChanged": "Am salvat ultimele modificări și nota provizorie s-a schimbat: {{from}} → {{to}}. Inspecția nu a fost trimisă. Verifică nota și trimite din nou.",
+    "noGrade": "fără notă",
+    "gradeUnread": "Nu am putut verifica nota, deci inspecția nu a fost trimisă. Verifică internetul și încearcă din nou."
   },
   "confirm": {
     "title": "Proprietarul confirmă finalizarea",
@@ -126,6 +140,9 @@
     "ownerName": "Numele proprietarului",
     "confirm": "Confirm, inspecția s-a încheiat",
     "confirming": "Se trimite…",
+    "heldTitle": "Inspecția nu a fost trimisă",
+    "heldText": "Inspectorul trebuie să o mai verifice o dată.",
+    "back": "Înapoi la inspecție",
     "unsaved": "Ce ai schimbat la întrebarea {{number}} nu s-a salvat, deci inspecția nu a fost trimisă. Verifică internetul și încearcă din nou."
   },
   "submitted": {

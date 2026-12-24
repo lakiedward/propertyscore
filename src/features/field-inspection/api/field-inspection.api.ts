@@ -9,8 +9,9 @@ import {
   type InspectionMediaKind,
   type WorkspaceInspection,
 } from '../field-inspection.types';
+import { nextSaveOrder } from './save-order';
 
-const SAVE_TIMEOUT_MS = 15_000;
+const REQUEST_TIMEOUT_MS = 15_000;
 
 const CATEGORY_COLUMNS = 'id, key, position, name_ro, name_en, icon, weight' as const;
 
@@ -20,7 +21,7 @@ const QUESTION_COLUMNS =
 const CONSENT_SECTION_COLUMNS =
   'id, position, title_ro, title_en, text_ro, text_en, check_ro, check_en' as const;
 
-const ANSWER_COLUMNS = 'question_id, answer, note' as const;
+const ANSWER_COLUMNS = 'question_id, answer, note, version' as const;
 
 const MEDIA_COLUMNS = 'id, question_id, kind, path, created_at' as const;
 
@@ -143,9 +144,9 @@ export async function getWorkspaceContent(
 }
 
 export async function getProgress(inspectionId: string) {
-  const { data, error } = await supabase.rpc('inspection_progress', {
-    p_inspection_id: inspectionId,
-  });
+  const { data, error } = await supabase
+    .rpc('inspection_progress', { p_inspection_id: inspectionId })
+    .abortSignal(AbortSignal.timeout(REQUEST_TIMEOUT_MS));
   if (error) throw toAppError(error);
   return progressSchema.parse(data);
 }
@@ -172,16 +173,22 @@ export async function saveAnswer(input: {
   questionId: string;
   answer: InspectionAnswer | null;
   note: string;
+  baseVersion: number;
 }) {
-  const { error } = await supabase
+  const { tabId, sequence } = nextSaveOrder();
+  const { data, error } = await supabase
     .rpc('save_inspection_answer', {
       p_inspection_id: input.inspectionId,
       p_question_id: input.questionId,
       ...(input.answer ? { p_answer: input.answer } : {}),
       p_note: input.note,
+      p_base_version: input.baseVersion,
+      p_tab_id: tabId,
+      p_sequence: sequence,
     })
-    .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS));
+    .abortSignal(AbortSignal.timeout(REQUEST_TIMEOUT_MS));
   if (error) throw toAppError(error);
+  return data;
 }
 
 export async function registerMedia(input: {

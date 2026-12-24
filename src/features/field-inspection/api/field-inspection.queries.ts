@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { inspectionQueries } from '@/features/inspections';
 import { translateError } from '@/i18n/error-message';
 import type { Locale } from '@/i18n/i18n';
-import { isAppError } from '@/lib/errors';
+import { AppError, isAppError, type AppErrorReason } from '@/lib/errors';
 import { scaledWebp } from '@/lib/images';
 import {
   HISTORY_PAGE_SIZE,
@@ -18,10 +18,15 @@ import {
   PHOTO_THUMB_MAX_EDGE,
   type InspectionAnswer,
   type InspectionMediaKind,
-  type UnsavedAnswer,
+  type Progress,
+  type SendCheck,
+  type SendResult,
   type UnsavedAnswers,
+  type WorkspaceAnswer,
+  type WorkspaceInspection,
   type WorkspaceState,
 } from '../field-inspection.types';
+import { isSameShownScore } from '../field-inspection.utils';
 import {
   getProgress,
   getWorkspace,
@@ -61,7 +66,11 @@ export const fieldInspectionQueries = {
   workspace: (inspectionId: string) =>
     queryOptions({
       queryKey: [...fieldInspectionQueries.all(), 'workspace', inspectionId],
-      queryFn: () => getWorkspace(inspectionId),
+      queryFn: async ({ client }) => {
+        const workspace = await getWorkspace(inspectionId);
+        dropAnswersOfEarlierRequests(client, workspace.inspection);
+        return workspace;
+      },
     }),
   progress: (inspectionId: string) =>
     queryOptions({
@@ -115,8 +124,12 @@ function useInvalidateInspection(inspectionId: string) {
     ]);
 }
 
+function hasReason(error: unknown, reason: AppErrorReason) {
+  return isAppError(error) && error.reason === reason;
+}
+
 function showEditError(error: unknown) {
-  const isClosed = isAppError(error) && error.reason === 'inspection_not_in_progress';
+  const isClosed = hasReason(error, 'inspection_not_in_progress');
   toast.error(translateError(error), isClosed ? { id: CLOSED_TOAST_ID } : undefined);
 }
 
@@ -135,43 +148,117 @@ function updateUnsavedAnswers(
   );
 }
 
-function withoutSaved(
-  current: UnsavedAnswers,
-  questionId: string,
-  sent: Pick<UnsavedAnswer, 'answer' | 'note'>,
-): UnsavedAnswers {
-  const entry = current[questionId];
-  return entry?.note === sent.note && entry.answer === sent.answer
-    ? Object.fromEntries(Object.entries(current).filter(([id]) => id !== questionId))
-    : current;
+function dropAnswersOfEarlierRequests(queryClient: QueryClient, inspection: WorkspaceInspection) {
+  if (inspection.review_status !== 'changes_requested') {
+    return;
+  }
+  updateUnsavedAnswers(queryClient, inspection.id, (current) => {
+    const entries = Object.entries(current);
+    const kept = entries.filter(
+      ([, entry]) => entry?.requestedAt === inspection.changes_requested_at,
+    );
+    return kept.length === entries.length ? current : Object.fromEntries(kept);
+  });
 }
 
-function showAnswer(
+function withoutQuestion(current: UnsavedAnswers, questionId: string): UnsavedAnswers {
+  return Object.fromEntries(Object.entries(current).filter(([id]) => id !== questionId));
+}
+
+function afterSave(
+  current: UnsavedAnswers,
+  questionId: string,
+  changeId: number | undefined,
+  version: number | null,
+): UnsavedAnswers {
+  const entry = current[questionId];
+  if (!entry) {
+    return current;
+  }
+  return entry.changeId === changeId
+    ? withoutQuestion(current, questionId)
+    : {
+        ...current,
+        [questionId]: { ...entry, baseVersion: Math.max(entry.baseVersion, version ?? 0) },
+      };
+}
+
+function markFailedSave(
   queryClient: QueryClient,
   inspectionId: string,
   questionId: string,
-  shown: Pick<UnsavedAnswer, 'answer' | 'note'>,
-) {
-  queryClient.setQueryData(
-    fieldInspectionQueries.workspace(inspectionId).queryKey,
-    (current: WorkspaceState | undefined) => {
-      if (!current) {
-        return current;
-      }
-      const previous = current.answers.find((answer) => answer.question_id === questionId);
-      return {
-        ...current,
-        answers: [
-          ...current.answers.filter((answer) => answer.question_id !== questionId),
-          {
-            question_id: questionId,
-            answer: shown.answer ?? previous?.answer ?? null,
-            note: shown.note,
-          },
-        ],
-      };
+  changeId: number | undefined,
+  error: unknown,
+): boolean {
+  const entry = queryClient.getQueryData(
+    fieldInspectionQueries.unsavedAnswers(inspectionId).queryKey,
+  )?.[questionId];
+  if (!entry || entry.changeId !== changeId) {
+    return false;
+  }
+  updateUnsavedAnswers(queryClient, inspectionId, (current) => ({
+    ...current,
+    [questionId]: {
+      ...entry,
+      hasFailed: true,
+      isChangedElsewhere: hasReason(error, 'answer_changed_elsewhere'),
+      refusedAt: Date.now(),
     },
+  }));
+  return true;
+}
+
+async function sendAnswer(input: Parameters<typeof saveAnswer>[0]) {
+  try {
+    return await saveAnswer(input);
+  } catch (error) {
+    if (hasReason(error, 'answer_save_outdated')) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+function confirmSave(
+  queryClient: QueryClient,
+  inspectionId: string,
+  questionId: string,
+  changeId: number | undefined,
+  saved: Pick<WorkspaceAnswer, 'answer' | 'note'> & { version: number | null },
+) {
+  const { queryKey } = fieldInspectionQueries.workspace(inspectionId);
+  const workspace = queryClient.getQueryState(queryKey);
+  const isReloading = workspace?.isInvalidated === true || workspace?.fetchStatus !== 'idle';
+  const known = workspace?.data?.answers.find((answer) => answer.question_id === questionId);
+  const knownVersion = known?.version ?? 0;
+  const { version, note } = saved;
+  const isNewer = version !== null && version > knownVersion;
+  const isWhole = saved.answer !== null || version === knownVersion + 1;
+  if (isNewer && isWhole) {
+    queryClient.setQueryData(
+      queryKey,
+      (current: WorkspaceState | undefined) =>
+        current && {
+          ...current,
+          answers: [
+            ...current.answers.filter((answer) => answer.question_id !== questionId),
+            {
+              question_id: questionId,
+              answer: saved.answer ?? known?.answer ?? null,
+              note,
+              version,
+            },
+          ],
+        },
+      { updatedAt: workspace?.dataUpdatedAt ?? 0 },
+    );
+  }
+  updateUnsavedAnswers(queryClient, inspectionId, (current) =>
+    afterSave(current, questionId, changeId, version),
   );
+  if (isReloading || version === null || (isNewer && !isWhole)) {
+    void queryClient.invalidateQueries({ queryKey });
+  }
 }
 
 export function useStartInspection(inspectionId: string) {
@@ -202,25 +289,45 @@ export function useStartInspection(inspectionId: string) {
   });
 }
 
-export function useSaveAnswer(inspectionId: string, questionId: string) {
+let lastChangeId = 0;
+
+function nextChangeId() {
+  lastChangeId += 1;
+  return lastChangeId;
+}
+
+type AnswerChange = {
+  answer: InspectionAnswer | null;
+  note: string;
+  baseVersion: number;
+};
+
+export function useSaveAnswer(inspectionId: string, questionId: string, changedMessage: string) {
   const queryClient = useQueryClient();
   const workspaceKey = fieldInspectionQueries.workspace(inspectionId).queryKey;
   const unsavedKey = fieldInspectionQueries.unsavedAnswers(inspectionId).queryKey;
-  return useMutation({
+  const unsavedAnswer = () => queryClient.getQueryData(unsavedKey)?.[questionId];
+
+  const { mutate } = useMutation({
     mutationKey: [...SAVE_ANSWER_KEY, inspectionId],
     scope: { id: [...SAVE_ANSWER_KEY, inspectionId, questionId].join(':') },
-    mutationFn: async (input: { answer: InspectionAnswer | null; note: string }) => {
-      const unsaved = queryClient.getQueryData(unsavedKey)?.[questionId];
+    mutationFn: async (input: AnswerChange) => {
+      const unsaved = unsavedAnswer();
       const sent = { answer: input.answer ?? unsaved?.answer ?? null, note: input.note };
-      await saveAnswer({ inspectionId, questionId, ...sent });
-      return sent;
+      const version = await sendAnswer({
+        inspectionId,
+        questionId,
+        ...sent,
+        baseVersion: unsaved?.baseVersion ?? input.baseVersion,
+      });
+      return { ...sent, version };
     },
     meta: { silent: true },
     onMutate: (input) => {
+      const changeId = nextChangeId();
+      const workspace = queryClient.getQueryData(workspaceKey);
       const savedNote =
-        queryClient
-          .getQueryData(workspaceKey)
-          ?.answers.find((answer) => answer.question_id === questionId)?.note ?? '';
+        workspace?.answers.find((answer) => answer.question_id === questionId)?.note ?? '';
       updateUnsavedAnswers(queryClient, inspectionId, (current) => ({
         ...current,
         [questionId]: {
@@ -228,31 +335,26 @@ export function useSaveAnswer(inspectionId: string, questionId: string) {
           note: input.note,
           isNoteUnsaved: current[questionId]?.isNoteUnsaved === true || input.note !== savedNote,
           hasFailed: false,
+          isChangedElsewhere: false,
+          refusedAt: 0,
+          baseVersion: current[questionId]?.baseVersion ?? input.baseVersion,
+          changeId,
+          requestedAt: workspace?.inspection.changes_requested_at ?? null,
         },
       }));
-      showAnswer(queryClient, inspectionId, questionId, input);
+      return { changeId };
     },
-    onSuccess: (sent) => {
-      const workspace = queryClient.getQueryState(workspaceKey);
-      const isReloading = workspace?.isInvalidated === true || workspace?.fetchStatus !== 'idle';
-      updateUnsavedAnswers(queryClient, inspectionId, (current) =>
-        withoutSaved(current, questionId, sent),
-      );
-      if (!queryClient.getQueryData(unsavedKey)?.[questionId]) {
-        showAnswer(queryClient, inspectionId, questionId, sent);
-      }
-      if (isReloading) {
-        void queryClient.invalidateQueries({ queryKey: workspaceKey });
-      }
+    onSuccess: (saved, _input, { changeId }) => {
+      confirmSave(queryClient, inspectionId, questionId, changeId, saved);
     },
-    onError: (error, input) => {
-      showEditError(error);
-      updateUnsavedAnswers(queryClient, inspectionId, (current) => {
-        const entry = current[questionId];
-        return entry?.note === input.note && (input.answer ?? entry.answer) === entry.answer
-          ? { ...current, [questionId]: { ...entry, hasFailed: true } }
-          : current;
-      });
+    onError: (error, _input, context) => {
+      if (markFailedSave(queryClient, inspectionId, questionId, context?.changeId, error)) {
+        if (hasReason(error, 'answer_changed_elsewhere')) {
+          toast.warning(changedMessage, { id: `answer-changed-${questionId}` });
+        } else {
+          showEditError(error);
+        }
+      }
       void queryClient.invalidateQueries({ queryKey: workspaceKey });
     },
     onSettled: () => {
@@ -267,6 +369,40 @@ export function useSaveAnswer(inspectionId: string, questionId: string) {
       }
     },
   });
+
+  return {
+    save: (input: AnswerChange) => {
+      const entry = unsavedAnswer();
+      if (!entry?.isChangedElsewhere) {
+        mutate(input);
+        return;
+      }
+      updateUnsavedAnswers(queryClient, inspectionId, (current) => ({
+        ...current,
+        [questionId]: {
+          ...entry,
+          answer: input.answer ?? entry.answer,
+          note: input.note,
+          changeId: nextChangeId(),
+        },
+      }));
+    },
+    keepOwn: (note: string, savedVersion: number) => {
+      const entry = unsavedAnswer();
+      if (entry) {
+        updateUnsavedAnswers(queryClient, inspectionId, (current) => ({
+          ...current,
+          [questionId]: { ...entry, baseVersion: savedVersion },
+        }));
+        mutate({ answer: null, note, baseVersion: savedVersion });
+      }
+    },
+    takeSaved: () => {
+      updateUnsavedAnswers(queryClient, inspectionId, (current) =>
+        withoutQuestion(current, questionId),
+      );
+    },
+  };
 }
 
 async function questionMediaFiles(kind: InspectionMediaKind, file: File) {
@@ -338,27 +474,94 @@ export function useRemoveMedia(inspectionId: string) {
   });
 }
 
-async function saveUnsavedAnswers(queryClient: QueryClient, inspectionId: string) {
-  const unsaved = queryClient.getQueryData(
-    fieldInspectionQueries.unsavedAnswers(inspectionId).queryKey,
+async function saveUnsavedAnswers(queryClient: QueryClient, inspectionId: string): Promise<void> {
+  await waitForEdits(queryClient, inspectionId);
+  const unsaved = Object.entries(
+    queryClient.getQueryData(fieldInspectionQueries.unsavedAnswers(inspectionId).queryKey) ?? {},
   );
-  for (const [questionId, entry] of Object.entries(unsaved ?? {})) {
+  if (unsaved.length === 0) {
+    return;
+  }
+  if (unsaved.some(([, entry]) => entry?.isChangedElsewhere)) {
+    throw new AppError('conflict', 'An answer changed elsewhere is waiting for a choice', {
+      reason: 'answer_changed_elsewhere',
+    });
+  }
+  for (const [questionId, entry] of unsaved) {
     if (entry) {
+      const { answer, note, baseVersion, changeId } = entry;
       try {
-        await saveAnswer({ inspectionId, questionId, answer: entry.answer, note: entry.note });
+        const version = await sendAnswer({ inspectionId, questionId, answer, note, baseVersion });
+        confirmSave(queryClient, inspectionId, questionId, changeId, { answer, note, version });
       } catch (error) {
-        updateUnsavedAnswers(queryClient, inspectionId, (current) => ({
-          ...current,
-          [questionId]: { ...entry, hasFailed: true },
-        }));
-        throw error;
+        if (markFailedSave(queryClient, inspectionId, questionId, changeId, error)) {
+          throw error;
+        }
       }
-      showAnswer(queryClient, inspectionId, questionId, entry);
-      updateUnsavedAnswers(queryClient, inspectionId, (current) =>
-        withoutSaved(current, questionId, entry),
-      );
     }
   }
+  await saveUnsavedAnswers(queryClient, inspectionId);
+}
+
+function waitForEdits(queryClient: QueryClient, inspectionId: string) {
+  const isIdle = () =>
+    inspectionEditKeys(inspectionId).every(
+      (mutationKey) => queryClient.isMutating({ mutationKey }) === 0,
+    );
+  return new Promise<void>((resolve) => {
+    if (isIdle()) {
+      resolve();
+      return;
+    }
+    const unsubscribe = queryClient.getMutationCache().subscribe(() => {
+      if (isIdle()) {
+        unsubscribe();
+        resolve();
+      }
+    });
+  });
+}
+
+async function checkBeforeSending(
+  queryClient: QueryClient,
+  inspectionId: string,
+  seenScore: number | null,
+): Promise<SendCheck> {
+  await saveUnsavedAnswers(queryClient, inspectionId);
+  const query = fieldInspectionQueries.progress(inspectionId);
+  let progress: Progress;
+  try {
+    await queryClient.cancelQueries({ queryKey: query.queryKey });
+    progress = await queryClient.query({
+      ...query,
+      staleTime: 0,
+      retry: false,
+      networkMode: 'always',
+    });
+  } catch {
+    return { status: 'unread' };
+  }
+  if (progress.answered < progress.total || progress.missing_media > 0) {
+    await queryClient.invalidateQueries({
+      queryKey: fieldInspectionQueries.workspace(inspectionId).queryKey,
+    });
+    return { status: 'incomplete' };
+  }
+  return isSameShownScore(seenScore, progress.score)
+    ? { status: 'ready', score: progress.score }
+    : { status: 'changed', from: seenScore, to: progress.score };
+}
+
+export function useCheckBeforeSending(inspectionId: string) {
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateInspection(inspectionId);
+  return useMutation({
+    mutationFn: (seenScore: number | null) =>
+      checkBeforeSending(queryClient, inspectionId, seenScore),
+    networkMode: 'always',
+    meta: { silent: true },
+    onError: invalidate,
+  });
 }
 
 export function useSubmitInspection(inspectionId: string) {
@@ -367,10 +570,18 @@ export function useSubmitInspection(inspectionId: string) {
   const mutationKey = [...SUBMIT_KEY, inspectionId];
   const submit = useMutation({
     mutationKey,
-    mutationFn: async (ownerName: string) => {
-      await saveUnsavedAnswers(queryClient, inspectionId);
-      await submitInspection({ inspectionId, ownerName });
+    mutationFn: async (input: {
+      ownerName: string;
+      seenScore: number | null;
+    }): Promise<SendResult> => {
+      const check = await checkBeforeSending(queryClient, inspectionId, input.seenScore);
+      if (check.status !== 'ready') {
+        return check;
+      }
+      await submitInspection({ inspectionId, ownerName: input.ownerName });
+      return { status: 'sent' };
     },
+    networkMode: 'always',
     meta: { silent: true },
     onSettled: invalidate,
   });
@@ -381,11 +592,18 @@ export function useResubmitInspection(inspectionId: string) {
   const queryClient = useQueryClient();
   const invalidate = useInvalidateInspection(inspectionId);
   return useMutation({
-    mutationFn: async (requestedAt: string | null) => {
-      await saveUnsavedAnswers(queryClient, inspectionId);
+    mutationFn: async (input: {
+      requestedAt: string | null;
+      seenScore: number | null;
+    }): Promise<SendResult> => {
+      const check = await checkBeforeSending(queryClient, inspectionId, input.seenScore);
+      if (check.status !== 'ready') {
+        return check;
+      }
       await resubmitInspection(inspectionId);
-      return requestedAt;
+      return { status: 'sent' };
     },
+    networkMode: 'always',
     meta: { silent: true },
     onSettled: invalidate,
   });

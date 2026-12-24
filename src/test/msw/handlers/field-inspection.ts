@@ -77,17 +77,16 @@ export function workspaceHandlers({
       HttpResponse.json(workspaceQuestions),
     ),
     http.get(supabaseUrl('/rest/v1/consent_sections'), () => HttpResponse.json(workspaceSections)),
-    http.get(supabaseUrl('/rest/v1/inspection_answers'), () => HttpResponse.json(answers)),
+    http.get(supabaseUrl('/rest/v1/inspection_answers'), () =>
+      HttpResponse.json(answers.map((answer) => ({ version: 1, ...answer }))),
+    ),
     http.get(supabaseUrl('/rest/v1/inspection_media'), () => HttpResponse.json(media)),
     http.get(supabaseUrl('/rest/v1/inspection_consents'), ({ request }) =>
       postgrestRows(request, consent ? [consent] : []),
     ),
     http.get(supabaseUrl('/rest/v1/inspection_review_notes'), () => HttpResponse.json(reviewNotes)),
     http.post(supabaseUrl('/rest/v1/rpc/inspection_progress'), () => HttpResponse.json(progress)),
-    http.post(
-      supabaseUrl('/rest/v1/rpc/save_inspection_answer'),
-      () => new HttpResponse(null, { status: 204 }),
-    ),
+    http.post(supabaseUrl('/rest/v1/rpc/save_inspection_answer'), () => HttpResponse.json(2)),
     http.post(
       supabaseUrl('/rest/v1/rpc/submit_inspection'),
       () => new HttpResponse(null, { status: 204 }),

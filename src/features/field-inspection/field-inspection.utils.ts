@@ -106,3 +106,7 @@ const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 } as co
 export function formatInspectionScore(score: number): string {
   return formatNumber(score, ONE_DECIMAL);
 }
+
+export function isSameShownScore(a: number | null, b: number | null): boolean {
+  return a === null || b === null ? a === b : formatInspectionScore(a) === formatInspectionScore(b);
+}

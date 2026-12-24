@@ -81,6 +81,7 @@ export function CategorySection({
             className="scroll-mt-20 xl:scroll-mt-4"
           >
             <QuestionCard
+              key={inspection.changes_requested_at}
               inspectionId={inspection.id}
               question={question}
               answer={answerOf(workspace.answers, question.id)}
