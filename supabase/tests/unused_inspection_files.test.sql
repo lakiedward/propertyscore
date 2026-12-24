@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(23);
+select plan(34);
 
 create temporary table fixture as
 select
@@ -37,7 +37,7 @@ declare
   cursor_path text;
 begin
   loop
-    select path into cursor_path from private.next_cancelled_visit_file(cursor_path);
+    select path into cursor_path from private.next_unused_inspection_file(cursor_path);
     exit when cursor_path is null;
     found_files := found_files || substr(cursor_path, 38);
   end loop;
@@ -54,8 +54,8 @@ select ok(
   'No account reads or changes the switch'
 );
 select ok(
-  not has_function_privilege('anon', 'private.next_cancelled_visit_file(text)', 'execute')
-    and not has_function_privilege('authenticated', 'private.next_cancelled_visit_file(text)', 'execute'),
+  not has_function_privilege('anon', 'private.next_unused_inspection_file(text)', 'execute')
+    and not has_function_privilege('authenticated', 'private.next_unused_inspection_file(text)', 'execute'),
   'No account lists the files'
 );
 select throws_ok(
@@ -113,7 +113,7 @@ select ok(
   not 'question/other.webp' = any(pg_temp.leftovers()), 'A file of a visit that was not cancelled stays'
 );
 select is(
-  (select bool_or(is_overdue) from private.next_cancelled_visit_file(null)), false, 'A new leftover is not overdue'
+  (select bool_or(is_overdue) from private.next_unused_inspection_file(null)), false, 'A new leftover is not overdue'
 );
 
 select pg_temp.add_file((select id from fixture), 'question/late.mp4');
@@ -131,17 +131,17 @@ insert into private.inspection_file_cleanup default values;
 
 select pg_temp.set_visit((select id from fixture), 'cancelled', now() - interval '2 days');
 select is(
-  (select is_overdue from private.next_cancelled_visit_file((select id::text || '/question/lo' from fixture))), false,
+  (select is_overdue from private.next_unused_inspection_file((select id::text || '/question/lo' from fixture))), false,
   'A file that arrived now is not overdue, even for an old cancellation'
 );
 update storage.objects set created_at = now() - interval '26 hours'
 where name = (select id::text || '/question/lost-thumb.webp' from fixture);
 select is(
-  (select is_overdue from private.next_cancelled_visit_file((select id::text || '/question/lo' from fixture))), true,
+  (select is_overdue from private.next_unused_inspection_file((select id::text || '/question/lo' from fixture))), true,
   'A file left for more than a day is overdue'
 );
 select is(
-  (select path from private.next_cancelled_visit_file((select id::text || '/signature/unused.png' from fixture))), null,
+  (select path from private.next_unused_inspection_file((select id::text || '/signature/unused.png' from fixture))), null,
   'The search ends after the last file'
 );
 
@@ -165,6 +165,65 @@ select ok(
 select ok(
   not 'signature/elsewhere.png' = any(pg_temp.leftovers()), 'A signature used in the consent of another visit stays'
 );
+
+select pg_temp.add_file((select id from fixture), 'question/own-thumb.webp');
+select pg_temp.add_file((select id from fixture), 'question/odd-thumbxwebp');
+select pg_temp.add_file((select id from fixture), 'question/odd-thumb.webp.mp4');
+insert into public.inspection_media (inspection_id, question_id, kind, path, mime_type, size_bytes)
+select id, question_id, 'photo'::public.inspection_media_kind, id::text || '/question/own-thumb.webp', 'image/webp', 1000 from fixture
+union all
+select id, question_id, 'photo', id::text || '/question/odd.webp', 'image/webp', 1000 from fixture
+union all
+select id, question_id, 'photo', id::text || '/question/odd.webp.mp4', 'image/webp', 1000 from fixture;
+select ok(
+  not 'question/own-thumb.webp' = any(pg_temp.leftovers()), 'A registered photo stays even when its own name ends like a thumbnail'
+);
+select ok(
+  pg_temp.leftovers() @> array['question/odd-thumbxwebp', 'question/odd-thumb.webp.mp4'],
+  'Only a name that ends in -thumb.webp counts as a thumbnail'
+);
+
+select set_config('storage.allow_delete_query', 'true', true);
+delete from storage.objects where bucket_id = 'inspection-media';
+select pg_temp.add_file((select id from fixture), 'signature/used.png', now() - interval '3 days');
+select pg_temp.add_file((select id from fixture), 'signature/new.png', now() - interval '23 hours 59 minutes');
+select pg_temp.add_file((select id from fixture), 'signature/old.png', now() - interval '24 hours');
+select pg_temp.add_file((select id from fixture), 'signature/overdue.png', now() - interval '49 hours');
+select pg_temp.add_file((select id from fixture), 'question/saved.webp', now() - interval '3 days');
+select pg_temp.add_file((select id from fixture), 'question/saved-thumb.webp', now() - interval '3 days');
+select pg_temp.add_file((select id from fixture), 'question/lost.webp', now() - interval '3 days');
+select pg_temp.add_file((select id from fixture), 'question/lost.mp4', now() - interval '3 days');
+select pg_temp.add_file(gen_random_uuid(), 'signature/no-visit.png', now() - interval '3 days');
+
+create function pg_temp.keeps_all_but_old_signatures(p_label text) returns text language sql as $$
+  select is(pg_temp.leftovers(), array['signature/old.png', 'signature/overdue.png'], p_label);
+$$;
+select pg_temp.set_visit((select id from fixture), 'scheduled');
+select pg_temp.keeps_all_but_old_signatures('A visit back in the queue loses only its signatures unused for a day');
+select pg_temp.set_visit((select id from fixture), 'inspector_assigned');
+select pg_temp.keeps_all_but_old_signatures('An assigned visit loses only its signatures unused for a day');
+select pg_temp.set_visit((select id from fixture), 'in_progress');
+select pg_temp.keeps_all_but_old_signatures('A started visit keeps the signature of its consent and every photo and video');
+select pg_temp.set_visit((select id from fixture), 'completed');
+select pg_temp.keeps_all_but_old_signatures('A submitted visit keeps the signature of its consent and every photo and video');
+update public.inspections set review_status = 'changes_requested', changes_requested_at = now() where id = (select id from fixture);
+select pg_temp.keeps_all_but_old_signatures('A visit sent back for changes keeps the same files');
+update public.inspections
+set status = 'book_ready', review_status = 'approved', approved_at = now(), approved_by = 'a0000000-0000-4000-8000-000000000004'
+where id = (select id from fixture);
+select pg_temp.keeps_all_but_old_signatures('An approved visit keeps the same files');
+
+select is(
+  (select is_overdue from private.next_unused_inspection_file((select id::text || '/signature/new.png' from fixture))), false,
+  'A signature that has just turned a day old is not overdue'
+);
+select is(
+  (select is_overdue from private.next_unused_inspection_file((select id::text || '/signature/old.png' from fixture))), true,
+  'A signature left a day longer is overdue'
+);
+update private.inspection_file_cleanup set is_paused = true;
+select is(pg_temp.leftovers(), '{}', 'The switch stops the deletion of signatures too');
+update private.inspection_file_cleanup set is_paused = false;
 
 select * from finish();
 rollback;

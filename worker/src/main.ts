@@ -15,8 +15,8 @@ import {
 } from './report-pdf/render-report-pdf.ts';
 import {
   createInspectionFileDeletion,
-  serveCancelledVisitFiles,
-} from './report-queue/cancelled-visit-files.ts';
+  serveUnusedInspectionFiles,
+} from './report-queue/unused-inspection-files.ts';
 import { reportQueueProcess } from './report-queue/process-report.ts';
 import { createReportPdfStorage } from './report-queue/report-pdf-storage.ts';
 import {
@@ -91,7 +91,7 @@ async function runReportService(sql: Sql, env: Env, logger: Logger): Promise<voi
   });
   logger.info('serve-reports listening', { channel: REPORT_QUEUE_CHANNEL });
   const savedRoutes = router ? serveSavedReportWalkRoutes(sql, router.route, stop, logger) : null;
-  const cancelledVisitFiles = serveCancelledVisitFiles(
+  const unusedInspectionFiles = serveUnusedInspectionFiles(
     sql,
     createInspectionFileDeletion(credentials),
     createWorkSignal().wait,
@@ -119,7 +119,7 @@ async function runReportService(sql: Sql, env: Env, logger: Logger): Promise<voi
     logger.info('serve-reports done', { completed: result.completed, failed: result.failed });
   } finally {
     shutdown.abort();
-    await Promise.all([listener.unlisten(), savedRoutes, cancelledVisitFiles]);
+    await Promise.all([listener.unlisten(), savedRoutes, unusedInspectionFiles]);
   }
 }
 

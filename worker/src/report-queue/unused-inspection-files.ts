@@ -70,11 +70,17 @@ async function isStored(sql: Sql, path: string): Promise<boolean> {
     select exists (
       select 1 from storage.objects where bucket_id = ${INSPECTION_BUCKET} and name = ${path}
     ) as stored
-  `;
+  `.catch((error: unknown) => {
+    throw new WorkerError(
+      'inspection_file_check_failed',
+      'The database could not tell whether Storage kept the file',
+      { cause: error },
+    );
+  });
   return file?.stored ?? true;
 }
 
-export async function deleteCancelledVisitFiles(
+export async function deleteUnusedInspectionFiles(
   sql: Sql,
   deleteFile: DeleteInspectionFile,
   stop: AbortSignal,
@@ -87,7 +93,7 @@ export async function deleteCancelledVisitFiles(
   while (isRunning()) {
     const [file]: { path: string; is_overdue: boolean }[] = await sql<
       { path: string; is_overdue: boolean }[]
-    >`select path, is_overdue from private.next_cancelled_visit_file(${after})`;
+    >`select path, is_overdue from private.next_unused_inspection_file(${after})`;
     if (!file) break;
     after = file.path;
     try {
@@ -110,9 +116,10 @@ export async function deleteCancelledVisitFiles(
   }
   if (result.deleted > 0 || result.gone > 0 || result.failed > 0) {
     const details = { ...result, codes: [...failureCodes].join(' ') };
-    if (result.overdue > 0) logger.error('cancelled visit files cannot be deleted', details);
-    else if (result.failed > 0) logger.warn('cancelled visit files left for the next run', details);
-    else logger.info('cancelled visit files deleted', details);
+    if (result.overdue > 0) logger.error('unused inspection files cannot be deleted', details);
+    else if (result.failed > 0)
+      logger.warn('unused inspection files left for the next run', details);
+    else logger.info('unused inspection files deleted', details);
   }
   return result;
 }
@@ -121,7 +128,7 @@ function isMissingFunction(error: unknown): boolean {
   return error instanceof Error && 'code' in error && error.code === UNDEFINED_FUNCTION;
 }
 
-export async function serveCancelledVisitFiles(
+export async function serveUnusedInspectionFiles(
   sql: Sql,
   deleteFile: DeleteInspectionFile,
   wait: WorkSignal['wait'],
@@ -130,10 +137,10 @@ export async function serveCancelledVisitFiles(
 ): Promise<void> {
   while (!stop.aborted) {
     try {
-      await deleteCancelledVisitFiles(sql, deleteFile, stop, logger);
+      await deleteUnusedInspectionFiles(sql, deleteFile, stop, logger);
     } catch (error) {
-      if (isMissingFunction(error)) logger.info('cancelled visit files wait for their migration');
-      else logger.error('cancelled visit files unavailable', { code: errorCode(error) });
+      if (isMissingFunction(error)) logger.info('unused inspection files wait for their migration');
+      else logger.error('unused inspection files unavailable', { code: errorCode(error) });
     }
     await wait(CLEANUP_INTERVAL_MS, stop);
   }
