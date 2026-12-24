@@ -27,9 +27,10 @@ const CLOCK_TICK_MS = 30_000;
 type ConsentStepProps = {
   workspace: Workspace;
   firstSection: string | undefined;
+  isGone: boolean;
 };
 
-export function ConsentStep({ workspace, firstSection }: ConsentStepProps) {
+export function ConsentStep({ workspace, firstSection, isGone }: ConsentStepProps) {
   const { t } = useTranslation('fieldInspection');
   const { t: tCommon } = useTranslation('common');
   const navigate = route.useNavigate();
@@ -71,6 +72,7 @@ export function ConsentStep({ workspace, firstSection }: ConsentStepProps) {
           : t('consent.missingSignature');
   const canSign =
     !isSigned &&
+    !isGone &&
     unpublishedText === null &&
     missingText === null &&
     isStartable &&
@@ -128,7 +130,7 @@ export function ConsentStep({ workspace, firstSection }: ConsentStepProps) {
                         : versionLabel(workspace.consentVersion),
                   })}
                   isChecked={checked.has(section.id)}
-                  isDisabled={isSigned || unpublishedText !== null}
+                  isDisabled={isSigned || isGone || unpublishedText !== null}
                   onCheckedChange={(isChecked) => {
                     setChecked((current) => {
                       const next = new Set(current);
@@ -182,7 +184,7 @@ export function ConsentStep({ workspace, firstSection }: ConsentStepProps) {
             placeholder={t('consent.signaturePlaceholder')}
             clearLabel={t('consent.clear')}
             signer={inspection.access_name}
-            isDisabled={!isStartable}
+            isDisabled={!isStartable || isGone}
             onChange={setSignature}
           />
         )}

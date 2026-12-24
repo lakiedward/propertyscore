@@ -9,13 +9,14 @@ import {
 import { toast } from 'sonner';
 import { inspectionQueries } from '@/features/inspections';
 import { translateError } from '@/i18n/error-message';
-import type { Locale } from '@/i18n/i18n';
+import { i18n, type Locale } from '@/i18n/i18n';
 import { AppError, isAppError, type AppErrorReason } from '@/lib/errors';
 import { scaledWebp } from '@/lib/images';
 import {
   HISTORY_PAGE_SIZE,
   PHOTO_MAX_EDGE,
   PHOTO_THUMB_MAX_EDGE,
+  type InspectionAccess,
   type InspectionAnswer,
   type InspectionMediaKind,
   type LostChanges,
@@ -65,15 +66,25 @@ const SUBMIT_KEY = ['field-inspection', 'submit'] as const;
 
 export const CLOSED_TOAST_ID = 'inspection-closed';
 
+const KEPT_ACCESS: InspectionAccess = { isGone: false, hasLostChanges: false };
+
 export const fieldInspectionQueries = {
   all: () => ['field-inspection'] as const,
   workspace: (inspectionId: string) =>
     queryOptions({
       queryKey: [...fieldInspectionQueries.all(), 'workspace', inspectionId],
       queryFn: async ({ client }) => {
-        const workspace = await getWorkspace(inspectionId);
-        dropAnswersOfEarlierRequests(client, workspace.inspection);
-        return workspace;
+        try {
+          const workspace = await getWorkspace(inspectionId);
+          updateAccess(client, inspectionId, () => KEPT_ACCESS);
+          dropAnswersOfEarlierRequests(client, workspace.inspection);
+          return workspace;
+        } catch (error) {
+          if (isAppError(error) && error.code === 'not_found') {
+            updateAccess(client, inspectionId, (current) => ({ ...current, isGone: true }));
+          }
+          throw error;
+        }
       },
     }),
   progress: (inspectionId: string) =>
@@ -100,6 +111,14 @@ export const fieldInspectionQueries = {
       queryKey: [...fieldInspectionQueries.all(), 'lost-changes', inspectionId],
       queryFn: (): LostChanges => ({}),
       initialData: {},
+      staleTime: 'static',
+      gcTime: Infinity,
+    }),
+  access: (inspectionId: string) =>
+    queryOptions({
+      queryKey: [...fieldInspectionQueries.all(), 'access', inspectionId],
+      queryFn: () => KEPT_ACCESS,
+      initialData: KEPT_ACCESS,
       staleTime: 'static',
       gcTime: Infinity,
     }),
@@ -140,7 +159,49 @@ function hasReason(error: unknown, reason: AppErrorReason) {
   return isAppError(error) && error.reason === reason;
 }
 
-function showEditError(error: unknown) {
+function updateAccess(
+  queryClient: QueryClient,
+  inspectionId: string,
+  update: (current: InspectionAccess) => InspectionAccess,
+) {
+  queryClient.setQueryData(
+    fieldInspectionQueries.access(inspectionId).queryKey,
+    (current: InspectionAccess | undefined) => update(current ?? KEPT_ACCESS),
+  );
+}
+
+function isInspectionGone(queryClient: QueryClient, inspectionId: string) {
+  return (
+    queryClient.getQueryData(fieldInspectionQueries.access(inspectionId).queryKey)?.isGone === true
+  );
+}
+
+function canMeanGone(error: unknown) {
+  if (!isAppError(error) || error.code === 'network' || error.code === 'unauthenticated') {
+    return false;
+  }
+  return (
+    error.reason === undefined ||
+    error.reason === 'inspection_not_found' ||
+    error.reason === 'inspection_not_in_progress'
+  );
+}
+
+async function showEditError(queryClient: QueryClient, inspectionId: string, error: unknown) {
+  if (canMeanGone(error)) {
+    await queryClient.invalidateQueries({
+      queryKey: fieldInspectionQueries.workspace(inspectionId).queryKey,
+      refetchType: 'all',
+    });
+    if (isInspectionGone(queryClient, inspectionId)) {
+      updateAccess(queryClient, inspectionId, (current) => ({ ...current, hasLostChanges: true }));
+      toast.warning(i18n.t('fieldInspection:gone.title'), {
+        id: CLOSED_TOAST_ID,
+        description: i18n.t('fieldInspection:gone.lost'),
+      });
+      return;
+    }
+  }
   const isClosed = hasReason(error, 'inspection_not_in_progress');
   toast.error(translateError(error), isClosed ? { id: CLOSED_TOAST_ID } : undefined);
 }
@@ -355,6 +416,27 @@ export function useSaveAnswer(
   const workspaceKey = fieldInspectionQueries.workspace(inspectionId).queryKey;
   const unsavedKey = fieldInspectionQueries.unsavedAnswers(inspectionId).queryKey;
   const unsavedAnswer = () => queryClient.getQueryData(unsavedKey)?.[questionId];
+  const keepUnsaved = (input: SentAnswerChange, hasFailed: boolean) => {
+    const changeId = nextChangeId();
+    const workspace = queryClient.getQueryData(workspaceKey);
+    const savedNote =
+      workspace?.answers.find((answer) => answer.question_id === questionId)?.note ?? '';
+    updateUnsavedAnswers(queryClient, inspectionId, (current) => ({
+      ...current,
+      [questionId]: {
+        answer: input.answer ?? current[questionId]?.answer ?? null,
+        note: input.note,
+        isNoteUnsaved: current[questionId]?.isNoteUnsaved === true || input.note !== savedNote,
+        hasFailed,
+        isChangedElsewhere: false,
+        refusedAt: 0,
+        baseVersion: current[questionId]?.baseVersion ?? input.baseVersion,
+        changeId,
+        requestedAt: input.requestedAt,
+      },
+    }));
+    return changeId;
+  };
   const sayLost = () => toast.warning(messages.lost, { id: `answer-lost-${questionId}` });
 
   const { mutate } = useMutation({
@@ -373,31 +455,11 @@ export function useSaveAnswer(
       return { ...sent, version };
     },
     meta: { silent: true },
-    onMutate: (input) => {
-      const changeId = nextChangeId();
-      const workspace = queryClient.getQueryData(workspaceKey);
-      const savedNote =
-        workspace?.answers.find((answer) => answer.question_id === questionId)?.note ?? '';
-      updateUnsavedAnswers(queryClient, inspectionId, (current) => ({
-        ...current,
-        [questionId]: {
-          answer: input.answer ?? current[questionId]?.answer ?? null,
-          note: input.note,
-          isNoteUnsaved: current[questionId]?.isNoteUnsaved === true || input.note !== savedNote,
-          hasFailed: false,
-          isChangedElsewhere: false,
-          refusedAt: 0,
-          baseVersion: current[questionId]?.baseVersion ?? input.baseVersion,
-          changeId,
-          requestedAt: input.requestedAt,
-        },
-      }));
-      return { changeId };
-    },
+    onMutate: (input) => ({ changeId: keepUnsaved(input, false) }),
     onSuccess: (saved, _input, { changeId }) => {
       confirmSave(queryClient, inspectionId, questionId, changeId, saved);
     },
-    onError: (error, _input, context) => {
+    onError: async (error, _input, context) => {
       const isLatest = markFailedSave(
         queryClient,
         inspectionId,
@@ -411,7 +473,7 @@ export function useSaveAnswer(
         if (hasReason(error, 'answer_changed_elsewhere')) {
           toast.warning(messages.changed, { id: `answer-changed-${questionId}` });
         } else {
-          showEditError(error);
+          await showEditError(queryClient, inspectionId, error);
         }
       }
       void queryClient.invalidateQueries({ queryKey: workspaceKey });
@@ -444,6 +506,10 @@ export function useSaveAnswer(
         return;
       }
       const entry = unsavedAnswer();
+      if (isInspectionGone(queryClient, inspectionId)) {
+        keepUnsaved({ ...input, requestedAt: entry ? entry.requestedAt : requestedAt }, true);
+        return;
+      }
       if (!entry?.isChangedElsewhere) {
         mutate({ ...input, requestedAt: entry ? entry.requestedAt : requestedAt });
         return;
@@ -527,7 +593,7 @@ export function useAddMedia(inspectionId: string) {
       }
     },
     meta: { silent: true },
-    onError: showEditError,
+    onError: (error) => showEditError(queryClient, inspectionId, error),
     onSettled: async () => {
       if (queryClient.isMutating({ mutationKey }) <= 1) {
         await invalidate();
@@ -537,6 +603,7 @@ export function useAddMedia(inspectionId: string) {
 }
 
 export function useRemoveMedia(inspectionId: string) {
+  const queryClient = useQueryClient();
   const invalidate = useInvalidateInspection(inspectionId);
   return useMutation({
     mutationKey: [...REMOVE_MEDIA_KEY, inspectionId],
@@ -545,7 +612,7 @@ export function useRemoveMedia(inspectionId: string) {
       await removeInspectionFiles(withThumbPaths([path])).catch(() => undefined);
     },
     meta: { silent: true },
-    onError: showEditError,
+    onError: (error) => showEditError(queryClient, inspectionId, error),
     onSettled: invalidate,
   });
 }
@@ -683,6 +750,11 @@ export function useCheckBeforeSending(inspectionId: string) {
     mutationFn: (seen: Seen) => checkBeforeSending(queryClient, inspectionId, seen),
     networkMode: 'always',
     meta: { silent: true },
+    onSuccess: (check) => {
+      if (check.status === 'unread') {
+        void invalidate();
+      }
+    },
     onError: invalidate,
   });
 }

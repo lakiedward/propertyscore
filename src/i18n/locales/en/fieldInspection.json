@@ -201,5 +201,10 @@
   "unavailable": {
     "title": "This inspection is no longer available",
     "text": "It is no longer assigned to you or can no longer be opened."
+  },
+  "gone": {
+    "title": "This inspection is no longer yours.",
+    "lost": "Your latest changes were not saved.",
+    "closed": "You can no longer change anything here."
   }
 }

@@ -206,5 +206,10 @@
   "unavailable": {
     "title": "Dosarul nu mai e disponibil",
     "text": "Inspecția nu îți mai este alocată sau nu mai poate fi deschisă."
+  },
+  "gone": {
+    "title": "Inspecția nu mai e la tine.",
+    "lost": "Ultimele schimbări nu s-au salvat.",
+    "closed": "Nu mai poți schimba nimic aici."
   }
 }

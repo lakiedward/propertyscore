@@ -20,6 +20,7 @@ import {
 } from '../field-inspection.utils';
 import { CategorySection } from './category-section';
 import { ConsentStep } from './consent-step';
+import { GoneState } from './gone-state';
 import { ReviewRequest } from './review-request';
 import { ScoreAside } from './score-aside';
 import { SectionNav } from './section-nav';
@@ -46,14 +47,22 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
   const workspace: Workspace = { ...state, ...content };
   const { inspection, consent } = workspace;
   const isSigned = consent !== null;
+  const { data: access } = useQuery(fieldInspectionQueries.access(inspectionId));
+  const { data: unsavedAnswers } = useQuery(fieldInspectionQueries.unsavedAnswers(inspectionId));
+  const { isGone } = access;
+  const hasLostChanges =
+    access.hasLostChanges ||
+    Object.values(unsavedAnswers).some(
+      (entry) => entry !== undefined && (entry.hasFailed || entry.isChangedElsewhere),
+    );
   const progress = useQuery({
     ...fieldInspectionQueries.progress(inspectionId),
     enabled: isSigned,
   });
   const language = i18n.language;
   const groups = groupQuestionsByCategory(workspace.categories, workspace.questions);
-  const isRequested = inspection.review_status === 'changes_requested';
-  const currentNotes = splitReviewNotes(workspace.reviewNotes, groups).current;
+  const isRequested = !isGone && inspection.review_status === 'changes_requested';
+  const currentNotes = isGone ? [] : splitReviewNotes(workspace.reviewNotes, groups).current;
   const [seenRequestAt, setSeenRequestAt] = useState(
     isRequested ? inspection.changes_requested_at : null,
   );
@@ -69,8 +78,8 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
     setSeenRequestAt(inspection.changes_requested_at);
     setHasUnreadRequest(true);
   }
-  const isWithdrawn = !isRequested && seenRequestAt !== null && !isResubmitted;
-  if (isWithdrawn && isSendPressed) {
+  const isWithdrawn = !isGone && !isRequested && seenRequestAt !== null && !isResubmitted;
+  if ((isWithdrawn || isGone) && isSendPressed) {
     setIsSendPressed(false);
   }
   const withdrawnMessage = isWithdrawn ? t('withdrawn.text') : null;
@@ -94,7 +103,8 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
   const section = !isSigned ? CONSENT_SECTION : (search.section ?? openedSection ?? defaultSection);
   const groupIndex = groups.findIndex((group) => group.category.key === section);
   const group = groups[groupIndex];
-  const isReadOnly = isSigned && !isWorkspaceEditable(inspection);
+  const isEditable = !isGone && isWorkspaceEditable(inspection);
+  const isReadOnly = isSigned && !isGone && !isEditable;
   const facts = [
     t('workspace.area', { area: formatNumber(inspection.area_m2) }),
     inspection.floor !== null && inspection.building_floors !== null
@@ -145,12 +155,14 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
           />
         </div>
         <div className="@container min-w-0">
+          {isGone ? <GoneState hasLostChanges={hasLostChanges} /> : null}
           {isReadOnly ? <SubmittedState inspection={inspection} isWithdrawn={isWithdrawn} /> : null}
           {section === CONSENT_SECTION || !group ? (
             <ConsentStep
               key={agreementVersionId}
               workspace={workspace}
               firstSection={defaultSection}
+              isGone={isGone}
             />
           ) : (
             <CategorySection
@@ -164,6 +176,7 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
                 (item) => item.category_id === group.category.id,
               )}
               language={language}
+              isEditable={isEditable}
             />
           )}
         </div>
@@ -177,6 +190,7 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
             void progress.refetch();
           }}
           language={language}
+          isGone={isGone}
           isSendPressed={isSendPressed}
           onSendPressedChange={setIsSendPressed}
           onShowRequest={
