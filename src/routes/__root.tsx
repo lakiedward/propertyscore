@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { createRootRouteWithContext, HeadContent, Outlet } from '@tanstack/react-router';
 import type { AuthState } from '@/features/auth';
+import { OrderMessages } from '@/features/smart-check';
 import { pageTitle } from '@/i18n/page-title';
 
 export type RouterContext = {
@@ -18,6 +19,7 @@ function RootLayout() {
     <>
       <HeadContent />
       <Outlet />
+      <OrderMessages />
     </>
   );
 }

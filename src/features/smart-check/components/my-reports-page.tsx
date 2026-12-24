@@ -6,6 +6,7 @@ import { LoadMoreButton } from '@/components/layout/load-more-button';
 import { PanelPageHeader } from '@/components/layout/panel-page-header';
 import { Button } from '@/components/ui/button';
 import { smartCheckQueries } from '../api/smart-check.queries';
+import { useOrderScreen } from '../hooks/use-order-screen';
 import { MyReportCard } from './my-report-card';
 
 const authenticatedRoute = getRouteApi('/_authenticated');
@@ -13,6 +14,7 @@ const authenticatedRoute = getRouteApi('/_authenticated');
 export function MyReportsPage() {
   const { t } = useTranslation(['smartCheck', 'common']);
   const { user } = authenticatedRoute.useRouteContext();
+  useOrderScreen('reports');
   const reports = useSuspenseInfiniteQuery(smartCheckQueries.myReports(user.id));
   const items = reports.data.pages.flatMap((page) => page.items);
   const total = reports.data.pages[0]?.total ?? 0;

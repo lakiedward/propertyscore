@@ -18,8 +18,9 @@ import type { CheckAccess } from '../check.utils';
 import type { CheckDetailsSearch, CheckOrder } from '../smart-check.schemas';
 import type { CoverageRefusal } from '../api/smart-check.api';
 import { useCoverageMessage } from '../hooks/use-coverage-message';
+import { useOrderAttempt } from '../hooks/use-order-attempt';
 import { useSubmitLock } from '../hooks/use-submit-lock';
-import { closeOrder } from '../order-request';
+import { receiveReport } from '../order-request';
 import { CheckOrderSummary } from './check-order-summary';
 import { CheckSummaryBar } from './check-summary-bar';
 import { cn } from '@/lib/utils';
@@ -133,6 +134,7 @@ function SignedInPayment({ access, order, onChangeAddress, onCreated }: SignedIn
   const coverageMessage = useCoverageMessage();
   const createReport = useCreateOnlineReport();
   const submitOnce = useSubmitLock();
+  const startAttempt = useOrderAttempt();
   const reason = isAppError(createReport.error) ? createReport.error.reason : undefined;
   const coverageReason = reason === undefined ? undefined : COVERAGE_REASONS.get(reason);
 
@@ -187,13 +189,17 @@ function SignedInPayment({ access, order, onChangeAddress, onCreated }: SignedIn
         aria-busy={createReport.isPending}
         onClick={() => {
           submitOnce((unlock) => {
-            createReport.mutate(order, {
-              onSuccess: (reportId) => {
-                closeOrder(order);
-                onCreated(reportId);
+            const attempt = startAttempt(order);
+            createReport.mutate(
+              { attempt, order },
+              {
+                onSuccess: (reportId) => {
+                  receiveReport(attempt, reportId);
+                  onCreated(reportId);
+                },
+                onError: unlock,
               },
-              onError: unlock,
-            });
+            );
           });
         }}
         className="self-stretch w480:self-start"

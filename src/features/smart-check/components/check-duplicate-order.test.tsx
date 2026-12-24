@@ -1,11 +1,13 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { toast } from 'sonner';
 import { http, HttpResponse } from 'msw';
 import { z } from 'zod';
+import { Toaster } from '@/components/ui/sonner';
 import { translateError } from '@/i18n/error-message';
 import ro from '@/i18n/locales/ro/smartCheck.json';
 import { AppError } from '@/lib/errors';
 import { signedInAs, TEST_USER_ID } from '@/test/factories/auth';
-import { buildCheckOrder } from '@/test/factories/smart-check-report';
+import { buildCheckOrder, buildReportRow } from '@/test/factories/smart-check-report';
 import { SEEDED_REPORT } from '@/test/msw/handlers/smart-check';
 import { server } from '@/test/msw/server';
 import { supabaseUrl } from '@/test/msw/supabase-url';
@@ -41,7 +43,84 @@ function recordOrders(answers: (() => Response | Promise<Response>)[]) {
   return requestIds;
 }
 
+function heldAnswer() {
+  let answer: () => void = () => undefined;
+  const pending = new Promise<Response>((resolve) => {
+    answer = () => {
+      resolve(HttpResponse.json(SEEDED_REPORT.id));
+    };
+  });
+  return { pending, answer };
+}
+
+function serveReport(status: 'generating' | 'failed' | 'ready') {
+  server.use(
+    http.get(supabaseUrl('/rest/v1/online_reports'), () =>
+      HttpResponse.json([{ ...buildReportRow({ status }), id: SEEDED_REPORT.id }]),
+    ),
+  );
+}
+
 describe('ordering a report', () => {
+  afterEach(() => {
+    toast.dismiss();
+  });
+
+  it('tells a buyer who left the step that the order went through', async () => {
+    const { pending, answer } = heldAnswer();
+    recordOrders([() => pending]);
+    render(<Toaster />);
+    const { user, router, button } = await openPayment('Strada Plecat 1, Timișoara');
+
+    await user.click(button);
+    await user.click(screen.getByRole('button', { name: ro.check.bar.back }));
+    await screen.findByRole('button', { name: ro.check.bar.continueTo.payment });
+    answer();
+
+    expect(await screen.findByText(ro.check.ordered.message)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: ro.check.ordered.action }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/account/reports');
+    });
+    await waitFor(() => {
+      expect(screen.queryByText(ro.check.ordered.message)).not.toBeInTheDocument();
+    });
+  });
+
+  it.each(['generating', 'failed'] as const)(
+    'explains a repeated order on the waiting screen unless it failed (%s)',
+    async (status) => {
+      const { pending, answer } = heldAnswer();
+      const requestIds = recordOrders([() => pending]);
+      serveReport(status);
+      const { user, queryClient, button } = await openPayment(
+        `Strada Repetat ${status}, Timișoara`,
+      );
+
+      await user.click(button);
+      await waitFor(() => {
+        expect(requestIds).toHaveLength(1);
+      });
+      await user.click(screen.getByRole('button', { name: ro.check.bar.back }));
+      await user.click(
+        await screen.findByRole('button', { name: ro.check.bar.continueTo.payment }),
+      );
+      const next = await screen.findByRole('button', { name: ro.check.payment.generate });
+      answer();
+      await waitFor(() => {
+        expect(queryClient.isMutating()).toBe(0);
+      });
+      await user.click(next);
+
+      if (status === 'failed') {
+        expect(await screen.findByText(ro.check.done.failedTitle)).toBeVisible();
+        expect(screen.queryByText(ro.check.done.alreadyOrdered)).not.toBeInTheDocument();
+      } else {
+        expect(await screen.findByText(ro.check.done.alreadyOrdered)).toBeVisible();
+      }
+    },
+  );
+
   it('sends one order for two clicks without a pause', async () => {
     const requestIds = recordOrders([]);
     const { router, button } = await openPayment('Strada Dublu Clic 1, Timișoara');

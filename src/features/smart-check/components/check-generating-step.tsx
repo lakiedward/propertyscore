@@ -1,12 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate } from '@tanstack/react-router';
-import { CircleAlertIcon, ClockIcon, LoaderCircleIcon, MailIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { CircleAlertIcon, ClockIcon, InfoIcon, LoaderCircleIcon, MailIcon } from 'lucide-react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { smartCheckQueries } from '../api/smart-check.queries';
+import { useOrderScreen } from '../hooks/use-order-screen';
+import {
+  getRepeatedReport,
+  moveRepeatedNoticeToReport,
+  subscribeToRepeatedReport,
+} from '../order-request';
 import type { CheckOrder } from '../smart-check.schemas';
 
 const MINUTE_MS = 60 * 1000;
@@ -62,12 +69,20 @@ export function CheckGeneratingStep({ reportId, order }: CheckGeneratingStepProp
   const isRetrying = report.data?.is_retrying === true;
   const { refetch } = report;
   const isStopped = waitPhase === 'stopped';
+  const isReady = status === 'ready';
+  const isRepeated =
+    useSyncExternalStore(subscribeToRepeatedReport, getRepeatedReport) === reportId;
+  useOrderScreen('generating', reportId);
+
+  useEffect(() => {
+    if (isReady && isRepeated) moveRepeatedNoticeToReport(reportId);
+  }, [isReady, isRepeated, reportId]);
 
   useEffect(() => {
     if (isStopped) void refetch();
   }, [isStopped, refetch]);
 
-  if (status === 'ready') {
+  if (isReady) {
     return <Navigate to="/check/result/$reportId" params={{ reportId }} replace />;
   }
 
@@ -101,6 +116,14 @@ export function CheckGeneratingStep({ reportId, order }: CheckGeneratingStepProp
         <h2 id="check-done-title" className="text-h3 font-extrabold">
           {isFailed ? t('check.done.failedTitle') : t('check.done.title')}
         </h2>
+        {isRepeated && !isFailed ? (
+          <Alert tone="info" role="note" className="max-w-copy">
+            <InfoIcon aria-hidden />
+            <AlertDescription className="text-foreground">
+              {t('check.done.alreadyOrdered')}
+            </AlertDescription>
+          </Alert>
+        ) : null}
         <p className="max-w-copy text-body text-muted-foreground">
           {isFailed
             ? t('check.done.failedDescription')

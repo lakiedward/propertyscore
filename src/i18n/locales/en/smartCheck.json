@@ -156,7 +156,12 @@
       "total": "Total",
       "vat": "VAT included."
     },
+    "ordered": {
+      "message": "Your report has been ordered. You will find it in your account, under “Reports”.",
+      "action": "See my reports"
+    },
     "done": {
+      "alreadyOrdered": "You have already ordered this report. We did not place a new order.",
       "title": "Preparing the report",
       "description": "We are calculating the scores for {{address}}. It usually takes 2–3 minutes, sometimes up to 15. The page updates by itself.",
       "stoppedDescription": "The report for {{address}} is still being prepared.",

@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/layout/empty-state';
 import { Button } from '@/components/ui/button';
 import { smartCheckQueries } from '../../api/smart-check.queries';
 import type { ReportTab } from '../../report-chapter-meta';
+import { useOrderScreen } from '../../hooks/use-order-screen';
 import { isReadyReport } from '../../report.utils';
 import { ReportChapterNav } from './report-chapter-nav';
 import { ReportChapters } from './report-chapters';
@@ -25,6 +26,7 @@ export function ReportPage({ reportId, shareToken }: ReportPageProps) {
   const { chapter = 'summary' } = route.useSearch();
   const navigate = route.useNavigate();
   const navRef = useRef<HTMLDivElement>(null);
+  useOrderScreen('report', reportId);
   const { data: report } = useSuspenseQuery(
     shareToken === undefined
       ? smartCheckQueries.report(reportId)

@@ -18,7 +18,7 @@ import {
   requestSavedWalkRoute,
   revokeShareLink,
 } from './smart-check.api';
-import { sendOrderOnce } from '../order-request';
+import { sendOrder, type OrderAttempt } from '../order-request';
 import type { CheckOrder } from '../smart-check.schemas';
 
 const GENERATING_REFRESH_MS = 5_000;
@@ -96,8 +96,8 @@ export function useCheckOnlineCoverage() {
 export function useCreateOnlineReport() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (order: CheckOrder) =>
-      sendOrderOnce(order, (requestId) => createOnlineReport(order, requestId)),
+    mutationFn: ({ attempt, order }: { attempt: OrderAttempt; order: CheckOrder }) =>
+      sendOrder(attempt, (requestId) => createOnlineReport(order, requestId)),
     meta: { silent: true },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: smartCheckQueries.reports() }),
   });

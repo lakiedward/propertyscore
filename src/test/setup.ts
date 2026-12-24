@@ -53,6 +53,7 @@ beforeAll(() => {
   Element.prototype.scrollTo = vi.fn();
   Element.prototype.hasPointerCapture = vi.fn(() => false);
   Element.prototype.releasePointerCapture = vi.fn();
+  Element.prototype.setPointerCapture = vi.fn();
   window.scrollTo = vi.fn();
   server.listen({ onUnhandledRequest: 'error' });
 });

@@ -45,6 +45,10 @@ function Toaster(props: ToasterProps) {
           title: 'text-label text-foreground',
           description: 'text-small leading-compact text-muted-foreground',
           actionButton: cn(buttonVariants({ size: 'sm' }), 'shrink-0 self-center'),
+          closeButton: cn(
+            buttonVariants({ variant: 'ghost', size: 'icon-xs' }),
+            'order-last shrink-0 text-muted-foreground',
+          ),
           cancelButton: cn(
             buttonVariants({ variant: 'outline', size: 'sm' }),
             'shrink-0 self-center',
