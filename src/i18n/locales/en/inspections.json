@@ -67,7 +67,7 @@
       "priceLabel": "Fixed price",
       "priceNote": "all included · VAT included",
       "duration": "1–2 hours at your home",
-      "reschedule": "Reschedule for free up to 24 h before",
+      "reschedule": "One free move, 24 h before",
       "imageAlt": "PropertyScore inspector checking a window"
     },
     "steps": {
@@ -88,7 +88,7 @@
     "help": {
       "requester": "It tells us where to send the confirmations and the book.",
       "home": "The address, the pin on the map and a few details about the home.",
-      "date": "The visit takes 1–2 hours. You can reschedule for free up to 24 hours before.",
+      "date": "The visit takes 1–2 hours. You can move it once, at least 24 hours before.",
       "access": "Tell us who lets the inspector in.",
       "payment": "The booking appears in your account as soon as you send it."
     },
@@ -194,7 +194,7 @@
       "until": "until {{time}}",
       "busy": "taken",
       "picked": "{{day}} · {{from}}–{{to}}",
-      "pickedNote": "The visit takes 1–2 hours · free rescheduling up to 24 hours before",
+      "pickedNote": "The visit takes 1–2 hours",
       "taken": {
         "title": "The chosen time was just booked, choose another",
         "text": "We kept the day. The times still free are below."
@@ -202,7 +202,9 @@
       "noSlots": {
         "title": "No free times left",
         "text": "The inspectors in {{city}} are booked for the next 90 days. Come back in a few days."
-      }
+      },
+      "lateVisit": "The visit starts in less than 24 hours, so you will not be able to move it. You can cancel it free of charge until the start time.",
+      "current": "current time"
     },
     "access": {
       "openerLabel": "Who opens the door",
@@ -256,7 +258,7 @@
         }
       },
       "terms": "I agree to the Terms and the Privacy Policy.",
-      "termsNote": "Cancelling is free up to 24 hours before.",
+      "termsNote": "You can cancel free of charge until the start time and move the visit once, at least 24 hours before.",
       "notActive": "Online payment is not active yet: the booking is saved now, without payment.",
       "submit": "Book the inspection",
       "booking": "Booking…",
@@ -381,17 +383,28 @@
       "back": "Back to the details",
       "confirm": "Confirm the new time",
       "pending": "Rescheduling…",
-      "done": "The booking was moved."
+      "done": "The booking was moved.",
+      "limit": "You can move the visit once, until {{time}} on {{day}}, {{date}} (Romanian time).",
+      "confirmNote": "You can move the visit only once. After you confirm, you cannot move it again, but you can cancel it free of charge until the start time.",
+      "notMoved": "The visit was not moved. Try again.",
+      "unknown": "We do not know if the visit was moved. Check again when you have signal.",
+      "movedElsewhere": "The visit now has a different time: {{date}}.",
+      "cancelledElsewhere": "The visit has been cancelled in the meantime."
     },
     "cancel": {
       "open": "Cancel",
       "title": "Cancel the inspection on {{date}}?",
-      "text": "You have not paid anything, so there is nothing to refund. The time is freed for other clients.",
+      "text": "The time is freed for other clients.",
       "confirm": "Cancel the inspection",
       "pending": "Cancelling…",
       "keep": "Keep the booking",
-      "done": "The inspection was cancelled."
-    }
+      "done": "The inspection was cancelled.",
+      "notCancelled": "The visit was not cancelled. Try again.",
+      "unknown": "We do not know if the visit was cancelled. Check again when you have signal."
+    },
+    "started": "The inspection has already started, so you can no longer cancel it from your account.",
+    "checkAgain": "Check again",
+    "checking": "Checking…"
   },
   "schedule": {
     "description": "Physical inspections: assign inspectors and follow the calendar.",

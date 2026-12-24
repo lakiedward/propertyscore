@@ -34,6 +34,7 @@ import type { BookingAccess, BookingHome } from '../booking.schemas';
 import { paymentFormSchema, type PaymentFormValues } from '../booking.schemas';
 import { useBookingStore, type BookingStep, type HomeChoice } from '../booking.store';
 import { useBookingText } from '../hooks/use-booking-text';
+import { LateVisitNote } from './late-visit-note';
 import type { PaymentMethod } from '../inspection.types';
 import { cn } from '@/lib/utils';
 
@@ -249,6 +250,7 @@ export function BookingStepReview({
             </Field>
           )}
         />
+        <LateVisitNote startsAt={startsAt} />
         {book.isError && errorReason !== 'slot_taken' ? (
           <Alert tone="error">
             <AlertDescription>{errorMessage(book.error)}</AlertDescription>

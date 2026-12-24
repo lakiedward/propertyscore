@@ -13,6 +13,7 @@ type RescheduleSectionProps = {
   cityId: string;
   cityName: string;
   inspectorName: string | null;
+  currentStartsAt?: string;
   asAdmin?: boolean;
   onDone: () => void;
 };
@@ -22,6 +23,7 @@ export function RescheduleSection({
   cityId,
   cityName,
   inspectorName,
+  currentStartsAt,
   asAdmin = false,
   onDone,
 }: RescheduleSectionProps) {
@@ -47,6 +49,7 @@ export function RescheduleSection({
         cityId={cityId}
         cityName={cityName}
         startsAt={startsAt}
+        currentStartsAt={currentStartsAt}
         isStartTaken={isTaken}
         onPick={(value) => {
           setStartsAt(value);

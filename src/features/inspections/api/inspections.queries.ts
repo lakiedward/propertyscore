@@ -1,11 +1,6 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AgendaRange } from '../inspection.types';
-import {
-  cancelInspection,
-  listInspectionHistory,
-  listMyInspections,
-  rescheduleInspection,
-} from './appointments.api';
+import { listInspectionHistory, listMyInspections, rescheduleInspection } from './appointments.api';
 import {
   bookInspection,
   getBookedInspection,
@@ -58,7 +53,7 @@ export const inspectionQueries = {
   mine: (userId: string) =>
     queryOptions({
       queryKey: [...inspectionQueries.mineAll(), userId],
-      queryFn: listMyInspections,
+      queryFn: () => listMyInspections(),
     }),
   historyAll: () => [...inspectionQueries.all(), 'history'] as const,
   history: (inspectionId: string) =>
@@ -110,7 +105,7 @@ export const inspectionQueries = {
     }),
 };
 
-function useInvalidateBookingChanges() {
+export function useInvalidateBookingChanges() {
   const queryClient = useQueryClient();
   return () =>
     Promise.all(
@@ -140,14 +135,6 @@ export function useRescheduleInspection() {
     mutationFn: rescheduleInspection,
     meta: { silent: true },
     onSettled: invalidate,
-  });
-}
-
-export function useCancelInspection() {
-  const invalidate = useInvalidateBookingChanges();
-  return useMutation({
-    mutationFn: cancelInspection,
-    onSuccess: invalidate,
   });
 }
 

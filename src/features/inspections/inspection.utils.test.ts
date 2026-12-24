@@ -1,9 +1,11 @@
+import type { MyInspection } from '@/features/inspections';
 import { buildAgendaInspection } from '@/test/factories/agenda-inspection';
 import { bucharestDay } from '@/lib/bucharest-time';
 import { bucharestDate } from '@/test/bucharest-date';
+import { buildMyInspection } from '@/test/factories/my-inspection';
 import {
   agendaDayBounds,
-  canChangeAppointment,
+  appointmentOptions,
   sortAppointments,
   agendaRange,
   directionsUrl,
@@ -92,10 +94,73 @@ describe('appointment helpers', () => {
     ]);
   });
 
-  it('allows changes only to future bookings that are not done or cancelled', () => {
-    expect(canChangeAppointment(row('inspector_assigned', 22), now)).toBe(true);
-    expect(canChangeAppointment(row('scheduled', 19), now)).toBe(false);
-    expect(canChangeAppointment(row('cancelled', 22), now)).toBe(false);
+  describe('what the client can change', () => {
+    const until = '2026-11-20T09:00:00.000Z';
+    const at = (offset: number) => new Date(new Date(until).getTime() + offset);
+    const visit = (overrides: Partial<MyInspection> = {}) =>
+      buildMyInspection({
+        starts_at: '2026-11-21T09:00:00.000Z',
+        reschedule_until: until,
+        ...overrides,
+      });
+    const readBefore = at(-60_000).getTime();
+
+    it('keeps the move up to the exact limit and drops it right after', () => {
+      expect(appointmentOptions(visit(), at(0), readBefore)).toEqual({
+        canReschedule: true,
+        canCancel: true,
+        notice: null,
+      });
+      expect(appointmentOptions(visit(), at(1), readBefore)).toEqual({
+        canReschedule: false,
+        canCancel: true,
+        notice: 'tooLate',
+      });
+    });
+
+    it('trusts what the server said after the limit, even with a wrong phone clock', () => {
+      expect(appointmentOptions(visit(), at(120_000), at(60_000).getTime()).canReschedule).toBe(
+        true,
+      );
+    });
+
+    it.each([
+      ['reschedule_already_used', 'alreadyMoved'],
+      ['reschedule_too_late', 'tooLate'],
+    ])('explains %s and keeps the cancellation', (reason, notice) => {
+      const row = visit({
+        can_reschedule: false,
+        reschedule_until: null,
+        reschedule_blocked_by: reason,
+      });
+      expect(appointmentOptions(row, at(0), readBefore)).toEqual({
+        canReschedule: false,
+        canCancel: true,
+        notice,
+      });
+    });
+
+    it('closes the booking at its start time', () => {
+      const start = new Date('2026-11-21T09:00:00.001Z');
+      expect(appointmentOptions(visit(), start, readBefore)).toEqual({
+        canReschedule: false,
+        canCancel: false,
+        notice: 'locked',
+      });
+    });
+
+    it.each([
+      ['in_progress', 'started'],
+      ['completed', 'done'],
+      ['book_ready', 'done'],
+      ['cancelled', null],
+    ] as const)('allows nothing when it is %s', (status, notice) => {
+      expect(appointmentOptions(visit({ status }), at(0), readBefore)).toEqual({
+        canReschedule: false,
+        canCancel: false,
+        notice,
+      });
+    });
   });
 
   it('finds the inspection city that covers a pin', () => {

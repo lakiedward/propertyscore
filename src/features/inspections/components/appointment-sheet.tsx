@@ -12,6 +12,7 @@ type AppointmentSheetProps = {
   title: string;
   description: string;
   onClose: () => void;
+  isBusy?: boolean;
   className?: string;
   children: ReactNode;
 };
@@ -20,6 +21,7 @@ export function AppointmentSheet({
   title,
   description,
   onClose,
+  isBusy = false,
   className,
   children,
 }: AppointmentSheetProps) {
@@ -27,7 +29,7 @@ export function AppointmentSheet({
     <Sheet
       open
       onOpenChange={(isOpen) => {
-        if (!isOpen) {
+        if (!isOpen && !isBusy) {
           onClose();
         }
       }}

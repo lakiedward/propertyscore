@@ -67,7 +67,7 @@
       "priceLabel": "Preț fix",
       "priceNote": "totul inclus · TVA inclus",
       "duration": "1–2 ore la tine acasă",
-      "reschedule": "Reprogramezi gratuit cu 24 h înainte",
+      "reschedule": "O mutare gratuită, cu 24 h înainte",
       "imageAlt": "Inspector PropertyScore verificând o fereastră"
     },
     "steps": {
@@ -88,7 +88,7 @@
     "help": {
       "requester": "Ne ajută să știm cui trimitem confirmările și book-ul.",
       "home": "Adresa, pinul pe hartă și câteva date despre locuință.",
-      "date": "Vizita durează 1–2 ore. Poți reprograma gratuit cu 24 de ore înainte.",
+      "date": "Vizita durează 1–2 ore. O poți muta o singură dată, cu cel puțin 24 de ore înainte.",
       "access": "Spune-ne cine îl primește pe inspector.",
       "payment": "Programarea apare în contul tău imediat după ce o trimiți."
     },
@@ -198,7 +198,7 @@
       "until": "până la {{time}}",
       "busy": "ocupat",
       "picked": "{{day}} · {{from}}–{{to}}",
-      "pickedNote": "Vizita durează 1–2 ore · reprogramare gratuită până cu 24 de ore înainte",
+      "pickedNote": "Vizita durează 1–2 ore",
       "taken": {
         "title": "Ora aleasă tocmai a fost rezervată, alege alta",
         "text": "Am păstrat ziua. Orele încă libere sunt mai jos."
@@ -206,7 +206,9 @@
       "noSlots": {
         "title": "Nu mai avem ore libere",
         "text": "Inspectorii din {{city}} sunt ocupați în următoarele 90 de zile. Revino în câteva zile."
-      }
+      },
+      "lateVisit": "Vizita începe în mai puțin de 24 de ore, așa că nu o vei mai putea muta. O poți anula gratuit până la ora de început.",
+      "current": "ora actuală"
     },
     "access": {
       "openerLabel": "Cine deschide ușa",
@@ -260,7 +262,7 @@
         }
       },
       "terms": "Sunt de acord cu Termenii și Politica de confidențialitate.",
-      "termsNote": "Anularea e gratuită cu cel puțin 24 de ore înainte.",
+      "termsNote": "Poți anula gratuit până la ora de început și poți muta vizita o singură dată, cu cel puțin 24 de ore înainte.",
       "notActive": "Plata online nu este încă activă: programarea se salvează acum, fără plată.",
       "submit": "Programează inspecția",
       "booking": "Se programează…",
@@ -385,17 +387,28 @@
       "back": "Înapoi la detalii",
       "confirm": "Confirmă noua oră",
       "pending": "Se reprogramează…",
-      "done": "Programarea a fost mutată."
+      "done": "Programarea a fost mutată.",
+      "limit": "Poți muta vizita o singură dată, până {{day}}, {{date}}, la {{time}} (ora României).",
+      "confirmNote": "Poți muta vizita o singură dată. După ce confirmi, nu o mai poți muta, dar o poți anula gratuit până la ora de început.",
+      "notMoved": "Vizita nu s-a mutat. Încearcă din nou.",
+      "unknown": "Nu știm dacă vizita s-a mutat. Verifică din nou când ai semnal.",
+      "movedElsewhere": "Vizita are acum altă oră: {{date}}.",
+      "cancelledElsewhere": "Vizita a fost anulată între timp."
     },
     "cancel": {
       "open": "Anulează",
       "title": "Anulezi inspecția din {{date}}?",
-      "text": "Nu ai plătit nimic, deci nu e nimic de rambursat. Ora se eliberează pentru alți clienți.",
+      "text": "Ora se eliberează pentru alți clienți.",
       "confirm": "Anulează inspecția",
       "pending": "Se anulează…",
       "keep": "Păstrează programarea",
-      "done": "Inspecția a fost anulată."
-    }
+      "done": "Inspecția a fost anulată.",
+      "notCancelled": "Vizita nu s-a anulat. Încearcă din nou.",
+      "unknown": "Nu știm dacă vizita s-a anulat. Verifică din nou când ai semnal."
+    },
+    "started": "Inspecția a început deja, așa că nu o mai poți anula din cont.",
+    "checkAgain": "Verifică din nou",
+    "checking": "Se verifică…"
   },
   "schedule": {
     "description": "Inspecțiile fizice: alocă inspectorii și urmărește calendarul.",

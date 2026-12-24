@@ -10,6 +10,7 @@ import type {
   AgendaInspection,
   AgendaRange,
   BookableProperty,
+  MyInspection,
   InspectionCity,
 } from './inspection.types';
 import { ACCESS_TAGS } from './inspection.types';
@@ -167,11 +168,62 @@ export function sortAppointments<Row extends { starts_at: string; status: string
   return [...upcoming, ...past];
 }
 
-export function canChangeAppointment(row: { status: string; starts_at: string }, now: Date) {
-  return (
-    (row.status === 'scheduled' || row.status === 'inspector_assigned') &&
-    new Date(row.starts_at).getTime() > now.getTime()
-  );
+export type AppointmentNotice = 'alreadyMoved' | 'tooLate' | 'started' | 'locked' | 'done';
+
+export type AppointmentOptions = {
+  canReschedule: boolean;
+  canCancel: boolean;
+  notice: AppointmentNotice | null;
+};
+
+export function appointmentOptions(
+  row: Pick<
+    MyInspection,
+    | 'status'
+    | 'starts_at'
+    | 'can_cancel'
+    | 'can_reschedule'
+    | 'reschedule_until'
+    | 'reschedule_blocked_by'
+  >,
+  now: Date,
+  readAt: number,
+): AppointmentOptions {
+  const hasPassedSinceRead = (moment: string) => {
+    const time = new Date(moment).getTime();
+    return time > readAt && time < now.getTime();
+  };
+  const closed = (notice: AppointmentNotice | null) => ({
+    canReschedule: false,
+    canCancel: false,
+    notice,
+  });
+  if (row.status === 'cancelled') {
+    return closed(null);
+  }
+  if (row.status === 'in_progress') {
+    return closed('started');
+  }
+  if (row.status === 'completed' || row.status === 'book_ready') {
+    return closed('done');
+  }
+  if (!row.can_cancel || hasPassedSinceRead(row.starts_at)) {
+    return closed('locked');
+  }
+  const isPastLimit = row.reschedule_until !== null && hasPassedSinceRead(row.reschedule_until);
+  if (row.can_reschedule && !isPastLimit) {
+    return { canReschedule: true, canCancel: true, notice: null };
+  }
+  return {
+    canReschedule: false,
+    canCancel: true,
+    notice:
+      row.reschedule_blocked_by === 'reschedule_already_used'
+        ? 'alreadyMoved'
+        : isPastLimit || row.reschedule_blocked_by === 'reschedule_too_late'
+          ? 'tooLate'
+          : null,
+  };
 }
 
 export function currentInspectionOf(

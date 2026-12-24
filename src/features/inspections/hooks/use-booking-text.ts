@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { formatDate, formatNumber } from '@/i18n/format';
+import { formatBucharestDate, formatNumber } from '@/i18n/format';
 import type { BookingAccess, BookingHome } from '../booking.schemas';
 import type { PropertyType } from '../inspection.types';
 import { knownAccessTags } from '../inspection.utils';
@@ -71,9 +71,9 @@ export function useBookingText() {
       }).join(FACT_SEPARATOR),
     date: (startsAt: string) =>
       t('booking.review.dateValue', {
-        day: formatDate(startsAt, { weekday: 'long', day: 'numeric', month: 'short' }),
-        from: formatDate(startsAt, TIME),
-        to: formatDate(visitEnd(startsAt), TIME),
+        day: formatBucharestDate(startsAt, { weekday: 'long', day: 'numeric', month: 'short' }),
+        from: formatBucharestDate(startsAt, TIME),
+        to: formatBucharestDate(visitEnd(startsAt), TIME),
       }),
     opener: (access: BookingAccess, accountName: string, accountPhone: string | undefined) =>
       access.mode === 'self'
