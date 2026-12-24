@@ -18,6 +18,7 @@ import {
   PHOTO_THUMB_MAX_EDGE,
   type InspectionAnswer,
   type InspectionMediaKind,
+  type LostChanges,
   type Progress,
   type SendCheck,
   type SendResult,
@@ -28,6 +29,7 @@ import {
 } from '../field-inspection.types';
 import { isSameShownScore } from '../field-inspection.utils';
 import {
+  getOpenRequest,
   getProgress,
   getWorkspace,
   getWorkspaceContent,
@@ -50,6 +52,8 @@ import {
 } from './field-inspection.storage';
 
 const FILE_URL_STALE_MS = 1_800_000;
+
+const REQUEST_READ_TIMEOUT_MS = 15_000;
 
 const SAVE_ANSWER_KEY = ['field-inspection', 'save-answer'] as const;
 
@@ -87,6 +91,14 @@ export const fieldInspectionQueries = {
     queryOptions({
       queryKey: [...fieldInspectionQueries.all(), 'unsaved-answers', inspectionId],
       queryFn: (): UnsavedAnswers => ({}),
+      initialData: {},
+      staleTime: 'static',
+      gcTime: Infinity,
+    }),
+  lostChanges: (inspectionId: string) =>
+    queryOptions({
+      queryKey: [...fieldInspectionQueries.all(), 'lost-changes', inspectionId],
+      queryFn: (): LostChanges => ({}),
       initialData: {},
       staleTime: 'static',
       gcTime: Infinity,
@@ -148,20 +160,44 @@ function updateUnsavedAnswers(
   );
 }
 
+function updateLostChanges(
+  queryClient: QueryClient,
+  inspectionId: string,
+  update: (current: LostChanges) => LostChanges,
+) {
+  queryClient.setQueryData(
+    fieldInspectionQueries.lostChanges(inspectionId).queryKey,
+    (current: LostChanges | undefined) => update(current ?? {}),
+  );
+}
+
 function dropAnswersOfEarlierRequests(queryClient: QueryClient, inspection: WorkspaceInspection) {
   if (inspection.review_status !== 'changes_requested') {
     return;
   }
-  updateUnsavedAnswers(queryClient, inspection.id, (current) => {
-    const entries = Object.entries(current);
-    const kept = entries.filter(
-      ([, entry]) => entry?.requestedAt === inspection.changes_requested_at,
-    );
-    return kept.length === entries.length ? current : Object.fromEntries(kept);
-  });
+  const { queryKey } = fieldInspectionQueries.unsavedAnswers(inspection.id);
+  const dropped = Object.entries(queryClient.getQueryData(queryKey) ?? {}).flatMap(
+    ([questionId, entry]) =>
+      entry && entry.requestedAt !== inspection.changes_requested_at
+        ? [[questionId, entry.changeId] as const]
+        : [],
+  );
+  if (dropped.length === 0) {
+    return;
+  }
+  updateUnsavedAnswers(queryClient, inspection.id, (current) =>
+    dropped.reduce((kept, [questionId]) => withoutQuestion(kept, questionId), current),
+  );
+  updateLostChanges(queryClient, inspection.id, (current) => ({
+    ...current,
+    ...Object.fromEntries(dropped),
+  }));
 }
 
-function withoutQuestion(current: UnsavedAnswers, questionId: string): UnsavedAnswers {
+function withoutQuestion<T>(
+  current: Partial<Record<string, T>>,
+  questionId: string,
+): Partial<Record<string, T>> {
   return Object.fromEntries(Object.entries(current).filter(([id]) => id !== questionId));
 }
 
@@ -256,7 +292,12 @@ function confirmSave(
   updateUnsavedAnswers(queryClient, inspectionId, (current) =>
     afterSave(current, questionId, changeId, version),
   );
-  if (isReloading || version === null || (isNewer && !isWhole)) {
+  updateLostChanges(queryClient, inspectionId, (current) =>
+    changeId !== undefined && current[questionId] === changeId
+      ? withoutQuestion(current, questionId)
+      : current,
+  );
+  if (isReloading || version === null || (isNewer && saved.answer === null)) {
     void queryClient.invalidateQueries({ queryKey });
   }
 }
@@ -302,16 +343,24 @@ type AnswerChange = {
   baseVersion: number;
 };
 
-export function useSaveAnswer(inspectionId: string, questionId: string, changedMessage: string) {
+type SentAnswerChange = AnswerChange & { requestedAt: string | null };
+
+export function useSaveAnswer(
+  inspectionId: string,
+  questionId: string,
+  requestedAt: string | null,
+  messages: { changed: string; lost: string },
+) {
   const queryClient = useQueryClient();
   const workspaceKey = fieldInspectionQueries.workspace(inspectionId).queryKey;
   const unsavedKey = fieldInspectionQueries.unsavedAnswers(inspectionId).queryKey;
   const unsavedAnswer = () => queryClient.getQueryData(unsavedKey)?.[questionId];
+  const sayLost = () => toast.warning(messages.lost, { id: `answer-lost-${questionId}` });
 
   const { mutate } = useMutation({
     mutationKey: [...SAVE_ANSWER_KEY, inspectionId],
     scope: { id: [...SAVE_ANSWER_KEY, inspectionId, questionId].join(':') },
-    mutationFn: async (input: AnswerChange) => {
+    mutationFn: async (input: SentAnswerChange) => {
       const unsaved = unsavedAnswer();
       const sent = { answer: input.answer ?? unsaved?.answer ?? null, note: input.note };
       const version = await sendAnswer({
@@ -319,6 +368,7 @@ export function useSaveAnswer(inspectionId: string, questionId: string, changedM
         questionId,
         ...sent,
         baseVersion: unsaved?.baseVersion ?? input.baseVersion,
+        requestedAt: input.requestedAt,
       });
       return { ...sent, version };
     },
@@ -339,7 +389,7 @@ export function useSaveAnswer(inspectionId: string, questionId: string, changedM
           refusedAt: 0,
           baseVersion: current[questionId]?.baseVersion ?? input.baseVersion,
           changeId,
-          requestedAt: workspace?.inspection.changes_requested_at ?? null,
+          requestedAt: input.requestedAt,
         },
       }));
       return { changeId };
@@ -348,9 +398,18 @@ export function useSaveAnswer(inspectionId: string, questionId: string, changedM
       confirmSave(queryClient, inspectionId, questionId, changeId, saved);
     },
     onError: (error, _input, context) => {
-      if (markFailedSave(queryClient, inspectionId, questionId, context?.changeId, error)) {
+      const isLatest = markFailedSave(
+        queryClient,
+        inspectionId,
+        questionId,
+        context?.changeId,
+        error,
+      );
+      if (hasReason(error, 'review_request_changed')) {
+        sayLost();
+      } else if (isLatest) {
         if (hasReason(error, 'answer_changed_elsewhere')) {
-          toast.warning(changedMessage, { id: `answer-changed-${questionId}` });
+          toast.warning(messages.changed, { id: `answer-changed-${questionId}` });
         } else {
           showEditError(error);
         }
@@ -372,9 +431,21 @@ export function useSaveAnswer(inspectionId: string, questionId: string, changedM
 
   return {
     save: (input: AnswerChange) => {
+      const inspection = queryClient.getQueryData(workspaceKey)?.inspection;
+      if (
+        inspection?.review_status === 'changes_requested' &&
+        inspection.changes_requested_at !== requestedAt
+      ) {
+        updateLostChanges(queryClient, inspectionId, (current) => ({
+          ...current,
+          [questionId]: nextChangeId(),
+        }));
+        sayLost();
+        return;
+      }
       const entry = unsavedAnswer();
       if (!entry?.isChangedElsewhere) {
-        mutate(input);
+        mutate({ ...input, requestedAt: entry ? entry.requestedAt : requestedAt });
         return;
       }
       updateUnsavedAnswers(queryClient, inspectionId, (current) => ({
@@ -394,7 +465,12 @@ export function useSaveAnswer(inspectionId: string, questionId: string, changedM
           ...current,
           [questionId]: { ...entry, baseVersion: savedVersion },
         }));
-        mutate({ answer: null, note, baseVersion: savedVersion });
+        mutate({
+          answer: null,
+          note,
+          baseVersion: savedVersion,
+          requestedAt: entry.requestedAt,
+        });
       }
     },
     takeSaved: () => {
@@ -489,9 +565,16 @@ async function saveUnsavedAnswers(queryClient: QueryClient, inspectionId: string
   }
   for (const [questionId, entry] of unsaved) {
     if (entry) {
-      const { answer, note, baseVersion, changeId } = entry;
+      const { answer, note, baseVersion, changeId, requestedAt } = entry;
       try {
-        const version = await sendAnswer({ inspectionId, questionId, answer, note, baseVersion });
+        const version = await sendAnswer({
+          inspectionId,
+          questionId,
+          answer,
+          note,
+          baseVersion,
+          requestedAt,
+        });
         confirmSave(queryClient, inspectionId, questionId, changeId, { answer, note, version });
       } catch (error) {
         if (markFailedSave(queryClient, inspectionId, questionId, changeId, error)) {
@@ -522,11 +605,48 @@ function waitForEdits(queryClient: QueryClient, inspectionId: string) {
   });
 }
 
+type Seen = {
+  requestedAt: string | null;
+  seenScore: number | null;
+};
+
+async function checkRequest(
+  queryClient: QueryClient,
+  inspectionId: string,
+  requestedAt: string,
+): Promise<'same' | 'requestChanged' | 'requestUnread'> {
+  const query = fieldInspectionQueries.workspace(inspectionId);
+  const openRequest = await getOpenRequest(inspectionId).catch(() => requestedAt);
+  if (openRequest === requestedAt) {
+    return 'same';
+  }
+  try {
+    await queryClient.cancelQueries({ queryKey: query.queryKey });
+    await Promise.race([
+      queryClient.query({ ...query, staleTime: 0, retry: false, networkMode: 'always' }),
+      new Promise((_resolve, reject) => {
+        setTimeout(() => {
+          reject(new AppError('network', 'Reading the new request took too long'));
+        }, REQUEST_READ_TIMEOUT_MS);
+      }),
+    ]);
+    return 'requestChanged';
+  } catch {
+    return 'requestUnread';
+  }
+}
+
 async function checkBeforeSending(
   queryClient: QueryClient,
   inspectionId: string,
-  seenScore: number | null,
+  { requestedAt, seenScore }: Seen,
 ): Promise<SendCheck> {
+  if (requestedAt !== null) {
+    const status = await checkRequest(queryClient, inspectionId, requestedAt);
+    if (status !== 'same') {
+      return { status };
+    }
+  }
   await saveUnsavedAnswers(queryClient, inspectionId);
   const query = fieldInspectionQueries.progress(inspectionId);
   let progress: Progress;
@@ -547,17 +667,20 @@ async function checkBeforeSending(
     });
     return { status: 'incomplete' };
   }
-  return isSameShownScore(seenScore, progress.score)
-    ? { status: 'ready', score: progress.score }
-    : { status: 'changed', from: seenScore, to: progress.score };
+  if (isSameShownScore(seenScore, progress.score)) {
+    return { status: 'ready', score: progress.score };
+  }
+  void queryClient.invalidateQueries({
+    queryKey: fieldInspectionQueries.workspace(inspectionId).queryKey,
+  });
+  return { status: 'changed', from: seenScore, to: progress.score };
 }
 
 export function useCheckBeforeSending(inspectionId: string) {
   const queryClient = useQueryClient();
   const invalidate = useInvalidateInspection(inspectionId);
   return useMutation({
-    mutationFn: (seenScore: number | null) =>
-      checkBeforeSending(queryClient, inspectionId, seenScore),
+    mutationFn: (seen: Seen) => checkBeforeSending(queryClient, inspectionId, seen),
     networkMode: 'always',
     meta: { silent: true },
     onError: invalidate,
@@ -574,7 +697,10 @@ export function useSubmitInspection(inspectionId: string) {
       ownerName: string;
       seenScore: number | null;
     }): Promise<SendResult> => {
-      const check = await checkBeforeSending(queryClient, inspectionId, input.seenScore);
+      const check = await checkBeforeSending(queryClient, inspectionId, {
+        requestedAt: null,
+        seenScore: input.seenScore,
+      });
       if (check.status !== 'ready') {
         return check;
       }
@@ -592,15 +718,13 @@ export function useResubmitInspection(inspectionId: string) {
   const queryClient = useQueryClient();
   const invalidate = useInvalidateInspection(inspectionId);
   return useMutation({
-    mutationFn: async (input: {
-      requestedAt: string | null;
-      seenScore: number | null;
-    }): Promise<SendResult> => {
-      const check = await checkBeforeSending(queryClient, inspectionId, input.seenScore);
+    mutationFn: async (input: Seen): Promise<SendResult> => {
+      const check = await checkBeforeSending(queryClient, inspectionId, input);
       if (check.status !== 'ready') {
         return check;
       }
-      await resubmitInspection(inspectionId);
+      await resubmitInspection(inspectionId, input.requestedAt);
+      updateLostChanges(queryClient, inspectionId, () => ({}));
       return { status: 'sent' };
     },
     networkMode: 'always',

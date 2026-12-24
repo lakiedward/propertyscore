@@ -1,25 +1,39 @@
+import { useQuery } from '@tanstack/react-query';
 import { ArrowRightIcon, MessageSquareWarningIcon } from 'lucide-react';
-import { useId } from 'react';
+import { useId, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CollapsibleSection } from '@/components/layout/collapsible-section';
 import { CollapsibleSectionTrigger } from '@/components/layout/collapsible-section-trigger';
 import { CollapsibleContent } from '@/components/ui/collapsible';
 import { formatDate, formatDateTime } from '@/i18n/format';
+import { fieldInspectionQueries } from '../api/field-inspection.queries';
 import type { WorkspaceReviewNote } from '../field-inspection.types';
 import { splitReviewNotes, type CategoryGroup } from '../field-inspection.utils';
 import { QuestionLink } from './question-link';
 
 type ReviewRequestProps = {
+  ref: Ref<HTMLElement>;
   inspectionId: string;
   requestedAt: string | null;
   notes: readonly WorkspaceReviewNote[];
   groups: readonly CategoryGroup[];
 };
 
-export function ReviewRequest({ inspectionId, requestedAt, notes, groups }: ReviewRequestProps) {
+export function ReviewRequest({
+  ref,
+  inspectionId,
+  requestedAt,
+  notes,
+  groups,
+}: ReviewRequestProps) {
   const { t } = useTranslation('fieldInspection');
   const titleId = useId();
   const { current, earlier } = splitReviewNotes(notes, groups);
+  const { data: lost } = useQuery(fieldInspectionQueries.lostChanges(inspectionId));
+  const lostNumbers = groups
+    .flatMap(({ questions }) => questions)
+    .filter((question) => lost[question.id] !== undefined)
+    .map((question) => question.number);
   const placeOf = (questionId: string | null) => {
     for (const { category, questions } of groups) {
       const question = questions.find((item) => item.id === questionId);
@@ -32,8 +46,10 @@ export function ReviewRequest({ inspectionId, requestedAt, notes, groups }: Revi
 
   return (
     <section
+      ref={ref}
+      tabIndex={-1}
       aria-labelledby={titleId}
-      className="flex flex-col gap-3 rounded-xl border border-warning-border bg-warning-surface p-4"
+      className="flex scroll-mt-4 flex-col gap-3 rounded-xl border border-warning-border bg-warning-surface p-4 outline-none focus-visible:ring-3 focus-visible:ring-ring"
     >
       <div className="flex items-start gap-2.5">
         <MessageSquareWarningIcon aria-hidden className="mt-0.5 size-5 shrink-0 text-warning" />
@@ -46,6 +62,11 @@ export function ReviewRequest({ inspectionId, requestedAt, notes, groups }: Revi
               ? t('changes.textAt', { date: formatDateTime(requestedAt) })
               : t('changes.text')}
           </p>
+          {lostNumbers.length > 0 ? (
+            <p className="text-small font-bold">
+              {t('changes.lost', { numbers: lostNumbers.join(', ') })}
+            </p>
+          ) : null}
         </div>
       </div>
       <ul className="flex flex-col gap-2">

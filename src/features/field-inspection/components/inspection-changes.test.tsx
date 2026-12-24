@@ -538,6 +538,7 @@ describe('requested changes', { timeout: 20_000 }, () => {
     expect(option(ro.question.answers.acceptable)).toBeChecked();
     expect(screen.queryByText(ro.question.unsaved.both)).not.toBeInTheDocument();
 
+    await user.click(await screen.findByRole('button', { name: ro.changes.show }));
     await user.click(await confirmResubmit(user));
     await waitFor(() => {
       expect(calls).toEqual(['resubmit']);

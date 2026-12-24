@@ -74,14 +74,19 @@ export function ChangedElsewhere({
           {tCommon('pages.loading')}
         </span>
       ) : (
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-11 justify-self-start"
-          onClick={() => void refetch()}
-        >
-          {tCommon('actions.retry')}
-        </Button>
+        <>
+          <span role="status" className="text-small">
+            {t('question.changed.loadError')}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11 justify-self-start"
+            onClick={() => void refetch()}
+          >
+            {tCommon('actions.retry')}
+          </Button>
+        </>
       )}
     </Alert>
   );

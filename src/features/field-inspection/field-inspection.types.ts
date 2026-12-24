@@ -55,6 +55,8 @@ export type UnsavedAnswer = {
 
 export type UnsavedAnswers = Partial<Record<string, UnsavedAnswer>>;
 
+export type LostChanges = Partial<Record<string, number>>;
+
 export type HistoryItem = Database['public']['Functions']['inspector_history']['Returns'][number];
 
 export type Progress = Awaited<ReturnType<typeof getProgress>>;
@@ -63,6 +65,8 @@ export type SendCheck =
   | { status: 'ready'; score: number | null }
   | { status: 'changed'; from: number | null; to: number | null }
   | { status: 'incomplete' }
+  | { status: 'requestChanged' }
+  | { status: 'requestUnread' }
   | { status: 'unread' };
 
 export type SendResult = { status: 'sent' } | SendCheck;

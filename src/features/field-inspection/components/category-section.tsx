@@ -91,6 +91,7 @@ export function CategorySection({
               unsaved={unsavedAnswers[question.id]}
               language={language}
               isEditable={isEditable}
+              requestedAt={inspection.changes_requested_at}
             />
           </li>
         ))}
@@ -111,7 +112,7 @@ export function CategorySection({
           <span />
         )}
         {next ? (
-          <Button asChild>
+          <Button asChild className="h-auto min-h-11 max-w-full shrink py-2 whitespace-normal">
             <Link
               to="/field/inspections/$inspectionId"
               params={{ inspectionId: inspection.id }}

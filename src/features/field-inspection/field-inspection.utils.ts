@@ -1,3 +1,4 @@
+import { isAppError } from '@/lib/errors';
 import { formatNumber } from '@/i18n/format';
 import type {
   NumberedQuestion as NumberedQuestionOf,
@@ -12,6 +13,7 @@ import type {
   WorkspaceQuestion,
   WorkspaceReviewNote,
   WorkspaceState,
+  SendResult,
 } from './field-inspection.types';
 
 export type NumberedQuestion = NumberedQuestionOf<WorkspaceQuestion>;
@@ -109,4 +111,11 @@ export function formatInspectionScore(score: number): string {
 
 export function isSameShownScore(a: number | null, b: number | null): boolean {
   return a === null || b === null ? a === b : formatInspectionScore(a) === formatInspectionScore(b);
+}
+
+export function isRequestReplaced(result: SendResult | undefined, error: unknown) {
+  return (
+    result?.status === 'requestChanged' ||
+    (isAppError(error) && error.reason === 'review_request_changed')
+  );
 }

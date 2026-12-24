@@ -2,13 +2,15 @@ import { useIsMutating } from '@tanstack/react-query';
 import { SendIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { inspectionEditKeys, useCheckBeforeSending } from '../api/field-inspection.queries';
 import type { SendCheck, Workspace } from '../field-inspection.types';
-import { missingPublication } from '../field-inspection.utils';
+import { isRequestReplaced, missingPublication } from '../field-inspection.utils';
 import { OwnerConfirmDialog } from './owner-confirm-dialog';
 import { ResubmitDialog, type Resubmission } from './resubmit-dialog';
 import { SendNotice } from './send-notice';
+import { ShowRequestButton } from './show-request-button';
 
 type SendActionsProps = {
   workspace: Workspace;
@@ -17,6 +19,9 @@ type SendActionsProps = {
   unsavedNumber: string | undefined;
   describedBy: string | undefined;
   resubmit: Resubmission;
+  isSendPressed: boolean;
+  onSendPressedChange: (isPressed: boolean) => void;
+  onShowRequest: (() => void) | null;
 };
 
 export function SendActions({
@@ -26,6 +31,9 @@ export function SendActions({
   unsavedNumber,
   describedBy,
   resubmit,
+  isSendPressed,
+  onSendPressedChange,
+  onShowRequest,
 }: SendActionsProps) {
   const { t } = useTranslation('fieldInspection');
   const { inspection, consent } = workspace;
@@ -47,17 +55,37 @@ export function SendActions({
   const startSending = () => {
     setHeld(null);
     resubmit.onReset();
-    check.mutate(score, {
-      onSuccess: (result) => {
-        if (result.status === 'ready') {
-          setCheckedScore(result.score);
-          setIsConfirmOpen(true);
-        } else {
-          setHeld(result);
-        }
+    onSendPressedChange(true);
+    check.mutate(
+      { requestedAt: isRequested ? inspection.changes_requested_at : null, seenScore: score },
+      {
+        onSuccess: (result) => {
+          if (result.status === 'ready') {
+            setCheckedScore(result.score);
+            setIsConfirmOpen(true);
+          } else {
+            setHeld(result);
+          }
+        },
+        onSettled: (result, error) => {
+          if (!isRequestReplaced(result, error)) {
+            onSendPressedChange(false);
+          }
+        },
       },
-    });
+    );
   };
+
+  if (onShowRequest) {
+    return (
+      <>
+        <Alert tone="warning" role="status">
+          <AlertDescription className="text-foreground">{t('changes.another')}</AlertDescription>
+        </Alert>
+        <ShowRequestButton shouldFocus={isSendPressed} onClick={onShowRequest} />
+      </>
+    );
+  }
 
   return (
     <>
