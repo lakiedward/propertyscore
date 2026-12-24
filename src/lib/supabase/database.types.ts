@@ -105,14 +105,14 @@ isOneToOne: false
                   ]
                 },"inspection_answers": {
                   Row: {
-                    "answer": Database["public"]['Enums']["inspection_answer"] | null,"answered_by": string | null,"created_at": string,"id": string,"inspection_id": string,"note": string,"question_id": string,"updated_at": string
+                    "answer": Database["public"]['Enums']["inspection_answer"] | null,"answered_by": string | null,"created_at": string,"id": string,"inspection_id": string,"note": string,"question_id": string,"save_sequence": number | null,"saved_by_tab": string | null,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "answer"?: Database["public"]['Enums']["inspection_answer"] | null,"answered_by"?: string | null,"created_at"?: string,"id"?: string,"inspection_id": string,"note"?: string,"question_id": string,"updated_at"?: string
+                    "answer"?: Database["public"]['Enums']["inspection_answer"] | null,"answered_by"?: string | null,"created_at"?: string,"id"?: string,"inspection_id": string,"note"?: string,"question_id": string,"save_sequence"?: number | null,"saved_by_tab"?: string | null,"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "answer"?: Database["public"]['Enums']["inspection_answer"] | null,"answered_by"?: string | null,"created_at"?: string,"id"?: string,"inspection_id"?: string,"note"?: string,"question_id"?: string,"updated_at"?: string
+                    "answer"?: Database["public"]['Enums']["inspection_answer"] | null,"answered_by"?: string | null,"created_at"?: string,"id"?: string,"inspection_id"?: string,"note"?: string,"question_id"?: string,"save_sequence"?: number | null,"saved_by_tab"?: string | null,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     {
@@ -997,7 +997,7 @@ isOneToOne: false
 { Args: { "p_consent_version_id": string,"p_sections": Json }; Returns: undefined
                            },
 "save_inspection_answer":
-{ Args: { "p_answer"?: Database["public"]['Enums']["inspection_answer"],"p_inspection_id": string,"p_note"?: string,"p_question_id": string }; Returns: undefined
+{ Args: { "p_answer"?: Database["public"]['Enums']["inspection_answer"],"p_base_version"?: number,"p_inspection_id": string,"p_note"?: string,"p_question_id": string,"p_sequence"?: number,"p_tab_id"?: string }; Returns: number
                            },
 "set_inspector":
 { Args: { "p_city_id": string,"p_user_id": string }; Returns: undefined

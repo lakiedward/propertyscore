@@ -101,7 +101,8 @@ async function runReportService(sql: Sql, env: Env, logger: Logger): Promise<voi
         storage,
         logger,
       }),
-      processPdfVariant: () => processNextReportPdfVariant(sql, renderReport, storage, logger),
+      processPdfVariant: (isReportQueueBusy) =>
+        processNextReportPdfVariant(sql, renderReport, storage, logger, isReportQueueBusy),
       waitForWork: work.wait,
       stop,
       logger,
