@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import roCommon from '@/i18n/locales/ro/common.json';
 import ro from '@/i18n/locales/ro/inspections.json';
@@ -13,6 +13,13 @@ const NOW = new Date(2026, 10, 24, 8, 0);
 
 function at(day: number, hour: number, minute = 0) {
   return new Date(2026, 10, day, hour, minute).toISOString();
+}
+
+function returnToPageAt(time: Date) {
+  vi.setSystemTime(time);
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
 }
 
 describe('AgendaPage', { timeout: 20_000 }, () => {
@@ -78,6 +85,52 @@ describe('AgendaPage', { timeout: 20_000 }, () => {
       ),
     ).toBeInTheDocument();
     expect(within(inProgress).getByRole('link', { name: ro.agenda.continue })).toBeInTheDocument();
+  });
+
+  it('lets the inspector start once the window opens on a page left open', async () => {
+    server.use(
+      agendaResponse([
+        buildAgendaInspection({
+          address_text: 'Str. Școlii 12',
+          starts_at: at(24, 9, 30),
+          ends_at: at(24, 11, 30),
+        }),
+      ]),
+    );
+    await renderAppRoute('/field', { auth: signedInAs('inspector') });
+    const card = await screen.findByRole('article', { name: 'Str. Școlii 12' });
+    expect(within(card).queryByRole('link', { name: ro.agenda.start })).not.toBeInTheDocument();
+
+    returnToPageAt(new Date(2026, 10, 24, 8, 30));
+
+    expect(within(card).getByRole('link', { name: ro.agenda.start })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: ro.agenda.next.start })).toBeInTheDocument();
+  });
+
+  it('moves to the new day on a page left open overnight', async () => {
+    const ranges: unknown[] = [];
+    server.use(
+      http.post(supabaseUrl('/rest/v1/rpc/inspector_agenda'), async ({ request }) => {
+        ranges.push(await request.json());
+        return HttpResponse.json([
+          buildAgendaInspection({
+            address_text: 'Calea Aradului 52',
+            starts_at: at(25, 9),
+            ends_at: at(25, 11),
+          }),
+        ]);
+      }),
+    );
+    await renderAppRoute('/field', { auth: signedInAs('inspector') });
+    expect(await screen.findByText(ro.agenda.empty.day)).toBeInTheDocument();
+
+    returnToPageAt(new Date(2026, 10, 25, 7, 0));
+
+    expect(await screen.findByRole('article', { name: 'Calea Aradului 52' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(ranges).toHaveLength(2);
+    });
+    expect(ranges[1]).not.toEqual(ranges[0]);
   });
 
   it('points to the next inspection when the chosen day is empty', async () => {
