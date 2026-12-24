@@ -4,6 +4,7 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
+import { inspectionReviewQueries } from '@/features/inspection-review';
 import { inspectionQueries } from '@/features/inspections';
 import type { UserFilters } from '../staff.types';
 import {
@@ -75,9 +76,12 @@ function useInvalidateUsers(reach: InspectionReach) {
       : [inspectionQueries.scheduleAll(), inspectionQueries.slotsAll()];
   return () =>
     Promise.all(
-      [staffQueries.usersLists(), staffQueries.roleCounts().queryKey, ...inspectionKeys].map(
-        (queryKey) => queryClient.invalidateQueries({ queryKey }),
-      ),
+      [
+        staffQueries.usersLists(),
+        staffQueries.roleCounts().queryKey,
+        inspectionReviewQueries.reviews(),
+        ...inspectionKeys,
+      ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     );
 }
 
