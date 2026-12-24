@@ -1,5 +1,11 @@
 import { http, HttpResponse } from 'msw';
-import type { AdminInspection, AgendaInspection, MyInspection } from '@/features/inspections';
+import type {
+  AdminInspection,
+  AgendaInspection,
+  CancelledInspection,
+  MissedInspection,
+  MyInspection,
+} from '@/features/inspections';
 import { supabaseUrl } from '../supabase-url';
 
 export const TIMISOARA_ID = 'c4000000-0000-4000-8000-000000000001';
@@ -37,7 +43,44 @@ export function adminInspectionsResponse(rows: readonly AdminInspection[]) {
   });
 }
 
+export function missedInspectionsResponse(rows: readonly MissedInspection[]) {
+  return http.post(supabaseUrl('/rest/v1/rpc/admin_missed_inspections'), () =>
+    HttpResponse.json(rows),
+  );
+}
+
+export function cancelledInspectionsResponse(rows: readonly CancelledInspection[]) {
+  return http.post(supabaseUrl('/rest/v1/rpc/admin_cancelled_inspections'), async ({ request }) => {
+    const { p_limit, p_offset } = (await request.json()) as { p_limit: number; p_offset: number };
+    return HttpResponse.json(
+      rows.slice(p_offset, p_offset + p_limit).map((row) => ({ ...row, total_count: rows.length })),
+    );
+  });
+}
+
+export function visitStateResponse(status: string, inspectorId: string | null = null) {
+  return http.get(supabaseUrl('/rest/v1/inspections'), () =>
+    HttpResponse.json({ status, inspector_id: inspectorId }),
+  );
+}
+
+export function startedWorkResponse(answers: number, files: number) {
+  const counted = (table: string, count: number) =>
+    http.head(
+      supabaseUrl(`/rest/v1/${table}`),
+      () => new HttpResponse(null, { headers: { 'content-range': `*/${String(count)}` } }),
+    );
+  return [counted('inspection_answers', answers), counted('inspection_media', files)];
+}
+
 export const inspectionHandlers = [
+  missedInspectionsResponse([]),
+  cancelledInspectionsResponse([]),
+  visitStateResponse('scheduled'),
+  http.post(
+    supabaseUrl('/rest/v1/rpc/resolve_missed_inspection'),
+    () => new HttpResponse(null, { status: 204 }),
+  ),
   adminInspectionsResponse([]),
   http.post(supabaseUrl('/rest/v1/rpc/admin_inspectors'), () =>
     HttpResponse.json([

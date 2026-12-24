@@ -13,6 +13,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { InboxIcon, PanelLeftOpenIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { InlineToast } from '@/components/feedback/inline-toast';
 import { BottomSheet } from '@/components/layout/bottom-sheet';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -24,6 +25,7 @@ import { useErrorMessage } from '@/i18n/error-message';
 import { formatDate } from '@/i18n/format';
 import { bucharestDay } from '@/lib/bucharest-time';
 import { fromDateKey, shiftDateKey, weekStartKey } from '@/lib/date-keys';
+import { isAppError } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import {
   inspectionQueries,
@@ -195,6 +197,11 @@ export function ScheduleCalendar() {
           }
         },
         onError: (error) => {
+          if (isAppError(error) && error.reason === 'inspection_time_passed') {
+            toast.error(errorMessage(error));
+            update({ sheet: inspection.id, mode: 'missed' });
+            return;
+          }
           setNotice({
             kind: 'conflict',
             title: t('schedule.conflict.title', { name }),

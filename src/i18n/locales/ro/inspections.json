@@ -402,6 +402,8 @@
     "tabs": {
       "label": "Secțiuni",
       "calendar": "Calendar",
+      "missed": "Cu ora trecută",
+      "cancelled": "Anulate",
       "availability": "Disponibilitate"
     },
     "toolbar": {
@@ -512,7 +514,20 @@
       "title": "Anulezi inspecția PS-I-{{number}}",
       "text": "Plata online nu e activă, deci nu e nimic de rambursat. Clientul vede motivul în contul lui.",
       "reason": "Motiv (îl vede clientul)",
-      "back": "Renunță"
+      "back": "Renunță",
+      "startedText": "Inspecția a început. Dacă o anulezi, inspectorul nu o mai poate continua. Clientul vede motivul în contul lui.",
+      "startedMeanwhile": "Inspectorul tocmai a început inspecția. Nu am anulat nimic. Citește ce se pierde și confirmă din nou dacă vrei să o anulezi.",
+      "lostWork": "Se pierd {{answers}} și {{files}}.",
+      "answers_one": "{{count}} răspuns",
+      "answers_few": "{{count}} răspunsuri",
+      "answers_other": "{{count}} de răspunsuri",
+      "files_one": "{{count}} poză sau clip",
+      "files_few": "{{count}} poze și clipuri",
+      "files_other": "{{count}} de poze și clipuri",
+      "lostWorkUnknown": "Nu am putut număra răspunsurile și pozele făcute deja. Dacă anulezi, se pierd.",
+      "lostWorkLoading": "Numărăm răspunsurile și pozele făcute deja…",
+      "checkFailed": "Nu am putut verifica dacă inspecția a început. Nu am anulat nimic. Încearcă din nou.",
+      "nothingLost": "Inspecția nu are încă niciun răspuns și nicio poză."
     },
     "availability": {
       "description": "Orele în care <name>{{name}}</name> poate primi programări noi, în fiecare săptămână.",
@@ -564,6 +579,62 @@
         "title": "Nu am putut încărca programările de alocat",
         "text": "Verifică conexiunea și reîncarcă pagina."
       }
+    },
+    "reasonCount": "{{count}} din {{max}} de caractere",
+    "saveUncertain": "Nu știm dacă s-a salvat. Verifică conexiunea și încearcă din nou.",
+    "visitChanged": "Vizita s-a schimbat între timp. Am reîncărcat lista.",
+    "cancelCode": {
+      "client_cancelled": "Anulată de client",
+      "cancelled_by_admin": "Anulată de administrator",
+      "account_blocked": "Contul clientului a fost blocat",
+      "consent_refused": "Proprietarul a refuzat acordul",
+      "abandoned": "Inspecție începută, neterminată",
+      "client_declined": "Clientul a renunțat",
+      "inspector_missed": "Inspectorul nu a ajuns",
+      "no_inspector": "Nu a fost alocat un inspector",
+      "other": "Alt motiv"
+    },
+    "missed": {
+      "description": "Vizite a căror oră a trecut fără să înceapă. Alege o altă zi sau anulează-le.",
+      "error": "Nu am putut încărca vizitele cu ora trecută",
+      "empty": {
+        "title": "Nicio vizită cu ora trecută",
+        "text": "Toate vizitele de până acum au început sau au fost rezolvate."
+      },
+      "resolve": "Rezolvă",
+      "resolveLabel": "Rezolvă vizita PS-I-{{number}}",
+      "sheetDescription": "Mută sau anulează vizita care nu a avut loc.",
+      "formerInspector": "Inspector retras: {{name}}",
+      "sectionTitle": "Ora vizitei a trecut",
+      "ended": "Vizita nu a început și ora ei s-a încheiat.",
+      "running": "Ora vizitei a început, dar inspectorul nu a pornit inspecția.",
+      "open": "Vizita nu a avut loc",
+      "formTitle": "Vizita nu a avut loc",
+      "actionLabel": "Ce facem cu vizita",
+      "action": {
+        "move": "Altă zi",
+        "cancel": "Anulează vizita"
+      },
+      "code": "De ce nu a avut loc",
+      "chooseCode": "Alege motivul",
+      "moveReason": "Detalii (le văd numai administratorii)",
+      "callFirst": "Ai vorbit cu clientul? Nu primește niciun mesaj de la noi.",
+      "move": "Mută vizita",
+      "movedKept": "Vizita a fost mutată. Inspectorul a rămas același.",
+      "movedUnassigned": "Vizita a fost mutată. Nu are inspector, alocă unul."
+    },
+    "cancelled": {
+      "error": "Nu am putut încărca vizitele anulate",
+      "moreError": "Nu am putut încărca mai multe vizite. Încearcă din nou.",
+      "empty": {
+        "title": "Nicio vizită anulată",
+        "text": "Vizitele anulate apar aici, cu motivul lor."
+      },
+      "more": "Arată mai multe",
+      "reason": "Motiv: {{reason}}",
+      "visit": "Vizita era {{date}}",
+      "by": "Anulată pe {{date}} · {{name}}",
+      "details": "Detaliile vizitei PS-I-{{number}}"
     }
   }
 }

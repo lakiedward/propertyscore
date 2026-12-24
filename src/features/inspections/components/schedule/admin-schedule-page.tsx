@@ -1,13 +1,26 @@
+import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
+import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PanelPageHeader } from '@/components/layout/panel-page-header';
+import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useActiveTabInView } from '@/hooks/use-active-tab-in-view';
+import { preferredScrollBehavior } from '@/lib/scroll';
 import { oneOf } from '@/lib/utils';
-import { SCHEDULE_TABS } from '../../inspection.types';
+import { inspectionQueries } from '../../api/inspections.queries';
+import { SCHEDULE_TABS, type ScheduleTab } from '../../inspection.types';
 import { AdminAvailability } from './admin-availability';
+import { CancelledVisits } from './cancelled-visits';
+import { MissedVisits } from './missed-visits';
 import { ScheduleCalendar } from './schedule-calendar';
 
-const [CALENDAR_TAB, AVAILABILITY_TAB] = SCHEDULE_TABS;
+const TAB_CONTENT = {
+  calendar: ScheduleCalendar,
+  missed: MissedVisits,
+  cancelled: CancelledVisits,
+  availability: AdminAvailability,
+} as const satisfies Record<ScheduleTab, ComponentType>;
 
 const route = getRouteApi('/_authenticated/admin/appointments');
 
@@ -15,6 +28,12 @@ export function AdminSchedulePage() {
   const { t } = useTranslation('inspections');
   const search = route.useSearch();
   const navigate = route.useNavigate();
+  const tabListRef = useActiveTabInView<HTMLDivElement>(search.tab, {
+    activeSelector: '[data-state="active"]',
+    behavior: preferredScrollBehavior(),
+  });
+  const missed = useQuery(inspectionQueries.missed());
+  const missedCount = missed.data?.length ?? 0;
 
   return (
     <Tabs
@@ -22,7 +41,9 @@ export function AdminSchedulePage() {
       onValueChange={(value) => {
         const tab = oneOf(SCHEDULE_TABS, value);
         if (tab) {
-          void navigate({ search: (previous) => ({ ...previous, tab, sheet: undefined }) });
+          void navigate({
+            search: (previous) => ({ ...previous, tab, sheet: undefined, mode: undefined }),
+          });
         }
       }}
       className="gap-5"
@@ -31,7 +52,12 @@ export function AdminSchedulePage() {
         description={t('schedule.description')}
         compactBelow="lg"
         actions={
-          <TabsList variant="pill" aria-label={t('schedule.tabs.label')} className="max-lg:w-full">
+          <TabsList
+            ref={tabListRef}
+            variant="pill"
+            aria-label={t('schedule.tabs.label')}
+            className="relative max-lg:w-full max-lg:scroll-fade-x"
+          >
             {SCHEDULE_TABS.map((tab) => (
               <TabsTrigger
                 key={tab}
@@ -39,17 +65,24 @@ export function AdminSchedulePage() {
                 className="max-lg:group-data-[variant=pill]/tabs-list:flex-1"
               >
                 {t(`schedule.tabs.${tab}`)}
+                {tab === 'missed' && missedCount > 0 ? (
+                  <Badge variant="destructive" className="tabular-nums">
+                    {missedCount}
+                  </Badge>
+                ) : null}
               </TabsTrigger>
             ))}
           </TabsList>
         }
       />
-      <TabsContent value={CALENDAR_TAB} className="text-base">
-        <ScheduleCalendar />
-      </TabsContent>
-      <TabsContent value={AVAILABILITY_TAB} className="text-base">
-        <AdminAvailability />
-      </TabsContent>
+      {SCHEDULE_TABS.map((tab) => {
+        const Content = TAB_CONTENT[tab];
+        return (
+          <TabsContent key={tab} value={tab} className="text-base">
+            <Content />
+          </TabsContent>
+        );
+      })}
     </Tabs>
   );
 }
