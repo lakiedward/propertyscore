@@ -26,6 +26,7 @@ describe('toAppError', () => {
     ['invalid_access', undefined],
     ['property_invalid', undefined],
     ['inspection_locked', undefined],
+    ['inspection_changed', undefined],
     ['inspection_not_found', undefined],
     ['wrong_city', undefined],
     ['inspector_unavailable', undefined],

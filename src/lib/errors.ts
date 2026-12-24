@@ -50,6 +50,7 @@ export type AppErrorReason =
   | 'invalid_access'
   | 'property_invalid'
   | 'inspection_locked'
+  | 'inspection_changed'
   | 'reschedule_already_used'
   | 'reschedule_too_late'
   | 'inspection_not_found'

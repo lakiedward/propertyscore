@@ -81,6 +81,7 @@ const RPC_REASONS: Readonly<Record<string, AppErrorReason>> = {
   invalid_access: 'invalid_access',
   property_invalid: 'property_invalid',
   inspection_locked: 'inspection_locked',
+  inspection_changed: 'inspection_changed',
   reschedule_already_used: 'reschedule_already_used',
   reschedule_too_late: 'reschedule_too_late',
   inspection_not_found: 'inspection_not_found',
