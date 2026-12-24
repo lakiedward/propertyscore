@@ -5,26 +5,27 @@
     "floor": "et. {{floor}}/{{floors}}",
     "year": "{{year}}",
     "contact": "{{name}} · {{phone}}",
-    "consentSigned": "✓ consimțământ semnat {{time}}"
+    "consentSigned": "✓ acord semnat {{time}}"
   },
   "nav": {
     "label": "Secțiuni inspecție",
-    "consent": "Consimțământ",
+    "consent": "Acord",
     "toSign": "de semnat",
     "signed": "semnat {{time}}",
     "categorySub": "{{done}}/{{total}} · {{weight}}%",
-    "locked": "Se deschide după semnarea consimțământului"
+    "locked": "Se deschide după semnarea acordului",
+    "hasNotes": "Are observații de rezolvat"
   },
   "consent": {
-    "title": "Consimțământ înainte de inspecție",
+    "title": "Acordul pentru inspecție",
     "languageLabel": "Limba",
-    "version": "text orientativ · v{{version}}",
+    "version": "versiunea {{version}}",
     "signerTitle": "Cine semnează",
     "signer": "Semnatar",
     "phone": "Telefon",
     "inspector": "Inspector",
     "date": "Data",
-    "signatureLabel": "Semnătura vânzătorului",
+    "signatureLabel": "Semnătura ta",
     "signaturePlaceholder": "Semnează aici, cu degetul",
     "signatureArea": "Zonă pentru semnătură. Semnează cu degetul.",
     "clear": "Șterge",
@@ -32,7 +33,7 @@
     "signing": "Se pornește…",
     "signedAt": "Semnat · {{time}}",
     "ready": "Gata de semnat",
-    "signedNote": "Consimțământul e semnat. Poți trece la întrebări.",
+    "signedNote": "Acordul e semnat. Poți trece la întrebări.",
     "notStartable": "Inspecția poate începe în ziua vizitei, cu cel mult o oră înainte.",
     "unpublished": {
       "form": "Formularul nu e publicat. Anunță administratorul.",
@@ -69,7 +70,7 @@
     "missingPhoto": "Lipsește fotografia obligatorie",
     "missingVideo": "Lipsește clipul obligatoriu",
     "addNote": "Adaugă notă",
-    "noteLabel": "Notă pentru book",
+    "noteLabel": "Notă pentru raport",
     "notePlaceholder": "Ce ai observat, unde, cât de grav",
     "mediaAlt": "Fotografia {{index}} la întrebarea {{number}}",
     "videoLabel": "Clipul {{index}} la întrebarea {{number}}",
@@ -77,13 +78,26 @@
     "removeVideo": "Șterge clipul {{index}} de la întrebarea {{number}}",
     "uploading": "Se încarcă…",
     "videoTooLarge": "Clipul are peste 50 MB. Filmează unul mai scurt.",
-    "fileTypeInvalid": "Formatul fișierului nu e acceptat."
+    "fileTypeInvalid": "Formatul fișierului nu e acceptat.",
+    "noteHint": "Clientul vede nota în raport. Scrie doar ce ai constatat. Nu trece nume, telefoane sau alte date personale, nici despre vecini.",
+    "unsaved": {
+      "note": "Nota nu s-a salvat.",
+      "answer": "Răspunsul nu s-a salvat.",
+      "both": "Răspunsul și nota nu s-au salvat."
+    },
+    "unsavedClosed": {
+      "note": "Nota nu s-a salvat. O poți copia de aici.",
+      "answer": "Ultimul răspuns ales nu s-a salvat.",
+      "both": "Ultimul răspuns ales și nota nu s-au salvat. Nota o poți copia de aici."
+    },
+    "saving": "Încă nu s-a salvat. Se încearcă în continuare…"
   },
   "section": {
     "weightLine": "{{weight}}% din notă · {{done}}/{{total}} · notă {{score}}",
     "noScore": "–",
     "back": "Înapoi",
-    "next": "Următoarea: {{name}}"
+    "next": "Următoarea: {{name}}",
+    "mediaHint": "Nu fotografia și nu filma persoane, acte, ecrane sau nume de pe interfon. Dacă apar din greșeală, șterge și refă."
   },
   "aside": {
     "label": "Notă și trimitere",
@@ -103,24 +117,71 @@
     "missingMedia_few": "{{count}} foto sau clipuri obligatorii",
     "missingMedia_other": "{{count}} de foto sau clipuri obligatorii",
     "submit": "Trimite la review",
-    "notSigned": "Semnează consimțământul ca să începi."
+    "notSigned": "Semnează acordul ca să începi.",
+    "sent": "Nota trimisă"
   },
   "confirm": {
     "title": "Proprietarul confirmă finalizarea",
     "text": "Proprietarul confirmă că inspecția s-a încheiat.",
     "ownerName": "Numele proprietarului",
     "confirm": "Confirm, inspecția s-a încheiat",
-    "confirming": "Se trimite…"
+    "confirming": "Se trimite…",
+    "unsaved": "Ce ai schimbat la întrebarea {{number}} nu s-a salvat, deci inspecția nu a fost trimisă. Verifică internetul și încearcă din nou."
   },
   "submitted": {
-    "title": "Trimis la review · {{time}}",
-    "text": "Biroul verifică răspunsurile și media. Cererile de completare apar în Istoric.",
+    "title": "Trimis la review · {{date}}",
+    "text": "Administratorul verifică răspunsurile și media. Dacă cere completări, inspecția apare sus în agendă, la „De completat”.",
     "score": "Nota trimisă: {{score}} / 10",
-    "back": "Înapoi la agendă"
+    "back": "Înapoi la agendă",
+    "approved": "Aprobată · {{date}}",
+    "approvedText": "Răspunsurile și nota nu se mai pot schimba.",
+    "titleNoDate": "Trimis la review"
   },
   "current": {
     "emptyTitle": "Nu ai o inspecție în lucru",
     "emptyText": "Începe una din agendă când ajungi la proprietate.",
     "toAgenda": "Deschide agenda"
+  },
+  "changes": {
+    "title": "De completat",
+    "text": "Administratorul a cerut completări.",
+    "textAt": "Administratorul a cerut completări pe {{date}}.",
+    "question": "Întrebarea {{number}}",
+    "general": "Observație generală",
+    "toFix": "De completat aici",
+    "earlier_one": "{{count}} observație mai veche",
+    "earlier_few": "{{count}} observații mai vechi",
+    "earlier_other": "{{count}} de observații mai vechi",
+    "earlierHeading": "{{place}} · {{date}}"
+  },
+  "resubmit": {
+    "action": "Retrimite",
+    "title": "Retrimiți inspecția?",
+    "text": "Administratorul o verifică din nou. După retrimitere nu mai poți schimba răspunsurile, doar dacă îți cere iar completări.",
+    "saving": "Se salvează…",
+    "done": "Inspecția a fost retrimisă.",
+    "unsaved": "Ce ai schimbat la întrebarea {{number}} nu s-a salvat, deci inspecția nu a fost retrimisă. Verifică internetul și încearcă din nou."
+  },
+  "withdrawn": {
+    "title": "Cererea e închisă",
+    "text": "Cererea de completare e închisă. Nu mai ai nimic de completat aici."
+  },
+  "history": {
+    "label": "Inspecții trimise",
+    "title": "#{{number}} · {{city}}",
+    "dates": "Vizită {{visit}} · trimisă {{sent}}",
+    "more": "Mai multe",
+    "emptyTitle": "Nu ai trimis încă nicio inspecție",
+    "emptyText": "Inspecțiile trimise la verificare apar aici.",
+    "status": {
+      "not_submitted": "Netrimisă",
+      "submitted": "La verificare",
+      "changes_requested": "De completat",
+      "approved": "Aprobată"
+    }
+  },
+  "unavailable": {
+    "title": "Dosarul nu mai e disponibil",
+    "text": "Inspecția nu îți mai este alocată sau nu mai poate fi deschisă."
   }
 }

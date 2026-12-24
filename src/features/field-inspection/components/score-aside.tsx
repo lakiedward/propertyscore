@@ -1,21 +1,26 @@
+import { useIsMutating, useQuery } from '@tanstack/react-query';
 import { SendIcon, SquareIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { localizedText } from '@/i18n/localized';
-import { Link } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import { fieldInspectionQueries, inspectionEditKeys } from '../api/field-inspection.queries';
 import type { Progress, Workspace } from '../field-inspection.types';
 import {
   answerOf,
-  firstCategoryWith,
+  firstQuestionWith,
   formatInspectionScore,
   isMediaMissing,
+  isWorkspaceEditable,
+  missingPublication,
   scoreTone,
   type CategoryGroup,
 } from '../field-inspection.utils';
 import { OwnerConfirmDialog } from './owner-confirm-dialog';
+import { QuestionLink } from './question-link';
+import { ResubmitAction, type Resubmission } from './resubmit-action';
 
 type ScoreAsideProps = {
   workspace: Workspace;
@@ -25,6 +30,7 @@ type ScoreAsideProps = {
   hasProgressError: boolean;
   onRetryProgress: () => void;
   language: string;
+  resubmit: Resubmission;
 };
 
 export function ScoreAside({
@@ -35,6 +41,7 @@ export function ScoreAside({
   hasProgressError,
   onRetryProgress,
   language,
+  resubmit,
 }: ScoreAsideProps) {
   const { t } = useTranslation('fieldInspection');
   const { t: tCommon } = useTranslation('common');
@@ -47,13 +54,23 @@ export function ScoreAside({
   const total = progress?.total ?? groups.reduce((sum, group) => sum + group.questions.length, 0);
   const unanswered = total - answered;
   const missingMedia = progress?.missing_media ?? 0;
-  const isOpen = inspection.status === 'in_progress';
+  const isOpen = isWorkspaceEditable(inspection);
+  const isRequested = inspection.review_status === 'changes_requested';
+  const editKeys = inspectionEditKeys(inspection.id).map((key) => JSON.stringify(key));
+  const isSaving =
+    useIsMutating({
+      predicate: (mutation) => editKeys.includes(JSON.stringify(mutation.options.mutationKey)),
+    }) > 0;
   const canSubmit = isOpen && unanswered === 0 && missingMedia === 0;
-  const firstUnanswered = firstCategoryWith(
+  const { data: unsaved } = useQuery(fieldInspectionQueries.unsavedAnswers(inspection.id));
+  const firstUnsaved = firstQuestionWith(
     groups,
-    (question) => !answerOf(answers, question.id)?.answer,
+    (question) => unsaved[question.id]?.hasFailed === true,
   );
-  const firstMissingMedia = firstCategoryWith(groups, (question) =>
+  const firstUnanswered =
+    firstQuestionWith(groups, (question) => !answerOf(answers, question.id)?.answer) ??
+    firstUnsaved;
+  const firstMissingMedia = firstQuestionWith(groups, (question) =>
     isMediaMissing(question, answerOf(answers, question.id)?.answer, media),
   );
   const missing = [
@@ -61,22 +78,25 @@ export function ScoreAside({
       ? {
           key: 'answers',
           label: t('aside.unanswered', { count: unanswered }),
-          section: firstUnanswered.key,
+          place: firstUnanswered,
         }
       : null,
     missingMedia > 0 && firstMissingMedia
       ? {
           key: 'media',
           label: t('aside.missingMedia', { count: missingMedia }),
-          section: firstMissingMedia.key,
+          place: firstMissingMedia,
         }
       : null,
   ].filter((item) => item !== null);
+  const describedBy = isSigned && missing.length > 0 ? missingId : undefined;
 
   return (
     <aside aria-label={t('aside.label')} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2 rounded-xl bg-surface-inverse p-4.5 text-on-inverse">
-        <span className="text-caption font-bold text-on-photo-faint">{t('aside.provisional')}</span>
+        <span className="text-caption font-bold text-on-photo-faint">
+          {t(isSigned && !isOpen ? 'aside.sent' : 'aside.provisional')}
+        </span>
         {hasProgressError ? (
           <div role="alert" className="flex flex-col items-start gap-2">
             <span className="text-small font-bold">{t('aside.progressError')}</span>
@@ -164,26 +184,35 @@ export function ScoreAside({
           <ul className="flex flex-col">
             {missing.map((item) => (
               <li key={item.key}>
-                <Link
-                  to="/field/inspections/$inspectionId"
-                  params={{ inspectionId: inspection.id }}
-                  search={{ section: item.section }}
-                  className="flex min-h-9 items-center gap-2 rounded-sm text-small font-semibold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
+                <QuestionLink
+                  inspectionId={inspection.id}
+                  section={item.place.category.key}
+                  questionId={item.place.question.id}
+                  className="flex min-h-11 items-center gap-2 rounded-sm text-small font-semibold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
                 >
                   <SquareIcon aria-hidden className="size-4 text-warning" />
                   {item.label}
-                </Link>
+                </QuestionLink>
               </li>
             ))}
           </ul>
         </section>
       ) : null}
-      {isOpen || !isSigned ? (
+      {isRequested ? (
+        <ResubmitAction
+          resubmit={resubmit}
+          unsavedNumber={firstUnsaved?.question.number}
+          isSaving={isSaving}
+          isDisabled={!canSubmit}
+          describedBy={describedBy}
+        />
+      ) : isOpen || !isSigned ? (
         <>
           <Button
             type="button"
             className="w-full"
             disabled={!canSubmit}
+            aria-describedby={describedBy}
             onClick={() => {
               setIsConfirmOpen(true);
             }}
@@ -191,12 +220,14 @@ export function ScoreAside({
             <SendIcon aria-hidden />
             {t('aside.submit')}
           </Button>
-          {isSigned ? null : (
+          {isSigned || missingPublication(workspace) ? null : (
             <p className="text-center text-caption text-muted-foreground">{t('aside.notSigned')}</p>
           )}
           <OwnerConfirmDialog
             inspectionId={inspection.id}
             ownerName={workspace.consent?.signer_name ?? inspection.access_name}
+            unsavedNumber={firstUnsaved?.question.number}
+            isSaving={isSaving}
             isOpen={isConfirmOpen}
             onOpenChange={setIsConfirmOpen}
           />

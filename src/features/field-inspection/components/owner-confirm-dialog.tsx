@@ -16,6 +16,8 @@ import { ownerConfirmSchema, type OwnerConfirmValues } from '../field-inspection
 type OwnerConfirmDialogProps = {
   inspectionId: string;
   ownerName: string;
+  unsavedNumber: string | undefined;
+  isSaving: boolean;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
 };
@@ -23,6 +25,8 @@ type OwnerConfirmDialogProps = {
 export function OwnerConfirmDialog({
   inspectionId,
   ownerName,
+  unsavedNumber,
+  isSaving,
   isOpen,
   onOpenChange,
 }: OwnerConfirmDialogProps) {
@@ -39,6 +43,9 @@ export function OwnerConfirmDialog({
   });
 
   const handleSubmit = form.handleSubmit((values) => {
+    if (submit.isAlreadySending()) {
+      return;
+    }
     setFormError(null);
     submit.mutate(values.ownerName, {
       onSuccess: () => {
@@ -65,8 +72,9 @@ export function OwnerConfirmDialog({
       onOpenChange={handleOpenChange}
       title={t('confirm.title')}
       description={t('confirm.text')}
-      confirmLabel={t('confirm.confirm')}
+      confirmLabel={t(isSaving ? 'resubmit.saving' : 'confirm.confirm')}
       pendingLabel={t('confirm.confirming')}
+      isConfirmDisabled={isSaving}
       confirmIcon={CircleCheckIcon}
       isPending={submit.isPending}
       formId={formId}
@@ -75,7 +83,11 @@ export function OwnerConfirmDialog({
         <FieldGroup>
           {formError ? (
             <Alert tone="error">
-              <AlertDescription>{errorMessage(formError)}</AlertDescription>
+              <AlertDescription>
+                {unsavedNumber === undefined
+                  ? errorMessage(formError)
+                  : t('confirm.unsaved', { number: unsavedNumber })}
+              </AlertDescription>
             </Alert>
           ) : null}
           <Controller

@@ -4,6 +4,7 @@ import { bucharestDate } from '@/test/bucharest-date';
 import {
   agendaDayBounds,
   canChangeAppointment,
+  currentInspectionOf,
   sortAppointments,
   agendaRange,
   directionsUrl,
@@ -12,6 +13,7 @@ import {
   knownAccessTags,
   nextInspection,
   phoneHref,
+  splitAgenda,
 } from './inspection.utils';
 
 const NOW = bucharestDate(2026, 10, 24, 8, 0);
@@ -56,6 +58,39 @@ describe('inspection.utils', () => {
 
     expect(nextInspection([finished, submitted, next], NOW)).toBe(next);
     expect(nextInspection([next], NOW, bucharestDate(2026, 10, 25))).toBeUndefined();
+  });
+
+  describe('unfinished work', () => {
+    const startedToday = buildAgendaInspection({ status: 'in_progress', starts_at: at(24, 13) });
+    const assignedToday = buildAgendaInspection({ starts_at: at(24, 9) });
+    const startedBefore = buildAgendaInspection({ status: 'in_progress', starts_at: at(14, 9) });
+    const sentBack = (requestedAt: string) =>
+      buildAgendaInspection({
+        status: 'completed',
+        review_status: 'changes_requested',
+        changes_requested_at: requestedAt,
+        starts_at: at(24, 7),
+      });
+    const newer = sentBack(at(23, 18));
+    const older = sentBack(at(22, 18));
+    const agenda = [startedBefore, newer, older, assignedToday, startedToday];
+
+    it('keeps sent back and older started inspections out of the day lists', () => {
+      const { toComplete, byDay } = splitAgenda(agenda, NOW);
+      expect(toComplete).toEqual([older, newer, startedBefore]);
+      expect(byDay).toEqual([assignedToday, startedToday]);
+      expect(inspectionsOn(byDay, 'today', NOW)).toHaveLength(2);
+    });
+
+    it('opens the current inspection in the agreed order', () => {
+      expect(currentInspectionOf(agenda, NOW)).toBe(startedToday);
+      expect(currentInspectionOf([startedBefore, newer, older, assignedToday], NOW)).toBe(
+        assignedToday,
+      );
+      expect(currentInspectionOf([newer, older, startedBefore], NOW)).toBe(startedBefore);
+      expect(currentInspectionOf([newer, older], NOW)).toBe(older);
+      expect(currentInspectionOf([], NOW)).toBeUndefined();
+    });
   });
 
   it('links directions to the pin, or to the address without one', () => {

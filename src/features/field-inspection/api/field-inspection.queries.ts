@@ -1,19 +1,34 @@
-import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { inspectionQueries } from '@/features/inspections';
+import { translateError } from '@/i18n/error-message';
 import type { Locale } from '@/i18n/i18n';
+import { isAppError } from '@/lib/errors';
 import { scaledWebp } from '@/lib/images';
 import {
+  HISTORY_PAGE_SIZE,
   PHOTO_MAX_EDGE,
   PHOTO_THUMB_MAX_EDGE,
   type InspectionAnswer,
   type InspectionMediaKind,
+  type UnsavedAnswer,
+  type UnsavedAnswers,
   type WorkspaceState,
 } from '../field-inspection.types';
 import {
   getProgress,
   getWorkspace,
   getWorkspaceContent,
+  listInspectorHistory,
   registerMedia,
+  resubmitInspection,
   saveAnswer,
   startInspection,
   submitInspection,
@@ -35,6 +50,12 @@ const SAVE_ANSWER_KEY = ['field-inspection', 'save-answer'] as const;
 
 const ADD_MEDIA_KEY = ['field-inspection', 'add-media'] as const;
 
+const REMOVE_MEDIA_KEY = ['field-inspection', 'remove-media'] as const;
+
+const SUBMIT_KEY = ['field-inspection', 'submit'] as const;
+
+export const CLOSED_TOAST_ID = 'inspection-closed';
+
 export const fieldInspectionQueries = {
   all: () => ['field-inspection'] as const,
   workspace: (inspectionId: string) =>
@@ -52,6 +73,22 @@ export const fieldInspectionQueries = {
       queryKey: [...fieldInspectionQueries.all(), 'content', formVersionId, consentVersionId],
       queryFn: () => getWorkspaceContent(formVersionId, consentVersionId),
       staleTime: 'static',
+    }),
+  unsavedAnswers: (inspectionId: string) =>
+    queryOptions({
+      queryKey: [...fieldInspectionQueries.all(), 'unsaved-answers', inspectionId],
+      queryFn: (): UnsavedAnswers => ({}),
+      initialData: {},
+      staleTime: 'static',
+      gcTime: Infinity,
+    }),
+  history: () =>
+    infiniteQueryOptions({
+      queryKey: [...fieldInspectionQueries.all(), 'history'],
+      queryFn: ({ pageParam }) => listInspectorHistory(pageParam),
+      initialPageParam: 0,
+      getNextPageParam: (lastPage, pages) =>
+        pages.length * HISTORY_PAGE_SIZE < lastPage.total ? pages.length : undefined,
     }),
   photoUrls: (photoPaths: readonly string[]) =>
     queryOptions({
@@ -74,7 +111,67 @@ function useInvalidateInspection(inspectionId: string) {
         queryKey: fieldInspectionQueries.progress(inspectionId).queryKey,
       }),
       queryClient.invalidateQueries({ queryKey: inspectionQueries.all() }),
+      queryClient.invalidateQueries({ queryKey: fieldInspectionQueries.history().queryKey }),
     ]);
+}
+
+function showEditError(error: unknown) {
+  const isClosed = isAppError(error) && error.reason === 'inspection_not_in_progress';
+  toast.error(translateError(error), isClosed ? { id: CLOSED_TOAST_ID } : undefined);
+}
+
+export function inspectionEditKeys(inspectionId: string) {
+  return [SAVE_ANSWER_KEY, ADD_MEDIA_KEY, REMOVE_MEDIA_KEY].map((key) => [...key, inspectionId]);
+}
+
+function updateUnsavedAnswers(
+  queryClient: QueryClient,
+  inspectionId: string,
+  update: (current: UnsavedAnswers) => UnsavedAnswers,
+) {
+  queryClient.setQueryData(
+    fieldInspectionQueries.unsavedAnswers(inspectionId).queryKey,
+    (current: UnsavedAnswers | undefined) => update(current ?? {}),
+  );
+}
+
+function withoutSaved(
+  current: UnsavedAnswers,
+  questionId: string,
+  sent: Pick<UnsavedAnswer, 'answer' | 'note'>,
+): UnsavedAnswers {
+  const entry = current[questionId];
+  return entry?.note === sent.note && entry.answer === sent.answer
+    ? Object.fromEntries(Object.entries(current).filter(([id]) => id !== questionId))
+    : current;
+}
+
+function showAnswer(
+  queryClient: QueryClient,
+  inspectionId: string,
+  questionId: string,
+  shown: Pick<UnsavedAnswer, 'answer' | 'note'>,
+) {
+  queryClient.setQueryData(
+    fieldInspectionQueries.workspace(inspectionId).queryKey,
+    (current: WorkspaceState | undefined) => {
+      if (!current) {
+        return current;
+      }
+      const previous = current.answers.find((answer) => answer.question_id === questionId);
+      return {
+        ...current,
+        answers: [
+          ...current.answers.filter((answer) => answer.question_id !== questionId),
+          {
+            question_id: questionId,
+            answer: shown.answer ?? previous?.answer ?? null,
+            note: shown.note,
+          },
+        ],
+      };
+    },
+  );
 }
 
 export function useStartInspection(inspectionId: string) {
@@ -105,40 +202,65 @@ export function useStartInspection(inspectionId: string) {
   });
 }
 
-export function useSaveAnswer(inspectionId: string) {
+export function useSaveAnswer(inspectionId: string, questionId: string) {
   const queryClient = useQueryClient();
   const workspaceKey = fieldInspectionQueries.workspace(inspectionId).queryKey;
+  const unsavedKey = fieldInspectionQueries.unsavedAnswers(inspectionId).queryKey;
   return useMutation({
     mutationKey: [...SAVE_ANSWER_KEY, inspectionId],
-    mutationFn: (input: { questionId: string; answer: InspectionAnswer | null; note: string }) =>
-      saveAnswer({ inspectionId, ...input }),
-    onMutate: async (input) => {
-      await queryClient.cancelQueries({ queryKey: workspaceKey });
-      queryClient.setQueryData(workspaceKey, (current: WorkspaceState | undefined) => {
-        if (!current) {
-          return current;
-        }
-        const previous = current.answers.find((answer) => answer.question_id === input.questionId);
-        return {
-          ...current,
-          answers: [
-            ...current.answers.filter((answer) => answer.question_id !== input.questionId),
-            {
-              question_id: input.questionId,
-              answer: input.answer ?? previous?.answer ?? null,
-              note: input.note,
-            },
-          ],
-        };
-      });
+    scope: { id: [...SAVE_ANSWER_KEY, inspectionId, questionId].join(':') },
+    mutationFn: async (input: { answer: InspectionAnswer | null; note: string }) => {
+      const unsaved = queryClient.getQueryData(unsavedKey)?.[questionId];
+      const sent = { answer: input.answer ?? unsaved?.answer ?? null, note: input.note };
+      await saveAnswer({ inspectionId, questionId, ...sent });
+      return sent;
     },
-    onError: () => queryClient.invalidateQueries({ queryKey: workspaceKey }),
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
+    meta: { silent: true },
+    onMutate: (input) => {
+      const savedNote =
+        queryClient
+          .getQueryData(workspaceKey)
+          ?.answers.find((answer) => answer.question_id === questionId)?.note ?? '';
+      updateUnsavedAnswers(queryClient, inspectionId, (current) => ({
+        ...current,
+        [questionId]: {
+          answer: input.answer ?? current[questionId]?.answer ?? null,
+          note: input.note,
+          isNoteUnsaved: current[questionId]?.isNoteUnsaved === true || input.note !== savedNote,
+          hasFailed: false,
+        },
+      }));
+      showAnswer(queryClient, inspectionId, questionId, input);
+    },
+    onSuccess: (sent) => {
+      const workspace = queryClient.getQueryState(workspaceKey);
+      const isReloading = workspace?.isInvalidated === true || workspace?.fetchStatus !== 'idle';
+      updateUnsavedAnswers(queryClient, inspectionId, (current) =>
+        withoutSaved(current, questionId, sent),
+      );
+      if (!queryClient.getQueryData(unsavedKey)?.[questionId]) {
+        showAnswer(queryClient, inspectionId, questionId, sent);
+      }
+      if (isReloading) {
+        void queryClient.invalidateQueries({ queryKey: workspaceKey });
+      }
+    },
+    onError: (error, input) => {
+      showEditError(error);
+      updateUnsavedAnswers(queryClient, inspectionId, (current) => {
+        const entry = current[questionId];
+        return entry?.note === input.note && (input.answer ?? entry.answer) === entry.answer
+          ? { ...current, [questionId]: { ...entry, hasFailed: true } }
+          : current;
+      });
+      void queryClient.invalidateQueries({ queryKey: workspaceKey });
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({
         queryKey: fieldInspectionQueries.progress(inspectionId).queryKey,
       });
       if (queryClient.isMutating({ mutationKey: [...SAVE_ANSWER_KEY, inspectionId] }) <= 1) {
-        await queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: inspectionQueries.all(),
           refetchType: 'none',
         });
@@ -192,6 +314,8 @@ export function useAddMedia(inspectionId: string) {
         throw error;
       }
     },
+    meta: { silent: true },
+    onError: showEditError,
     onSettled: async () => {
       if (queryClient.isMutating({ mutationKey }) <= 1) {
         await invalidate();
@@ -203,19 +327,66 @@ export function useAddMedia(inspectionId: string) {
 export function useRemoveMedia(inspectionId: string) {
   const invalidate = useInvalidateInspection(inspectionId);
   return useMutation({
+    mutationKey: [...REMOVE_MEDIA_KEY, inspectionId],
     mutationFn: async (mediaId: string) => {
       const path = await unregisterMedia(mediaId);
       await removeInspectionFiles(withThumbPaths([path])).catch(() => undefined);
     },
+    meta: { silent: true },
+    onError: showEditError,
     onSettled: invalidate,
   });
 }
 
+async function saveUnsavedAnswers(queryClient: QueryClient, inspectionId: string) {
+  const unsaved = queryClient.getQueryData(
+    fieldInspectionQueries.unsavedAnswers(inspectionId).queryKey,
+  );
+  for (const [questionId, entry] of Object.entries(unsaved ?? {})) {
+    if (entry) {
+      try {
+        await saveAnswer({ inspectionId, questionId, answer: entry.answer, note: entry.note });
+      } catch (error) {
+        updateUnsavedAnswers(queryClient, inspectionId, (current) => ({
+          ...current,
+          [questionId]: { ...entry, hasFailed: true },
+        }));
+        throw error;
+      }
+      showAnswer(queryClient, inspectionId, questionId, entry);
+      updateUnsavedAnswers(queryClient, inspectionId, (current) =>
+        withoutSaved(current, questionId, entry),
+      );
+    }
+  }
+}
+
 export function useSubmitInspection(inspectionId: string) {
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateInspection(inspectionId);
+  const mutationKey = [...SUBMIT_KEY, inspectionId];
+  const submit = useMutation({
+    mutationKey,
+    mutationFn: async (ownerName: string) => {
+      await saveUnsavedAnswers(queryClient, inspectionId);
+      await submitInspection({ inspectionId, ownerName });
+    },
+    meta: { silent: true },
+    onSettled: invalidate,
+  });
+  return { ...submit, isAlreadySending: () => queryClient.isMutating({ mutationKey }) > 0 };
+}
+
+export function useResubmitInspection(inspectionId: string) {
+  const queryClient = useQueryClient();
   const invalidate = useInvalidateInspection(inspectionId);
   return useMutation({
-    mutationFn: (ownerName: string) => submitInspection({ inspectionId, ownerName }),
+    mutationFn: async (requestedAt: string | null) => {
+      await saveUnsavedAnswers(queryClient, inspectionId);
+      await resubmitInspection(inspectionId);
+      return requestedAt;
+    },
     meta: { silent: true },
-    onSuccess: invalidate,
+    onSettled: invalidate,
   });
 }

@@ -73,6 +73,7 @@ export type AppErrorReason =
   | 'owner_name_required'
   | 'inspection_incomplete'
   | 'inspection_review_changed'
+  | 'inspection_changes_not_requested'
   | 'inspector_not_active'
   | 'content_check_required'
   | 'review_notes_invalid'

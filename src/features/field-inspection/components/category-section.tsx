@@ -6,17 +6,20 @@ import { useTranslation } from 'react-i18next';
 import { localizedText } from '@/i18n/localized';
 import { Button } from '@/components/ui/button';
 import { fieldInspectionQueries } from '../api/field-inspection.queries';
-import type { CategoryProgress, Workspace } from '../field-inspection.types';
+import type { CategoryProgress, Workspace, WorkspaceReviewNote } from '../field-inspection.types';
 import {
   answerOf,
   formatInspectionScore,
+  isWorkspaceEditable,
   mediaOf,
+  questionAnchor,
   type CategoryGroup,
 } from '../field-inspection.utils';
 import { QuestionCard } from './question-card';
 
 type CategorySectionProps = {
   workspace: Workspace;
+  notes: readonly WorkspaceReviewNote[];
   group: CategoryGroup;
   previous: CategoryGroup | undefined;
   next: CategoryGroup | undefined;
@@ -26,6 +29,7 @@ type CategorySectionProps = {
 
 export function CategorySection({
   workspace,
+  notes,
   group,
   previous,
   next,
@@ -43,7 +47,8 @@ export function CategorySection({
     ...fieldInspectionQueries.photoUrls(photoPaths),
     enabled: photoPaths.length > 0,
   });
-  const isEditable = inspection.status === 'in_progress';
+  const isEditable = isWorkspaceEditable(inspection);
+  const { data: unsavedAnswers } = useQuery(fieldInspectionQueries.unsavedAnswers(inspection.id));
   const nameOf = (item: CategoryGroup) =>
     localizedText(item.category.name_ro, item.category.name_en, language);
 
@@ -65,15 +70,24 @@ export function CategorySection({
           })}
         </span>
       </div>
+      {isEditable ? (
+        <p className="text-small text-muted-foreground">{t('section.mediaHint')}</p>
+      ) : null}
       <ol className="flex flex-col gap-3.5">
         {group.questions.map((question) => (
-          <li key={question.id}>
+          <li
+            key={question.id}
+            id={questionAnchor(question.id)}
+            className="scroll-mt-20 xl:scroll-mt-4"
+          >
             <QuestionCard
               inspectionId={inspection.id}
               question={question}
               answer={answerOf(workspace.answers, question.id)}
               media={mediaOf(workspace.media, question.id)}
               photoUrls={photoUrls.data}
+              reviewNotes={notes.filter((note) => note.question_id === question.id)}
+              unsaved={unsavedAnswers[question.id]}
               language={language}
               isEditable={isEditable}
             />

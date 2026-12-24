@@ -73,7 +73,7 @@ export function ConfirmDialog({
           <XIcon aria-hidden />
         </AlertDialogCancel>
         <AlertDialogHeader className="max-sm:shrink-0 sm:pr-10">
-          <AlertDialogTitle className="max-sm:px-6">{title}</AlertDialogTitle>
+          <AlertDialogTitle className="max-sm:px-10">{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         {children ? (

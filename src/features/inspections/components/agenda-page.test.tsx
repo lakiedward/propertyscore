@@ -80,6 +80,68 @@ describe('AgendaPage', { timeout: 20_000 }, () => {
     expect(within(inProgress).getByRole('link', { name: ro.agenda.continue })).toBeInTheDocument();
   });
 
+  it('keeps unfinished work above the day list, whatever day is chosen', async () => {
+    const sentBack = buildAgendaInspection({
+      address_text: 'Str. Mureș 14',
+      status: 'completed',
+      review_status: 'changes_requested',
+      changes_requested_at: at(23, 12),
+      submitted_at: at(14, 12),
+      starts_at: at(24, 7),
+      ends_at: at(24, 9),
+    });
+    const leftOpen = buildAgendaInspection({
+      address_text: 'Str. Bega 3',
+      status: 'in_progress',
+      starts_at: at(14, 9),
+      ends_at: at(14, 11),
+      answered_count: 12,
+    });
+    const today = buildAgendaInspection({
+      address_text: 'Calea Aradului 52',
+      status: 'in_progress',
+      starts_at: at(24, 13),
+      ends_at: at(24, 15),
+    });
+    server.use(agendaResponse([leftOpen, sentBack, today]));
+    const { user } = await renderAppRoute('/field', { auth: signedInAs('inspector') });
+
+    const todo = await screen.findByRole('region', {
+      name: ro.agenda.todo.title.replace('{{count}}', '2'),
+    });
+    const links = within(todo).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      `/field/inspections/${sentBack.id}`,
+      `/field/inspections/${leftOpen.id}`,
+    ]);
+    expect(screen.getByRole('article', { name: 'Calea Aradului 52' })).toBeInTheDocument();
+    expect(screen.queryByRole('article', { name: 'Str. Mureș 14' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: ro.agenda.days.tomorrow }));
+    expect(await screen.findByText(ro.agenda.empty.day)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /^De completat/u })).toBeInTheDocument();
+  });
+
+  it('opens a sent inspection from the day list', async () => {
+    const sent = buildAgendaInspection({
+      address_text: 'Str. Mureș 14',
+      status: 'completed',
+      review_status: 'submitted',
+      submitted_at: at(24, 7, 45),
+      starts_at: at(24, 6),
+      ends_at: at(24, 8),
+    });
+    server.use(agendaResponse([sent]));
+    await renderAppRoute('/field', { auth: signedInAs('inspector') });
+
+    const card = await screen.findByRole('article', { name: 'Str. Mureș 14' });
+    expect(within(card).getByRole('link', { name: /^Trimis/u })).toHaveAttribute(
+      'href',
+      `/field/inspections/${sent.id}`,
+    );
+    expect(screen.queryByRole('region', { name: /^De completat/u })).not.toBeInTheDocument();
+  });
+
   it('points to the next inspection when the chosen day is empty', async () => {
     server.use(
       agendaResponse([

@@ -1,9 +1,12 @@
 import { changeLocale } from '@/i18n/i18n';
+import { groupQuestionsByCategory } from '@/lib/question-numbering';
+import { workspaceCategories, workspaceQuestions } from '@/test/msw/handlers/field-inspection';
 import {
   formatInspectionScore,
   isMediaMissing,
   missingPublication,
   scoreTone,
+  splitReviewNotes,
 } from './field-inspection.utils';
 import type { WorkspaceMedia, WorkspaceQuestion } from './field-inspection.types';
 
@@ -38,6 +41,29 @@ describe('field inspection utils', () => {
     expect(isMediaMissing(photo, 'good', media)).toBe(true);
     expect(isMediaMissing(photo, 'not_applicable', media)).toBe(false);
     expect(isMediaMissing(question('n', 'a', 0), 'problem', [])).toBe(false);
+  });
+
+  it('takes the latest round as current, the general note first, then the form order', () => {
+    const groups = groupQuestionsByCategory(workspaceCategories, workspaceQuestions);
+    const note = (id: string, round: number, questionId: string | null) => ({
+      id,
+      round,
+      question_id: questionId,
+      body: id,
+      created_at: '2026-11-25T08:00:00Z',
+    });
+    const { current, earlier } = splitReviewNotes(
+      [
+        note('second', 2, 'wq2'),
+        note('oldFirst', 1, 'wq1'),
+        note('first', 2, 'wq1'),
+        note('oldGeneral', 1, null),
+        note('general', 2, null),
+      ],
+      groups,
+    );
+    expect(current.map((item) => item.id)).toEqual(['general', 'first', 'second']);
+    expect(earlier.map((item) => item.id)).toEqual(['oldGeneral', 'oldFirst']);
   });
 
   it('colours a score by band', () => {

@@ -1,6 +1,7 @@
 import { photoThumbPath } from '@/features/field-inspection';
 import type { QuestionGroup } from '@/lib/question-numbering';
 import type {
+  InspectionReview,
   NoteDrafts,
   ReviewAnswer,
   ReviewCategory,
@@ -27,6 +28,19 @@ export function toNotesPayload(drafts: NoteDrafts) {
 export function notesByRound(notes: readonly ReviewNote[]) {
   const rounds = [...new Set(notes.map((note) => note.round))].toSorted((a, b) => b - a);
   return rounds.map((round) => ({ round, notes: notes.filter((note) => note.round === round) }));
+}
+
+export function withdrawnRound({
+  review_status,
+  resubmitted_at,
+  notes,
+}: Pick<InspectionReview['review'], 'review_status' | 'resubmitted_at' | 'notes'>): number | null {
+  const last = notesByRound(notes)[0];
+  const sentAt = last?.notes[0]?.created_at;
+  if (!last || !sentAt || review_status === 'changes_requested') {
+    return null;
+  }
+  return resubmitted_at === null || new Date(resubmitted_at) < new Date(sentAt) ? last.round : null;
 }
 
 export function onlyQuestions(

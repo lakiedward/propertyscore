@@ -1,6 +1,6 @@
 import { getRouteApi } from '@tanstack/react-router';
 import { PenLineIcon, TriangleAlertIcon } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SegmentedControl } from '@/components/forms/segmented-control';
 import { Alert, AlertTitle } from '@/components/ui/alert';
@@ -34,6 +34,9 @@ export function ConsentStep({ workspace, firstSection }: ConsentStepProps) {
   const { t: tCommon } = useTranslation('common');
   const navigate = route.useNavigate();
   const signerTitleId = useId();
+  const statusId = useId();
+  const signRef = useRef<HTMLButtonElement>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
   const { inspection, sections, consent } = workspace;
   const isSigned = consent !== null;
   const hasSections = sections.length > 0;
@@ -73,6 +76,13 @@ export function ConsentStep({ workspace, firstSection }: ConsentStepProps) {
     isStartable &&
     !start.isPending;
   const signedAt = consent ? formatDate(consent.signed_at, TIME) : null;
+
+  const hasRefusal = start.isError;
+  useEffect(() => {
+    if (hasRefusal) {
+      (signRef.current?.disabled ? statusRef : signRef).current?.focus();
+    }
+  }, [hasRefusal, unpublishedText]);
 
   return (
     <div className="grid grid-cols-1 items-start gap-4 @3xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -177,8 +187,10 @@ export function ConsentStep({ workspace, firstSection }: ConsentStepProps) {
           />
         )}
         <Button
+          ref={signRef}
           type="button"
           variant="cta"
+          aria-describedby={statusId}
           className="w-full"
           disabled={!canSign}
           aria-busy={start.isPending}
@@ -208,7 +220,12 @@ export function ConsentStep({ workspace, firstSection }: ConsentStepProps) {
               ? t('consent.signing')
               : t('consent.sign')}
         </Button>
-        <p className="text-center text-caption font-bold text-muted-foreground">
+        <p
+          ref={statusRef}
+          id={statusId}
+          tabIndex={-1}
+          className="rounded-sm text-center text-caption font-bold text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring"
+        >
           {isSigned
             ? t('consent.signedNote')
             : (unpublishedText ??

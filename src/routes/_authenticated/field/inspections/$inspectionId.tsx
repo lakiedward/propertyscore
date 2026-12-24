@@ -2,7 +2,11 @@ import { createFileRoute, notFound } from '@tanstack/react-router';
 import { z } from 'zod';
 import { panelPageHead } from '@/components/layout/panel-page-head';
 import { PendingPage } from '@/components/layout/pending-page';
-import { fieldInspectionQueries, InspectionWorkspacePage } from '@/features/field-inspection';
+import {
+  fieldInspectionQueries,
+  InspectionUnavailable,
+  InspectionWorkspacePage,
+} from '@/features/field-inspection';
 import { loadFeatureNamespaces } from '@/i18n/i18n';
 import { isAppError } from '@/lib/errors';
 
@@ -36,5 +40,6 @@ export const Route = createFileRoute('/_authenticated/field/inspections/$inspect
   },
   head: panelPageHead('panel.field.nav.current'),
   pendingComponent: PendingPage,
+  notFoundComponent: InspectionUnavailable,
   component: InspectionWorkspacePage,
 });

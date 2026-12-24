@@ -5,26 +5,27 @@
     "floor": "floor {{floor}}/{{floors}}",
     "year": "{{year}}",
     "contact": "{{name}} · {{phone}}",
-    "consentSigned": "✓ consent signed {{time}}"
+    "consentSigned": "✓ agreement signed {{time}}"
   },
   "nav": {
     "label": "Inspection sections",
-    "consent": "Consent",
+    "consent": "Agreement",
     "toSign": "to sign",
     "signed": "signed {{time}}",
     "categorySub": "{{done}}/{{total}} · {{weight}}%",
-    "locked": "Opens once the consent is signed"
+    "locked": "Opens once the agreement is signed",
+    "hasNotes": "Has notes to resolve"
   },
   "consent": {
-    "title": "Consent before the inspection",
+    "title": "Inspection agreement",
     "languageLabel": "Language",
-    "version": "indicative text · v{{version}}",
+    "version": "version {{version}}",
     "signerTitle": "Who signs",
     "signer": "Signer",
     "phone": "Phone",
     "inspector": "Inspector",
     "date": "Date",
-    "signatureLabel": "Seller's signature",
+    "signatureLabel": "Your signature",
     "signaturePlaceholder": "Sign here with your finger",
     "signatureArea": "Signature area. Sign with your finger.",
     "clear": "Clear",
@@ -32,7 +33,7 @@
     "signing": "Starting…",
     "signedAt": "Signed · {{time}}",
     "ready": "Ready to sign",
-    "signedNote": "The consent is signed. You can move on to the questions.",
+    "signedNote": "The agreement is signed. You can move on to the questions.",
     "notStartable": "The inspection can start on the visit day, at most one hour early.",
     "unpublished": {
       "form": "The form is not published. Tell the administrator.",
@@ -67,7 +68,7 @@
     "missingPhoto": "The required photo is missing",
     "missingVideo": "The required clip is missing",
     "addNote": "Add note",
-    "noteLabel": "Note for the book",
+    "noteLabel": "Note for the report",
     "notePlaceholder": "What you saw, where, how serious",
     "mediaAlt": "Photo {{index}} for question {{number}}",
     "videoLabel": "Clip {{index}} for question {{number}}",
@@ -75,13 +76,26 @@
     "removeVideo": "Delete clip {{index}} from question {{number}}",
     "uploading": "Uploading…",
     "videoTooLarge": "The clip is over 50 MB. Record a shorter one.",
-    "fileTypeInvalid": "This file type is not accepted."
+    "fileTypeInvalid": "This file type is not accepted.",
+    "noteHint": "The client sees this note in the report. Write only what you observed. Do not include names, phone numbers or other personal data, including about neighbours.",
+    "unsaved": {
+      "note": "The note was not saved.",
+      "answer": "The answer was not saved.",
+      "both": "The answer and the note were not saved."
+    },
+    "unsavedClosed": {
+      "note": "The note was not saved. You can copy it from here.",
+      "answer": "The last answer you chose was not saved.",
+      "both": "The last answer you chose and the note were not saved. You can copy the note from here."
+    },
+    "saving": "Not saved yet. Still trying…"
   },
   "section": {
     "weightLine": "{{weight}}% of the grade · {{done}}/{{total}} · grade {{score}}",
     "noScore": "–",
     "back": "Back",
-    "next": "Next: {{name}}"
+    "next": "Next: {{name}}",
+    "mediaHint": "Do not photograph or film people, documents, screens or names on the intercom. If they appear by mistake, delete and retake."
   },
   "aside": {
     "label": "Grade and sending",
@@ -99,24 +113,70 @@
     "missingMedia_one": "{{count}} required photo or clip",
     "missingMedia_other": "{{count}} required photos or clips",
     "submit": "Send for review",
-    "notSigned": "Sign the consent to start."
+    "notSigned": "Sign the agreement to start.",
+    "sent": "Grade sent"
   },
   "confirm": {
     "title": "The owner confirms completion",
     "text": "The owner confirms that the inspection is over.",
     "ownerName": "Owner's name",
     "confirm": "Confirm, the inspection is over",
-    "confirming": "Sending…"
+    "confirming": "Sending…",
+    "unsaved": "Your change to question {{number}} was not saved, so the inspection was not sent. Check your connection and try again."
   },
   "submitted": {
-    "title": "Sent for review · {{time}}",
-    "text": "The office checks the answers and media. Requests for more information appear in History.",
+    "title": "Sent for review · {{date}}",
+    "text": "The administrator checks the answers and media. If changes are requested, the inspection appears at the top of the agenda, under “To complete”.",
     "score": "Grade sent: {{score}} / 10",
-    "back": "Back to the agenda"
+    "back": "Back to the agenda",
+    "approved": "Approved · {{date}}",
+    "approvedText": "The answers and the grade can no longer be changed.",
+    "titleNoDate": "Sent for review"
   },
   "current": {
     "emptyTitle": "No inspection in progress",
     "emptyText": "Start one from the agenda when you reach the property.",
     "toAgenda": "Open the agenda"
+  },
+  "changes": {
+    "title": "To complete",
+    "text": "The administrator asked for changes.",
+    "textAt": "The administrator asked for changes on {{date}}.",
+    "question": "Question {{number}}",
+    "general": "General note",
+    "toFix": "To complete here",
+    "earlier_one": "{{count}} older note",
+    "earlier_other": "{{count}} older notes",
+    "earlierHeading": "{{place}} · {{date}}"
+  },
+  "resubmit": {
+    "action": "Send again",
+    "title": "Send the inspection again?",
+    "text": "The administrator checks it again. After that you cannot change the answers, unless you are asked for more changes.",
+    "saving": "Saving…",
+    "done": "The inspection was sent again.",
+    "unsaved": "Your change to question {{number}} was not saved, so the inspection was not sent again. Check your connection and try again."
+  },
+  "withdrawn": {
+    "title": "The request is closed",
+    "text": "The request for changes is closed. There is nothing left to complete here."
+  },
+  "history": {
+    "label": "Sent inspections",
+    "title": "#{{number}} · {{city}}",
+    "dates": "Visit {{visit}} · sent {{sent}}",
+    "more": "Show more",
+    "emptyTitle": "You have not sent any inspection yet",
+    "emptyText": "Inspections sent for review appear here.",
+    "status": {
+      "not_submitted": "Not sent",
+      "submitted": "In review",
+      "changes_requested": "To complete",
+      "approved": "Approved"
+    }
+  },
+  "unavailable": {
+    "title": "This inspection is no longer available",
+    "text": "It is no longer assigned to you or can no longer be opened."
   }
 }

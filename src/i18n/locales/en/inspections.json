@@ -47,7 +47,14 @@
     "startsFrom": "from {{time}}",
     "inProgress": "In progress · {{answered}}/{{total}}",
     "continue": "Continue",
-    "sent": "Sent · {{time}}"
+    "sent": "Sent · {{time}}",
+    "todo": {
+      "title": "To complete ({{count}})",
+      "name": "#{{number}} · {{address}}",
+      "requested": "Changes requested {{when}}",
+      "started": "Started on {{date}} · {{answered}}/{{total}}",
+      "complete": "Complete"
+    }
   },
   "booking": {
     "pageTitle": "Book a Property Fizic inspection",

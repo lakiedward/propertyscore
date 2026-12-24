@@ -51,12 +51,14 @@ export function workspaceHandlers({
   media = [],
   consent = null,
   progress = null,
+  reviewNotes = [],
 }: {
   inspection: WorkspaceInspection;
   answers?: readonly object[];
   media?: readonly object[];
   consent?: object | null;
   progress?: object | null;
+  reviewNotes?: readonly object[];
 }) {
   return [
     http.post(supabaseUrl('/rest/v1/rpc/inspector_workspace'), () =>
@@ -80,6 +82,7 @@ export function workspaceHandlers({
     http.get(supabaseUrl('/rest/v1/inspection_consents'), ({ request }) =>
       postgrestRows(request, consent ? [consent] : []),
     ),
+    http.get(supabaseUrl('/rest/v1/inspection_review_notes'), () => HttpResponse.json(reviewNotes)),
     http.post(supabaseUrl('/rest/v1/rpc/inspection_progress'), () => HttpResponse.json(progress)),
     http.post(
       supabaseUrl('/rest/v1/rpc/save_inspection_answer'),
