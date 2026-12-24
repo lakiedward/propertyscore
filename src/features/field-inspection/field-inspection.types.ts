@@ -46,6 +46,9 @@ export type UnsavedAnswer = {
   note: string;
   isNoteUnsaved: boolean;
   hasFailed: boolean;
+  isChangedElsewhere: boolean;
+  baseVersion: number;
+  changeId: number;
 };
 
 export type UnsavedAnswers = Partial<Record<string, UnsavedAnswer>>;

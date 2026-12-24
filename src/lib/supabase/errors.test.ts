@@ -91,6 +91,8 @@ describe('toAppError', () => {
     ['media_type_invalid', undefined],
     ['inspection_incomplete', undefined],
     ['inspection_changes_not_requested', undefined],
+    ['answer_save_outdated', undefined],
+    ['answer_changed_elsewhere', undefined],
     ['inspector_has_open_inspection', undefined],
     ['owner_name_required', 'ownerName'],
     ['note_too_long', 'note'],

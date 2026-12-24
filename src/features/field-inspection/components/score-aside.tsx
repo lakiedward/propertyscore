@@ -61,11 +61,15 @@ export function ScoreAside({
     useIsMutating({
       predicate: (mutation) => editKeys.includes(JSON.stringify(mutation.options.mutationKey)),
     }) > 0;
-  const canSubmit = isOpen && unanswered === 0 && missingMedia === 0;
   const { data: unsaved } = useQuery(fieldInspectionQueries.unsavedAnswers(inspection.id));
   const firstUnsaved = firstQuestionWith(
     groups,
-    (question) => unsaved[question.id]?.hasFailed === true,
+    (question) =>
+      unsaved[question.id]?.hasFailed === true && !unsaved[question.id]?.isChangedElsewhere,
+  );
+  const firstChanged = firstQuestionWith(
+    groups,
+    (question) => unsaved[question.id]?.isChangedElsewhere === true,
   );
   const firstUnanswered =
     firstQuestionWith(groups, (question) => !answerOf(answers, question.id)?.answer) ??
@@ -73,7 +77,15 @@ export function ScoreAside({
   const firstMissingMedia = firstQuestionWith(groups, (question) =>
     isMediaMissing(question, answerOf(answers, question.id)?.answer, media),
   );
+  const canSubmit = isOpen && unanswered === 0 && missingMedia === 0 && !firstChanged;
   const missing = [
+    firstChanged
+      ? {
+          key: 'changed',
+          label: t('aside.changed', { number: firstChanged.question.number }),
+          place: firstChanged,
+        }
+      : null,
     unanswered > 0 && firstUnanswered
       ? {
           key: 'answers',

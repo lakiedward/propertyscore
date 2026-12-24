@@ -105,6 +105,8 @@ const RPC_REASONS: Readonly<Record<string, AppErrorReason>> = {
   inspection_incomplete: 'inspection_incomplete',
   inspection_review_changed: 'inspection_review_changed',
   inspection_changes_not_requested: 'inspection_changes_not_requested',
+  answer_save_outdated: 'answer_save_outdated',
+  answer_changed_elsewhere: 'answer_changed_elsewhere',
   inspector_not_active: 'inspector_not_active',
   content_check_required: 'content_check_required',
   review_notes_invalid: 'review_notes_invalid',

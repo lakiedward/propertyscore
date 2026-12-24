@@ -88,7 +88,17 @@
       "answer": "The last answer you chose was not saved.",
       "both": "The last answer you chose and the note were not saved. You can copy the note from here."
     },
-    "saving": "Not saved yet. Still trying…"
+    "saving": "Not saved yet. Still trying…",
+    "changed": {
+      "text": "The answer or the note for the report was changed in another tab or on another phone. What you have here is not saved. Choose what stays; the other version will be lost.",
+      "savedAnswer": "Saved now: {{answer}}",
+      "none": "no answer",
+      "savedNote": "Saved note for the report: {{note}}",
+      "noNote": "none",
+      "keepOwn": "Keep what I have here",
+      "takeSaved": "Use what is saved",
+      "toast": "Question {{number}}: the answer or the note was changed in another tab or on another phone."
+    }
   },
   "section": {
     "weightLine": "{{weight}}% of the grade · {{done}}/{{total}} · grade {{score}}",
@@ -108,6 +118,7 @@
     "howNote": "Weighted mean of the categories with answers.",
     "weight": "{{weight}}%",
     "missingTitle": "Still missing",
+    "changed": "Question {{number}}: choose what stays",
     "unanswered_one": "{{count}} unanswered question",
     "unanswered_other": "{{count}} unanswered questions",
     "missingMedia_one": "{{count}} required photo or clip",

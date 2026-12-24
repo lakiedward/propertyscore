@@ -182,7 +182,7 @@ describe('requested changes', { timeout: 20_000 }, () => {
       before: [
         http.post(supabaseUrl('/rest/v1/rpc/save_inspection_answer'), async ({ request }) => {
           calls.push(`save:${String(Reflect.get(Object(await request.json()), 'p_note'))}`);
-          return new HttpResponse(null, { status: 204 });
+          return HttpResponse.json(2);
         }),
         http.post(supabaseUrl('/rest/v1/rpc/resubmit_inspection'), () => {
           calls.push('resubmit');
@@ -248,7 +248,7 @@ describe('requested changes', { timeout: 20_000 }, () => {
             return HttpResponse.error();
           }
           calls.push(await request.json());
-          return new HttpResponse(null, { status: 204 });
+          return HttpResponse.json(2);
         }),
         http.post(supabaseUrl('/rest/v1/rpc/resubmit_inspection'), () => {
           calls.push('resubmit');
@@ -294,7 +294,7 @@ describe('requested changes', { timeout: 20_000 }, () => {
             return HttpResponse.error();
           }
           saved.push(await request.json());
-          return new HttpResponse(null, { status: 204 });
+          return HttpResponse.json(2);
         }),
       ],
     });
@@ -331,7 +331,7 @@ describe('requested changes', { timeout: 20_000 }, () => {
               return HttpResponse.error();
             }
             calls.push(await request.json());
-            return new HttpResponse(null, { status: 204 });
+            return HttpResponse.json(2);
           }),
           http.post(supabaseUrl('/rest/v1/rpc/submit_inspection'), () => {
             calls.push('submit');
@@ -377,8 +377,13 @@ describe('requested changes', { timeout: 20_000 }, () => {
       before: [
         http.get(supabaseUrl('/rest/v1/inspection_answers'), () =>
           HttpResponse.json([
-            { question_id: 'wq1', answer: finished.at(-1) ?? 'good', note: '' },
-            { question_id: 'wq2', answer: 'acceptable', note: '' },
+            {
+              question_id: 'wq1',
+              answer: finished.at(-1) ?? 'good',
+              note: '',
+              version: 1 + finished.length,
+            },
+            { question_id: 'wq2', answer: 'acceptable', note: '', version: 1 },
           ]),
         ),
         http.post(supabaseUrl('/rest/v1/rpc/save_inspection_answer'), async ({ request }) => {
@@ -396,7 +401,7 @@ describe('requested changes', { timeout: 20_000 }, () => {
             }
           }
           finished.push(answer);
-          return new HttpResponse(null, { status: 204 });
+          return HttpResponse.json(2);
         }),
       ],
     });
