@@ -365,7 +365,11 @@
         "unassigned": "Inspector removed",
         "cancelled": "Cancelled",
         "started": "Inspection started",
-        "submitted": "Inspection sent for review"
+        "submitted": "Inspection sent for review",
+        "changes_requested": "Sent back to the inspector",
+        "changes_withdrawn": "Request for changes withdrawn",
+        "resubmitted": "Sent for review again",
+        "approved": "Report approved"
       }
     },
     "locked": "The inspection has taken place. It can no longer be rescheduled or cancelled.",
@@ -518,6 +522,37 @@
       "noCity": "No city found."
     },
     "assignTo": "Assign to {{name}}",
-    "resetFilters": "Reset the filters"
+    "resetFilters": "Reset the filters",
+    "phone": {
+      "calendarLabel": "Bookings calendar",
+      "weekLabel": "Days of the week",
+      "dayButton_one": "{{day}}, {{count}} visit",
+      "dayButton_other": "{{day}}, {{count}} visits",
+      "dayVisits_one": "{{count}} visit on this day",
+      "dayVisits_other": "{{count}} visits on this day",
+      "emptyDay": {
+        "title": "No visits on this day",
+        "text": "Pick another day of the week or change the filters."
+      },
+      "noInspector": "No inspector",
+      "queueBanner_one": "{{count}} booking to assign",
+      "queueBanner_other": "{{count}} bookings to assign",
+      "queueHint": "Tap to choose the inspector",
+      "queueEmpty": "Every booking has an inspector",
+      "weekGrid": "The week's visits by hour",
+      "visitLabel": "{{time}}, {{address}}, {{inspector}}",
+      "noInspectors": {
+        "title": "No inspectors in this city",
+        "text": "Pick another city to see an inspector's week."
+      },
+      "calendarError": {
+        "title": "We could not load the bookings",
+        "text": "Check your connection and reload the page."
+      },
+      "queueError": {
+        "title": "We could not load the bookings to assign",
+        "text": "Check your connection and reload the page."
+      }
+    }
   }
 }

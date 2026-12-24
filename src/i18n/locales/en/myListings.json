@@ -114,7 +114,9 @@
       "placeholder": "Choose the city"
     },
     "street": {
-      "placeholder": "e.g. 12 Gheorghe Lazăr St."
+      "placeholder": "e.g. 12 Gheorghe Lazăr St.",
+      "hint": "The number is not shown in the listing. Do not write it in the title or description either.",
+      "publicLabel": "The listing shows:"
     },
     "area": {
       "label": "Usable area"
@@ -137,7 +139,7 @@
       "label": "Description"
     },
     "pin": {
-      "hint": "Tap the map to put the pin at the exact address.",
+      "hint": "Tap the map to put the pin at the exact address. The listing shows only an area of about 300 m.",
       "mapLabel": "Map to choose the place",
       "mapError": "The map could not load. Reload the page.",
       "missing": "Choose the place on the map."

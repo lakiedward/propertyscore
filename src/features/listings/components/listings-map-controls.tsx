@@ -1,6 +1,14 @@
-import { LocateFixedIcon, Maximize2Icon, Minimize2Icon, MinusIcon, PlusIcon } from 'lucide-react';
+import {
+  ArrowDownIcon,
+  LocateFixedIcon,
+  Maximize2Icon,
+  Minimize2Icon,
+  MinusIcon,
+  PlusIcon,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 const ZOOM_BUTTON_CLASS =
@@ -13,6 +21,7 @@ type ListingsMapControlsProps = {
   onShowRomania: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
+  onScrollToList?: () => void;
 };
 
 export function ListingsMapControls({
@@ -22,11 +31,22 @@ export function ListingsMapControls({
   onShowRomania,
   onZoomIn,
   onZoomOut,
+  onScrollToList,
 }: ListingsMapControlsProps) {
   const { t } = useTranslation('listings');
 
   return (
     <>
+      {onScrollToList ? (
+        <Button
+          shape="pill"
+          onClick={onScrollToList}
+          className="absolute bottom-7 left-1/2 z-10 h-12 -translate-x-1/2 px-5 text-small font-action shadow-map-toggle"
+        >
+          <ArrowDownIcon aria-hidden className="size-5 motion-safe:animate-bounce" />
+          {t('explore.controls.scrollToList')}
+        </Button>
+      ) : null}
       <div className="absolute top-3.5 right-3.5 z-10 flex flex-col items-end gap-2.5 max-w760:top-auto max-w760:bottom-35">
         {canToggleFullScreen ? (
           <MapControlButton

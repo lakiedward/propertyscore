@@ -153,3 +153,7 @@ export function activeFilterCount({ transaction, cityId, maxPrice }: ListingFilt
     Boolean,
   ).length;
 }
+
+export function publicAddress(street: string | null, city: string): string {
+  return street === null ? city : `${street}, ${city}`;
+}

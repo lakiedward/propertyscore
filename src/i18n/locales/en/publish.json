@@ -104,7 +104,7 @@
       },
       "location": {
         "title": "Address and pin",
-        "text": "The exact address stays with us. The public only sees the area.",
+        "text": "The exact address is not shown in the listing. The public sees the street without the number and the area.",
         "points": ["The pin on the right building", "A public circle of about 300 m"],
         "tip": "A correct pin gives correct distances on the listing."
       },
@@ -137,7 +137,7 @@
         "year": "Year built"
       },
       "mapLabel": "Example · Complex area, Timișoara",
-      "mapNote": "The circle is what the public sees. Only you see the pin.",
+      "mapNote": "The circle is what the public sees. Only you and our team see the pin.",
       "phoneLabel": "Contact phone",
       "phoneValue": "0744 555 211",
       "submit": "Submit for publishing",
@@ -215,7 +215,7 @@
       },
       {
         "q": "Who sees the exact address?",
-        "a": "Only us. The site shows the area and a circle of about 300 m."
+        "a": "You and our team. If you share a Smart Check report, anyone with the link can see it too. The listing shows only the street, without the number, and an area of about 300 m."
       },
       {
         "q": "What happens if the listing is rejected?",

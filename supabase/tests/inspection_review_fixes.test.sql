@@ -390,6 +390,8 @@ select results_eq(
   'The visit goes back to the queue'
 );
 
+reset role;
+
 select is(
   (
     select count(*)::int from public.inspection_events
@@ -400,6 +402,8 @@ select is(
   1,
   'Taking the inspector off is recorded in the history'
 );
+
+set local role authenticated;
 
 select lives_ok(
   $$ select public.assign_inspector('d0000000-0000-4000-8000-000000000001', (select mihai_id from fixture)) $$,
@@ -533,6 +537,7 @@ reset role;
 
 update public.inspections
 set status = 'completed',
+  review_status = 'submitted',
   form_version_id = (select id from public.inspection_form_versions where status = 'published'),
   consent_version_id = (select id from public.consent_versions where status = 'published'),
   started_at = now() - interval '2 hours',
@@ -595,6 +600,8 @@ select results_eq(
   'Every assigned visit goes back to the queue, including one whose time has come'
 );
 
+reset role;
+
 select is(
   (
     select count(*)::int from public.inspection_events
@@ -606,6 +613,8 @@ select is(
   2,
   'Each released visit is recorded with the admin and the reason'
 );
+
+set local role authenticated;
 
 select is(
   (select status::text from public.inspections where id = 'd0000000-0000-4000-8000-000000000005'),
@@ -826,6 +835,8 @@ select results_eq(
   'Moving an inspector to another city releases the visits left behind'
 );
 
+reset role;
+
 select is(
   (
     select count(*)::int from public.inspection_events
@@ -836,6 +847,8 @@ select is(
   1,
   'The city change is recorded in the history'
 );
+
+set local role authenticated;
 
 select is(
   (select array_agg(role order by role) from public.user_roles where user_id = (select emma_id from fixture)),

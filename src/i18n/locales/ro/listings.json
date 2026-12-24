@@ -63,7 +63,8 @@
       "exitFullScreen": "Ieși din ecran complet",
       "showRomania": "Arată toată România",
       "zoomIn": "Mărește harta",
-      "zoomOut": "Micșorează harta"
+      "zoomOut": "Micșorează harta",
+      "scrollToList": "Vezi lista de locuințe"
     },
     "region": {
       "county_one": "Județul {{name}} · {{count}} locuință",
@@ -130,7 +131,6 @@
     },
     "showMap": "Hartă",
     "showList": "Listă",
-    "address": "{{street}}, {{city}}",
     "popup": {
       "label": "Locuința selectată",
       "viewListing": "Vezi anunțul"
@@ -167,9 +167,9 @@
     "description": "Descriere",
     "location": {
       "title": "Localizare",
-      "mapLabel": "Harta cu poziția aproximativă a locuinței",
+      "mapLabel": "Harta cu zona aproximativă a locuinței",
       "mapError": "Harta nu a putut fi încărcată.",
-      "note": "Poziția pe hartă este orientativă. Adresa exactă o afli de la proprietar."
+      "note": "Zona de pe hartă este aproximativă, de circa 300 m. Adresa exactă nu este publică."
     },
     "unavailable": {
       "title": "Anunțul nu mai este disponibil",
@@ -198,6 +198,8 @@
   },
   "owner": {
     "more": "Arată mai multe anunțuri",
+    "retry": "Încearcă din nou să încarci anunțurile",
+    "rowMeta": "{{facts}} · {{city}}",
     "empty": {
       "title": "Niciun anunț",
       "description": "Acest cont nu are anunțuri trimise spre publicare."

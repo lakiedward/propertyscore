@@ -39,7 +39,10 @@ const CITY_TIMISOARA = {
 };
 
 export function myListingsResponse(listings: readonly MyListing[]) {
-  return http.get(supabaseUrl('/rest/v1/listings'), ({ request }) => {
+  return http.get(supabaseUrl('/rest/v1/:source'), ({ params: path, request }) => {
+    if (path.source !== 'my_listings' && path.source !== 'listings') {
+      return undefined;
+    }
     const params = new URL(request.url).searchParams;
     const select = params.get('select') ?? '';
     if (!params.has('owner_id')) {
