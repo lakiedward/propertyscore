@@ -16,6 +16,7 @@
     "description": "Check the inspections that were sent in. The client sees the report only after approval.",
     "title": "#{{number}} · {{address}}",
     "place": "{{city}} · {{inspector}}",
+    "placeWithInspector": "{{inspector}} · {{city}}",
     "noInspector": "No inspector",
     "inactiveInspector": "Inactive inspector",
     "problems_one": "{{count}} problem",

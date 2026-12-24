@@ -26,15 +26,15 @@ export function ReviewRow({ item, tab }: ReviewRowProps) {
         <strong className="truncate text-small font-bold text-foreground">
           {t('list.title', { number: item.number, address: item.address_text })}
         </strong>
-        <span className="flex flex-wrap items-center gap-x-1.5 text-caption text-muted-foreground">
-          <span className="max-w-full truncate">
-            {t('list.place', {
+        <span className="flex items-center gap-x-1.5 text-caption text-muted-foreground max-[359px]:flex-wrap">
+          <span className="max-w-full min-w-0 truncate">
+            {t(tab === 'changes_requested' ? 'list.placeWithInspector' : 'list.place', {
               city: item.city_name,
               inspector: item.inspector_name ?? t('list.noInspector'),
             })}
           </span>
           {tab === 'changes_requested' && !item.is_inspector_active ? (
-            <span className="font-bold text-warning">{t('list.inactiveInspector')}</span>
+            <span className="shrink-0 font-bold text-warning">{t('list.inactiveInspector')}</span>
           ) : null}
         </span>
         <span className="flex flex-wrap items-center gap-x-1.5 text-caption text-muted-foreground tabular-nums">

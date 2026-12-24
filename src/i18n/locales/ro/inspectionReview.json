@@ -16,6 +16,7 @@
     "description": "Verifici inspecțiile trimise. Clientul vede raportul abia după aprobare.",
     "title": "#{{number}} · {{address}}",
     "place": "{{city}} · {{inspector}}",
+    "placeWithInspector": "{{inspector}} · {{city}}",
     "noInspector": "Fără inspector",
     "inactiveInspector": "Inspector inactiv",
     "problems_one": "{{count}} problemă",
