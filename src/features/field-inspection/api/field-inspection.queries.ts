@@ -18,6 +18,7 @@ import {
   PHOTO_THUMB_MAX_EDGE,
   type InspectionAnswer,
   type InspectionMediaKind,
+  type LostChanges,
   type Progress,
   type SendCheck,
   type SendResult,
@@ -92,6 +93,14 @@ export const fieldInspectionQueries = {
       staleTime: 'static',
       gcTime: Infinity,
     }),
+  lostChanges: (inspectionId: string) =>
+    queryOptions({
+      queryKey: [...fieldInspectionQueries.all(), 'lost-changes', inspectionId],
+      queryFn: (): LostChanges => ({}),
+      initialData: {},
+      staleTime: 'static',
+      gcTime: Infinity,
+    }),
   history: () =>
     infiniteQueryOptions({
       queryKey: [...fieldInspectionQueries.all(), 'history'],
@@ -149,20 +158,44 @@ function updateUnsavedAnswers(
   );
 }
 
+function updateLostChanges(
+  queryClient: QueryClient,
+  inspectionId: string,
+  update: (current: LostChanges) => LostChanges,
+) {
+  queryClient.setQueryData(
+    fieldInspectionQueries.lostChanges(inspectionId).queryKey,
+    (current: LostChanges | undefined) => update(current ?? {}),
+  );
+}
+
 function dropAnswersOfEarlierRequests(queryClient: QueryClient, inspection: WorkspaceInspection) {
   if (inspection.review_status !== 'changes_requested') {
     return;
   }
-  updateUnsavedAnswers(queryClient, inspection.id, (current) => {
-    const entries = Object.entries(current);
-    const kept = entries.filter(
-      ([, entry]) => entry?.requestedAt === inspection.changes_requested_at,
-    );
-    return kept.length === entries.length ? current : Object.fromEntries(kept);
-  });
+  const { queryKey } = fieldInspectionQueries.unsavedAnswers(inspection.id);
+  const dropped = Object.entries(queryClient.getQueryData(queryKey) ?? {}).flatMap(
+    ([questionId, entry]) =>
+      entry && entry.requestedAt !== inspection.changes_requested_at
+        ? [[questionId, entry.changeId] as const]
+        : [],
+  );
+  if (dropped.length === 0) {
+    return;
+  }
+  updateUnsavedAnswers(queryClient, inspection.id, (current) =>
+    dropped.reduce((kept, [questionId]) => withoutQuestion(kept, questionId), current),
+  );
+  updateLostChanges(queryClient, inspection.id, (current) => ({
+    ...current,
+    ...Object.fromEntries(dropped),
+  }));
 }
 
-function withoutQuestion(current: UnsavedAnswers, questionId: string): UnsavedAnswers {
+function withoutQuestion<T>(
+  current: Partial<Record<string, T>>,
+  questionId: string,
+): Partial<Record<string, T>> {
   return Object.fromEntries(Object.entries(current).filter(([id]) => id !== questionId));
 }
 
@@ -257,6 +290,11 @@ function confirmSave(
   updateUnsavedAnswers(queryClient, inspectionId, (current) =>
     afterSave(current, questionId, changeId, version),
   );
+  updateLostChanges(queryClient, inspectionId, (current) =>
+    changeId !== undefined && current[questionId] === changeId
+      ? withoutQuestion(current, questionId)
+      : current,
+  );
   if (isReloading || version === null || (isNewer && saved.answer === null)) {
     void queryClient.invalidateQueries({ queryKey });
   }
@@ -305,7 +343,12 @@ type AnswerChange = {
 
 type SentAnswerChange = AnswerChange & { requestedAt: string | null };
 
-export function useSaveAnswer(inspectionId: string, questionId: string, changedMessage: string) {
+export function useSaveAnswer(
+  inspectionId: string,
+  questionId: string,
+  requestedAt: string | null,
+  changedMessage: string,
+) {
   const queryClient = useQueryClient();
   const workspaceKey = fieldInspectionQueries.workspace(inspectionId).queryKey;
   const unsavedKey = fieldInspectionQueries.unsavedAnswers(inspectionId).queryKey;
@@ -376,10 +419,20 @@ export function useSaveAnswer(inspectionId: string, questionId: string, changedM
 
   return {
     save: (input: AnswerChange) => {
+      const inspection = queryClient.getQueryData(workspaceKey)?.inspection;
+      if (
+        inspection?.review_status === 'changes_requested' &&
+        inspection.changes_requested_at !== requestedAt
+      ) {
+        updateLostChanges(queryClient, inspectionId, (current) => ({
+          ...current,
+          [questionId]: nextChangeId(),
+        }));
+        return;
+      }
       const entry = unsavedAnswer();
       if (!entry?.isChangedElsewhere) {
-        const shown = queryClient.getQueryData(workspaceKey)?.inspection.changes_requested_at;
-        mutate({ ...input, requestedAt: entry ? entry.requestedAt : (shown ?? null) });
+        mutate({ ...input, requestedAt: entry ? entry.requestedAt : requestedAt });
         return;
       }
       updateUnsavedAnswers(queryClient, inspectionId, (current) => ({
@@ -651,6 +704,7 @@ export function useResubmitInspection(inspectionId: string) {
         return check;
       }
       await resubmitInspection(inspectionId, input.requestedAt);
+      updateLostChanges(queryClient, inspectionId, () => ({}));
       return { status: 'sent' };
     },
     networkMode: 'always',

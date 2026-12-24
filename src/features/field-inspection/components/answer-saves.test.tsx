@@ -253,6 +253,10 @@ async function openQuestion(options: QuestionOptions = {}) {
   };
 }
 
+function lostAt(numbers: string) {
+  return ro.changes.lost.replace('{{numbers}}', numbers);
+}
+
 function gradeChanged(from: string, to: string) {
   return ro.aside.gradeChanged.replace('{{from}}', from).replace('{{to}}', to);
 }
@@ -459,12 +463,61 @@ describe('sending while something else changes', { timeout: 20_000 }, () => {
 
     await user.click(show);
     expect(screen.getByRole('region', { name: ro.changes.title })).toHaveFocus();
+    expect(screen.getByText(lostAt('01'))).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: ro.resubmit.action }));
     const dialog = await screen.findByRole('alertdialog');
     await user.click(within(dialog).getByRole('button', { name: ro.resubmit.action }));
     await waitFor(() => {
       expect(submissions.map(requestIn)).toEqual([OTHER_REQUEST_AT]);
     });
+  });
+
+  it('does not carry a note being written into another request', async () => {
+    const { user, question, calls, changeInspection, readAgain, store } = await openQuestion({
+      overrides: REQUESTED,
+    });
+    await screen.findByText('10,0');
+    await user.click(within(question).getByRole('button', { name: ro.question.addNote }));
+    await user.type(
+      within(question).getByRole('textbox', { name: ro.question.noteLabel }),
+      'Veche',
+    );
+    changeInspection({ ...REQUESTED, changes_requested_at: OTHER_REQUEST_AT });
+    await readAgain();
+
+    expect(await screen.findByText(lostAt('01'))).toBeInTheDocument();
+    await new Promise((resolve) => {
+      setTimeout(resolve, 1000);
+    });
+    expect(calls).toEqual([]);
+    expect(store.rowOf('wq1').note).toBe('');
+  });
+
+  it('does not count as lost a save that reached the server in time', async () => {
+    let release: (() => void) | undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const context = await openQuestion({
+      overrides: REQUESTED,
+      interrupt: async (call) => {
+        const version = context.store.apply(call);
+        await held;
+        return HttpResponse.json(version);
+      },
+    });
+    const { user, option, changeInspection, readAgain } = context;
+    await screen.findByText('10,0');
+    await user.click(option(ro.question.answers.problem));
+    changeInspection({ ...REQUESTED, changes_requested_at: OTHER_REQUEST_AT });
+    await readAgain();
+    await screen.findByRole('button', { name: ro.changes.show });
+    release?.();
+
+    await waitFor(() => {
+      expect(screen.queryByText(lostAt('01'))).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('radio', { name: ro.question.answers.problem })).toBeChecked();
   });
 
   it('shows the closed request when it was withdrawn before the button was pressed', async () => {

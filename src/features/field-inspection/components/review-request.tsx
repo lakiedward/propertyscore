@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { ArrowRightIcon, MessageSquareWarningIcon } from 'lucide-react';
 import { useId, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -5,6 +6,7 @@ import { CollapsibleSection } from '@/components/layout/collapsible-section';
 import { CollapsibleSectionTrigger } from '@/components/layout/collapsible-section-trigger';
 import { CollapsibleContent } from '@/components/ui/collapsible';
 import { formatDate, formatDateTime } from '@/i18n/format';
+import { fieldInspectionQueries } from '../api/field-inspection.queries';
 import type { WorkspaceReviewNote } from '../field-inspection.types';
 import { splitReviewNotes, type CategoryGroup } from '../field-inspection.utils';
 import { QuestionLink } from './question-link';
@@ -27,6 +29,11 @@ export function ReviewRequest({
   const { t } = useTranslation('fieldInspection');
   const titleId = useId();
   const { current, earlier } = splitReviewNotes(notes, groups);
+  const { data: lost } = useQuery(fieldInspectionQueries.lostChanges(inspectionId));
+  const lostNumbers = groups
+    .flatMap(({ questions }) => questions)
+    .filter((question) => lost[question.id] !== undefined)
+    .map((question) => question.number);
   const placeOf = (questionId: string | null) => {
     for (const { category, questions } of groups) {
       const question = questions.find((item) => item.id === questionId);
@@ -55,6 +62,11 @@ export function ReviewRequest({
               ? t('changes.textAt', { date: formatDateTime(requestedAt) })
               : t('changes.text')}
           </p>
+          {lostNumbers.length > 0 ? (
+            <p className="text-small font-bold">
+              {t('changes.lost', { numbers: lostNumbers.join(', ') })}
+            </p>
+          ) : null}
         </div>
       </div>
       <ul className="flex flex-col gap-2">

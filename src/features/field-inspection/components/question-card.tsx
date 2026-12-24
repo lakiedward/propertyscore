@@ -90,6 +90,7 @@ type QuestionCardProps = {
   unsaved: UnsavedAnswer | undefined;
   language: string;
   isEditable: boolean;
+  requestedAt: string | null;
 };
 
 export function QuestionCard({
@@ -102,6 +103,7 @@ export function QuestionCard({
   unsaved,
   language,
   isEditable,
+  requestedAt,
 }: QuestionCardProps) {
   const { t } = useTranslation('fieldInspection');
   const { t: tCommon } = useTranslation('common');
@@ -111,6 +113,7 @@ export function QuestionCard({
   const saveAnswer = useSaveAnswer(
     inspectionId,
     question.id,
+    requestedAt,
     t('question.changed.toast', { number: question.number }),
   );
   const addMedia = useAddMedia(inspectionId);

@@ -68,7 +68,7 @@ export function SendActions({
   if (onShowRequest) {
     return (
       <>
-        <Alert tone="warning">
+        <Alert tone="warning" role="status">
           <AlertDescription className="text-foreground">{t('changes.another')}</AlertDescription>
         </Alert>
         <Button type="button" className="w-full" onClick={onShowRequest}>

@@ -91,6 +91,7 @@ export function CategorySection({
               unsaved={unsavedAnswers[question.id]}
               language={language}
               isEditable={isEditable}
+              requestedAt={inspection.changes_requested_at}
             />
           </li>
         ))}

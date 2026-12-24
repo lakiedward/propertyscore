@@ -55,6 +55,8 @@ export type UnsavedAnswer = {
 
 export type UnsavedAnswers = Partial<Record<string, UnsavedAnswer>>;
 
+export type LostChanges = Partial<Record<string, number>>;
+
 export type HistoryItem = Database['public']['Functions']['inspector_history']['Returns'][number];
 
 export type Progress = Awaited<ReturnType<typeof getProgress>>;
