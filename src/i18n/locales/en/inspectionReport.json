@@ -15,7 +15,9 @@
     "title": "What we checked",
     "problems_one": "{{count}} problem",
     "problems_other": "{{count}} problems",
-    "noProblems": "No problems noted",
+    "acceptable_one": "{{count}} “Acceptable” answer",
+    "acceptable_other": "{{count}} “Acceptable” answers",
+    "noProblems": "No “Problem” answers",
     "notApplicable": "Not applicable"
   },
   "question": {
@@ -38,7 +40,7 @@
     "view": "View the signed agreement",
     "title": "Inspection agreement",
     "signedOn": "Signed on screen on {{date}}",
-    "byOwner": "Signed by the owner. Only the person who signed can see the text.",
+    "hiddenText": "The text appears here only if you signed it, using the name on the booking.",
     "signer": "Signed by {{name}}"
   },
   "unavailable": {

@@ -1,4 +1,4 @@
-import type { ReportCategory } from './inspection-report.types';
+import type { ReportCategory, ReportQuestion } from './inspection-report.types';
 
 export function firstQuestionNumbers(categories: readonly ReportCategory[]): number[] {
   let next = 1;
@@ -9,6 +9,6 @@ export function firstQuestionNumbers(categories: readonly ReportCategory[]): num
   });
 }
 
-export function countProblems(category: ReportCategory): number {
-  return category.questions.filter((question) => question.answer === 'problem').length;
+export function countAnswers(category: ReportCategory, answer: ReportQuestion['answer']): number {
+  return category.questions.filter((question) => question.answer === answer).length;
 }

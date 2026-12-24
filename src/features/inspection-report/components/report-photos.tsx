@@ -10,7 +10,7 @@ type ReportPhotosProps = {
   questionNumber: number;
   links: Partial<Record<string, string>> | undefined;
   isLoading: boolean;
-  onPhotoFailed: () => void;
+  onLinksNeeded: () => void;
 };
 
 export function ReportPhotos({
@@ -18,7 +18,7 @@ export function ReportPhotos({
   questionNumber,
   links,
   isLoading,
-  onPhotoFailed,
+  onLinksNeeded,
 }: ReportPhotosProps) {
   const { t } = useTranslation('inspectionReport');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -46,6 +46,7 @@ export function ReportPhotos({
                 aria-label={t('photos.open', { photo: item.alt })}
                 onClick={() => {
                   setOpenId(item.id);
+                  onLinksNeeded();
                 }}
                 className="block rounded-md focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
               >
@@ -53,7 +54,7 @@ export function ReportPhotos({
                   src={item.smallSrc}
                   fallbackSrc={item.src}
                   alt={item.alt}
-                  onFailed={onPhotoFailed}
+                  onFailed={onLinksNeeded}
                 />
               </button>
             ) : isLoading ? (

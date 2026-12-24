@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import roCommon from '@/i18n/locales/ro/common.json';
 import ro from '@/i18n/locales/ro/inspectionReport.json';
@@ -52,6 +52,88 @@ describe('InspectionReportPage', { timeout: 20_000 }, () => {
     await user.click(await within(question).findByRole('button', { name: /^Mărește/u }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
+
+  it.each([
+    { answer: 'acceptable' as const, text: ro.categories.acceptable_few.replace('{{count}}', '2') },
+    { answer: 'good' as const, text: ro.categories.noProblems },
+  ])('summarises a category with only $answer answers', async ({ answer, text }) => {
+    const report = buildInspectionReport();
+    server.use(
+      inspectionReportHandler({
+        ...report,
+        categories: report.categories.map((category) => ({
+          ...category,
+          score: 6.7,
+          questions: category.questions.map((question) => ({ ...question, answer })),
+        })),
+      }),
+    );
+    await openReport();
+
+    expect(await screen.findByRole('button', { name: /Structură/u })).toHaveTextContent(text);
+  });
+
+  it('shows a problem even when the category has no score', async () => {
+    const report = buildInspectionReport();
+    server.use(
+      inspectionReportHandler({
+        ...report,
+        categories: report.categories.map((category) => ({ ...category, score: null })),
+      }),
+    );
+    await openReport();
+
+    expect(await screen.findByRole('button', { name: /Structură/u })).toHaveTextContent(
+      ro.categories.problems_one.replace('{{count}}', '1'),
+    );
+  });
+
+  it.each([
+    { moment: 'is opened', isOpened: true },
+    { moment: 'fails to load', isOpened: false },
+  ])(
+    'asks once for new links when a photo $moment after the old ones expired',
+    async ({ isOpened }) => {
+      let requests = 0;
+      server.use(
+        http.post(supabaseUrl('/functions/v1/inspection-file-links'), async ({ request }) => {
+          const { paths } = (await request.json()) as { paths: string[] };
+          requests += 1;
+          return HttpResponse.json({
+            links: paths.map((path) => ({
+              path,
+              signedPath: `/storage/v1/object/sign/inspection-media/${path}?token=${requests}`,
+            })),
+          });
+        }),
+        inspectionReportHandler(buildInspectionReport()),
+      );
+      const { user } = await openReport();
+      await user.click(await screen.findByRole('button', { name: /Structură/u }));
+      const photo = await screen.findByRole('button', { name: /^Mărește/u });
+      const now = Date.now();
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 61 * 60_000);
+      const thumbnail = () => within(photo).getByRole('presentation', { hidden: true });
+      if (isOpened) {
+        await user.click(photo);
+      } else {
+        fireEvent.error(thumbnail());
+        fireEvent.error(thumbnail());
+      }
+
+      await waitFor(() => {
+        expect(thumbnail()).toHaveAttribute('src', expect.stringContaining('token=2'));
+      });
+      if (isOpened) {
+        expect(within(screen.getByRole('dialog')).getByRole('img')).toHaveAttribute(
+          'src',
+          expect.stringContaining('token=2'),
+        );
+      }
+      expect(requests).toBe(2);
+      clock.mockRestore();
+    },
+  );
 
   it('keeps numbering the questions across categories', async () => {
     server.use(inspectionReportHandler(buildInspectionReport()));
@@ -111,7 +193,7 @@ describe('InspectionReportPage', { timeout: 20_000 }, () => {
     );
     await openReport();
 
-    expect(await screen.findByText(ro.agreement.byOwner)).toBeInTheDocument();
+    expect(await screen.findByText(ro.agreement.hiddenText)).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: new RegExp(ro.agreement.view) }),
     ).not.toBeInTheDocument();

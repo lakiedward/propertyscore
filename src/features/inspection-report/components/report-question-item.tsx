@@ -24,7 +24,7 @@ type ReportQuestionItemProps = {
   number: number;
   links: Partial<Record<string, string>> | undefined;
   isLoadingLinks: boolean;
-  onPhotoFailed: () => void;
+  onLinksNeeded: () => void;
 };
 
 export function ReportQuestionItem({
@@ -32,7 +32,7 @@ export function ReportQuestionItem({
   number,
   links,
   isLoadingLinks,
-  onPhotoFailed,
+  onLinksNeeded,
 }: ReportQuestionItemProps) {
   const { t, i18n } = useTranslation('inspectionReport');
   const titleId = useId();
@@ -64,7 +64,7 @@ export function ReportQuestionItem({
           questionNumber={number}
           links={links}
           isLoading={isLoadingLinks}
-          onPhotoFailed={onPhotoFailed}
+          onLinksNeeded={onLinksNeeded}
         />
       ) : null}
     </article>

@@ -29,9 +29,7 @@ export function ReportAgreement({ consent }: ReportAgreementProps) {
           <div className="flex min-w-0 flex-col">
             <h2 className="text-body-sm font-bold">{t('agreement.title')}</h2>
             <p className="text-caption text-muted-foreground">{signedOn}</p>
-            {consent.signer_role === 'owner' ? (
-              <p className="text-caption text-muted-foreground">{t('agreement.byOwner')}</p>
-            ) : null}
+            <p className="text-caption text-muted-foreground">{t('agreement.hiddenText')}</p>
           </div>
         </div>
       </section>

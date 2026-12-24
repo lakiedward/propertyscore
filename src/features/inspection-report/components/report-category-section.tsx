@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { CategoryIcon } from '@/components/inspection/category-icon';
 import { CollapsibleSection } from '@/components/layout/collapsible-section';
@@ -13,7 +13,7 @@ import {
 import { localizedText } from '@/i18n/localized';
 import { cn } from '@/lib/utils';
 import type { ReportCategory } from '../inspection-report.types';
-import { countProblems } from '../inspection-report.utils';
+import { countAnswers } from '../inspection-report.utils';
 import { ReportQuestionItem } from './report-question-item';
 
 type ReportCategorySectionProps = {
@@ -23,7 +23,8 @@ type ReportCategorySectionProps = {
 
 export function ReportCategorySection({ category, firstNumber }: ReportCategorySectionProps) {
   const { t, i18n } = useTranslation('inspectionReport');
-  const problems = countProblems(category);
+  const problems = countAnswers(category, 'problem');
+  const acceptable = countAnswers(category, 'acceptable');
 
   return (
     <CollapsibleSection
@@ -45,11 +46,13 @@ export function ReportCategorySection({ category, firstNumber }: ReportCategoryS
                 problems > 0 ? 'font-bold text-destructive' : 'text-muted-foreground',
               )}
             >
-              {category.score === null
-                ? t('categories.notApplicable')
-                : problems > 0
-                  ? t('categories.problems', { count: problems })
-                  : t('categories.noProblems')}
+              {problems > 0
+                ? t('categories.problems', { count: problems })
+                : category.score === null
+                  ? t('categories.notApplicable')
+                  : acceptable > 0
+                    ? t('categories.acceptable', { count: acceptable })
+                    : t('categories.noProblems')}
             </span>
           </span>
           {category.score === null ? null : (
@@ -75,8 +78,10 @@ function CategoryQuestions({ category, firstNumber }: ReportCategorySectionProps
   const photoPaths = category.questions.flatMap((question) =>
     question.photos.map((photo) => photo.path),
   );
+  const queryClient = useQueryClient();
+  const linksQuery = fieldInspectionQueries.photoUrls(photoPaths);
   const links = useQuery({
-    ...fieldInspectionQueries.photoUrls(photoPaths),
+    ...linksQuery,
     enabled: photoPaths.length > 0,
   });
 
@@ -107,10 +112,8 @@ function CategoryQuestions({ category, firstNumber }: ReportCategorySectionProps
               number={firstNumber + index}
               links={links.data}
               isLoadingLinks={links.isPending}
-              onPhotoFailed={() => {
-                if (links.isStale && !links.isFetching) {
-                  void links.refetch();
-                }
+              onLinksNeeded={() => {
+                queryClient.query(linksQuery).catch(() => undefined);
               }}
             />
           </li>

@@ -16,7 +16,10 @@
     "problems_one": "{{count}} problemă",
     "problems_few": "{{count}} probleme",
     "problems_other": "{{count}} de probleme",
-    "noProblems": "Nicio problemă notată",
+    "acceptable_one": "{{count}} răspuns „Acceptabil”",
+    "acceptable_few": "{{count}} răspunsuri „Acceptabil”",
+    "acceptable_other": "{{count}} de răspunsuri „Acceptabil”",
+    "noProblems": "Niciun răspuns „Problemă”",
     "notApplicable": "Nu se aplică"
   },
   "question": {
@@ -39,7 +42,7 @@
     "view": "Vezi acordul semnat",
     "title": "Acordul pentru inspecție",
     "signedOn": "Semnat pe ecran la {{date}}",
-    "byOwner": "A semnat proprietarul. Textul e vizibil doar pentru cine a semnat.",
+    "hiddenText": "Textul apare aici doar dacă l-ai semnat tu, cu numele din programare.",
     "signer": "Semnat de {{name}}"
   },
   "unavailable": {
