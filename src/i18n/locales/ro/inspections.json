@@ -583,6 +583,16 @@
     "reasonCount": "{{count}} din {{max}} de caractere",
     "saveUncertain": "Nu știm dacă s-a salvat. Verifică conexiunea și încearcă din nou.",
     "visitChanged": "Vizita s-a schimbat între timp. Am reîncărcat lista.",
+    "late": {
+      "title": "Anulate târziu, sună inspectorul",
+      "today": "azi, {{time}}",
+      "tomorrow": "mâine, {{time}}",
+      "noPhone": "Inspector: {{name}} · Fără telefon în cont",
+      "showAll": "Arată toate ({{count}})",
+      "showLess": "Arată mai puține",
+      "error": "Nu am putut verifica vizitele anulate târziu.",
+      "staleError": "Lista poate fi veche. Nu am putut verifica din nou."
+    },
     "cancelCode": {
       "client_cancelled": "Anulată de client",
       "cancelled_by_admin": "Anulată de administrator",
