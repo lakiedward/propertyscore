@@ -197,6 +197,18 @@ describe('missed visits', { timeout: 20_000 }, () => {
     ).not.toBeInTheDocument();
   });
 
+  it('keeps the internal details out of the reason written for the client', async () => {
+    const { user, sheet } = await openMissed(buildMissedInspection());
+    await user.type(within(sheet).getByLabelText(copy.missed.moveReason), 'Notă internă.');
+    await user.click(within(sheet).getByRole('radio', { name: copy.missed.action.cancel }));
+
+    expect(within(sheet).getByLabelText(copy.cancel.reason)).toHaveValue('');
+    expect(within(sheet).getByText(copy.missed.callFirst)).toBeInTheDocument();
+    await user.type(within(sheet).getByLabelText(copy.cancel.reason), 'Drum închis.');
+    await user.click(within(sheet).getByRole('radio', { name: copy.missed.action.move }));
+    expect(within(sheet).getByLabelText(copy.missed.moveReason)).toHaveValue('Notă internă.');
+  });
+
   it('keeps the reason and the text when the hour was taken', async () => {
     server.use(http.post(RESOLVE_URL, () => refusal('slot_taken')));
     const { user, sheet } = await openMissed(buildMissedInspection());

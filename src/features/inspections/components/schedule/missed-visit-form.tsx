@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -22,7 +22,11 @@ import {
   useResolveMissedInspection,
 } from '../../api/inspections.queries';
 import { missedVisitSchema, type MissedVisitValues } from '../../booking.schemas';
-import { MISSED_VISIT_ACTIONS, MISSED_VISIT_CODES } from '../../inspection.types';
+import {
+  MISSED_VISIT_ACTIONS,
+  MISSED_VISIT_CODES,
+  type MissedVisitAction,
+} from '../../inspection.types';
 import { isSaveUncertain, isVisitChanged } from '../../inspection.utils';
 import { InspectionDatePicker } from '../inspection-date-picker';
 import { VisitReasonField } from '../visit-reason-field';
@@ -42,6 +46,7 @@ export function MissedVisitForm({ visit, onDone }: MissedVisitFormProps) {
   const invalidate = useInvalidateBookingChanges();
   const [startsAt, setStartsAt] = useState<string | null>(null);
   const [isTaken, setIsTaken] = useState(false);
+  const reasonDrafts = useRef<Record<MissedVisitAction, string>>({ move: '', cancel: '' });
   const form = useForm<MissedVisitValues>({
     resolver: zodResolver(missedVisitSchema),
     defaultValues: { action: 'move', code: '', reason: '' },
@@ -105,6 +110,9 @@ export function MissedVisitForm({ visit, onDone }: MissedVisitFormProps) {
             isFullWidth
             value={field.value}
             onChange={(next) => {
+              reasonDrafts.current[field.value] = form.getValues('reason');
+              form.setValue('reason', reasonDrafts.current[next]);
+              form.clearErrors();
               field.onChange(next);
               const code = form.getValues('code');
               if (!MISSED_VISIT_CODES[next].some((option) => option === code)) {
@@ -156,22 +164,20 @@ export function MissedVisitForm({ visit, onDone }: MissedVisitFormProps) {
           />
         )}
       />
+      <Alert tone="warning">
+        <AlertDescription>{t('schedule.missed.callFirst')}</AlertDescription>
+      </Alert>
       {isMove ? (
-        <>
-          <Alert tone="warning">
-            <AlertDescription>{t('schedule.missed.callFirst')}</AlertDescription>
-          </Alert>
-          <InspectionDatePicker
-            cityId={visit.city_id}
-            cityName={visit.city_name}
-            startsAt={startsAt}
-            isStartTaken={isTaken}
-            onPick={(value) => {
-              setStartsAt(value);
-              setIsTaken(false);
-            }}
-          />
-        </>
+        <InspectionDatePicker
+          cityId={visit.city_id}
+          cityName={visit.city_name}
+          startsAt={startsAt}
+          isStartTaken={isTaken}
+          onPick={(value) => {
+            setStartsAt(value);
+            setIsTaken(false);
+          }}
+        />
       ) : null}
       {resolve.isError && !isTakenError && !isVisitChanged(resolve.error) ? (
         <Alert tone="error">
