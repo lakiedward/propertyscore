@@ -163,7 +163,7 @@
     "another": "The administrator sent a new request. Read it before you send the inspection again.",
     "show": "See the new request",
     "lostNow": "The administrator sent a new request. Your change to question {{number}} was not kept.",
-    "unread": "The request changed, but we could not load it. The inspection was not sent. Check your connection and try again.",
+    "unread": "We could not load the current state of the request. Check your connection and try again.",
     "lost": "Changes not saved under the previous request were not kept. Questions to check: {{numbers}}.",
     "question": "Question {{number}}",
     "general": "General note",

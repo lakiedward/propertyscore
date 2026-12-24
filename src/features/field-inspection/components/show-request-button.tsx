@@ -20,7 +20,7 @@ export function ShowRequestButton({ shouldFocus, onClick }: ShowRequestButtonPro
   }, []);
 
   return (
-    <Button ref={button} type="button" className="w-full" onClick={onClick}>
+    <Button ref={button} type="button" className="w-full scroll-mb-40" onClick={onClick}>
       <ArrowUpIcon aria-hidden />
       {t('changes.show')}
     </Button>

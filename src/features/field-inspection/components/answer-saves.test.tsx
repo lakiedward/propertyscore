@@ -571,6 +571,47 @@ describe('sending while something else changes', { timeout: 20_000 }, () => {
     expect(submissions).toEqual([]);
   });
 
+  it('leaves the focus alone when one more request is found after the first was opened', async () => {
+    let release: (() => void) | undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let reads = 0;
+    const { user, changeInspection, readAgain, store } = await openQuestion({
+      overrides: REQUESTED,
+    });
+    await screen.findByText('10,0');
+    await user.click(await screen.findByRole('button', { name: ro.resubmit.action }));
+    const dialog = await screen.findByRole('alertdialog');
+    server.use(
+      http.get(supabaseUrl('/rest/v1/inspection_answers'), async () => {
+        reads += 1;
+        if (reads === 2) {
+          await held;
+        }
+        return HttpResponse.json(store.rows());
+      }),
+    );
+    changeInspection({ ...REQUESTED, changes_requested_at: OTHER_REQUEST_AT });
+    await user.click(within(dialog).getByRole('button', { name: ro.resubmit.action }));
+    await user.click(await screen.findByRole('button', { name: ro.changes.show }));
+    await waitFor(() => {
+      expect(reads).toBe(2);
+    });
+    release?.();
+    expect(await screen.findByRole('button', { name: ro.resubmit.action })).toBeEnabled();
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 200);
+      });
+    });
+
+    changeInspection({ ...REQUESTED, changes_requested_at: '2026-11-26T12:00:00.000Z' });
+    await readAgain();
+
+    expect(await screen.findByRole('button', { name: ro.changes.show })).not.toHaveFocus();
+  });
+
   it('shows another request when the server refuses a late save', async () => {
     const { user, option, changeInspection, store } = await openQuestion({ overrides: REQUESTED });
     await screen.findByText('10,0');

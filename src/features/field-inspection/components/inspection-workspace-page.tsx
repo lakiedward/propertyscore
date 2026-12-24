@@ -211,7 +211,9 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
                   },
                   onSettled: (result, error) => {
                     isResubmitting.current = false;
-                    setIsSendPressed(isRequestReplaced(result, error));
+                    if (!isRequestReplaced(result, error)) {
+                      setIsSendPressed(false);
+                    }
                   },
                 },
               );

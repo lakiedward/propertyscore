@@ -68,7 +68,9 @@ export function SendActions({
           }
         },
         onSettled: (result, error) => {
-          onSendPressedChange(isRequestReplaced(result, error));
+          if (!isRequestReplaced(result, error)) {
+            onSendPressedChange(false);
+          }
         },
       },
     );
