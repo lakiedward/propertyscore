@@ -57,6 +57,10 @@ create function pg_temp.version() returns integer language sql security definer 
   select review_version from public.inspections where id = (select id from fixture);
 $$;
 
+create function pg_temp.request() returns timestamptz language sql security definer as $$
+  select changes_requested_at from public.inspections where id = (select id from fixture);
+$$;
+
 create function pg_temp.backdate_work() returns void language sql security definer as $$
   alter table public.inspection_answers disable trigger user;
   update public.inspection_answers set updated_at = now() - interval '2 hours';
@@ -330,7 +334,8 @@ select results_eq(
   $$ values ('changes_requested'::text, true) $$, 'The agenda returns it whatever the day of the visit'
 );
 select lives_ok(
-  $$ select public.save_inspection_answer((select id from fixture), (select plain_question from fixture), 'not_applicable') $$,
+  $$ select public.save_inspection_answer((select id from fixture), (select plain_question from fixture), 'not_applicable',
+       p_changes_requested_at => pg_temp.request()) $$,
   'Saving the same answer again is accepted'
 );
 select pg_temp.sign_in((select admin_id from fixture), 'admin');
@@ -356,7 +361,7 @@ select is(
   'The removed file can be deleted from storage'
 );
 select throws_ok(
-  $$ select public.resubmit_inspection((select id from fixture)) $$,
+  $$ select public.resubmit_inspection((select id from fixture), pg_temp.request()) $$,
   'P0001', 'inspection_incomplete', 'It cannot be resubmitted with a required photo missing'
 );
 select throws_ok(
@@ -395,8 +400,11 @@ select lives_ok(
        (select id from fixture)::text || '/question/new.webp', 'image/webp', 1000) $$,
   'The inspector registers the new photo'
 );
-select public.save_inspection_answer((select id from fixture), (select photo_question from fixture), 'problem');
-select lives_ok($$ select public.resubmit_inspection((select id from fixture)) $$, 'The inspector resubmits');
+select public.save_inspection_answer((select id from fixture), (select photo_question from fixture), 'problem',
+  p_changes_requested_at => pg_temp.request());
+select lives_ok(
+  $$ select public.resubmit_inspection((select id from fixture), pg_temp.request()) $$, 'The inspector resubmits'
+);
 select throws_ok(
   $$ select public.resubmit_inspection((select id from fixture)) $$,
   'P0001', 'inspection_changes_not_requested', 'It cannot be resubmitted twice'

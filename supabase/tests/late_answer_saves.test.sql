@@ -50,7 +50,7 @@ $$;
 select ok(
   not has_function_privilege(
     'anon',
-    'public.save_inspection_answer(uuid, uuid, public.inspection_answer, text, integer, uuid, bigint)',
+    'public.save_inspection_answer(uuid, uuid, public.inspection_answer, text, integer, uuid, bigint, timestamptz)',
     'EXECUTE'
   ),
   'A visitor cannot save an answer'
