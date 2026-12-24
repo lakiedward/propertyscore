@@ -16,7 +16,9 @@
     "description": "Check the inspections that were sent in. The client sees the report only after approval.",
     "title": "#{{number}} · {{address}}",
     "place": "{{city}} · {{inspector}}",
+    "placeWithInspector": "{{inspector}} · {{city}}",
     "noInspector": "No inspector",
+    "inactiveInspector": "Inactive inspector",
     "problems_one": "{{count}} problem",
     "problems_other": "{{count}} problems",
     "notApplicable": "{{count}} N/A",
@@ -156,6 +158,11 @@
     "text": "The inspection returns to “To review” and the inspector can no longer complete anything.",
     "pending": "Withdrawing…",
     "done": "The request was withdrawn."
+  },
+  "inactiveInspector": {
+    "withdraw": "The inspector is no longer active, so they cannot complete the inspection. Withdraw the request so you can decide.",
+    "reactivateToComplete": "Cannot be approved: answers, photos or clips are missing, and the inspector is no longer active. In “<users>Users</users>”, unblock their account or make them an inspector again, so they can complete the inspection.",
+    "reactivateToSendBack": "Cannot be approved: answers, photos or clips are missing, and the inspector is no longer active. In “<users>Users</users>”, unblock their account or make them an inspector again, then send the inspection back."
   },
   "unsent": {
     "title": "Your notes were not sent",

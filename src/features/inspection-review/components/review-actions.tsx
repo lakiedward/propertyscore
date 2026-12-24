@@ -15,6 +15,7 @@ import {
 import type { InspectionReview, NoteDrafts } from '../inspection-review.types';
 import { toNotesPayload } from '../inspection-review.utils';
 import { ApproveDialog } from './approve-dialog';
+import { InactiveInspectorNotice } from './inactive-inspector-notice';
 import { SendBackDialog } from './send-back-dialog';
 
 export type ApproveBlock = 'missing' | 'mediaLoading' | 'mediaFailed';
@@ -74,6 +75,11 @@ export function ReviewActions({
             when: formatRelative(review.changes_requested_at ?? review.submitted_at),
           })}
         </p>
+        {review.is_inspector_active ? null : (
+          <InactiveInspectorNotice
+            kind={review.missing.length > 0 ? 'reactivateToComplete' : 'withdraw'}
+          />
+        )}
         <Button
           type="button"
           variant="outline"
@@ -107,7 +113,9 @@ export function ReviewActions({
 
   return (
     <div className="flex flex-col gap-2">
-      {approveBlock ? (
+      {approveBlock === 'missing' && !review.is_inspector_active ? (
+        <InactiveInspectorNotice kind="reactivateToSendBack" />
+      ) : approveBlock ? (
         <div role="status" className="flex items-center justify-between gap-2 text-caption">
           <span className="font-bold text-warning">{t(`approve.blocked.${approveBlock}`)}</span>
           {approveBlock === 'mediaFailed' ? (

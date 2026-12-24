@@ -412,6 +412,62 @@ describe('InspectionReviewPage', { timeout: 30_000 }, () => {
     expect(await screen.findByRole('button', { name: ro.approve.action })).toBeInTheDocument();
   });
 
+  it('says to withdraw the request left with an inactive inspector', async () => {
+    server.use(
+      ...reviewDetailHandlers({
+        getReview: () =>
+          buildReviewDetail({ review_status: 'changes_requested', is_inspector_active: false }),
+      }),
+    );
+    await openPage();
+
+    const notice = await screen.findByText(ro.inactiveInspector.withdraw);
+    expect(within(notice).queryByRole('link')).toBeNull();
+    expect(screen.getByRole('button', { name: ro.withdraw.action })).toBeEnabled();
+  });
+
+  it.each([
+    ['changes_requested', ro.inactiveInspector.reactivateToComplete],
+    ['submitted', ro.inactiveInspector.reactivateToSendBack],
+  ] as const)(
+    'asks to reactivate the inspector when something is missing (%s)',
+    async (status, text) => {
+      server.use(
+        ...reviewDetailHandlers({
+          getReview: () =>
+            buildReviewDetail({
+              review_status: status,
+              is_inspector_active: false,
+              missing: [{ question_id: 'wq1', missing: 'photo' }],
+            }),
+        }),
+      );
+      await openPage();
+
+      const notice = await screen.findByText(
+        (_, element) =>
+          element?.tagName === 'P' && element.textContent === text.replaceAll(/<\/?users>/gu, ''),
+      );
+      expect(
+        within(notice).getByRole('link', { name: roCommon.panel.admin.nav.users }),
+      ).toHaveAttribute('href', expect.stringMatching(/^\/admin\/users/u));
+      expect(screen.queryByText(ro.approve.blocked.missing)).toBeNull();
+      expect(screen.queryByText(ro.inactiveInspector.withdraw)).toBeNull();
+    },
+  );
+
+  it('shows no notice while the inspector is active', async () => {
+    server.use(
+      ...reviewDetailHandlers({
+        getReview: () => buildReviewDetail({ review_status: 'changes_requested' }),
+      }),
+    );
+    await openPage();
+
+    expect(await screen.findByRole('button', { name: ro.withdraw.action })).toBeInTheDocument();
+    expect(screen.queryByText(ro.inactiveInspector.withdraw)).toBeNull();
+  });
+
   it('says that an unknown inspection does not exist', async () => {
     server.use(
       http.post(supabaseUrl('/rest/v1/rpc/admin_inspection_review'), () =>

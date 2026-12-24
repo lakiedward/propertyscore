@@ -28,6 +28,30 @@ describe('InspectionReviewsPage', { timeout: 20_000 }, () => {
     );
   });
 
+  it('marks only the requests left with an inactive inspector', async () => {
+    server.use(
+      ...reviewListHandlers([
+        buildReviewListItem({
+          id: 'd1',
+          number: 2001,
+          review_status: 'changes_requested',
+          is_inspector_active: false,
+        }),
+        buildReviewListItem({ id: 'd2', number: 2002, review_status: 'changes_requested' }),
+      ]),
+    );
+    await renderAppRoute('/admin/inspections?tab=changes_requested', {
+      auth: signedInAs('admin'),
+    });
+
+    expect(await screen.findByRole('link', { name: /#2001/u })).toHaveTextContent(
+      ro.list.inactiveInspector,
+    );
+    expect(screen.getByRole('link', { name: /#2002/u })).not.toHaveTextContent(
+      ro.list.inactiveInspector,
+    );
+  });
+
   it('keeps the tab in the address and shows its empty state', async () => {
     server.use(...reviewListHandlers());
     const { user, router } = await renderAppRoute('/admin/inspections', {
