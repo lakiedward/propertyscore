@@ -98,6 +98,12 @@ export async function getSignatureUrl(inspectionId: string) {
   return url;
 }
 
+export async function getCleanupStatus() {
+  const { data, error } = await supabase.rpc('admin_unused_inspection_file_status');
+  if (error) throw toAppError(error);
+  return data[0] ?? null;
+}
+
 export async function requestInspectionChanges(input: {
   inspectionId: string;
   reviewVersion: number;

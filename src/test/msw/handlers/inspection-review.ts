@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { z } from 'zod';
 import type { InspectionReview, ReviewListItem } from '@/features/inspection-review';
+import type { Database } from '@/lib/supabase/database.types';
 import { buildReviewDetail, buildReviewListItem } from '@/test/factories/inspection-review';
 import { postgrestRows } from '@/test/msw/postgrest-rows';
 import { supabaseUrl } from '../supabase-url';
@@ -28,9 +29,30 @@ const REVIEW_CONSENT = {
   ],
 };
 
+type CleanupStatus =
+  Database['public']['Functions']['admin_unused_inspection_file_status']['Returns'][number];
+
+export function cleanupStatusHandler(status?: Partial<CleanupStatus>) {
+  return http.post(supabaseUrl('/rest/v1/rpc/admin_unused_inspection_file_status'), () =>
+    HttpResponse.json(
+      status
+        ? [
+            {
+              is_paused: false,
+              switched_at: '2026-12-20T09:00:00.000Z',
+              overdue_count: 0,
+              ...status,
+            },
+          ]
+        : [],
+    ),
+  );
+}
+
 export function reviewListHandlers(items: readonly ReviewListItem[] = [buildReviewListItem()]) {
   const count = (status: string) => items.filter((item) => item.review_status === status).length;
   return [
+    cleanupStatusHandler(),
     http.post(supabaseUrl('/rest/v1/rpc/admin_inspection_review_counts'), () =>
       HttpResponse.json([
         {
