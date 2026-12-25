@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { useErrorMessage } from '@/i18n/error-message';
-import { formatDate, formatPrice, toCurrency } from '@/i18n/format';
+import { formatBucharestDate, formatPrice, toCurrency } from '@/i18n/format';
 import { useValidationMessage } from '@/i18n/validation';
 import {
   useAssignInspector,
@@ -54,7 +54,7 @@ export function AdminAppointmentDrawer({
   return (
     <AppointmentSheet
       title={t('appointments.drawer.title', {
-        date: formatDate(inspection.starts_at, { day: 'numeric', month: 'short' }),
+        date: formatBucharestDate(inspection.starts_at, { day: 'numeric', month: 'short' }),
       })}
       description={t('schedule.drawer.description')}
       onClose={onClose}
@@ -66,6 +66,8 @@ export function AdminAppointmentDrawer({
           cityId={inspection.city_id}
           cityName={inspection.city_name}
           inspectorName={inspection.inspector_name}
+          currentStartsAt={inspection.starts_at}
+          asAdmin
           onDone={() => {
             onModeChange(undefined);
           }}

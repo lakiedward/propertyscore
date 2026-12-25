@@ -442,6 +442,9 @@ select is(
   array['submitted', 'changes_requested', 'changes_requested', 'changes_withdrawn', 'resubmitted', 'approved'],
   'Every decision is recorded'
 );
+reset role;
+update public.inspector_profiles set is_active = true where user_id = (select mihai_id from fixture);
+set local role authenticated;
 select throws_ok(
   $$ select public.approve_inspection((select id from fixture), pg_temp.version(), true) $$,
   'P0001', 'inspection_review_changed', 'It cannot be approved twice'

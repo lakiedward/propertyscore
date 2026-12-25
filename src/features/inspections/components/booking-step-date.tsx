@@ -1,5 +1,6 @@
 import { useBookingStore } from '../booking.store';
 import { InspectionDatePicker } from './inspection-date-picker';
+import { LateVisitNote } from './late-visit-note';
 
 type BookingStepDateProps = {
   cityId: string;
@@ -12,13 +13,16 @@ export function BookingStepDate({ cityId, cityName }: BookingStepDateProps) {
   const pickStart = useBookingStore((state) => state.pickStart);
 
   return (
-    <InspectionDatePicker
-      layout="wizard"
-      cityId={cityId}
-      cityName={cityName}
-      startsAt={startsAt}
-      isStartTaken={isStartTaken}
-      onPick={pickStart}
-    />
+    <>
+      <InspectionDatePicker
+        layout="wizard"
+        cityId={cityId}
+        cityName={cityName}
+        startsAt={startsAt}
+        isStartTaken={isStartTaken}
+        onPick={pickStart}
+      />
+      <LateVisitNote key={startsAt} startsAt={startsAt} />
+    </>
   );
 }

@@ -1,18 +1,19 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { cva } from 'class-variance-authority';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/layout/empty-state';
 import { PanelPageHeader } from '@/components/layout/panel-page-header';
 import { HOME_SECTION } from '@/components/layout/site-navigation';
 import { Button } from '@/components/ui/button';
 import { SERVICE_PRICES } from '@/config/pricing';
-import { formatDate, formatPrice } from '@/i18n/format';
+import { formatBucharestDate, formatPrice } from '@/i18n/format';
 import { inspectionQueries } from '../api/inspections.queries';
+import { unconfirmedChangesQuery, type UnconfirmedChange } from '../api/my-inspection.queries';
 import type { MyInspection } from '../inspection.types';
 import { useBookingText } from '../hooks/use-booking-text';
-import { sortAppointments } from '../inspection.utils';
+import { useClockPast } from '../hooks/use-clock-past';
+import { appointmentOptions, sortAppointments } from '../inspection.utils';
 import { AppointmentDrawer } from './appointment-drawer';
 import { InspectionStatusPill } from './inspection-status-pill';
 
@@ -31,6 +32,8 @@ const bandVariants = cva('flex flex-col items-center justify-center px-1.5 py-3 
   },
 });
 
+const UNCONFIRMED_READ_MS = 5_000;
+
 const TIME = { hour: '2-digit', minute: '2-digit' } as const;
 
 export function AppointmentsPage() {
@@ -38,8 +41,26 @@ export function AppointmentsPage() {
   const { user } = route.useRouteContext();
   const { sheet, mode } = route.useSearch();
   const navigate = route.useNavigate();
-  const { data } = useSuspenseQuery(inspectionQueries.mine(user.id));
-  const [now] = useState(() => new Date());
+  const queryClient = useQueryClient();
+  const { data: unconfirmed } = useQuery(unconfirmedChangesQuery());
+  const { data, dataUpdatedAt } = useSuspenseQuery({
+    ...inspectionQueries.mine(user.id),
+    refetchInterval: ({ state }) =>
+      Object.values(unconfirmed).some((change) => change && change.since >= state.dataUpdatedAt)
+        ? UNCONFIRMED_READ_MS
+        : false,
+  });
+  const unconfirmedChange = (inspectionId: string) => {
+    const change = unconfirmed[inspectionId];
+    return change && change.since >= dataUpdatedAt ? change : null;
+  };
+  const clock = useClockPast(
+    data.flatMap((row) => [row.starts_at, ...(row.reschedule_until ? [row.reschedule_until] : [])]),
+    () => {
+      void queryClient.invalidateQueries({ queryKey: inspectionQueries.mine(user.id).queryKey });
+    },
+  );
+  const now = new Date(Math.max(clock, dataUpdatedAt));
   const appointments = sortAppointments(data, now);
   const selected = appointments.find((appointment) => appointment.id === sheet);
   const price = formatPrice(SERVICE_PRICES.physical.amount, SERVICE_PRICES.physical.currency);
@@ -89,6 +110,7 @@ export function AppointmentsPage() {
             <li key={appointment.id}>
               <AppointmentRow
                 appointment={appointment}
+                unconfirmed={unconfirmedChange(appointment.id)}
                 onOpen={() => {
                   void navigate({ search: { sheet: appointment.id } });
                 }}
@@ -99,13 +121,17 @@ export function AppointmentsPage() {
       )}
       {selected ? (
         <AppointmentDrawer
+          key={selected.id}
+          userId={user.id}
           appointment={selected}
+          unconfirmed={unconfirmedChange(selected.id)}
+          options={appointmentOptions(selected, now, dataUpdatedAt)}
           mode={mode}
-          now={now}
           onModeChange={(nextMode) => {
             void navigate({
               search: { sheet: selected.id, mode: nextMode === 'details' ? undefined : nextMode },
               replace: true,
+              resetScroll: false,
             });
           }}
           onClose={() => {
@@ -119,10 +145,11 @@ export function AppointmentsPage() {
 
 type AppointmentRowProps = {
   appointment: MyInspection;
+  unconfirmed: UnconfirmedChange | null;
   onOpen: () => void;
 };
 
-function AppointmentRow({ appointment, onOpen }: AppointmentRowProps) {
+function AppointmentRow({ appointment, unconfirmed, onOpen }: AppointmentRowProps) {
   const { t } = useTranslation('inspections');
   const text = useBookingText();
   const startsAt = new Date(appointment.starts_at);
@@ -137,31 +164,37 @@ function AppointmentRow({ appointment, onOpen }: AppointmentRowProps) {
     >
       <span className={bandVariants({ status: appointment.status })}>
         <strong className="text-h3 leading-none tracking-normal">
-          {formatDate(startsAt, { day: 'numeric' })}
+          {formatBucharestDate(startsAt, { day: 'numeric' })}
         </strong>
         <span className="text-meta font-bold uppercase">
-          {formatDate(startsAt, { month: 'short' })}
+          {formatBucharestDate(startsAt, { month: 'short' })}
         </span>
       </span>
       <span className="flex min-w-0 flex-col gap-1 px-4 py-3.5">
         <span className="flex flex-wrap items-center justify-between gap-2.5">
           <span className="text-eyebrow">
-            {t('appointments.rowEyebrow', { time: formatDate(startsAt, TIME) })}
+            {t('appointments.rowEyebrow', { time: formatBucharestDate(startsAt, TIME) })}
           </span>
           <InspectionStatusPill status={appointment.status} audience="client" />
         </span>
         <strong className="text-body leading-[1.35]">
           {text.addressLine(appointment.address_text, appointment.city_name)}
         </strong>
-        <span className="text-small text-muted-foreground">
-          {appointment.status === 'cancelled'
-            ? t('appointments.cancelledOn', {
-                date: formatDate(appointment.cancelled_at ?? appointment.starts_at),
-              })
-            : appointment.inspector_name
-              ? t('appointments.inspector', { name: appointment.inspector_name })
-              : t('appointments.inspectorPending')}
-        </span>
+        {unconfirmed ? (
+          <span className="text-small font-semibold text-warning">
+            {t(unconfirmed.isCancel ? 'appointments.unsure.cancel' : 'appointments.unsure.move')}
+          </span>
+        ) : (
+          <span className="text-small text-muted-foreground">
+            {appointment.status === 'cancelled'
+              ? t('appointments.cancelledOn', {
+                  date: formatBucharestDate(appointment.cancelled_at ?? appointment.starts_at),
+                })
+              : appointment.inspector_name
+                ? t('appointments.inspector', { name: appointment.inspector_name })
+                : t('appointments.inspectorPending')}
+          </span>
+        )}
       </span>
     </button>
   );

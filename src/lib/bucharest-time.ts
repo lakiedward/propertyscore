@@ -1,4 +1,4 @@
-const BUCHAREST_TIME_ZONE = 'Europe/Bucharest';
+export const BUCHAREST_TIME_ZONE = 'Europe/Bucharest';
 
 const START_LEAD_MS = 3_600_000;
 

@@ -1,7 +1,7 @@
 import { BadgeCheckIcon, CheckIcon, HistoryIcon, HouseIcon, SparklesIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getListingPhotoUrl } from '@/features/listings';
-import { formatDate, formatPrice, toCurrency } from '@/i18n/format';
+import { formatBucharestDate, formatPrice, toCurrency } from '@/i18n/format';
 import { cn } from '@/lib/utils';
 import { useBookingText } from '../hooks/use-booking-text';
 import type { BookableProperty } from '../inspection.types';
@@ -70,7 +70,9 @@ export function BookingHomeCard({ property, isSelected }: BookingHomeCardProps) 
           }
         >
           {property.last_inspection_at
-            ? t('booking.home.tag.inspected', { date: formatDate(property.last_inspection_at) })
+            ? t('booking.home.tag.inspected', {
+                date: formatBucharestDate(property.last_inspection_at),
+              })
             : t('booking.home.tag.none')}
         </span>
       </div>

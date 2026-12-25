@@ -6,6 +6,8 @@ const BOOKING_DAYS_AHEAD = 90;
 
 const VISIT_MS = 2 * 3_600_000;
 
+const RESCHEDULE_NOTICE_MS = 24 * 3_600_000;
+
 export type DayState = 'outside' | 'past' | 'closed' | 'full' | 'open';
 
 export type DayAvailability = {
@@ -61,6 +63,14 @@ export function dayState(
 
 export function firstFreeSlot(slots: readonly SlotCount[]): SlotCount | undefined {
   return slots.find((slot) => slot.free > 0);
+}
+
+export function isSameMoment(first: string, second: string): boolean {
+  return new Date(first).getTime() === new Date(second).getTime();
+}
+
+export function isWithinRescheduleLimit(startsAt: string, now: Date): boolean {
+  return new Date(startsAt).getTime() - now.getTime() < RESCHEDULE_NOTICE_MS;
 }
 
 export function partOfDay(startsAt: Date): PartOfDay {

@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatDateTime } from '@/i18n/format';
+import { formatBucharestDate } from '@/i18n/format';
 import { inspectionQueries } from '../api/inspections.queries';
+
+const DATE_TIME = { dateStyle: 'medium', timeStyle: 'short' } as const;
 
 type InspectionHistoryProps = {
   inspectionId: string;
@@ -25,10 +27,10 @@ export function InspectionHistory({ inspectionId }: InspectionHistoryProps) {
               <span className="text-muted-foreground">
                 {event.actor_name
                   ? t('appointments.history.meta', {
-                      date: formatDateTime(event.created_at),
+                      date: formatBucharestDate(event.created_at, DATE_TIME),
                       name: event.actor_name,
                     })
-                  : formatDateTime(event.created_at)}
+                  : formatBucharestDate(event.created_at, DATE_TIME)}
               </span>
             </li>
           ))}

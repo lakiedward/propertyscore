@@ -9,16 +9,18 @@ import { EmptyState } from '@/components/layout/empty-state';
 import { wizardPanelVariants } from '@/components/layout/wizard-panel';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatDate } from '@/i18n/format';
+import { formatBucharestDate, formatDate } from '@/i18n/format';
 import { cn } from '@/lib/utils';
 import { inspectionQueries } from '../api/inspections.queries';
 import { bucharestDay } from '@/lib/bucharest-time';
 import { fromDateKey, monthStartKey, shiftMonthKey } from '@/lib/date-keys';
+import type { SlotCount } from '../inspection.types';
 import {
   availabilityByDay,
   bookingWindow,
   dayState,
   firstFreeSlot,
+  isSameMoment,
   monthDays,
   partOfDay,
   visitEnd,
@@ -89,6 +91,7 @@ type InspectionDatePickerProps = {
   cityId: string;
   cityName: string;
   startsAt: string | null;
+  currentStartsAt?: string | undefined;
   isStartTaken: boolean;
   onPick: (startsAt: string | null) => void;
 };
@@ -98,6 +101,7 @@ export function InspectionDatePicker({
   cityId,
   cityName,
   startsAt,
+  currentStartsAt,
   isStartTaken,
   onPick: pickStart,
 }: InspectionDatePickerProps) {
@@ -119,8 +123,11 @@ export function InspectionDatePicker({
     return <EmptyState kind="error" title={t('booking.date.error')} />;
   }
 
-  const byDay = availabilityByDay(slots.data);
-  const firstFree = firstFreeSlot(slots.data);
+  const isCurrent = (slot: SlotCount) =>
+    currentStartsAt !== undefined && isSameMoment(slot.starts_at, currentStartsAt);
+  const offered = slots.data.map((slot) => (isCurrent(slot) ? { ...slot, free: 0 } : slot));
+  const byDay = availabilityByDay(offered);
+  const firstFree = firstFreeSlot(offered);
   const today = bucharestDay(now);
   const selectedDay = pickedDay ? byDay.get(pickedDay) : undefined;
   const freeCount = selectedDay?.starts.filter((slot) => slot.free > 0).length ?? 0;
@@ -201,7 +208,7 @@ export function InspectionDatePicker({
             >
               <ZapIcon aria-hidden className="size-4" />
               {t('booking.date.firstFree', {
-                when: formatDate(firstFree.starts_at, {
+                when: formatBucharestDate(firstFree.starts_at, {
                   weekday: 'short',
                   day: 'numeric',
                   month: 'short',
@@ -300,7 +307,7 @@ export function InspectionDatePicker({
                                 !isFree && 'line-through',
                               )}
                             >
-                              {formatDate(slot.starts_at, TIME)}
+                              {formatBucharestDate(slot.starts_at, TIME)}
                             </strong>
                             <span
                               className={cn(
@@ -310,9 +317,9 @@ export function InspectionDatePicker({
                             >
                               {isFree
                                 ? t('booking.date.until', {
-                                    time: formatDate(visitEnd(slot.starts_at), TIME),
+                                    time: formatBucharestDate(visitEnd(slot.starts_at), TIME),
                                   })
-                                : t('booking.date.busy')}
+                                : t(isCurrent(slot) ? 'booking.date.current' : 'booking.date.busy')}
                             </span>
                           </>
                         ),
@@ -332,9 +339,13 @@ export function InspectionDatePicker({
             <div className="flex flex-[1_1_200px] flex-col">
               <strong className="text-body first-letter:uppercase">
                 {t('booking.date.picked', {
-                  day: formatDate(startsAt, { weekday: 'long', day: 'numeric', month: 'short' }),
-                  from: formatDate(startsAt, TIME),
-                  to: formatDate(visitEnd(startsAt), TIME),
+                  day: formatBucharestDate(startsAt, {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'short',
+                  }),
+                  from: formatBucharestDate(startsAt, TIME),
+                  to: formatBucharestDate(visitEnd(startsAt), TIME),
                 })}
               </strong>
               <span className="text-caption text-on-photo-faint">

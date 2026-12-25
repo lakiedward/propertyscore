@@ -424,7 +424,11 @@ describe('AdminSchedulePage', { timeout: 20_000 }, () => {
     );
 
     await waitFor(() => {
-      expect(payload).toEqual({ p_inspection_id: QUEUED.id, p_starts_at: freeStart });
+      expect(payload).toEqual({
+        p_inspection_id: QUEUED.id,
+        p_starts_at: freeStart,
+        p_as_admin: true,
+      });
     });
   });
 

@@ -13,7 +13,7 @@ import {
   UserIcon,
   type LucideIcon,
 } from 'lucide-react';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { TilePicker } from '@/components/forms/tile-picker';
@@ -34,6 +34,8 @@ import type { BookingAccess, BookingHome } from '../booking.schemas';
 import { paymentFormSchema, type PaymentFormValues } from '../booking.schemas';
 import { useBookingStore, type BookingStep, type HomeChoice } from '../booking.store';
 import { useBookingText } from '../hooks/use-booking-text';
+import { isWithinRescheduleLimit } from '../slots.utils';
+import { LateVisitNote } from './late-visit-note';
 import type { PaymentMethod } from '../inspection.types';
 import { cn } from '@/lib/utils';
 
@@ -83,6 +85,7 @@ export function BookingStepReview({
   const markStartTaken = useBookingStore((state) => state.markStartTaken);
   const book = useBookInspection();
   const errorMessage = useErrorMessage();
+  const [openedAt] = useState(() => new Date());
   const termsId = useId();
   const termsErrorId = useId();
   const form = useForm<PaymentFormValues>({
@@ -239,9 +242,11 @@ export function BookingStepReview({
                 <FieldLabel htmlFor={termsId} className="cursor-pointer text-body-sm font-semibold">
                   {t('booking.payment.terms')}
                 </FieldLabel>
-                <span className="text-caption text-muted-foreground">
-                  {t('booking.payment.termsNote')}
-                </span>
+                {isWithinRescheduleLimit(startsAt, openedAt) ? null : (
+                  <span className="text-caption text-muted-foreground">
+                    {t('booking.payment.termsNote')}
+                  </span>
+                )}
                 <FieldError id={termsErrorId}>
                   {validationMessage(fieldState.error?.message)}
                 </FieldError>
@@ -249,6 +254,7 @@ export function BookingStepReview({
             </Field>
           )}
         />
+        <LateVisitNote startsAt={startsAt} />
         {book.isError && errorReason !== 'slot_taken' ? (
           <Alert tone="error">
             <AlertDescription>{errorMessage(book.error)}</AlertDescription>
