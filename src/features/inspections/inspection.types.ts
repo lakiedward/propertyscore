@@ -135,8 +135,20 @@ export const SCHEDULE_TABS = ['calendar', 'missed', 'cancelled', 'availability']
 
 export type ScheduleTab = (typeof SCHEDULE_TABS)[number];
 
+export type VisitOutcome = Enums<'visit_outcome'>;
+
+type NullableMarkColumn =
+  | 'arrival_recorded_at'
+  | 'arrived_at'
+  | 'call_times'
+  | 'access_reported_at'
+  | 'access_reason'
+  | 'told_by'
+  | 'access_note';
+
 export type MissedInspection = NullableColumns<
   Functions['admin_missed_inspections']['Returns'][number],
+  | NullableMarkColumn
   | 'access_name'
   | 'access_phone'
   | 'client_name'
@@ -144,7 +156,42 @@ export type MissedInspection = NullableColumns<
   | 'former_inspector_name'
   | 'inspector_id'
   | 'inspector_name'
+  | 'is_late_arrival'
+  | 'previous_no_access_at'
+  | 'reported_by_name'
 >;
+
+export type AwaitingInspection = NullableColumns<
+  Functions['admin_awaiting_inspections']['Returns'][number],
+  | 'choose_by'
+  | 'client_name'
+  | 'client_phone'
+  | 'decided_by_name'
+  | 'informed_at'
+  | 'inspector_name'
+  | 'is_informed_by_phone'
+  | 'reason'
+>;
+
+export type VisitDecision = NullableColumns<
+  Functions['admin_visit_outcomes']['Returns'][number],
+  | NullableMarkColumn
+  | 'decided_by_name'
+  | 'informed_at'
+  | 'inspector_name'
+  | 'late_agreed_start'
+  | 'late_call_at'
+  | 'reason'
+>;
+
+export type VisitMark = Pick<VisitDecision, NullableMarkColumn>;
+
+export type DecisionChoice = {
+  outcome: VisitOutcome;
+  reason: string;
+  lateCallAt: string | null;
+  lateAgreedStart: string | null;
+};
 
 export type CancelledInspection = NullableColumns<
   Functions['admin_cancelled_inspections']['Returns'][number],
@@ -156,17 +203,6 @@ export type CancelledInspection = NullableColumns<
   | 'inspector_phone'
   | 'started_at'
 >;
-
-export const MISSED_VISIT_ACTIONS = ['move', 'cancel'] as const;
-
-export type MissedVisitAction = (typeof MISSED_VISIT_ACTIONS)[number];
-
-export const MISSED_VISIT_CODES = {
-  move: ['inspector_missed', 'no_inspector', 'other'],
-  cancel: ['inspector_missed', 'no_inspector', 'client_declined', 'other'],
-} as const satisfies Record<MissedVisitAction, readonly Enums<'inspection_cancel_code'>[]>;
-
-export type MissedVisitCode = (typeof MISSED_VISIT_CODES)[MissedVisitAction][number];
 
 export type StartedWork = { answers: number; files: number };
 

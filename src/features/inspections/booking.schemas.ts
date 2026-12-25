@@ -3,13 +3,7 @@ import { parseLocaleNumber } from '@/i18n/format';
 import { messageKey, validationMessage } from '@/i18n/validation';
 import { isPhoneNumber, toE164Phone } from '@/lib/phone';
 import { Constants } from '@/lib/supabase/database.types';
-import {
-  ACCESS_TAGS,
-  MISSED_VISIT_ACTIONS,
-  MISSED_VISIT_CODES,
-  type AccessTag,
-  type PropertyType,
-} from './inspection.types';
+import { ACCESS_TAGS, type AccessTag, type PropertyType } from './inspection.types';
 
 const ADDRESS_MAX = 200;
 export const ACCESS_NOTES_MAX = 500;
@@ -223,28 +217,11 @@ export const cancelReasonSchema = z.object({
     .max(CANCEL_REASON_MAX, validationMessage('maxLength', { count: CANCEL_REASON_MAX })),
 });
 
+export const optionalReasonSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .max(CANCEL_REASON_MAX, validationMessage('maxLength', { count: CANCEL_REASON_MAX })),
+});
+
 export type CancelReasonValues = z.infer<typeof cancelReasonSchema>;
-
-export const missedVisitSchema = z
-  .object({
-    action: z.enum(MISSED_VISIT_ACTIONS),
-    code: z.enum(['', ...MISSED_VISIT_CODES.cancel]),
-    reason: z
-      .string()
-      .trim()
-      .max(CANCEL_REASON_MAX, validationMessage('maxLength', { count: CANCEL_REASON_MAX })),
-  })
-  .superRefine(({ code, reason }, context) => {
-    if (code === '') {
-      context.addIssue({ code: 'custom', path: ['code'], message: validationMessage('required') });
-    }
-    if (code === 'other' && reason === '') {
-      context.addIssue({
-        code: 'custom',
-        path: ['reason'],
-        message: validationMessage('required'),
-      });
-    }
-  });
-
-export type MissedVisitValues = z.infer<typeof missedVisitSchema>;

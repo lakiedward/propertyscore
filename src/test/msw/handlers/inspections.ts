@@ -2,8 +2,10 @@ import { http, HttpResponse } from 'msw';
 import type {
   AdminInspection,
   AgendaInspection,
+  AwaitingInspection,
   CancelledInspection,
   MissedInspection,
+  VisitDecision,
   MyInspection,
 } from '@/features/inspections';
 import { supabaseUrl } from '../supabase-url';
@@ -49,6 +51,16 @@ export function missedInspectionsResponse(rows: readonly MissedInspection[]) {
   );
 }
 
+export function awaitingInspectionsResponse(rows: readonly AwaitingInspection[]) {
+  return http.post(supabaseUrl('/rest/v1/rpc/admin_awaiting_inspections'), () =>
+    HttpResponse.json(rows),
+  );
+}
+
+export function visitDecisionsResponse(rows: readonly VisitDecision[]) {
+  return http.post(supabaseUrl('/rest/v1/rpc/admin_visit_outcomes'), () => HttpResponse.json(rows));
+}
+
 export function cancelledInspectionsResponse(rows: readonly CancelledInspection[]) {
   return http.post(supabaseUrl('/rest/v1/rpc/admin_cancelled_inspections'), async ({ request }) => {
     const { p_limit, p_offset } = (await request.json()) as { p_limit: number; p_offset: number };
@@ -58,9 +70,13 @@ export function cancelledInspectionsResponse(rows: readonly CancelledInspection[
   });
 }
 
-export function visitStateResponse(status: string, inspectorId: string | null = null) {
+export function visitStateResponse(
+  status: string,
+  inspectorId: string | null = null,
+  startsAt = new Date().toISOString(),
+) {
   return http.get(supabaseUrl('/rest/v1/inspections'), () =>
-    HttpResponse.json({ status, inspector_id: inspectorId }),
+    HttpResponse.json({ status, inspector_id: inspectorId, starts_at: startsAt }),
   );
 }
 
@@ -75,10 +91,12 @@ export function startedWorkResponse(answers: number, files: number) {
 
 export const inspectionHandlers = [
   missedInspectionsResponse([]),
+  awaitingInspectionsResponse([]),
+  visitDecisionsResponse([]),
   cancelledInspectionsResponse([]),
   visitStateResponse('scheduled'),
   http.post(
-    supabaseUrl('/rest/v1/rpc/resolve_missed_inspection'),
+    supabaseUrl('/rest/v1/rpc/resolve_visit'),
     () => new HttpResponse(null, { status: 204 }),
   ),
   adminInspectionsResponse([]),

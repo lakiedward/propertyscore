@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { CalendarClockIcon, UserMinusIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,28 +7,39 @@ import { SearchSelect } from '@/components/forms/search-select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useErrorMessage } from '@/i18n/error-message';
-import { formatDate, formatPrice, toCurrency } from '@/i18n/format';
+import { formatBucharestDate, formatPrice, toCurrency } from '@/i18n/format';
 import {
+  inspectionQueries,
   useAssignInspector,
-  useIsResolvingMissed,
   useUnassignInspector,
 } from '../../api/inspections.queries';
+import { useIsSettlingVisit } from '../../api/visit-decisions.queries';
 import { useBookingText } from '../../hooks/use-booking-text';
 import { useFreeInspectors } from '../../hooks/use-free-inspectors';
+import { useScheduleSearch } from '../../hooks/use-schedule-search';
 import type { AdminInspection, AppointmentMode } from '../../inspection.types';
 import { AppointmentSheet } from '../appointment-sheet';
 import { InspectionHistory } from '../inspection-history';
 import { InspectionStatusPill } from '../inspection-status-pill';
 import { RescheduleSection } from '../reschedule-section';
 import { CancelVisitDialog } from './cancel-visit-dialog';
+import { DecidedVisit } from './decided-visit';
 import { inspectorOption } from './inspector-option';
-import { MissedVisitForm } from './missed-visit-form';
+import { VisitDecisionForm } from './visit-decision-form';
+import { VisitDecisions } from './visit-decisions';
+import { VisitFacts, type ListedVisit } from './visit-facts';
+import { VisitMarkFacts } from './visit-mark-facts';
 
 type RowKey = 'date' | 'address' | 'client' | 'opener' | 'notes' | 'payment';
+
+const MISSED_TAB = 'missed';
+
+type DecidedState = { visit: ListedVisit; isMoved: boolean };
 
 type AdminAppointmentDrawerProps = {
   inspection: AdminInspection;
   mode: AppointmentMode | undefined;
+  onHoldChange: (isHeld: boolean) => void;
   onModeChange: (mode: AppointmentMode | undefined) => void;
   onClose: () => void;
 };
@@ -35,37 +47,114 @@ type AdminAppointmentDrawerProps = {
 export function AdminAppointmentDrawer({
   inspection,
   mode,
+  onHoldChange,
   onModeChange,
   onClose,
 }: AdminAppointmentDrawerProps) {
   const { t } = useTranslation('inspections');
-  const isResolving = useIsResolvingMissed();
+  const { update } = useScheduleSearch();
+  const isSettling = useIsSettlingVisit();
+  const missed = useQuery(inspectionQueries.missed());
+  const listed = missed.data?.find((visit) => visit.id === inspection.id);
+  const isMarked = listed !== undefined && listed.access_reported_at !== null;
+  const openInMissed = () => {
+    update({ tab: MISSED_TAB, sheet: inspection.id, mode: undefined });
+  };
   const isOpenForChanges =
     inspection.status === 'scheduled' || inspection.status === 'inspector_assigned';
   const [now] = useState(() => Date.now());
   const isPastStart = isOpenForChanges && Date.parse(inspection.starts_at) <= now;
+  const canDecide = isPastStart || (isOpenForChanges && isMarked);
+  const [hasForm, setHasForm] = useState(false);
+  const [decided, setDecided] = useState<DecidedState | null>(null);
+  const showsForm = mode === 'missed' && (hasForm || canDecide);
+  if (hasForm !== showsForm) {
+    setHasForm(showsForm);
+  }
+  const visitState = useQuery({
+    ...inspectionQueries.visitState(inspection.id),
+    enabled: showsForm && decided === null,
+  });
+  const hasLeft =
+    visitState.isFetchedAfterMount &&
+    visitState.data !== undefined &&
+    ((visitState.data.status !== 'scheduled' && visitState.data.status !== 'inspector_assigned') ||
+      Date.parse(visitState.data.starts_at) !== Date.parse(inspection.starts_at));
+  const isGone = !canDecide || hasLeft;
+  const isOver = isGone && !isSettling;
+  const showDecision = () => {
+    setDecided({ visit: inspection, isMoved: false });
+  };
 
   return (
     <AppointmentSheet
       title={t('appointments.drawer.title', {
-        date: formatDate(inspection.starts_at, { day: 'numeric', month: 'short' }),
+        date: formatBucharestDate(decided?.visit.starts_at ?? inspection.starts_at, {
+          day: 'numeric',
+          month: 'short',
+        }),
       })}
       description={t('schedule.drawer.description')}
       onClose={() => {
-        if (!isResolving) {
+        if (!isSettling) {
           onClose();
         }
       }}
       className="data-[side=right]:sm:w-full data-[side=right]:sm:max-w-160"
     >
-      {mode === 'missed' && isPastStart ? (
-        <MissedVisitForm
-          visit={inspection}
-          onDone={() => {
-            onModeChange(undefined);
-          }}
-        />
-      ) : mode === 'reschedule' && isOpenForChanges && !isPastStart ? (
+      {mode === 'missed' && decided ? (
+        <>
+          <DecidedVisit
+            visit={decided.visit}
+            isMoved={decided.isMoved}
+            onLeft={onClose}
+            onMoved={(visit) => {
+              setDecided({ visit, isMoved: true });
+            }}
+          />
+          <InspectionHistory inspectionId={inspection.id} asAdmin />
+        </>
+      ) : showsForm ? (
+        <>
+          {isOver ? (
+            <VisitFacts visit={inspection} />
+          ) : listed ? (
+            <VisitMarkFacts mark={listed} />
+          ) : null}
+          <VisitDecisionForm
+            inspectionId={inspection.id}
+            isGone={isGone}
+            subject={{
+              startsAt: inspection.starts_at,
+              mark: listed ?? null,
+              previousNoAccessAt: listed?.previous_no_access_at ?? null,
+            }}
+            onSaved={() => {
+              toast.success(t('schedule.decision.saved'));
+              showDecision();
+            }}
+            onDecidedElsewhere={() => {
+              toast.error(t('schedule.decision.decidedElsewhere'));
+              showDecision();
+            }}
+            onChanged={() => {
+              toast.error(t('schedule.settle.changed'));
+              onClose();
+            }}
+            onBack={() => {
+              onModeChange(undefined);
+            }}
+          />
+          {isOver ? (
+            <VisitDecisions
+              inspectionId={inspection.id}
+              client={{ name: inspection.client_name, phone: inspection.client_phone }}
+              isHiddenWhenEmpty
+              onLeft={onClose}
+            />
+          ) : null}
+        </>
+      ) : mode === 'reschedule' && isOpenForChanges && !isPastStart && !isMarked ? (
         <RescheduleSection
           inspectionId={inspection.id}
           cityId={inspection.city_id}
@@ -81,13 +170,19 @@ export function AdminAppointmentDrawer({
           inspection={inspection}
           isOpenForChanges={isOpenForChanges}
           isPastStart={isPastStart}
+          isMarked={isMarked}
           isPastEnd={Date.parse(inspection.ends_at) <= now}
           onMissed={() => {
-            onModeChange('missed');
+            if (isMarked) {
+              openInMissed();
+            } else {
+              onModeChange('missed');
+            }
           }}
           onReschedule={() => {
             onModeChange('reschedule');
           }}
+          onHoldChange={onHoldChange}
           onCancelled={onClose}
         />
       )}
@@ -99,9 +194,11 @@ type DetailsProps = {
   inspection: AdminInspection;
   isOpenForChanges: boolean;
   isPastStart: boolean;
+  isMarked: boolean;
   isPastEnd: boolean;
   onMissed: () => void;
   onReschedule: () => void;
+  onHoldChange: (isHeld: boolean) => void;
   onCancelled: () => void;
 };
 
@@ -109,9 +206,11 @@ function Details({
   inspection,
   isOpenForChanges,
   isPastStart,
+  isMarked,
   isPastEnd,
   onMissed,
   onReschedule,
+  onHoldChange,
   onCancelled,
 }: DetailsProps) {
   const { t } = useTranslation('inspections');
@@ -174,7 +273,7 @@ function Details({
             </div>
           ))}
       </dl>
-      {isOpenForChanges && !isPastEnd ? (
+      {isOpenForChanges && !isPastEnd && !isMarked ? (
         <AssignInspector key={inspection.inspector_id} inspection={inspection} />
       ) : null}
       {isOpenForChanges || inspection.status === 'in_progress' ? (
@@ -183,12 +282,24 @@ function Details({
           className="flex flex-col gap-3 rounded-lg border border-card bg-card p-4 shadow-card-soft"
         >
           <h3 id={bookingTitleId} className="text-body-sm font-bold">
-            {isPastStart ? t('schedule.missed.sectionTitle') : t('schedule.drawer.booking')}
+            {t(
+              isMarked
+                ? 'schedule.mark.badge'
+                : isPastStart
+                  ? 'schedule.missed.sectionTitle'
+                  : 'schedule.drawer.booking',
+            )}
           </h3>
-          {isPastStart ? (
+          {isPastStart || isMarked ? (
             <>
               <p className="text-small text-muted-foreground">
-                {isPastEnd ? t('schedule.missed.ended') : t('schedule.missed.running')}
+                {t(
+                  isMarked
+                    ? 'schedule.mark.decideFirst'
+                    : isPastEnd
+                      ? 'schedule.missed.ended'
+                      : 'schedule.missed.running',
+                )}
               </p>
               <Button
                 type="button"
@@ -198,7 +309,7 @@ function Details({
                 onClick={onMissed}
               >
                 <CalendarClockIcon aria-hidden />
-                {t('schedule.missed.open')}
+                {t(isMarked ? 'schedule.mark.decide' : 'schedule.missed.open')}
               </Button>
             </>
           ) : (
@@ -215,11 +326,21 @@ function Details({
                   {t('appointments.reschedule.open')}
                 </Button>
               ) : null}
-              <CancelVisitDialog inspection={inspection} onCancelled={onCancelled} />
+              <CancelVisitDialog
+                inspection={inspection}
+                onHoldChange={onHoldChange}
+                onCancelled={onCancelled}
+              />
             </div>
           )}
         </section>
       ) : null}
+      <VisitDecisions
+        inspectionId={inspection.id}
+        client={{ name: inspection.client_name, phone: inspection.client_phone }}
+        isHiddenWhenEmpty
+        onLeft={onCancelled}
+      />
       <InspectionHistory inspectionId={inspection.id} asAdmin />
     </>
   );

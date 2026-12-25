@@ -534,8 +534,18 @@
       "files_other": "{{count}} de poze și clipuri",
       "lostWorkUnknown": "Nu am putut număra răspunsurile și pozele făcute deja. Dacă anulezi, nu se mai pot folosi.",
       "lostWorkLoading": "Numărăm răspunsurile și pozele făcute deja…",
-      "checkFailed": "Nu am putut verifica dacă inspecția a început. Nu am anulat nimic. Încearcă din nou.",
-      "nothingLost": "Inspecția nu are încă niciun răspuns și nicio poză."
+      "checkFailed": "Nu am putut verifica vizita. Nu am anulat nimic. Încearcă din nou.",
+      "nothingLost": "Inspecția nu are încă niciun răspuns și nicio poză.",
+      "who": "Cine anulează?",
+      "by": {
+        "client": "La cererea clientului",
+        "us": "Nu putem ajunge noi"
+      },
+      "reasonOptional": "Motiv (opțional)",
+      "oursText": "Vizita iese din calendar, iar clientul alege altă zi sau renunță. Mesajul îl vede doar când intră în cont, așa că sună-l.",
+      "oursConfirm": "Nu putem ajunge",
+      "oursDone": "Am salvat. Sună clientul ca să aleagă altă zi sau să renunțe.",
+      "whoMissing": "Alege cine anulează."
     },
     "availability": {
       "description": "Orele în care <name>{{name}}</name> poate primi programări noi, în fiecare săptămână.",
@@ -610,36 +620,25 @@
       "client_declined": "Clientul a renunțat",
       "inspector_missed": "Inspectorul nu a ajuns",
       "no_inspector": "Nu a fost alocat un inspector",
-      "other": "Alt motiv"
+      "other": "Alt motiv",
+      "no_access": "A doua vizită fără acces",
+      "no_answer": "Clientul nu a ales altă zi la timp"
     },
     "missed": {
-      "description": "Vizite a căror oră a trecut fără să înceapă. Alege o altă zi sau anulează-le.",
+      "description": "Vizite care nu au început la ora lor sau pe care inspectorul le-a marcat fără acces. Hotărăște ce s-a întâmplat, apoi sună clientul.",
       "error": "Nu am putut încărca vizitele cu ora trecută",
       "empty": {
-        "title": "Nicio vizită cu ora trecută",
-        "text": "Toate vizitele de până acum au început sau au fost rezolvate."
+        "title": "Nimic aici",
+        "text": "Nicio vizită de hotărât și niciun client care trebuie să aleagă altă zi."
       },
       "resolve": "Rezolvă",
       "resolveLabel": "Rezolvă vizita PS-I-{{number}}",
-      "sheetDescription": "Mută sau anulează vizita care nu a avut loc.",
+      "sheetDescription": "Ce s-a întâmplat la vizită și ce urmează.",
       "formerInspector": "Inspector retras: {{name}}",
       "sectionTitle": "Ora vizitei a trecut",
       "ended": "Vizita nu a început și ora ei s-a încheiat.",
       "running": "Ora vizitei a început, dar inspectorul nu a pornit inspecția.",
-      "open": "Vizita nu a avut loc",
-      "formTitle": "Vizita nu a avut loc",
-      "actionLabel": "Ce facem cu vizita",
-      "action": {
-        "move": "Altă zi",
-        "cancel": "Anulează vizita"
-      },
-      "code": "De ce nu a avut loc",
-      "chooseCode": "Alege motivul",
-      "moveReason": "Detalii (le văd numai administratorii)",
-      "callFirst": "Ai vorbit cu clientul? Nu primește niciun mesaj de la noi.",
-      "move": "Mută vizita",
-      "movedKept": "Vizita a fost mutată. Inspectorul a rămas același.",
-      "movedUnassigned": "Vizita a fost mutată. Nu are inspector, alocă unul."
+      "open": "Vizita nu a avut loc"
     },
     "cancelled": {
       "error": "Nu am putut încărca vizitele anulate",
@@ -653,6 +652,141 @@
       "visit": "Vizita era {{date}}",
       "by": "Anulată pe {{date}} · {{name}}",
       "details": "Detaliile vizitei PS-I-{{number}}"
-    }
+    },
+    "mark": {
+      "badge": "Marcată fără acces",
+      "decide": "Hotărăște",
+      "decideFirst": "Inspectorul a marcat vizita. Hotărăște întâi ce s-a întâmplat, apoi o poți muta sau anula.",
+      "reasons": {
+        "nobody_answers": "Nu răspunde nimeni",
+        "entry_refused": "Nu a fost lăsat să intre",
+        "told_cancelled": "I s-a spus că inspecția nu mai are loc",
+        "nobody_can_sign": "Nu e nimeni care poate semna",
+        "wrong_address": "Adresă greșită",
+        "wrong_phone": "Telefon greșit",
+        "unsafe": "Situație nesigură"
+      },
+      "toldByClient": "I-a spus clientul",
+      "toldByOther": "I-a spus altcineva",
+      "declared": "Declarat de inspector",
+      "notRecorded": "Neînregistrată",
+      "noCalls": "Niciun apel notat",
+      "rows": {
+        "reason": "Ce s-a întâmplat",
+        "arrived": "Ora sosirii",
+        "recorded": "Sosire înregistrată",
+        "calls": "Apeluri",
+        "sent": "Trimis",
+        "note": "Nota lui"
+      }
+    },
+    "settle": {
+      "notSent": "Nu am trimis nimic, pentru că nu am putut citi vizita. Încearcă din nou.",
+      "notSaved": "Nu s-a salvat. Încearcă din nou.",
+      "unknown": "Nu știm dacă s-a salvat. Apasă „Verifică din nou”.",
+      "changed": "Vizita s-a schimbat între timp. Am reîncărcat lista.",
+      "checkAgain": "Verifică din nou"
+    },
+    "decision": {
+      "title": "Ce s-a întâmplat?",
+      "correctTitle": "Corectează decizia",
+      "legend": "Decizia",
+      "missing": "Alege o variantă.",
+      "reason": "Detalii (le văd numai administratorii)",
+      "correctReason": "De ce corectezi (văd numai administratorii)",
+      "previousReason": "Înainte: {{reason}}",
+      "reasonHint": "{{count}} din {{max}}",
+      "reasonMissing": "Scrie de ce corectezi.",
+      "submit": "Salvează decizia",
+      "correctSubmit": "Salvează corectarea",
+      "saved": "Decizia e salvată.",
+      "corrected": "Decizia e corectată.",
+      "correctedCall": "Decizia e corectată. Sună clientul.",
+      "decidedElsewhere": "Vizita a fost deja hotărâtă. Vezi decizia salvată.",
+      "readError": "Nu am putut încărca decizia.",
+      "listLabel": "Deciziile vizitei",
+      "counted": "Se numără la client",
+      "notCounted": "Nu se numără la client",
+      "visitWas": "Vizita era {{date}}",
+      "decidedBy": "Hotărâtă {{date}} · {{name}}",
+      "decidedOn": "Hotărâtă {{date}}",
+      "correct": "Corectează",
+      "outcome": {
+        "clientNoAccess": "Fără acces, ține de client",
+        "otherNoAccess": "Fără acces, nu ține de client",
+        "weMissed": "Nu am ajuns noi sau am întârziat",
+        "weCannotCome": "Nu putem ajunge noi",
+        "clientDeclined": "Nu mai vrea inspecția"
+      },
+      "late": {
+        "accepted": "Clientul a acceptat întârzierea la telefon",
+        "call": "Ora apelului",
+        "start": "Ora nouă acceptată",
+        "invalid": "Verifică orele: apelul a avut loc deja și nu e după ora nouă, iar ora nouă e după ora vizitei.",
+        "summary": "Întârziere acceptată la {{call}}, pentru ora {{start}}"
+      },
+      "warning": {
+        "final": "Vizita se anulează definitiv.",
+        "finalIfCounted": "Clientul mai are o vizită fără acces. Dacă se numără, vizita se anulează definitiv.",
+        "finalIfSecond": "Dacă e a doua vizită fără acces care se numără, vizita se anulează definitiv.",
+        "unmarked": "Inspectorul nu a marcat vizita, așa că nu se numără la client.",
+        "unsafe": "La „Situație nesigură” vizita nu se numără la client.",
+        "late": "Inspectorul a ajuns la peste 15 minute după ora vizitei, așa că nu se numără la client, dacă nu a acceptat clientul întârzierea.",
+        "lateBeyond": "Inspectorul a ajuns la peste 15 minute și după ora nouă, așa că nu se numără la client.",
+        "toldBefore": "Clientul a anunțat înainte de ora vizitei. Asta e o anulare, nu o vizită fără acces.",
+        "toldAfter": "Marcajul a fost trimis după ora vizitei. Întreabă clientul când a anunțat. Dacă a anunțat înainte de ora vizitei, e o anulare și nu se numără.",
+        "toldByOther": "A spus-o altcineva, nu clientul. Verifică întâi cu clientul.",
+        "entryRefused": "Dacă a refuzat altcineva decât clientul, verifică întâi cu clientul.",
+        "wrongContact": "Verifică dacă greșeala e a noastră. Atunci alege „Fără acces, nu ține de client”."
+      },
+      "confirm": {
+        "declinedTitle": "Clientul nu mai vrea inspecția?",
+        "declinedText": "Continuă numai dacă ți-a confirmat clientul. Vizita se anulează definitiv. Clientul nu mai poate alege altă zi pentru ea.",
+        "secondTitle": "Anulezi vizita definitiv?",
+        "secondText": "Dacă e a doua vizită fără acces care se numără, vizita se anulează, iar clientul nu mai poate alege altă zi pentru ea."
+      },
+      "dataChanged": "Datele vizitei s-au schimbat cât aveai fișa deschisă. Verifică-le și alege din nou.",
+      "gone": "Vizita nu mai e de hotărât aici: a fost hotărâtă, mutată, începută sau anulată, ori marcajul a fost înlăturat. Nu am salvat nimic din ce ai ales. Caut-o în „Calendar”, „Așteaptă clientul” sau „Anulate”.",
+      "keptReason": "Textul tău, nesalvat"
+    },
+    "dismiss": {
+      "open": "Marcaj greșit",
+      "title": "Marcajul e greșit?",
+      "textEnded": "Înlăturăm marcajul inspectorului. Vizita rămâne la „Cu ora trecută”, pentru că ora ei s-a încheiat.",
+      "textRunning": "Înlăturăm marcajul inspectorului. Vizita rămâne în calendar, iar inspectorul o poate începe.",
+      "confirm": "Înlătură marcajul",
+      "doneEnded": "Am înlăturat marcajul. Vizita e tot de hotărât.",
+      "doneRunning": "Am înlăturat marcajul. Vizita e în calendar."
+    },
+    "call": {
+      "open": "L-am sunat",
+      "title": "Ai vorbit cu clientul?",
+      "textAwaiting": "Confirmă numai dacă i-ai spus că poate alege altă zi sau poate renunța și că, dacă nu alege în 3 zile lucrătoare, anulăm vizita. Termenul curge după această confirmare.",
+      "text": "Confirmă numai dacă i-ai spus ce s-a hotărât.",
+      "confirm": "Da, am vorbit",
+      "done": "Am notat că ai vorbit cu clientul.",
+      "textCounted": "Confirmă numai dacă i-ai spus că: poate alege altă zi sau poate renunța; dacă nu alege în 3 zile lucrătoare, anulăm vizita; dacă nu avem acces nici data viitoare, putem refuza programările noi timp de 3 luni. Termenul curge după această confirmare."
+    },
+    "awaiting": {
+      "title": "Așteaptă clientul",
+      "error": "Nu am putut încărca vizitele care așteaptă clientul",
+      "countToInform": "De anunțat: {{total}}",
+      "countOverdue": "Fără răspuns: {{total}}",
+      "until": "Alege până {{date}}",
+      "was": "era {{date}}",
+      "state": {
+        "toInform": "De anunțat",
+        "overdue": "Fără răspuns"
+      },
+      "open": "Deschide",
+      "openLabel": "Deschide vizita PS-I-{{number}}",
+      "move": "Mută",
+      "callClient": "Sună clientul: nu știe încă de decizie.",
+      "informed": "Anunțat {{date}}",
+      "informedByPhone": "Anunțat la telefon {{date}}",
+      "openedNotice": "A deschis mesajul {{date}}",
+      "movedUnassigned": "Vizita e mutată. Nu are inspector: alocă unul din „Calendar”."
+    },
+    "healthHint": "Fără date despre sănătate. La o urgență scrie doar „motiv acceptat”."
   }
 }

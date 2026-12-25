@@ -1,7 +1,6 @@
 import {
   infiniteQueryOptions,
   queryOptions,
-  useIsMutating,
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
@@ -26,8 +25,14 @@ import {
   listCancelledInspections,
   listMissedInspections,
   listRecentlyCancelledInspections,
-  resolveMissedInspection,
+  getVisitState,
 } from './missed-visits.api';
+import {
+  listAwaitingInspections,
+  listVisitDecisions,
+  requireAwaiting,
+  requireUnmarked,
+} from './visit-decisions.api';
 import {
   assignInspector,
   cancelInspectionAsAdmin,
@@ -41,6 +46,8 @@ import {
 } from './schedule.api';
 
 const CITIES_STALE_MS = 3_600_000;
+
+const VISITS_TO_SETTLE_MS = 60_000;
 
 const RECENT_CANCELLATIONS_MS = 60_000;
 
@@ -101,6 +108,32 @@ export const inspectionQueries = {
     queryOptions({
       queryKey: [...inspectionQueries.scheduleAll(), 'missed'],
       queryFn: listMissedInspections,
+      networkMode: 'always',
+      staleTime: 0,
+      refetchInterval: VISITS_TO_SETTLE_MS,
+    }),
+  awaiting: () =>
+    queryOptions({
+      queryKey: [...inspectionQueries.scheduleAll(), 'awaiting'],
+      queryFn: listAwaitingInspections,
+      networkMode: 'always',
+      staleTime: 0,
+      refetchInterval: VISITS_TO_SETTLE_MS,
+    }),
+  decisions: (inspectionId: string) =>
+    queryOptions({
+      queryKey: [...inspectionQueries.scheduleAll(), 'decisions', inspectionId],
+      queryFn: () => listVisitDecisions(inspectionId),
+      networkMode: 'always',
+      staleTime: 0,
+    }),
+  visitState: (inspectionId: string) =>
+    queryOptions({
+      queryKey: [...inspectionQueries.scheduleAll(), 'visit-state', inspectionId],
+      queryFn: () => getVisitState(inspectionId),
+      networkMode: 'always',
+      staleTime: 0,
+      refetchInterval: VISITS_TO_SETTLE_MS,
     }),
   cancelled: () =>
     infiniteQueryOptions({
@@ -182,7 +215,17 @@ export function useBookInspection() {
 export function useRescheduleInspection() {
   const invalidate = useInvalidateBookingChanges();
   return useMutation({
-    mutationFn: rescheduleInspection,
+    mutationFn: async ({
+      isAwaitingClient = false,
+      ...input
+    }: Parameters<typeof rescheduleInspection>[0] & { isAwaitingClient?: boolean }) => {
+      if (isAwaitingClient) {
+        await requireAwaiting(input.inspectionId);
+      } else if (input.asAdmin) {
+        await requireUnmarked(input.inspectionId);
+      }
+      await rescheduleInspection(input);
+    },
     meta: { silent: true },
     onSettled: invalidate,
   });
@@ -199,7 +242,10 @@ export function useCancelInspection() {
 export function useAssignInspector() {
   const invalidate = useInvalidateBookingChanges();
   return useMutation({
-    mutationFn: assignInspector,
+    mutationFn: async (input: Parameters<typeof assignInspector>[0]) => {
+      await requireUnmarked(input.inspectionId);
+      await assignInspector(input);
+    },
     meta: { silent: true },
     onSettled: invalidate,
   });
@@ -208,7 +254,10 @@ export function useAssignInspector() {
 export function useUnassignInspector() {
   const invalidate = useInvalidateBookingChanges();
   return useMutation({
-    mutationFn: unassignInspector,
+    mutationFn: async (inspectionId: string) => {
+      await requireUnmarked(inspectionId);
+      await unassignInspector(inspectionId);
+    },
     onSettled: invalidate,
   });
 }
@@ -217,25 +266,6 @@ export function useCancelInspectionAsAdmin() {
   const invalidate = useInvalidateBookingChanges();
   return useMutation({
     mutationFn: cancelInspectionAsAdmin,
-    networkMode: 'always',
-    meta: { silent: true },
-    onSuccess: () => {
-      void invalidate();
-    },
-  });
-}
-
-const RESOLVE_MISSED_KEY = ['inspections', 'resolve-missed'] as const;
-
-export function useIsResolvingMissed() {
-  return useIsMutating({ mutationKey: RESOLVE_MISSED_KEY }) > 0;
-}
-
-export function useResolveMissedInspection() {
-  const invalidate = useInvalidateBookingChanges();
-  return useMutation({
-    mutationKey: RESOLVE_MISSED_KEY,
-    mutationFn: resolveMissedInspection,
     networkMode: 'always',
     meta: { silent: true },
     onSuccess: () => {
