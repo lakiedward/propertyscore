@@ -19,6 +19,50 @@ create trigger inspection_file_cleanup_set_switched_at
   before update on private.inspection_file_cleanup
   for each row execute function private.set_inspection_file_cleanup_switched_at();
 
+create or replace function private.next_unused_inspection_file(p_after text default null)
+returns table (path text, is_overdue boolean)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    files.name,
+    case
+      when inspections.status = 'cancelled'
+        then greatest(inspections.cancelled_at, files.created_at) < now() - interval '25 hours'
+      else files.created_at < now() - interval '48 hours'
+    end
+  from public.inspections
+  cross join lateral (
+    select
+      inspections.id::text || case when inspections.status = 'cancelled' then '' else '/signature' end as path
+  ) as folder
+  cross join lateral (
+    select objects.name, objects.created_at
+    from storage.objects
+    where objects.bucket_id = 'inspection-media'
+      and objects.name collate "C" > coalesce(p_after, '') collate "C"
+      and objects.name collate "C" >= (folder.path || '/') collate "C"
+      and objects.name collate "C" < (folder.path || '0') collate "C"
+      and (inspections.status = 'cancelled' or objects.created_at <= now() - interval '24 hours')
+      and not exists (
+        select 1 from public.inspection_consents where inspection_consents.signature_path = objects.name
+      )
+      and not exists (
+        select 1 from public.inspection_media
+        where inspection_media.path in (objects.name, regexp_replace(objects.name, '-thumb\.webp$', '.webp'))
+      )
+    order by objects.name collate "C"
+    limit 1
+  ) as files
+  where inspections.id >= coalesce(left(p_after, 36)::uuid, '00000000-0000-0000-0000-000000000000')
+    and (inspections.status <> 'cancelled' or inspections.cancelled_at <= now() - interval '1 hour')
+    and exists (select 1 from private.inspection_file_cleanup where not is_paused)
+  order by inspections.id
+  limit 1;
+$$;
+
 create function private.unused_inspection_file_status()
 returns table (is_paused boolean, switched_at timestamptz, overdue_count integer)
 language sql

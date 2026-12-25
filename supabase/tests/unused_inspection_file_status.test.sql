@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(22);
+select plan(24);
 
 create function pg_temp.status() returns text language sql as $$
   select concat_ws(' ', is_paused, overdue_count) from private.unused_inspection_file_status();
@@ -128,6 +128,30 @@ select is(pg_temp.status(), 'f 400', 'Many files of one visit are all counted');
 select performs_ok(
   'select * from private.unused_inspection_file_status()', 1500,
   'Counting them stays fast on a small database'
+);
+
+set local session_replication_role = replica;
+insert into public.inspections (
+  id, number, property_id, requested_by, starts_at, ends_at, access_mode, access_name, access_phone, payment_method
+)
+select
+  ('e0000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid, 900000 + n, visit.property_id, visit.requested_by,
+  visit.starts_at + n * interval '1 day', visit.ends_at + n * interval '1 day', visit.access_mode, visit.access_name,
+  visit.access_phone, visit.payment_method
+from (select * from public.inspections order by id limit 1) as visit
+cross join generate_series(32, 3000) as n;
+insert into storage.objects (bucket_id, name, created_at)
+select
+  'inspection-media', 'e0000000-0000-4000-8000-000000000001/signature/' || lpad(n::text, 4, '0') || '.png',
+  now() - interval '3 days'
+from generate_series(401, 1000) as n;
+set local session_replication_role = origin;
+analyze storage.objects;
+analyze public.inspections;
+select is(pg_temp.status(), 'f 1000', 'Many files are all counted among thousands of visits');
+select performs_ok(
+  'select * from private.unused_inspection_file_status()', 1500,
+  'Counting them stays fast among thousands of visits'
 );
 
 select * from finish();
