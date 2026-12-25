@@ -10,14 +10,18 @@ import { SUPPORTED_LOCALES, type Locale } from '@/i18n/i18n';
 import { formatDate } from '@/i18n/format';
 import { localizedText } from '@/i18n/localized';
 import { canStartAt } from '@/lib/bucharest-time';
+import { isAppError } from '@/lib/errors';
 import { oneOf } from '@/lib/utils';
 import { versionLabel } from '@/lib/version-label';
 import { useStartInspection } from '../api/field-inspection.queries';
+import { noAccessKey } from '../api/no-access.queries';
 import { refuseConsentKey } from '../api/refuse-consent.queries';
 import type { Workspace } from '../field-inspection.types';
 import { missingPublication } from '../field-inspection.utils';
+import { useNow } from '../hooks/use-now';
+import { isFutureTime, isMarkedWithoutAccess, visitInstant } from '../no-access.utils';
 import { ConsentSection } from './consent-section';
-import { RefuseConsent } from './refuse-consent';
+import { EarlyStart, type EarlyAgreement } from './early-start';
 import { SignaturePad } from './signature-pad';
 
 const TIME = { hour: '2-digit', minute: '2-digit' } as const;
@@ -50,16 +54,27 @@ export function ConsentStep({ workspace, isGone }: ConsentStepProps) {
   const [signature, setSignature] = useState<Blob | null>(null);
   const start = useStartInspection(inspection.id);
   const isRefusing = useIsMutating({ mutationKey: refuseConsentKey(inspection.id) }) > 0;
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setNow(new Date());
-    }, CLOCK_TICK_MS);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, []);
+  const isMarking = useIsMutating({ mutationKey: noAccessKey(inspection.id) }) > 0;
+  const isMarked = isMarkedWithoutAccess(inspection);
+  const isLocked = isGone || isMarked;
+  const now = useNow(CLOCK_TICK_MS);
+  const [keptAgreement, setAgreement] = useState<EarlyAgreement | null>(null);
+  const [refusedEarlyFor, setRefusedEarlyFor] = useState<string | null>(null);
+  const agreement =
+    keptAgreement?.startsAt === inspection.starts_at
+      ? keptAgreement
+      : { startsAt: inspection.starts_at, isAgreed: false, time: '' };
+  const agreedAt = visitInstant(inspection.starts_at, agreement.time);
+  const isAgreementFuture = agreedAt !== null && isFutureTime(agreedAt, now);
   const isStartable = canStartAt(inspection.starts_at, now);
+  const isEarly =
+    isStartable &&
+    !isSigned &&
+    !isLocked &&
+    unpublishedText === null &&
+    (now < new Date(inspection.starts_at) || refusedEarlyFor === inspection.starts_at);
+  const isAgreementMissing =
+    isEarly && (!agreement.isAgreed || agreedAt === null || isAgreementFuture);
   const missingChecks = sections.length - checked.size;
   const missingText =
     missingChecks > 0 && !signature
@@ -67,11 +82,13 @@ export function ConsentStep({ workspace, isGone }: ConsentStepProps) {
       : missingChecks > 0
         ? t('consent.missingChecks', { count: missingChecks })
         : signature
-          ? null
+          ? isAgreementMissing
+            ? t('early.missing')
+            : null
           : t('consent.missingSignature');
   const canSign =
     !isSigned &&
-    !isGone &&
+    !isLocked &&
     unpublishedText === null &&
     missingText === null &&
     isStartable &&
@@ -129,7 +146,7 @@ export function ConsentStep({ workspace, isGone }: ConsentStepProps) {
                         : versionLabel(workspace.consentVersion),
                   })}
                   isChecked={checked.has(section.id)}
-                  isDisabled={isSigned || isGone || unpublishedText !== null}
+                  isDisabled={isSigned || isLocked || unpublishedText !== null}
                   onCheckedChange={(isChecked) => {
                     setChecked((current) => {
                       const next = new Set(current);
@@ -180,7 +197,7 @@ export function ConsentStep({ workspace, isGone }: ConsentStepProps) {
           <p role="status" className="text-small font-bold text-success">
             {t('consent.signedAt', { time: signedAt })}
           </p>
-        ) : unpublishedText || isGone ? null : (
+        ) : unpublishedText || isLocked ? null : (
           <SignaturePad
             label={t('consent.signatureLabel')}
             areaLabel={t('consent.signatureArea')}
@@ -191,24 +208,45 @@ export function ConsentStep({ workspace, isGone }: ConsentStepProps) {
             onChange={setSignature}
           />
         )}
+        {isEarly ? (
+          <EarlyStart
+            agreement={agreement}
+            isFuture={isAgreementFuture}
+            isDisabled={start.isPending}
+            onChange={setAgreement}
+          />
+        ) : null}
         <Button
           ref={signRef}
           type="button"
           variant="cta"
           aria-describedby={statusId}
           className="w-full"
-          disabled={!canSign || isRefusing}
+          disabled={!canSign || isRefusing || isMarking}
           aria-busy={start.isPending}
           onClick={() => {
             if (!signature) {
               return;
             }
-            start.mutate({
-              signature,
-              signerName: inspection.access_name,
-              language,
-              sectionIds: [...checked],
-            });
+            start.mutate(
+              {
+                signature,
+                signerName: inspection.access_name,
+                language,
+                sectionIds: [...checked],
+                clientAgreedAt:
+                  isEarly && agreedAt !== null
+                    ? new Date(Math.min(agreedAt.getTime(), Date.now())).toISOString()
+                    : null,
+              },
+              {
+                onError: (error) => {
+                  if (isAppError(error) && error.reason === 'early_start_not_agreed') {
+                    setRefusedEarlyFor(inspection.starts_at);
+                  }
+                },
+              },
+            );
           }}
         >
           <PenLineIcon aria-hidden />
@@ -226,11 +264,12 @@ export function ConsentStep({ workspace, isGone }: ConsentStepProps) {
         >
           {isSigned
             ? t('consent.signedNote')
-            : (unpublishedText ??
-              (isStartable ? (missingText ?? t('consent.ready')) : t('consent.notStartable')))}
+            : isMarked && !isGone
+              ? tCommon('errors.reasons.access_report_active')
+              : (unpublishedText ??
+                (isStartable ? (missingText ?? t('consent.ready')) : t('consent.notStartable')))}
         </p>
       </section>
-      {isSigned || isGone ? null : <RefuseConsent inspection={inspection} now={now} />}
     </div>
   );
 }

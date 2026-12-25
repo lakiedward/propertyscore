@@ -45,6 +45,10 @@
       "week": "You have no inspections this week",
       "next": "Next: {{when}}, {{address}}."
     },
+    "inReview": "Being checked",
+    "noAccess": "No access, being checked by the administrator",
+    "notHeld": "Visit did not take place, being checked by the administrator",
+    "openVisit": "Open",
     "startsFrom": "from {{time}}",
     "inProgress": "In progress · {{answered}}/{{total}}",
     "continue": "Continue",

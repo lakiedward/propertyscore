@@ -422,6 +422,7 @@ export function useStartInspection(inspectionId: string) {
       signerName: string;
       language: Locale;
       sectionIds: string[];
+      clientAgreedAt: string | null;
     }) => {
       const path = signaturePath(inspectionId);
       rememberSignatureUpload(inspectionId, path);
@@ -433,6 +434,7 @@ export function useStartInspection(inspectionId: string) {
           language: input.language,
           signaturePath: path,
           sectionIds: input.sectionIds,
+          clientAgreedAt: input.clientAgreedAt,
         });
       } catch (error) {
         const workspace = await readAgain(queryClient, inspectionId).catch(() => null);

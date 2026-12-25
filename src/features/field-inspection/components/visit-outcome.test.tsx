@@ -270,6 +270,7 @@ describe('what happened to a visit', { timeout: 20_000 }, () => {
 
   describe('when signing', () => {
     beforeEach(() => {
+      vi.setSystemTime(new Date('2026-11-24T07:30:00.000Z'));
       stubCanvas();
     });
 

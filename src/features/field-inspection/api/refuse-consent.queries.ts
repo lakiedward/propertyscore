@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { inspectionQueries } from '@/features/inspections';
 import { isAppError } from '@/lib/errors';
 import type { WorkspaceInspection } from '../field-inspection.types';
@@ -6,13 +6,7 @@ import { forgetSignatureUploads, signatureUploads } from '../signature-uploads';
 import { dropFromAgenda, fieldInspectionQueries } from './field-inspection.queries';
 import { removeInspectionFiles } from './field-inspection.storage';
 import { refuseConsent } from './refuse-consent.api';
-
-type ReloadedVisit =
-  | { kind: 'unavailable' }
-  | { kind: 'unknown' }
-  | { kind: 'started' }
-  | { kind: 'moved'; startsAt: string }
-  | { kind: 'unchanged' };
+import { reloadVisit, type ReloadedVisit } from './visit-reload';
 
 export type RefusalOutcome =
   | { kind: 'refused' }
@@ -26,31 +20,6 @@ const REFUSE_CONSENT_KEY = ['field-inspection', 'refuse-consent'] as const;
 
 export function refuseConsentKey(inspectionId: string) {
   return [...REFUSE_CONSENT_KEY, inspectionId];
-}
-
-async function reloadVisit(
-  queryClient: QueryClient,
-  { id, starts_at }: WorkspaceInspection,
-): Promise<ReloadedVisit> {
-  try {
-    const { inspection } = await queryClient.query({
-      ...fieldInspectionQueries.workspace(id),
-      staleTime: 0,
-      retry: false,
-      networkMode: 'always',
-    });
-    if (inspection.status === 'cancelled') {
-      return { kind: 'unavailable' };
-    }
-    if (inspection.status !== 'inspector_assigned') {
-      return { kind: 'started' };
-    }
-    return Date.parse(inspection.starts_at) === Date.parse(starts_at)
-      ? { kind: 'unchanged' }
-      : { kind: 'moved', startsAt: inspection.starts_at };
-  } catch (error) {
-    return { kind: isAppError(error) && error.code === 'not_found' ? 'unavailable' : 'unknown' };
-  }
 }
 
 export function useRefuseConsent(inspection: WorkspaceInspection) {
@@ -80,6 +49,7 @@ export function useRefuseConsent(inspection: WorkspaceInspection) {
         if (
           !isUncertain &&
           reason !== 'inspection_not_startable' &&
+          reason !== 'access_report_active' &&
           reason !== 'inspection_not_found'
         ) {
           return { kind: 'rejected', error };

@@ -29,6 +29,7 @@ type ConfirmDialogProps = ConfirmDialogAction & {
   isPending?: boolean;
   isConfirmDisabled?: boolean;
   trigger?: ReactNode;
+  footerNote?: ReactNode;
   children?: ReactNode;
 };
 
@@ -45,6 +46,7 @@ export function ConfirmDialog({
   isPending = false,
   isConfirmDisabled = false,
   trigger,
+  footerNote,
   children,
   onConfirm,
   formId,
@@ -81,6 +83,7 @@ export function ConfirmDialog({
             {children}
           </div>
         ) : null}
+        {footerNote ? <div className="max-sm:shrink-0">{footerNote}</div> : null}
         <AlertDialogFooter className="max-sm:shrink-0">
           <AlertDialogCancel type="button" disabled={isPending}>
             {cancelLabel ?? t('actions.cancel')}
@@ -91,6 +94,7 @@ export function ConfirmDialog({
             variant={tone === 'destructive' ? 'destructive' : 'default'}
             disabled={isPending || isConfirmDisabled}
             aria-busy={isPending}
+            className="max-sm:h-auto max-sm:min-h-control max-sm:py-2 max-sm:whitespace-normal"
             onClick={onConfirm}
           >
             {ConfirmIcon ? <ConfirmIcon aria-hidden /> : null}

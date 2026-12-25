@@ -23,7 +23,9 @@ export function AgendaStartButton({ inspection, look, now }: AgendaStartButtonPr
 
   if (
     inspection.status === 'in_progress' ||
-    (inspection.status === 'inspector_assigned' && canStartAt(inspection.starts_at, now))
+    (inspection.status === 'inspector_assigned' &&
+      inspection.access_reported_at === null &&
+      canStartAt(inspection.starts_at, now))
   ) {
     const isContinue = inspection.status === 'in_progress';
     return (
@@ -36,6 +38,21 @@ export function AgendaStartButton({ inspection, look, now }: AgendaStartButtonPr
           {isContinue
             ? t(isHero ? 'agenda.next.continue' : 'agenda.continue')
             : t(isHero ? 'agenda.next.start' : 'agenda.start')}
+          <ArrowRightIcon aria-hidden />
+        </Link>
+      </Button>
+    );
+  }
+
+  if (inspection.access_reported_at !== null) {
+    return (
+      <Button asChild variant="outline" size={size} className="w-full">
+        <Link
+          to="/field/inspections/$inspectionId"
+          params={{ inspectionId: inspection.id }}
+          search={{}}
+        >
+          {t('agenda.openVisit')}
           <ArrowRightIcon aria-hidden />
         </Link>
       </Button>

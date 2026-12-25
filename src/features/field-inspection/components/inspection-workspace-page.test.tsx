@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import roCommon from '@/i18n/locales/ro/common.json';
@@ -81,6 +81,15 @@ function stubCanvas() {
   });
 }
 
+async function drawSignature(user: ReturnType<typeof userEvent.setup>) {
+  const pad = screen.getByRole('img', { name: ro.consent.signatureArea });
+  await user.pointer([
+    { keys: '[MouseLeft>]', target: pad, coords: { clientX: 10, clientY: 10 } },
+    { target: pad, coords: { clientX: 60, clientY: 40 } },
+    { keys: '[/MouseLeft]', target: pad },
+  ]);
+}
+
 function startedInspection() {
   return buildWorkspaceInspection({
     status: 'in_progress',
@@ -131,6 +140,7 @@ describe('InspectionWorkspacePage', { timeout: 20_000 }, () => {
   it('uploads the signature and starts the inspection with the accepted sections', async () => {
     stubCanvas();
     const inspection = buildWorkspaceInspection();
+    vi.setSystemTime(new Date(inspection.starts_at));
     const uploads: string[] = [];
     let started: unknown = null;
     server.use(
@@ -173,6 +183,64 @@ describe('InspectionWorkspacePage', { timeout: 20_000 }, () => {
     expect(uploads[0]).toBe(
       `/storage/v1/object/inspection-media/${String(Reflect.get(Object(started), 'p_signature_path'))}`,
     );
+  });
+
+  describe('before the hour of the visit', () => {
+    async function fillAllButAgreement() {
+      stubCanvas();
+      const inspection = buildWorkspaceInspection();
+      const starts: unknown[] = [];
+      server.use(
+        http.post(supabaseUrl('/storage/v1/object/inspection-media/*'), () =>
+          HttpResponse.json({ Key: 'inspection-media/signature.png' }),
+        ),
+        http.post(supabaseUrl('/rest/v1/rpc/start_inspection'), async ({ request }) => {
+          starts.push(await request.json());
+          return postgrestErrorResponse('P0001', 'early_start_not_agreed', 400);
+        }),
+        ...workspaceHandlers({ inspection }),
+      );
+      await renderAppRoute(`/field/inspections/${inspection.id}`, {
+        auth: signedInAs('inspector'),
+      });
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('checkbox', { name: firstSection?.check_ro }));
+      await drawSignature(user);
+      return { user, starts };
+    }
+
+    it('signs only with the agreement of the client and its hour', async () => {
+      const { user, starts } = await fillAllButAgreement();
+      const sign = screen.getByRole('button', { name: ro.consent.sign });
+      expect(await screen.findByText(ro.early.missing)).toBeInTheDocument();
+      expect(sign).toBeDisabled();
+
+      await user.click(screen.getByRole('checkbox', { name: ro.early.agreed }));
+      expect(sign).toBeDisabled();
+      const time = screen.getByLabelText(ro.early.time);
+      fireEvent.change(time, { target: { value: '09:20' } });
+      expect(screen.getByText(ro.early.future)).toBeInTheDocument();
+      expect(sign).toBeDisabled();
+
+      fireEvent.change(time, { target: { value: '08:50' } });
+      expect(sign).toBeEnabled();
+      await user.click(sign);
+      await waitFor(() => {
+        expect(starts).toMatchObject([{ p_client_agreed_at: '2026-11-24T06:50:00.000Z' }]);
+      });
+    });
+
+    it('asks for the agreement when only the phone thinks the hour has come', async () => {
+      vi.setSystemTime(new Date('2026-11-24T07:30:00.000Z'));
+      const { user, starts } = await fillAllButAgreement();
+      expect(screen.queryByRole('checkbox', { name: ro.early.agreed })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: ro.consent.sign }));
+
+      expect(await screen.findByRole('checkbox', { name: ro.early.agreed })).toBeInTheDocument();
+      expect(starts).toHaveLength(1);
+      expect(starts[0]).not.toHaveProperty('p_client_agreed_at');
+      expect(screen.getByRole('button', { name: ro.consent.sign })).toBeDisabled();
+    });
   });
 
   it('shows the questions, the saved answers and the server score once started', async () => {
@@ -509,15 +577,6 @@ describe('InspectionWorkspacePage', { timeout: 20_000 }, () => {
         postgrestRows(request, getRows()),
       );
 
-    async function drawSignature(user: ReturnType<typeof userEvent.setup>) {
-      const pad = screen.getByRole('img', { name: ro.consent.signatureArea });
-      await user.pointer([
-        { keys: '[MouseLeft>]', target: pad, coords: { clientX: 10, clientY: 10 } },
-        { target: pad, coords: { clientX: 60, clientY: 40 } },
-        { keys: '[/MouseLeft]', target: pad },
-      ]);
-    }
-
     it.each([
       { missing: 'form', formRows: [], consentRows: [{ id: 'cv1', version: 1 }] },
       { missing: 'agreement', formRows: [{ id: 'wv1' }], consentRows: [] },
@@ -587,6 +646,7 @@ describe('InspectionWorkspacePage', { timeout: 20_000 }, () => {
     it('warns after the server refuses, then asks for new ticks once a new agreement is out', async () => {
       stubCanvas();
       const inspection = buildWorkspaceInspection();
+      vi.setSystemTime(new Date(inspection.starts_at));
       let consentRows: readonly object[] = [{ id: 'cv1', version: 1 }];
       let removed: unknown = null;
       server.use(

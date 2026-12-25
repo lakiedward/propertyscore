@@ -48,6 +48,71 @@
     "missingBoth_few": "Lipsesc {{count}} bife și semnătura",
     "missingBoth_other": "Lipsesc {{count}} de bife și semnătura"
   },
+  "early": {
+    "agreed": "Clientul a fost de acord să începem mai devreme",
+    "time": "Ora la care clientul a fost de acord",
+    "hint": "Trebuie să fie de acord clientul, nu doar persoana care deschide ușa. Spune-i că, după ce începi, nu mai poate anula din cont. Dacă nu ai numărul lui, sună administratorul și notează ora la care a vorbit cu clientul.",
+    "missing": "Bifează acordul clientului și scrie ora la care l-a dat.",
+    "future": "Ora nu poate fi în viitor. Dacă a fost de acord ieri, sună-l din nou și notează ora de azi."
+  },
+  "mark": {
+    "label": "Starea vizitei",
+    "noAccess": "Fără acces, în verificare la administrator",
+    "notHeld": "Vizita nu a avut loc, în verificare la administrator",
+    "sentAt": "trimis la {{time}}",
+    "withdraw": "Am intrat totuși",
+    "withdrawn": "Marcajul a fost retras. Poți continua.",
+    "notSent": "Nu s-a trimis. Vizita rămâne marcată. Încearcă din nou."
+  },
+  "noAccess": {
+    "open": "Nu am acces",
+    "arrived": "Am ajuns",
+    "called": "Am sunat acum",
+    "arrivedAt": "Ai ajuns la {{time}}",
+    "calledAt": "Ai sunat la {{times}}",
+    "unsent": "nu s-a trimis",
+    "unsentHint": "Orele netrimise pleacă odată cu „Nu am acces”. Nu închide pagina până atunci.",
+    "evidence": "Administratorul vede ora sosirii și orele apelurilor, ca dovadă a vizitei.",
+    "opensAt": "De la {{date}} poți nota aici sosirea și lipsa accesului.",
+    "reasonLabel": "Ce s-a întâmplat?",
+    "reasonMissing": "Alege un motiv.",
+    "reason": {
+      "nobody_answers": "Nu răspunde nimeni",
+      "entry_refused": "Nu sunt lăsat să intru",
+      "told_cancelled": "Mi s-a spus că inspecția nu mai are loc",
+      "nobody_can_sign": "Nu e nimeni care poate semna",
+      "wrong_address": "Adresă greșită",
+      "wrong_phone": "Telefon greșit",
+      "unsafe": "Situație nesigură"
+    },
+    "toldBy": "Cine a spus?",
+    "toldByMissing": "Alege cine a spus.",
+    "told": {
+      "client": "Clientul",
+      "other": "Altcineva"
+    },
+    "advice": {
+      "nobody_answers": "Sună administratorul înainte să pleci.",
+      "entry_refused": "Dacă a refuzat altcineva decât clientul, sună administratorul înainte să pleci.",
+      "nobody_can_sign": "Dacă a deschis un copil, nu intra, nu îi cere semnătura și nu îi nota datele.",
+      "unsafe": "Nu trebuie să aștepți. Pleacă întâi într-un loc sigur, apoi trimite."
+    },
+    "arrivalLabel": "La ce oră ai ajuns?",
+    "arrivalMissing": "Scrie ora la care ai ajuns.",
+    "future": "Ora nu poate fi în viitor.",
+    "late": "Ora notată e la peste 15 minute după ora vizitei. Dacă e greșită, corecteaz-o. Dacă clientul a acceptat întârzierea la telefon, spune-i administratorului.",
+    "fewCalls": "Ai notat mai puțin de două apeluri de când ai ajuns. Administratorul va vedea asta.",
+    "noteHint": "Scrie doar ce s-a întâmplat. Fără nume, telefoane sau date despre sănătate. {{count}} din {{max}} de caractere.",
+    "wait": "Mai ai de așteptat {{minutes}} min.",
+    "confirm": "Confirm că nu am avut acces",
+    "confirmNotHeld": "Confirm că vizita nu a avut loc",
+    "pending": "Se trimite…",
+    "notSent": "Nu s-a trimis. Datele rămân pe ecran cât timp pagina e deschisă.",
+    "unknown": "Nu știm dacă s-a trimis. Încearcă din nou; nu se înregistrează de două ori.",
+    "dayOver": "Ziua vizitei s-a încheiat, așa că nu mai poți trimite de aici. Sună administratorul.",
+    "moved": "Vizita s-a mutat pe {{date}}. Sosirea și apelurile notate nu se mai folosesc. Sună administratorul dacă ești la adresă.",
+    "keptNote": "Nota ta, netrimisă"
+  },
   "refuse": {
     "title": "Nu poți începe?",
     "text": "Dacă proprietarul nu e de acord cu textul de mai sus, înregistrează refuzul aici.",

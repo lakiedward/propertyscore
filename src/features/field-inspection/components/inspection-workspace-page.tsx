@@ -10,6 +10,7 @@ import {
   useResubmitInspection,
 } from '../api/field-inspection.queries';
 import { CONSENT_SECTION, type Workspace } from '../field-inspection.types';
+import { isMarkedWithoutAccess } from '../no-access.utils';
 import { groupQuestionsByCategory } from '@/lib/question-numbering';
 import {
   answerOf,
@@ -18,6 +19,8 @@ import {
   isWorkspaceEditable,
   splitReviewNotes,
 } from '../field-inspection.utils';
+import { AccessMark } from './access-mark';
+import { CannotStart } from './cannot-start';
 import { CategorySection } from './category-section';
 import { ConsentStep } from './consent-step';
 import { GoneState } from './gone-state';
@@ -27,6 +30,8 @@ import { SectionNav } from './section-nav';
 import { SubmittedState } from './submitted-state';
 
 const route = getRouteApi('/_authenticated/field/inspections/$inspectionId');
+
+const MARK_REFRESH_MS = 60_000;
 
 export function InspectionWorkspacePage() {
   const { inspectionId } = route.useParams();
@@ -41,7 +46,11 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
   const { t, i18n } = useTranslation('fieldInspection');
   const search = route.useSearch();
   const navigate = route.useNavigate();
-  const { data: state } = useSuspenseQuery(fieldInspectionQueries.workspace(inspectionId));
+  const { data: state } = useSuspenseQuery({
+    ...fieldInspectionQueries.workspace(inspectionId),
+    refetchInterval: (query) =>
+      query.state.data?.inspection.access_reported_at ? MARK_REFRESH_MS : false,
+  });
   const { data: content } = useSuspenseQuery(
     fieldInspectionQueries.content(state.formVersionId, state.consentVersionId),
   );
@@ -171,9 +180,15 @@ function InspectionWorkspace({ inspectionId }: InspectionWorkspaceProps) {
           {isGone ? (
             <GoneState inspectionId={inspectionId} hasLostChanges={hasLostChanges} />
           ) : null}
+          {!isGone && !isSigned && isMarkedWithoutAccess(inspection) ? (
+            <AccessMark inspection={inspection} />
+          ) : null}
           {isReadOnly ? <SubmittedState inspection={inspection} isWithdrawn={isWithdrawn} /> : null}
           {section === CONSENT_SECTION || !group ? (
-            <ConsentStep key={agreementVersionId} workspace={workspace} isGone={isGone} />
+            <>
+              <ConsentStep key={agreementVersionId} workspace={workspace} isGone={isGone} />
+              {isSigned ? null : <CannotStart inspection={inspection} isGone={isGone} />}
+            </>
           ) : (
             <CategorySection
               key={group.category.id}

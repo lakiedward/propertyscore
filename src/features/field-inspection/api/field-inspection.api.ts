@@ -180,6 +180,7 @@ export async function startInspection(input: {
   language: Locale;
   signaturePath: string;
   sectionIds: string[];
+  clientAgreedAt: string | null;
 }) {
   const { error } = await supabase.rpc('start_inspection', {
     p_inspection_id: input.inspectionId,
@@ -187,6 +188,7 @@ export async function startInspection(input: {
     p_language: input.language,
     p_signature_path: input.signaturePath,
     p_accepted_section_ids: input.sectionIds,
+    ...(input.clientAgreedAt === null ? {} : { p_client_agreed_at: input.clientAgreedAt }),
   });
   if (error) throw toAppError(error);
 }
