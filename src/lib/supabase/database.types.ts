@@ -850,6 +850,11 @@ isOneToOne: false
 "admin_unassigned_count":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"admin_unused_inspection_file_status":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "is_paused": boolean,"overdue_count": number,"switched_at": string
+            }[]
+                           },
 "admin_user_role_counts":
 { Args: Record<PropertyKey, never>; Returns: {
               "amount": number,"role": Database["public"]['Enums']["app_role"],"total": number
