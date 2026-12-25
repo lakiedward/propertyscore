@@ -56,7 +56,7 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
       <div
         className={cn(
           'relative flex min-h-header flex-wrap items-center gap-x-3 gap-y-3 px-3.75 py-2 w520:px-5 w820:py-0',
-          sectionNav ? 'w1279:flex-nowrap w1560:gap-x-6.5' : 'w820:gap-x-6.5',
+          sectionNav ? 'w1560:gap-x-6.5' : 'w820:gap-x-6.5',
         )}
       >
         <SiteMenu
@@ -97,7 +97,7 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
             ))}
           </nav>
         ) : null}
-        <div className="ml-auto flex min-w-0 items-center gap-1.5">
+        <div className="ml-auto flex items-center gap-1.5">
           {account ? (
             isOnHero && account.heroMenu !== undefined ? (
               account.heroMenu
@@ -127,7 +127,7 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
               </span>
             </Link>
           )}
-          <div className="hidden shrink-0 items-center gap-1.5 w820:flex">
+          <div className="hidden items-center gap-1.5 w820:flex">
             <Button
               asChild
               variant={isOnHero ? 'outlineInverse' : 'outline'}

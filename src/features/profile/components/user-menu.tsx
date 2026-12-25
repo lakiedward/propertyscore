@@ -28,7 +28,7 @@ import { useChangeLocale } from '../hooks/use-change-locale';
 import { firstNameOf } from '../profile.utils';
 
 const triggerVariants = cva(
-  'inline-flex min-h-11 min-w-0 items-center gap-2 rounded-full pr-2 pl-1 text-body-sm font-bold focus-visible:ring-3 focus-visible:outline-none',
+  'inline-flex min-h-11 items-center gap-2 rounded-full pr-2 pl-1 text-body-sm font-bold focus-visible:ring-3 focus-visible:outline-none',
   {
     variants: {
       tone: {
@@ -73,7 +73,10 @@ export function UserMenu({ user, tone, appRole, panelPath, nameDisplay = 'full' 
             {nameDisplay === 'first' ? (
               <span
                 aria-hidden="true"
-                className="hidden max-w-32 truncate w820:block group-data-[has-sections=true]/site-header:w1279:max-w1360:hidden"
+                className={cn(
+                  'hidden max-w-32 truncate w820:block',
+                  'group-data-[has-sections=true]/site-header:w960:max-w-25 group-data-[has-sections=true]/site-header:w1279:max-w1360:hidden group-data-[has-sections=true]/site-header:w1360:max-w-15 group-data-[has-sections=true]/site-header:w1420:max-w-19 group-data-[has-sections=true]/site-header:w1560:max-w-32',
+                )}
               >
                 {firstNameOf(name)}
               </span>
@@ -93,7 +96,7 @@ export function UserMenu({ user, tone, appRole, panelPath, nameDisplay = 'full' 
             </span>
             <ChevronDownIcon
               aria-hidden
-              className="hidden size-4 shrink-0 group-data-[has-sections=true]/site-header:w1279:max-w1360:hidden sm:block"
+              className="hidden size-4 sm:block group-data-[has-sections=true]/site-header:w1279:max-w1360:hidden"
             />
           </button>
         </DropdownMenuTrigger>
