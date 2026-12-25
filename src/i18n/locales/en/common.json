@@ -168,7 +168,7 @@
     "range": "Enter a value between {{min}} and {{max}}.",
     "floorAboveBuilding": "The floor cannot be higher than the number of floors in the building.",
     "phone": "Enter a valid phone number.",
-    "termsRequired": "Tick the agreement to continue.",
+    "termsRequired": "Tick the box to send your booking.",
     "addressRequired": "Enter the home's address."
   },
   "site": {
@@ -258,7 +258,9 @@
       "legal": {
         "terms": "Terms",
         "privacy": "Privacy",
-        "cookies": "Cookies"
+        "cookies": "Cookies",
+        "complaints": "Resolving complaints (ANPC)",
+        "company": "[DENUMIRE FIRMĂ] · Tax ID [CUI] · Trade Register [NR. REGISTRUL COMERȚULUI] · [SEDIU]"
       }
     }
   },

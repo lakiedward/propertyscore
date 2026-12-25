@@ -28,4 +28,20 @@ describe('SiteFooter', () => {
       within(services).getByRole('link', { name: roCommon.site.footer.services.pricing }),
     ).toHaveAttribute('href', '/#pricing');
   });
+
+  it('opens the legal pages, the cookies section and ANPC', async () => {
+    await renderWithProviders(<SiteFooter />);
+    const { legal } = roCommon.site.footer;
+
+    expect(screen.getByRole('link', { name: legal.terms })).toHaveAttribute('href', '/terms');
+    expect(screen.getByRole('link', { name: legal.privacy })).toHaveAttribute('href', '/privacy');
+    expect(screen.getByRole('link', { name: legal.cookies })).toHaveAttribute(
+      'href',
+      '/privacy#cookies',
+    );
+    expect(screen.getByRole('link', { name: legal.complaints })).toHaveAttribute(
+      'href',
+      'https://anpc.ro/ce-este-sal/',
+    );
+  });
 });

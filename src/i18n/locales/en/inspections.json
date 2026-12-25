@@ -255,8 +255,9 @@
           "label": "Google Pay"
         }
       },
-      "terms": "I agree to the Terms and the Privacy Policy.",
-      "termsNote": "Cancelling is free up to 24 hours before.",
+      "terms": "I accept the <terms>Terms and Conditions</terms>. I have read the <privacy>Privacy Policy</privacy>.",
+      "termsNote": "You can reschedule or cancel free of charge from your account until the start time. If you can, please do it at least 24 hours before.",
+      "tellOpener": "Tell the person who will open the door that you gave us their name and phone number for this visit.",
       "notActive": "Online payment is not active yet: the booking is saved now, without payment.",
       "submit": "Book the inspection",
       "booking": "Booking…",

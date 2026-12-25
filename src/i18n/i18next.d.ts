@@ -5,6 +5,7 @@ import type roSmartCheck from './locales/ro/smartCheck.json';
 import type roHome from './locales/ro/home.json';
 import type roInspectionForm from './locales/ro/inspectionForm.json';
 import type roInspections from './locales/ro/inspections.json';
+import type roLegal from './locales/ro/legal.json';
 import type roListings from './locales/ro/listings.json';
 import type roModeration from './locales/ro/moderation.json';
 import type roMyListings from './locales/ro/myListings.json';
@@ -25,6 +26,7 @@ declare module 'i18next' {
       inspections: typeof roInspections;
       inspectionForm: typeof roInspectionForm;
       fieldInspection: typeof roFieldInspection;
+      legal: typeof roLegal;
     };
   }
 }

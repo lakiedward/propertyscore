@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LegalText } from '@/components/legal/legal-text';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldContent, FieldError, FieldLabel } from '@/components/ui/field';
 import { useValidationMessage } from '@/i18n/validation';
@@ -38,7 +39,9 @@ export function TermsField({ name, isChecked, error, onCheckedChange, onBlur }: 
           htmlFor={id}
           className="cursor-pointer text-body leading-compact font-normal text-foreground"
         >
-          {t('fields.terms.label')}
+          <span>
+            <LegalText text={t('fields.terms.label')} opensNewTab />
+          </span>
         </FieldLabel>
         <FieldError id={errorId} className="text-caption leading-copy">
           {validationMessage(error)}

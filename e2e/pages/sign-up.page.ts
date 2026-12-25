@@ -23,7 +23,9 @@ export class SignUpPage {
     await this.page.getByLabel(this.text.fields.email.label, { exact: true }).fill(email);
     await this.page.getByLabel(this.text.fields.phone.label, { exact: true }).fill(phone);
     await this.page.getByLabel(this.text.fields.password.label, { exact: true }).fill(password);
-    await this.page.getByRole('checkbox', { name: this.text.fields.terms.label }).check();
+    await this.page
+      .getByRole('checkbox', { name: this.text.fields.terms.label.replaceAll(/<[^>]+>/gu, '') })
+      .check();
     await this.page.getByRole('button', { name: this.text.signUp.submit }).click();
   }
 }

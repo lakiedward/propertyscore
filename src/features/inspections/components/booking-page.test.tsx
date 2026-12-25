@@ -12,6 +12,7 @@ import {
 } from '@/test/msw/handlers/inspections';
 import { server } from '@/test/msw/server';
 import { supabaseUrl } from '@/test/msw/supabase-url';
+import { plainText } from '@/test/plain-text';
 import { renderAppRoute } from '@/test/render';
 import { useBookingStore } from '../booking.store';
 
@@ -346,7 +347,9 @@ describe('BookingPage', { timeout: 20_000 }, () => {
     });
     await user.click(submit);
     expect(payload).toBeUndefined();
-    await user.click(screen.getByRole('checkbox', { name: ro.booking.payment.terms }));
+    expect(screen.getByText(roCommon.validation.termsRequired)).toBeInTheDocument();
+    expect(screen.queryByText(ro.booking.payment.tellOpener)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: plainText(ro.booking.payment.terms) }));
     await user.click(submit);
 
     await waitFor(() => {
@@ -375,10 +378,34 @@ describe('BookingPage', { timeout: 20_000 }, () => {
     store.saveAccess({ mode: 'self', name: null, phone: null, tags: [], notes: null });
     const { user } = await renderAppRoute('/inspection?step=5', { auth: signedInAs('user') });
 
-    await user.click(await screen.findByRole('checkbox', { name: ro.booking.payment.terms }));
+    await user.click(
+      await screen.findByRole('checkbox', { name: plainText(ro.booking.payment.terms) }),
+    );
     await user.click(screen.getByRole('button', { name: new RegExp(ro.booking.payment.submit) }));
 
     expect(await screen.findByText(ro.booking.date.taken.title)).toBeInTheDocument();
     expect(useBookingStore.getState().startsAt).toBeNull();
+  });
+
+  it('reminds the client to tell the person who opens, and opens the terms in a new tab', async () => {
+    server.use(bookablePropertiesResponse([]));
+    const store = useBookingStore.getState();
+    store.chooseHome({ kind: 'new' }, null);
+    store.saveHome(HOME);
+    store.pickStart(tomorrowAt(9, 30));
+    store.saveAccess({
+      mode: 'other',
+      name: 'Ion Exemplu',
+      phone: '0722000000',
+      tags: [],
+      notes: null,
+    });
+    await renderAppRoute('/inspection?step=5', { auth: signedInAs('user') });
+
+    expect(await screen.findByText(ro.booking.payment.tellOpener)).toBeInTheDocument();
+    const [terms] = screen
+      .getAllByRole('link', { name: 'Termenii și condițiile' })
+      .filter((link) => link.getAttribute('target') === '_blank');
+    expect(terms).toHaveAttribute('href', '/terms');
   });
 });

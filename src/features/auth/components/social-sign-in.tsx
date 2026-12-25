@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GoogleMark } from '@/components/brand/google-mark';
+import { LegalText } from '@/components/legal/legal-text';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { SOCIAL_PROVIDERS, type SocialProvider } from '../auth.types';
@@ -40,6 +41,9 @@ export function SocialSignIn({ pendingProvider, onSelect }: SocialSignInProps) {
             {t(`social.${provider}`)}
           </Button>
         ))}
+        <p className="text-small text-muted-foreground">
+          <LegalText text={t('social.terms')} opensNewTab />
+        </p>
       </div>
       <p className="flex items-center gap-3.5 text-small text-muted-foreground">
         <span aria-hidden="true" className="h-px flex-1 bg-border" />

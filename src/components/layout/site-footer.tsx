@@ -16,7 +16,16 @@ type FooterLink =
       to: '/login' | '/account' | '/check' | '/inspection' | '/publish' | '/partners';
     };
 
-const LEGAL_KEYS = ['terms', 'privacy', 'cookies'] as const;
+const LEGAL_LINKS = [
+  { key: 'terms', to: '/terms', hash: undefined },
+  { key: 'privacy', to: '/privacy', hash: undefined },
+  { key: 'cookies', to: '/privacy', hash: 'cookies' },
+] as const;
+
+const ANPC_URL = 'https://anpc.ro/ce-este-sal/';
+
+const LEGAL_LINK_CLASS =
+  'inline-flex min-h-touch items-center md:min-h-0 hover:text-on-inverse focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-focus-inverse focus-visible:outline-none';
 
 const FOOTER_LINK_CLASS =
   'inline-flex min-h-touch items-center text-label font-normal md:min-h-0 text-on-inverse-bright transition-colors duration-(--duration-fast) hover:text-on-inverse focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-focus-inverse focus-visible:outline-none';
@@ -156,16 +165,25 @@ export function SiteFooter() {
       </div>
       <div className="page-wrap mt-12 border-t border-on-inverse/14 pb-8">
         <div className="flex flex-col flex-wrap gap-x-6 gap-y-3 pt-6 text-caption text-on-inverse-faint sm:flex-row sm:justify-between">
-          <p>{t('site.footer.copyright', { year: new Date().getFullYear() })}</p>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2">
-            {LEGAL_KEYS.map((key) => (
-              <li key={key}>{t(`site.footer.legal.${key}`)}</li>
+          <div className="flex flex-col gap-1">
+            <p>{t('site.footer.copyright', { year: new Date().getFullYear() })}</p>
+            <p>{t('site.footer.legal.company')}</p>
+          </div>
+          <ul className="flex flex-wrap gap-x-5 md:gap-y-2">
+            {LEGAL_LINKS.map(({ key, to, hash }) => (
+              <li key={key}>
+                <Link to={to} hash={hash} className={LEGAL_LINK_CLASS}>
+                  {t(`site.footer.legal.${key}`)}
+                </Link>
+              </li>
             ))}
             <li>
-              <a
-                href={`mailto:${t('site.footer.email')}`}
-                className="hover:text-on-inverse focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-focus-inverse focus-visible:outline-none"
-              >
+              <a href={ANPC_URL} target="_blank" rel="noreferrer" className={LEGAL_LINK_CLASS}>
+                {t('site.footer.legal.complaints')}
+              </a>
+            </li>
+            <li>
+              <a href={`mailto:${t('site.footer.email')}`} className={LEGAL_LINK_CLASS}>
                 {t('site.footer.email')}
               </a>
             </li>

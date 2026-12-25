@@ -21,7 +21,9 @@ import { Route as PublicSignUpRouteImport } from './routes/_public/sign-up'
 import { Route as SiteIndexRouteImport } from './routes/_site/index'
 import { Route as SiteCheckRouteImport } from './routes/_site/check'
 import { Route as SitePartnersRouteImport } from './routes/_site/partners'
+import { Route as SitePrivacyRouteImport } from './routes/_site/privacy'
 import { Route as SitePublishRouteImport } from './routes/_site/publish'
+import { Route as SiteTermsRouteImport } from './routes/_site/terms'
 import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authenticated/account/index'
 import { Route as AuthenticatedAccountAppointmentsRouteImport } from './routes/_authenticated/account/appointments'
 import { Route as AuthenticatedAccountFavoritesRouteImport } from './routes/_authenticated/account/favorites'
@@ -120,9 +122,19 @@ const SitePartnersRoute = SitePartnersRouteImport.update({
   path: '/partners',
   getParentRoute: () => SiteRouteRoute,
 } as any)
+const SitePrivacyRoute = SitePrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => SiteRouteRoute,
+} as any)
 const SitePublishRoute = SitePublishRouteImport.update({
   id: '/publish',
   path: '/publish',
+  getParentRoute: () => SiteRouteRoute,
+} as any)
+const SiteTermsRoute = SiteTermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => SiteRouteRoute,
 } as any)
 const AuthenticatedAccountIndexRoute =
@@ -366,7 +378,9 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof PublicSignUpRoute
   '/check': typeof SiteCheckRoute
   '/partners': typeof SitePartnersRoute
+  '/privacy': typeof SitePrivacyRoute
   '/publish': typeof SitePublishRoute
+  '/terms': typeof SiteTermsRoute
   '/account/appointments': typeof AuthenticatedAccountAppointmentsRoute
   '/account/favorites': typeof AuthenticatedAccountFavoritesRoute
   '/account/invoices': typeof AuthenticatedAccountInvoicesRoute
@@ -414,7 +428,9 @@ export interface FileRoutesByTo {
   '/sign-up': typeof PublicSignUpRoute
   '/check': typeof SiteCheckRoute
   '/partners': typeof SitePartnersRoute
+  '/privacy': typeof SitePrivacyRoute
   '/publish': typeof SitePublishRoute
+  '/terms': typeof SiteTermsRoute
   '/account/appointments': typeof AuthenticatedAccountAppointmentsRoute
   '/account/favorites': typeof AuthenticatedAccountFavoritesRoute
   '/account/invoices': typeof AuthenticatedAccountInvoicesRoute
@@ -469,7 +485,9 @@ export interface FileRoutesById {
   '/_public/sign-up': typeof PublicSignUpRoute
   '/_site/check': typeof SiteCheckRoute
   '/_site/partners': typeof SitePartnersRoute
+  '/_site/privacy': typeof SitePrivacyRoute
   '/_site/publish': typeof SitePublishRoute
+  '/_site/terms': typeof SiteTermsRoute
   '/_site/': typeof SiteIndexRoute
   '/_authenticated/account/appointments': typeof AuthenticatedAccountAppointmentsRoute
   '/_authenticated/account/favorites': typeof AuthenticatedAccountFavoritesRoute
@@ -523,7 +541,9 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/check'
     | '/partners'
+    | '/privacy'
     | '/publish'
+    | '/terms'
     | '/account/appointments'
     | '/account/favorites'
     | '/account/invoices'
@@ -571,7 +591,9 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/check'
     | '/partners'
+    | '/privacy'
     | '/publish'
+    | '/terms'
     | '/account/appointments'
     | '/account/favorites'
     | '/account/invoices'
@@ -625,7 +647,9 @@ export interface FileRouteTypes {
     | '/_public/sign-up'
     | '/_site/check'
     | '/_site/partners'
+    | '/_site/privacy'
     | '/_site/publish'
+    | '/_site/terms'
     | '/_site/'
     | '/_authenticated/account/appointments'
     | '/_authenticated/account/favorites'
@@ -762,11 +786,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitePartnersRouteImport
       parentRoute: typeof SiteRouteRoute
     }
+    '/_site/privacy': {
+      id: '/_site/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof SitePrivacyRouteImport
+      parentRoute: typeof SiteRouteRoute
+    }
     '/_site/publish': {
       id: '/_site/publish'
       path: '/publish'
       fullPath: '/publish'
       preLoaderRoute: typeof SitePublishRouteImport
+      parentRoute: typeof SiteRouteRoute
+    }
+    '/_site/terms': {
+      id: '/_site/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof SiteTermsRouteImport
       parentRoute: typeof SiteRouteRoute
     }
     '/_authenticated/account/': {
@@ -1206,7 +1244,9 @@ const ReportRouteRouteWithChildren = ReportRouteRoute._addFileChildren(
 interface SiteRouteRouteChildren {
   SiteCheckRoute: typeof SiteCheckRoute
   SitePartnersRoute: typeof SitePartnersRoute
+  SitePrivacyRoute: typeof SitePrivacyRoute
   SitePublishRoute: typeof SitePublishRoute
+  SiteTermsRoute: typeof SiteTermsRoute
   SiteIndexRoute: typeof SiteIndexRoute
   SiteListingsListingIdRoute: typeof SiteListingsListingIdRoute
   SiteInspectionIndexRoute: typeof SiteInspectionIndexRoute
@@ -1217,7 +1257,9 @@ interface SiteRouteRouteChildren {
 const SiteRouteRouteChildren: SiteRouteRouteChildren = {
   SiteCheckRoute: SiteCheckRoute,
   SitePartnersRoute: SitePartnersRoute,
+  SitePrivacyRoute: SitePrivacyRoute,
   SitePublishRoute: SitePublishRoute,
+  SiteTermsRoute: SiteTermsRoute,
   SiteIndexRoute: SiteIndexRoute,
   SiteListingsListingIdRoute: SiteListingsListingIdRoute,
   SiteInspectionIndexRoute: SiteInspectionIndexRoute,
