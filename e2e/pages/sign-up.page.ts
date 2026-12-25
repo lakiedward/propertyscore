@@ -28,6 +28,6 @@ export class SignUpPage {
     await this.page.getByLabel(this.text.fields.phone.label, { exact: true }).fill(phone);
     await this.page.getByLabel(this.text.fields.password.label, { exact: true }).fill(password);
     await this.page.getByRole('checkbox', { name: this.text.fields.terms.label }).check();
-    await this.submitButton.click();
+    await this.page.getByRole('button', { name: this.text.signUp.submit }).click();
   }
 }
