@@ -34,6 +34,12 @@ import {
 } from '../no-access.utils';
 import { TimeField } from './time-field';
 
+const REASON_FIELD = 'fieldset:first-of-type input';
+
+const TOLD_BY_FIELD = 'fieldset:nth-of-type(2) input';
+
+const ARRIVAL_FIELD = 'input[type="time"]';
+
 type Submission = {
   reason: NoAccessReason;
   toldBy: ToldBy | null;
@@ -94,6 +100,13 @@ export function NoAccessDialog({
       ? t('noAccess.arrivalMissing')
       : null;
   const isToldByMissing = reason === 'told_cancelled' && toldBy === null;
+  const firstError = !showsErrors
+    ? null
+    : reason === null
+      ? t('noAccess.reasonMissing')
+      : isToldByMissing
+        ? t('noAccess.toldByMissing')
+        : arrivalError;
   const minutesLeft =
     needsWait(reason) && arrival !== null && !isFuture
       ? minutesLeftToWait(inspection.starts_at, arrival, now)
@@ -131,9 +144,9 @@ export function NoAccessDialog({
       formId={formId}
       trigger={trigger}
       footerNote={
-        failure !== null ? (
+        firstError !== null || failure !== null ? (
           <Alert tone="error">
-            <AlertDescription>{failure}</AlertDescription>
+            <AlertDescription>{firstError ?? failure}</AlertDescription>
           </Alert>
         ) : minutesLeft > 0 ? (
           <p className="text-center text-small font-bold tabular-nums">
@@ -150,6 +163,11 @@ export function NoAccessDialog({
           event.preventDefault();
           setShowsErrors(true);
           if (reason === null || isToldByMissing || arrival === null || isFuture) {
+            event.currentTarget
+              .querySelector<HTMLInputElement>(
+                reason === null ? REASON_FIELD : isToldByMissing ? TOLD_BY_FIELD : ARRIVAL_FIELD,
+              )
+              ?.focus();
             return;
           }
           onSubmit({

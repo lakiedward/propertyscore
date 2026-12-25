@@ -94,6 +94,7 @@ export function ConfirmDialog({
             variant={tone === 'destructive' ? 'destructive' : 'default'}
             disabled={isPending || isConfirmDisabled}
             aria-busy={isPending}
+            className="max-sm:h-auto max-sm:min-h-control max-sm:py-2 max-sm:whitespace-normal"
             onClick={onConfirm}
           >
             {ConfirmIcon ? <ConfirmIcon aria-hidden /> : null}

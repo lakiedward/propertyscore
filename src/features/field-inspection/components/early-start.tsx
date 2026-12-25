@@ -39,7 +39,7 @@ export function EarlyStart({ agreement, isFuture, isDisabled, onChange }: EarlyS
         <TimeField
           label={t('early.time')}
           value={agreement.time}
-          error={isFuture ? t('noAccess.future') : null}
+          error={isFuture ? t('early.future') : null}
           isDisabled={isDisabled}
           onChange={(time) => {
             onChange({ ...agreement, time });

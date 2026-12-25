@@ -50,15 +50,16 @@
     "agreed": "The client agreed to start earlier",
     "time": "Time the client agreed",
     "hint": "The client has to agree, not only the person who opens the door. Tell them that once you start, they can no longer cancel from their account. If you do not have their number, call the administrator and enter the time they spoke to the client.",
-    "missing": "The client’s agreement to start earlier is missing"
+    "missing": "Tick the client’s agreement and enter the time they gave it.",
+    "future": "The time cannot be in the future. If they agreed yesterday, call them again and enter today’s time."
   },
   "mark": {
-    "label": "The visit, after it was marked",
+    "label": "Visit status",
     "noAccess": "No access, being checked by the administrator",
     "notHeld": "Visit did not take place, being checked by the administrator",
     "sentAt": "sent at {{time}}",
     "withdraw": "I got in after all",
-    "withdrawn": "The mark was withdrawn. You can start.",
+    "withdrawn": "The mark was withdrawn. You can continue.",
     "notSent": "Not sent. The visit stays marked. Try again."
   },
   "noAccess": {
@@ -68,8 +69,9 @@
     "arrivedAt": "You arrived at {{time}}",
     "calledAt": "You called at {{times}}",
     "unsent": "not sent",
+    "unsentHint": "Times not sent yet will go with “I have no access”. Keep this page open until then.",
     "evidence": "The administrator sees your arrival time and call times as a record of the visit.",
-    "opensAt": "From {{date}} you can record your arrival and missing access here.",
+    "opensAt": "From {{date}} you can record here that you arrived or had no access.",
     "reasonLabel": "What happened?",
     "reasonMissing": "Choose a reason.",
     "reason": {

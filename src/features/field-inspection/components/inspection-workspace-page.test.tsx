@@ -219,7 +219,7 @@ describe('InspectionWorkspacePage', { timeout: 20_000 }, () => {
       expect(sign).toBeDisabled();
       const time = screen.getByLabelText(ro.early.time);
       fireEvent.change(time, { target: { value: '09:20' } });
-      expect(screen.getByText(ro.noAccess.future)).toBeInTheDocument();
+      expect(screen.getByText(ro.early.future)).toBeInTheDocument();
       expect(sign).toBeDisabled();
 
       fireEvent.change(time, { target: { value: '08:50' } });

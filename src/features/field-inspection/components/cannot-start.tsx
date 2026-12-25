@@ -125,9 +125,9 @@ export function CannotStart({ inspection, isGone }: CannotStartProps) {
   };
 
   const handleCall = async () => {
-    const outcome = await call.mutateAsync();
-    if (outcome.kind === 'unsent') {
-      setRecords((current) => ({ ...current, calls: [...current.calls, outcome.call] }));
+    const outcome = await call.mutateAsync(records.calls);
+    if (outcome.kind === 'saved' || outcome.kind === 'unsent') {
+      setRecords((current) => ({ ...current, calls: outcome.unsent }));
     } else if (outcome.kind === 'started') {
       toast.error(t('refuse.started'));
     } else if (outcome.kind === 'rejected') {
@@ -242,6 +242,9 @@ export function CannotStart({ inspection, isGone }: CannotStartProps) {
               </p>
             )}
           </div>
+          {isArrivalUnsent || unsentCalls.length > 0 ? (
+            <p className="text-small font-semibold">{t('noAccess.unsentHint')}</p>
+          ) : null}
           <p className="text-caption text-muted-foreground">{t('noAccess.evidence')}</p>
         </>
       ) : (

@@ -52,15 +52,16 @@
     "agreed": "Clientul a fost de acord să începem mai devreme",
     "time": "Ora la care clientul a fost de acord",
     "hint": "Trebuie să fie de acord clientul, nu doar persoana care deschide ușa. Spune-i că, după ce începi, nu mai poate anula din cont. Dacă nu ai numărul lui, sună administratorul și notează ora la care a vorbit cu clientul.",
-    "missing": "Lipsește acordul clientului pentru începerea mai devreme"
+    "missing": "Bifează acordul clientului și scrie ora la care l-a dat.",
+    "future": "Ora nu poate fi în viitor. Dacă a fost de acord ieri, sună-l din nou și notează ora de azi."
   },
   "mark": {
-    "label": "Vizita, după marcare",
+    "label": "Starea vizitei",
     "noAccess": "Fără acces, în verificare la administrator",
     "notHeld": "Vizita nu a avut loc, în verificare la administrator",
     "sentAt": "trimis la {{time}}",
     "withdraw": "Am intrat totuși",
-    "withdrawn": "Marcajul a fost retras. Poți începe.",
+    "withdrawn": "Marcajul a fost retras. Poți continua.",
     "notSent": "Nu s-a trimis. Vizita rămâne marcată. Încearcă din nou."
   },
   "noAccess": {
@@ -70,6 +71,7 @@
     "arrivedAt": "Ai ajuns la {{time}}",
     "calledAt": "Ai sunat la {{times}}",
     "unsent": "nu s-a trimis",
+    "unsentHint": "Orele netrimise pleacă odată cu „Nu am acces”. Nu închide pagina până atunci.",
     "evidence": "Administratorul vede ora sosirii și orele apelurilor, ca dovadă a vizitei.",
     "opensAt": "De la {{date}} poți nota aici sosirea și lipsa accesului.",
     "reasonLabel": "Ce s-a întâmplat?",

@@ -22,7 +22,7 @@ export type ArrivalOutcome =
   { kind: 'saved'; recordedAt: string } | { kind: 'unsent'; at: string } | ChangedVisit | Rejected;
 
 export type CallOutcome =
-  { kind: 'saved' } | { kind: 'unsent'; call: UnsentCall } | ChangedVisit | Rejected;
+  { kind: 'saved' | 'unsent'; unsent: readonly UnsentCall[] } | ChangedVisit | Rejected;
 
 export type ReportOutcome =
   { kind: 'reported' } | { kind: 'notSent' } | { kind: 'unknown' } | ChangedVisit | Rejected;
@@ -103,17 +103,29 @@ export function useRecordCall(inspection: WorkspaceInspection) {
     mutationKey: noAccessKey(inspection.id),
     networkMode: 'always',
     meta: { silent: true },
-    mutationFn: async (): Promise<CallOutcome> => {
+    mutationFn: async (pending: readonly UnsentCall[]): Promise<CallOutcome> => {
       const at = new Date().toISOString();
-      const known = inspection.call_times ?? [];
+      let known: readonly string[] = inspection.call_times ?? [];
+      let unsent = pending;
+      if (pending.some((call) => call.isUnsure)) {
+        const before = await reloadVisit(queryClient, inspection);
+        if (before.kind === 'unknown') {
+          return { kind: 'unsent', unsent: [...pending, { at, known, isUnsure: false }] };
+        }
+        if (before.kind !== 'unchanged') {
+          return before;
+        }
+        known = before.inspection.call_times ?? [];
+        unsent = callsStillUnsent(pending, known).map((call) => ({ ...call, isUnsure: false }));
+      }
       try {
         updateVisit(queryClient, inspection.id, { call_times: await recordCall(inspection.id) });
-        return { kind: 'saved' };
+        return { kind: 'saved', unsent };
       } catch (error) {
         const visit = await reloadVisit(queryClient, inspection);
         if (visit.kind === 'unknown') {
           return isUncertain(error)
-            ? { kind: 'unsent', call: { at, known, isUnsure: true } }
+            ? { kind: 'unsent', unsent: [...unsent, { at, known, isUnsure: true }] }
             : { kind: 'rejected', error };
         }
         if (visit.kind !== 'unchanged') {
@@ -123,8 +135,8 @@ export function useRecordCall(inspection: WorkspaceInspection) {
           return { kind: 'rejected', error };
         }
         return (visit.inspection.call_times ?? []).some((time) => !known.includes(time))
-          ? { kind: 'saved' }
-          : { kind: 'unsent', call: { at, known, isUnsure: false } };
+          ? { kind: 'saved', unsent }
+          : { kind: 'unsent', unsent: [...unsent, { at, known, isUnsure: false }] };
       }
     },
   });

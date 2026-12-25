@@ -188,6 +188,86 @@ describe('when the inspector cannot start', { timeout: 20_000 }, () => {
       expect(screen.queryByText(new RegExp(texts.unsent, 'u'))).not.toBeInTheDocument();
     });
 
+    it('keeps a call made without signal when the next one is saved', async () => {
+      const state = visitServer({ arrived_at: '2026-11-24T07:45:00.000Z' });
+      const { user } = await openVisit();
+      state.isReadable = false;
+      server.use(
+        http.post(rpc('record_inspection_call'), () => HttpResponse.error(), { once: true }),
+      );
+      await user.click(button(texts.called));
+      expect(await screen.findByText(texts.unsentHint)).toBeInTheDocument();
+
+      state.isReadable = true;
+      vi.setSystemTime(new Date('2026-11-24T08:01:00.000Z'));
+      await waitFor(() => {
+        expect(button(texts.called)).toBeEnabled();
+      });
+      await user.click(button(texts.called));
+      expect(await screen.findByText(at(texts.calledAt, '10:00, 10:01'))).toBeInTheDocument();
+
+      const dialog = await openDialog(user);
+      await choose(user, dialog, 'nobody_answers');
+      expect(within(dialog).queryByText(texts.fewCalls)).not.toBeInTheDocument();
+      await user.click(within(dialog).getByRole('button', { name: texts.confirm }));
+      await waitFor(() => {
+        expect(state.reports).toEqual([
+          expect.objectContaining({
+            p_call_times: [expect.stringMatching(/^2026-11-24T08:00/u)],
+          }),
+        ]);
+      });
+    });
+
+    it('keeps the first call when only the answer of the second is lost', async () => {
+      const state = visitServer();
+      const { user } = await openVisit();
+      state.isReadable = false;
+      server.use(http.post(rpc('record_inspection_call'), () => HttpResponse.error()));
+      await user.click(button(texts.called));
+      expect(await screen.findByText(texts.unsentHint)).toBeInTheDocument();
+
+      state.isReadable = true;
+      server.use(
+        http.post(rpc('record_inspection_call'), () => {
+          saveCall(state);
+          return HttpResponse.error();
+        }),
+      );
+      vi.setSystemTime(new Date('2026-11-24T08:01:00.000Z'));
+      await waitFor(() => {
+        expect(button(texts.called)).toBeEnabled();
+      });
+      await user.click(button(texts.called));
+      expect(await screen.findByText(at(texts.calledAt, '10:00, 10:01'))).toBeInTheDocument();
+      expect(screen.getByText(texts.unsentHint)).toBeInTheDocument();
+    });
+
+    it('keeps a second call that never left after a first one with a lost answer', async () => {
+      const state = visitServer();
+      const { user } = await openVisit();
+      server.use(
+        http.post(rpc('record_inspection_call'), () => {
+          saveCall(state);
+          state.isReadable = false;
+          return HttpResponse.error();
+        }),
+      );
+      await user.click(button(texts.called));
+      expect(await screen.findByText(texts.unsentHint)).toBeInTheDocument();
+
+      state.isReadable = true;
+      server.use(http.post(rpc('record_inspection_call'), () => HttpResponse.error()));
+      vi.setSystemTime(new Date('2026-11-24T08:01:00.000Z'));
+      await waitFor(() => {
+        expect(button(texts.called)).toBeEnabled();
+      });
+      await user.click(button(texts.called));
+      expect(await screen.findByText(at(texts.calledAt, '10:00, 10:01'))).toBeInTheDocument();
+      expect(screen.getByText(texts.unsentHint)).toBeInTheDocument();
+      expect(state.inspection.call_times).toHaveLength(1);
+    });
+
     it('drops the notes when the visit moves', async () => {
       const state = visitServer();
       const { user } = await openVisit();
@@ -215,12 +295,21 @@ describe('when the inspector cannot start', { timeout: 20_000 }, () => {
       const dialog = await openDialog(user);
       await user.click(within(dialog).getByRole('button', { name: texts.confirm }));
 
-      expect(within(dialog).getByText(texts.reasonMissing)).toBeInTheDocument();
+      expect(within(dialog).getAllByText(texts.reasonMissing)).toHaveLength(2);
       expect(within(dialog).getByText(texts.arrivalMissing)).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole('radio', { name: texts.reason.nobody_answers }),
+      ).toHaveFocus();
       await choose(user, dialog, 'told_cancelled');
-      expect(within(dialog).getByText(texts.toldByMissing)).toBeInTheDocument();
+      await user.click(within(dialog).getByRole('button', { name: texts.confirmNotHeld }));
+      expect(within(dialog).getAllByText(texts.toldByMissing)).toHaveLength(2);
+      expect(within(dialog).getByRole('radio', { name: texts.told.client })).toHaveFocus();
+      await user.click(within(dialog).getByRole('radio', { name: texts.told.client }));
+      await user.click(within(dialog).getByRole('button', { name: texts.confirmNotHeld }));
+      expect(within(dialog).getAllByText(texts.arrivalMissing)).toHaveLength(2);
+      expect(within(dialog).getByLabelText(texts.arrivalLabel)).toHaveFocus();
       setArrival(dialog, '10:30');
-      expect(within(dialog).getByText(texts.future)).toBeInTheDocument();
+      expect(within(dialog).getAllByText(texts.future)).toHaveLength(2);
       expect(state.reports).toHaveLength(0);
 
       setArrival(dialog, '09:50');
