@@ -150,15 +150,15 @@ select throws_ok(
   '42501', null, 'Uploads are closed while the review is open'
 );
 select is(
-  (select count(*)::int from storage.objects where name = (select id from fixture)::text || '/signature/owner.png'),
+  (select count(*)::int from public.readable_inspection_files(array[(select id from fixture)::text || '/signature/owner.png'])),
   0, 'The inspector no longer reads the signature after the start'
 );
 select is(
-  (select count(*)::int from storage.objects where name = (select open_id from fixture)::text || '/signature/owner.png'),
+  (select count(*)::int from public.readable_inspection_files(array[(select open_id from fixture)::text || '/signature/owner.png'])),
   1, 'The inspector reads the signature before the start'
 );
 select is(
-  (select count(*)::int from storage.objects where name = (select photo from fixture)),
+  (select count(*)::int from public.readable_inspection_files(array[(select photo from fixture)])),
   1, 'The inspector still reads the photos'
 );
 select throws_ok(
@@ -350,9 +350,11 @@ select lives_ok(
   'The inspector removes a photo while changes are requested'
 );
 select set_config('storage.allow_delete_query', 'true', true);
+select set_config('storage.operation', 'storage.object.delete_many', true);
 delete from storage.objects where name = (select photo from fixture);
+select set_config('storage.operation', '', true);
 select is(
-  (select count(*)::int from storage.objects where name = (select photo from fixture)), 0,
+  (select count(*)::int from public.readable_inspection_files(array[(select photo from fixture)])), 0,
   'The removed file can be deleted from storage'
 );
 select throws_ok(

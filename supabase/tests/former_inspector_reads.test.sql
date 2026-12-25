@@ -59,7 +59,7 @@ create function pg_temp.tables_read() returns text language sql as $$
     (select count(*) from public.inspection_answers where inspection_id = (select id from fixture)),
     (select count(*) from public.inspection_media where inspection_id = (select id from fixture)),
     (select count(*) from public.inspection_review_notes where inspection_id = (select id from fixture)),
-    (select count(*) from storage.objects where name = (select photo from fixture))
+    (select count(*) from public.readable_inspection_files(array[(select photo from fixture)]))
   );
 $$;
 

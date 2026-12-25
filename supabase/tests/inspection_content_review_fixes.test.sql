@@ -51,6 +51,7 @@ select lives_ok(
 
 set local storage.allow_delete_query = 'true';
 
+select set_config('storage.operation', 'storage.object.delete_many', true);
 delete from storage.objects where name = 'd0000000-0000-4000-8000-000000000005/signature/retry.png';
 
 reset role;
