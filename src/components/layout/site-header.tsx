@@ -33,6 +33,7 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
   const sectionNav = useSectionNav();
   const activeSection = useActiveSection(sectionNav?.links.map((link) => link.id) ?? []);
   useScrollProgress(headerRef);
+  const tightButton = sectionNav && 'w1279:max-w1360:px-2';
 
   return (
     <header
@@ -72,12 +73,18 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
           aria-label={t('site.header.brandHome')}
           className="absolute top-1/2 left-1/2 -translate-1/2 rounded-md focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none w820:static w820:translate-none"
         >
-          <Logo size="md" isCompactOnPhones tone={isOnHero ? 'inverse' : 'color'} isDecorative />
+          <Logo
+            size="md"
+            isCompactOnPhones
+            tone={isOnHero ? 'inverse' : 'color'}
+            isDecorative
+            className={cn(sectionNav && 'w1279:max-w1360:text-logo-sm')}
+          />
         </Link>
         {sectionNav ? (
           <nav
             aria-label={t('site.sections.label')}
-            className="order-3 hidden w-full w820:flex w820:justify-between w1279:order-none w1279:ml-auto w1279:w-auto w1279:justify-start w1279:gap-3.25 w1420:gap-4 w1560:gap-6.25"
+            className="order-3 hidden w-full w820:flex w820:justify-between w1279:order-none w1279:ml-auto w1279:w-auto w1279:justify-start w1279:gap-2.75 w1360:gap-3.25 w1420:gap-4 w1560:gap-6.25"
           >
             {sectionNav.links.map((link) => (
               <Link
@@ -110,21 +117,14 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
               aria-label={t('site.header.signIn')}
               className={cn(
                 'touch-target inline-flex min-h-10 items-center gap-1.5 rounded-md px-2 text-small font-action whitespace-nowrap transition-colors duration-(--duration-fast) focus-visible:ring-3 focus-visible:outline-none w1180:px-3',
-                sectionNav && 'w1279:max-w1360:px-2',
+                tightButton,
                 isOnHero
                   ? 'text-on-inverse hover:bg-on-inverse/10 focus-visible:ring-focus-inverse'
                   : 'text-brand hover:bg-surface-alt focus-visible:ring-ring',
               )}
             >
-              <UserRoundIcon
-                aria-hidden
-                className={cn('size-5.5 w1180:size-4', sectionNav && 'w1279:max-w1360:size-5.5')}
-              />
-              <span
-                className={cn('sr-only w1180:not-sr-only', sectionNav && 'w1279:max-w1360:sr-only')}
-              >
-                {t('site.header.signIn')}
-              </span>
+              <UserRoundIcon aria-hidden className="size-5.5 w1180:size-4" />
+              <span className="sr-only w1180:not-sr-only">{t('site.header.signIn')}</span>
             </Link>
           )}
           <div className="hidden items-center gap-1.5 w820:flex">
@@ -132,7 +132,7 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
               asChild
               variant={isOnHero ? 'outlineInverse' : 'outline'}
               size="nav"
-              className={cn(!isOnHero && 'border-border-control')}
+              className={cn(!isOnHero && 'border-border-control', tightButton)}
             >
               <Link to="/publish">{t('site.header.publish')}</Link>
             </Button>
@@ -140,7 +140,7 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
               asChild
               variant={isOnHero ? 'inverseInfo' : 'info'}
               size="nav"
-              className={cn(isOnHero ? 'border-card' : 'border-info')}
+              className={cn(isOnHero ? 'border-card' : 'border-info', tightButton)}
             >
               <Link to="/check" aria-label={t('site.header.smartCheck')}>
                 <Logo
@@ -155,7 +155,10 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
               asChild
               variant={isOnHero ? 'inverse' : 'default'}
               size="nav"
-              className={cn(isOnHero ? 'border-card' : 'border-primary hover:bg-primary-pressed')}
+              className={cn(
+                isOnHero ? 'border-card' : 'border-primary hover:bg-primary-pressed',
+                tightButton,
+              )}
             >
               <Link to="/inspection" aria-label={t('site.header.physical')}>
                 <Logo

@@ -75,7 +75,7 @@ export function UserMenu({ user, tone, appRole, panelPath, nameDisplay = 'full' 
                 aria-hidden="true"
                 className={cn(
                   'hidden max-w-32 truncate w820:block',
-                  'group-data-[has-sections=true]/site-header:w960:max-w-25 group-data-[has-sections=true]/site-header:w1279:max-w1360:hidden group-data-[has-sections=true]/site-header:w1360:max-w-15 group-data-[has-sections=true]/site-header:w1420:max-w-19 group-data-[has-sections=true]/site-header:w1560:max-w-32',
+                  'group-data-[has-sections=true]/site-header:w960:max-w-25 group-data-[has-sections=true]/site-header:w1279:max-w-16 group-data-[has-sections=true]/site-header:w1420:max-w-19 group-data-[has-sections=true]/site-header:w1560:max-w-32',
                 )}
               >
                 {firstNameOf(name)}
