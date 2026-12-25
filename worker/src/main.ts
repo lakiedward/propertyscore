@@ -13,6 +13,7 @@ import {
   renderReportDocument,
   renderReportPdf,
 } from './report-pdf/render-report-pdf.ts';
+import { createListingPhotoFiles, serveListingPrivacy } from './report-queue/listing-privacy.ts';
 import { reportQueueProcess } from './report-queue/process-report.ts';
 import { createReportPdfStorage } from './report-queue/report-pdf-storage.ts';
 import {
@@ -63,21 +64,19 @@ function stopOnSignals(logger: Logger): AbortController {
   return controller;
 }
 
-function reportStorage(env: Env, command: 'serve-reports' | 'refresh-report-pdf') {
+function storageCredentials(env: Env, command: 'serve-reports' | 'refresh-report-pdf') {
   if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) {
     throw new WorkerError(
       'report_storage_not_configured',
       `${command} needs SUPABASE_URL and SUPABASE_SECRET_KEY`,
     );
   }
-  return createReportPdfStorage({
-    supabaseUrl: env.SUPABASE_URL,
-    secretKey: env.SUPABASE_SECRET_KEY,
-  });
+  return { supabaseUrl: env.SUPABASE_URL, secretKey: env.SUPABASE_SECRET_KEY };
 }
 
 async function runReportService(sql: Sql, env: Env, logger: Logger): Promise<void> {
-  const storage = reportStorage(env, 'serve-reports');
+  const credentials = storageCredentials(env, 'serve-reports');
+  const storage = createReportPdfStorage(credentials);
   const renderReport: RenderReport = async (raw, locale) =>
     (await renderReportDocument(raw, { chromiumPath: env.CHROMIUM_PATH, logger, locale })).pdf;
   const work = createWorkSignal();
@@ -89,6 +88,13 @@ async function runReportService(sql: Sql, env: Env, logger: Logger): Promise<voi
   });
   logger.info('serve-reports listening', { channel: REPORT_QUEUE_CHANNEL });
   const savedRoutes = router ? serveSavedReportWalkRoutes(sql, router.route, stop, logger) : null;
+  const listingPrivacy = serveListingPrivacy(
+    sql,
+    createListingPhotoFiles(credentials),
+    createWorkSignal().wait,
+    stop,
+    logger,
+  );
   try {
     const result = await serveReports({
       claim: () => claimNextReport(sql),
@@ -110,7 +116,7 @@ async function runReportService(sql: Sql, env: Env, logger: Logger): Promise<voi
     logger.info('serve-reports done', { completed: result.completed, failed: result.failed });
   } finally {
     shutdown.abort();
-    await Promise.all([listener.unlisten(), savedRoutes]);
+    await Promise.all([listener.unlisten(), savedRoutes, listingPrivacy]);
   }
 }
 
@@ -196,7 +202,7 @@ async function runCommand(
       await refreshReportPdf({
         sql,
         reportId: command.reportId,
-        storage: reportStorage(env, command.command),
+        storage: createReportPdfStorage(storageCredentials(env, command.command)),
         chromiumPath: env.CHROMIUM_PATH,
         logger,
       });
