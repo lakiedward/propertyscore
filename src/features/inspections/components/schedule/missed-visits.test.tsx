@@ -85,7 +85,10 @@ describe('missed visits', { timeout: 20_000 }, () => {
       starts_at: bucharestDaysFromToday(-1, 14).toISOString(),
       ends_at: bucharestDaysFromToday(-1, 16).toISOString(),
     });
-    server.use(adminInspectionsResponse([inspection]));
+    server.use(
+      adminInspectionsResponse([inspection]),
+      visitStateResponse('scheduled', null, inspection.starts_at),
+    );
     const date = bucharestDay(new Date(inspection.starts_at));
     const { user } = await renderAppRoute(
       `/admin/appointments?date=${date}&sheet=${inspection.id}`,

@@ -14,10 +14,17 @@ type DismissMarkDialogProps = {
   visit: MissedInspection;
   isEnded: boolean;
   isDisabled: boolean;
+  onHoldChange: (isHeld: boolean) => void;
   onDone: () => void;
 };
 
-export function DismissMarkDialog({ visit, isEnded, isDisabled, onDone }: DismissMarkDialogProps) {
+export function DismissMarkDialog({
+  visit,
+  isEnded,
+  isDisabled,
+  onHoldChange,
+  onDone,
+}: DismissMarkDialogProps) {
   const { t } = useTranslation('inspections');
   const reasonId = useId();
   const [isOpen, setIsOpen] = useState(false);
@@ -28,11 +35,13 @@ export function DismissMarkDialog({ visit, isEnded, isDisabled, onDone }: Dismis
   const isUnknown = problem?.kind === 'unknown';
 
   const handleConfirm = async () => {
+    onHoldChange(true);
     const result = await dismiss.mutateAsync({
       visit: target,
       reason: reason.trim(),
       isCheck: isUnknown,
     });
+    onHoldChange(result.kind === 'unknown');
     if (result.kind === 'saved') {
       setIsOpen(false);
       setProblem(null);

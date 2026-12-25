@@ -120,9 +120,19 @@ export function ScheduleCalendar() {
   const names = new Map(
     (allInspectors.data ?? []).map((inspector) => [inspector.user_id, inspector.full_name ?? '']),
   );
-  const selected =
+  const [opened, setOpened] = useState<AdminInspection | null>(null);
+  const [heldId, setHeldId] = useState<string | null>(null);
+  const listed =
     (schedule.data ?? []).find((item) => item.id === search.sheet) ??
     queue.find((item) => item.id === search.sheet);
+  const isHeld = search.mode === 'missed' || heldId === search.sheet;
+  const selected = listed ?? (isHeld && opened?.id === search.sheet ? opened : null);
+  if (opened !== selected) {
+    setOpened(selected);
+  }
+  if (search.sheet === undefined && heldId !== null) {
+    setHeldId(null);
+  }
   const weekKey = weekStartKey(date);
   const dateLabel =
     view === 'day'
@@ -435,6 +445,9 @@ export function ScheduleCalendar() {
           key={selected.id}
           inspection={selected}
           mode={search.mode}
+          onHoldChange={(isKept) => {
+            setHeldId(isKept ? selected.id : null);
+          }}
           onModeChange={(mode) => {
             update({ mode }, { replace: true });
           }}

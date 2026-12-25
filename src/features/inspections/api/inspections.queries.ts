@@ -25,6 +25,7 @@ import {
   listCancelledInspections,
   listMissedInspections,
   listRecentlyCancelledInspections,
+  getVisitState,
 } from './missed-visits.api';
 import {
   listAwaitingInspections,
@@ -125,6 +126,14 @@ export const inspectionQueries = {
       queryFn: () => listVisitDecisions(inspectionId),
       networkMode: 'always',
       staleTime: 0,
+    }),
+  visitState: (inspectionId: string) =>
+    queryOptions({
+      queryKey: [...inspectionQueries.scheduleAll(), 'visit-state', inspectionId],
+      queryFn: () => getVisitState(inspectionId),
+      networkMode: 'always',
+      staleTime: 0,
+      refetchInterval: VISITS_TO_SETTLE_MS,
     }),
   cancelled: () =>
     infiniteQueryOptions({

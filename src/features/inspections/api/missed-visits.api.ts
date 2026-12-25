@@ -42,7 +42,7 @@ export async function listRecentlyCancelledInspections() {
 export async function getVisitState(inspectionId: string) {
   const { data, error } = await supabase
     .from('inspections')
-    .select('status, inspector_id')
+    .select('status, inspector_id, starts_at')
     .eq('id', inspectionId)
     .single()
     .retry(false);

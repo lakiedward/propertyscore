@@ -560,6 +560,164 @@ describe('checking again after a lost answer', { timeout: 20_000 }, () => {
   });
 });
 
+describe('a visit decided from the calendar', { timeout: 20_000 }, () => {
+  async function openCalendar(dayOffset = -1) {
+    const inspection = buildAdminInspection({
+      starts_at: bucharestDaysFromToday(dayOffset, 14).toISOString(),
+      ends_at: bucharestDaysFromToday(dayOffset, 16).toISOString(),
+    });
+    server.use(
+      adminInspectionsResponse([inspection]),
+      visitStateResponse('inspector_assigned', null, inspection.starts_at),
+      missedInspectionsResponse(
+        dayOffset < 0
+          ? [
+              buildMissedInspection({
+                id: inspection.id,
+                starts_at: inspection.starts_at,
+                ends_at: inspection.ends_at,
+              }),
+            ]
+          : [],
+      ),
+    );
+    const { user, queryClient } = await renderAppRoute(
+      `/admin/appointments?date=${bucharestDay(new Date(inspection.starts_at))}&sheet=${inspection.id}`,
+      { auth: signedInAs('admin') },
+    );
+    const sheet = await screen.findByRole('dialog');
+    const reread = () => act(() => queryClient.invalidateQueries());
+    return { inspection, user, sheet, reread };
+  }
+
+  async function openForm() {
+    const calendar = await openCalendar();
+    const { user, sheet } = calendar;
+    await user.click(within(sheet).getByRole('button', { name: copy.missed.open }));
+    await user.click(within(sheet).getByRole('radio', { name: outcome.weMissed }));
+    await user.type(within(sheet).getByLabelText(copy.decision.reason), 'Blocaj în trafic.');
+    return calendar;
+  }
+
+  function leaveLists(decision: VisitDecision) {
+    server.use(
+      adminInspectionsResponse([]),
+      missedInspectionsResponse([]),
+      visitStateResponse('awaiting_reschedule'),
+      visitDecisionsResponse([decision]),
+    );
+  }
+
+  const ours = () => buildVisitDecision({ outcome: 'we_missed', is_counted: false });
+
+  it('shows the saved decision and nothing about a lost choice', async () => {
+    const { user, sheet, reread } = await openForm();
+    recordCalls('resolve_visit', done, () => {
+      leaveLists(ours());
+    });
+    await user.click(within(sheet).getByRole('button', { name: copy.decision.submit }));
+    expect(await within(sheet).findByText(copy.awaiting.callClient)).toBeInTheDocument();
+    await reread();
+    expect(within(sheet).getByText(copy.awaiting.callClient)).toBeInTheDocument();
+    expect(within(sheet).queryByText(copy.decision.gone)).not.toBeInTheDocument();
+  });
+
+  it('stays open after a lost answer until it can check again', async () => {
+    const { user, sheet, reread } = await openForm();
+    const calls = recordCalls(
+      'resolve_visit',
+      () => HttpResponse.error(),
+      () => {
+        leaveLists(ours());
+        server.use(http.post(rpc('admin_visit_outcomes'), () => HttpResponse.error()));
+      },
+    );
+    await user.click(within(sheet).getByRole('button', { name: copy.decision.submit }));
+    expect(await within(sheet).findByText(copy.settle.unknown)).toBeInTheDocument();
+    await reread();
+    expect(within(sheet).getByText(copy.settle.unknown)).toBeInTheDocument();
+
+    server.use(visitDecisionsResponse([ours()]));
+    await user.click(within(sheet).getByRole('button', { name: copy.settle.checkAgain }));
+    expect(await within(sheet).findByText(copy.awaiting.callClient)).toBeInTheDocument();
+    expect(calls).toHaveLength(1);
+  });
+
+  it('keeps the text when someone else decided meanwhile', async () => {
+    const { sheet, reread } = await openForm();
+    leaveLists(ours());
+    await reread();
+    expect(await within(sheet).findByText(copy.decision.gone)).toBeInTheDocument();
+    expect(within(sheet).getByLabelText(copy.decision.keptReason)).toHaveValue('Blocaj în trafic.');
+    expect(await within(sheet).findByText(copy.awaiting.callClient)).toBeInTheDocument();
+  });
+
+  it('keeps the form when the visit only left the list on screen', async () => {
+    const { inspection, sheet, reread } = await openForm();
+    server.use(
+      adminInspectionsResponse([]),
+      visitStateResponse('inspector_assigned', null, inspection.starts_at),
+    );
+    await reread();
+    expect(within(sheet).queryByText(copy.decision.gone)).not.toBeInTheDocument();
+    expect(within(sheet).getByRole('radio', { name: outcome.weMissed })).toBeChecked();
+  });
+
+  it('keeps our own cancellation open until it can check again', async () => {
+    const { user, sheet, reread } = await openCalendar(1);
+    const decision = buildVisitDecision({ outcome: 'we_cannot_come', is_counted: false });
+    const calls = recordCalls(
+      'resolve_visit',
+      () => HttpResponse.error(),
+      () => {
+        leaveLists(decision);
+        server.use(http.post(rpc('admin_visit_outcomes'), () => HttpResponse.error()));
+      },
+    );
+    await user.click(within(sheet).getByRole('button', { name: copy.drawer.cancel }));
+    const confirm = await screen.findByRole('alertdialog');
+    await user.click(within(confirm).getByRole('radio', { name: copy.cancel.by.us }));
+    await user.click(within(confirm).getByRole('button', { name: copy.cancel.oursConfirm }));
+    expect(await within(confirm).findByText(copy.settle.unknown)).toBeInTheDocument();
+    await reread();
+    expect(within(confirm).getByText(copy.settle.unknown)).toBeInTheDocument();
+
+    server.use(visitDecisionsResponse([decision]));
+    await user.click(within(confirm).getByRole('button', { name: copy.settle.checkAgain }));
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith(copy.cancel.oursDone);
+    });
+    expect(calls).toHaveLength(1);
+  });
+});
+
+it('checks a removed mark after the list was read again', { timeout: 20_000 }, async () => {
+  const visit = buildMarkedInspection({
+    starts_at: bucharestDaysFromToday(1, 14).toISOString(),
+    ends_at: bucharestDaysFromToday(1, 16).toISOString(),
+  });
+  const calls = recordCalls(
+    'dismiss_no_access_report',
+    () => HttpResponse.error(),
+    () => {
+      server.use(http.post(rpc('admin_missed_inspections'), () => HttpResponse.error()));
+    },
+  );
+  const { user, sheet, reread } = await openMissed(visit);
+  await user.click(within(sheet).getByRole('button', { name: copy.dismiss.open }));
+  const confirm = await screen.findByRole('alertdialog');
+  await user.click(within(confirm).getByRole('button', { name: copy.dismiss.confirm }));
+  expect(await within(confirm).findByText(copy.settle.unknown)).toBeInTheDocument();
+  server.use(missedInspectionsResponse([]), visitStateResponse('inspector_assigned'));
+  await reread();
+  expect(screen.queryByText(copy.decision.gone)).not.toBeInTheDocument();
+  await user.click(within(confirm).getByRole('button', { name: copy.settle.checkAgain }));
+  await waitFor(() => {
+    expect(toast.success).toHaveBeenCalledWith(copy.dismiss.doneRunning);
+  });
+  expect(calls).toHaveLength(1);
+});
+
 describe('marked visits in the calendar', { timeout: 20_000 }, () => {
   it('asks for the decision instead of offering to move or cancel', async () => {
     const inspection = buildAdminInspection({ status: 'inspector_assigned' });

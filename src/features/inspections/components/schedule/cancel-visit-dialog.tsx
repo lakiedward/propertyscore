@@ -36,12 +36,14 @@ type Canceller = (typeof CANCELLERS)[number];
 type CancelVisitDialogProps = {
   inspection: Pick<AdminInspection, 'id' | 'number' | 'status'>;
   isReasonOptional?: boolean;
+  onHoldChange?: (isHeld: boolean) => void;
   onCancelled?: () => void;
 };
 
 export function CancelVisitDialog({
   inspection,
   isReasonOptional = false,
+  onHoldChange,
   onCancelled,
 }: CancelVisitDialogProps) {
   const { t } = useTranslation('inspections');
@@ -84,11 +86,17 @@ export function CancelVisitDialog({
       setDecisionProblem(null);
     }
     setIsOpen(open);
+    onHoldChange?.(open || isUnknown);
+  };
+
+  const close = () => {
+    setIsOpen(false);
+    onHoldChange?.(false);
   };
 
   const closeAsChanged = () => {
     toast.error(t('schedule.visitChanged'));
-    setIsOpen(false);
+    close();
     void invalidate();
     onCancelled?.();
   };
@@ -104,7 +112,7 @@ export function CancelVisitDialog({
     });
     if (result.kind === 'saved') {
       toast.success(t('schedule.cancel.oursDone'));
-      setIsOpen(false);
+      close();
       onCancelled?.();
     } else if (result.kind === 'changed' || result.kind === 'decided') {
       closeAsChanged();
@@ -140,7 +148,7 @@ export function CancelVisitDialog({
         return;
       }
       const [{ status }, isMarked] = checked;
-      if (isAwaiting && status !== 'awaiting_reschedule') {
+      if (isAwaiting !== (status === 'awaiting_reschedule')) {
         closeAsChanged();
         return;
       }
@@ -156,7 +164,7 @@ export function CancelVisitDialog({
         toast.error(
           errorMessage(new AppError('validation', 'visit_marked', { reason: 'visit_marked' })),
         );
-        setIsOpen(false);
+        close();
         void invalidate();
         return;
       }
@@ -173,7 +181,7 @@ export function CancelVisitDialog({
         return;
       }
       toast.success(t('appointments.cancel.done'));
-      setIsOpen(false);
+      close();
       onCancelled?.();
     },
     () => {

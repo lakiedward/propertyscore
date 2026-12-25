@@ -7,7 +7,7 @@ import { SearchSelect } from '@/components/forms/search-select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useErrorMessage } from '@/i18n/error-message';
-import { formatDate, formatPrice, toCurrency } from '@/i18n/format';
+import { formatBucharestDate, formatPrice, toCurrency } from '@/i18n/format';
 import {
   inspectionQueries,
   useAssignInspector,
@@ -23,18 +23,23 @@ import { InspectionHistory } from '../inspection-history';
 import { InspectionStatusPill } from '../inspection-status-pill';
 import { RescheduleSection } from '../reschedule-section';
 import { CancelVisitDialog } from './cancel-visit-dialog';
+import { DecidedVisit } from './decided-visit';
 import { inspectorOption } from './inspector-option';
 import { VisitDecisionForm } from './visit-decision-form';
 import { VisitDecisions } from './visit-decisions';
+import { VisitFacts, type ListedVisit } from './visit-facts';
 import { VisitMarkFacts } from './visit-mark-facts';
 
 type RowKey = 'date' | 'address' | 'client' | 'opener' | 'notes' | 'payment';
 
 const MISSED_TAB = 'missed';
 
+type DecidedState = { visit: ListedVisit; isMoved: boolean };
+
 type AdminAppointmentDrawerProps = {
   inspection: AdminInspection;
   mode: AppointmentMode | undefined;
+  onHoldChange: (isHeld: boolean) => void;
   onModeChange: (mode: AppointmentMode | undefined) => void;
   onClose: () => void;
 };
@@ -42,6 +47,7 @@ type AdminAppointmentDrawerProps = {
 export function AdminAppointmentDrawer({
   inspection,
   mode,
+  onHoldChange,
   onModeChange,
   onClose,
 }: AdminAppointmentDrawerProps) {
@@ -58,11 +64,35 @@ export function AdminAppointmentDrawer({
     inspection.status === 'scheduled' || inspection.status === 'inspector_assigned';
   const [now] = useState(() => Date.now());
   const isPastStart = isOpenForChanges && Date.parse(inspection.starts_at) <= now;
+  const canDecide = isPastStart || (isOpenForChanges && isMarked);
+  const [hasForm, setHasForm] = useState(false);
+  const [decided, setDecided] = useState<DecidedState | null>(null);
+  const showsForm = mode === 'missed' && (hasForm || canDecide);
+  if (hasForm !== showsForm) {
+    setHasForm(showsForm);
+  }
+  const visitState = useQuery({
+    ...inspectionQueries.visitState(inspection.id),
+    enabled: showsForm && decided === null,
+  });
+  const hasLeft =
+    visitState.isFetchedAfterMount &&
+    visitState.data !== undefined &&
+    ((visitState.data.status !== 'scheduled' && visitState.data.status !== 'inspector_assigned') ||
+      Date.parse(visitState.data.starts_at) !== Date.parse(inspection.starts_at));
+  const isGone = !canDecide || hasLeft;
+  const isOver = isGone && !isSettling;
+  const showDecision = () => {
+    setDecided({ visit: inspection, isMoved: false });
+  };
 
   return (
     <AppointmentSheet
       title={t('appointments.drawer.title', {
-        date: formatDate(inspection.starts_at, { day: 'numeric', month: 'short' }),
+        date: formatBucharestDate(decided?.visit.starts_at ?? inspection.starts_at, {
+          day: 'numeric',
+          month: 'short',
+        }),
       })}
       description={t('schedule.drawer.description')}
       onClose={() => {
@@ -72,11 +102,28 @@ export function AdminAppointmentDrawer({
       }}
       className="data-[side=right]:sm:w-full data-[side=right]:sm:max-w-160"
     >
-      {mode === 'missed' && isOpenForChanges && (isPastStart || isMarked) ? (
+      {mode === 'missed' && decided ? (
         <>
-          {listed ? <VisitMarkFacts mark={listed} /> : null}
+          <DecidedVisit
+            visit={decided.visit}
+            isMoved={decided.isMoved}
+            onLeft={onClose}
+            onMoved={(visit) => {
+              setDecided({ visit, isMoved: true });
+            }}
+          />
+          <InspectionHistory inspectionId={inspection.id} asAdmin />
+        </>
+      ) : showsForm ? (
+        <>
+          {isOver ? (
+            <VisitFacts visit={inspection} />
+          ) : listed ? (
+            <VisitMarkFacts mark={listed} />
+          ) : null}
           <VisitDecisionForm
             inspectionId={inspection.id}
+            isGone={isGone}
             subject={{
               startsAt: inspection.starts_at,
               mark: listed ?? null,
@@ -84,11 +131,11 @@ export function AdminAppointmentDrawer({
             }}
             onSaved={() => {
               toast.success(t('schedule.decision.saved'));
-              openInMissed();
+              showDecision();
             }}
             onDecidedElsewhere={() => {
               toast.error(t('schedule.decision.decidedElsewhere'));
-              openInMissed();
+              showDecision();
             }}
             onChanged={() => {
               toast.error(t('schedule.settle.changed'));
@@ -98,6 +145,14 @@ export function AdminAppointmentDrawer({
               onModeChange(undefined);
             }}
           />
+          {isOver ? (
+            <VisitDecisions
+              inspectionId={inspection.id}
+              client={{ name: inspection.client_name, phone: inspection.client_phone }}
+              isHiddenWhenEmpty
+              onLeft={onClose}
+            />
+          ) : null}
         </>
       ) : mode === 'reschedule' && isOpenForChanges && !isPastStart && !isMarked ? (
         <RescheduleSection
@@ -127,6 +182,7 @@ export function AdminAppointmentDrawer({
           onReschedule={() => {
             onModeChange('reschedule');
           }}
+          onHoldChange={onHoldChange}
           onCancelled={onClose}
         />
       )}
@@ -142,6 +198,7 @@ type DetailsProps = {
   isPastEnd: boolean;
   onMissed: () => void;
   onReschedule: () => void;
+  onHoldChange: (isHeld: boolean) => void;
   onCancelled: () => void;
 };
 
@@ -153,6 +210,7 @@ function Details({
   isPastEnd,
   onMissed,
   onReschedule,
+  onHoldChange,
   onCancelled,
 }: DetailsProps) {
   const { t } = useTranslation('inspections');
@@ -268,7 +326,11 @@ function Details({
                   {t('appointments.reschedule.open')}
                 </Button>
               ) : null}
-              <CancelVisitDialog inspection={inspection} onCancelled={onCancelled} />
+              <CancelVisitDialog
+                inspection={inspection}
+                onHoldChange={onHoldChange}
+                onCancelled={onCancelled}
+              />
             </div>
           )}
         </section>

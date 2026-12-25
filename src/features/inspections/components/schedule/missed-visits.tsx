@@ -15,20 +15,15 @@ import { useIsSettlingVisit } from '../../api/visit-decisions.queries';
 import { useBookingText } from '../../hooks/use-booking-text';
 import { useScheduleSearch } from '../../hooks/use-schedule-search';
 import type { AwaitingInspection, MissedInspection } from '../../inspection.types';
-import { visitEnd } from '../../slots.utils';
-import {
-  awaitingState,
-  orderAwaiting,
-  orderMissed,
-  visitTimeText,
-} from '../../visit-decisions.utils';
+import { awaitingState, orderAwaiting, orderMissed } from '../../visit-decisions.utils';
 import { AppointmentSheet } from '../appointment-sheet';
 import { InspectionHistory } from '../inspection-history';
 import { AwaitingVisitRow } from './awaiting-visits';
+import { DecidedVisit } from './decided-visit';
 import { DismissMarkDialog } from './dismiss-mark-dialog';
-import { VisitContact } from './visit-contact';
 import { VisitDecisionForm } from './visit-decision-form';
 import { VisitDecisions } from './visit-decisions';
+import { VisitFacts, type ListedVisit } from './visit-facts';
 import { VisitListState } from './visit-list-state';
 import { VisitMarkFacts } from './visit-mark-facts';
 
@@ -37,11 +32,6 @@ const CLOCK_TICK_MS = 30_000;
 type OpenedVisit =
   | { kind: 'missed'; visit: MissedInspection }
   | { kind: 'decided'; visit: ListedVisit; isMoved?: boolean };
-
-type ListedVisit = Pick<
-  MissedInspection,
-  'id' | 'number' | 'starts_at' | 'address_text' | 'city_name' | 'client_name' | 'client_phone'
-> & { inspector_name: string | null; former_inspector_name?: string | null };
 
 export function MissedVisits() {
   const { t } = useTranslation('inspections');
@@ -168,40 +158,28 @@ export function MissedVisits() {
           }}
           className="data-[side=right]:sm:w-full data-[side=right]:sm:max-w-160"
         >
-          <VisitFacts visit={selected.visit} />
-          {selected.kind === 'decided' && selected.isMoved ? (
-            <Alert tone="success">
-              <AlertDescription>{t('schedule.awaiting.movedUnassigned')}</AlertDescription>
-            </Alert>
-          ) : null}
           {selected.kind === 'decided' ? (
-            <VisitDecisions
-              inspectionId={selected.visit.id}
-              client={{ name: selected.visit.client_name, phone: selected.visit.client_phone }}
+            <DecidedVisit
+              visit={selected.visit}
+              isMoved={selected.isMoved === true}
               onLeft={close}
-              onMoved={(startsAt) => {
-                setOpened({
-                  kind: 'decided',
-                  visit: {
-                    ...selected.visit,
-                    starts_at: startsAt,
-                    inspector_name: null,
-                    former_inspector_name: null,
-                  },
-                  isMoved: true,
-                });
+              onMoved={(visit) => {
+                setOpened({ kind: 'decided', visit, isMoved: true });
               }}
             />
           ) : (
-            <MissedVisitDecision
-              key={selected.visit.id}
-              visit={selected.visit}
-              isGone={missed.data !== undefined && !shownMissed}
-              onDecided={() => {
-                setOpened({ kind: 'decided', visit: selected.visit });
-              }}
-              onClose={close}
-            />
+            <>
+              <VisitFacts visit={selected.visit} />
+              <MissedVisitDecision
+                key={selected.visit.id}
+                visit={selected.visit}
+                isGone={missed.data !== undefined && !shownMissed}
+                onDecided={() => {
+                  setOpened({ kind: 'decided', visit: selected.visit });
+                }}
+                onClose={close}
+              />
+            </>
           )}
           <InspectionHistory inspectionId={selected.visit.id} asAdmin />
         </AppointmentSheet>
@@ -251,18 +229,20 @@ type MissedVisitDecisionProps = {
 function MissedVisitDecision({ visit, isGone, onDecided, onClose }: MissedVisitDecisionProps) {
   const { t } = useTranslation('inspections');
   const isSettling = useIsSettlingVisit();
-  const isOver = isGone && !isSettling;
+  const [isDismissing, setIsDismissing] = useState(false);
+  const isOver = isGone && !isSettling && !isDismissing;
   const isMarked = visit.access_reported_at !== null;
   const isEnded = new Date(visit.ends_at) <= useNow(CLOCK_TICK_MS);
 
   return (
     <>
       {isOver ? null : <VisitMarkFacts mark={visit} />}
-      {isMarked && !isOver ? (
+      {(isMarked || isDismissing) && !isOver ? (
         <DismissMarkDialog
           visit={visit}
           isEnded={isEnded}
           isDisabled={isSettling}
+          onHoldChange={setIsDismissing}
           onDone={() => {
             if (!isEnded) {
               onClose();
@@ -272,7 +252,7 @@ function MissedVisitDecision({ visit, isGone, onDecided, onClose }: MissedVisitD
       ) : null}
       <VisitDecisionForm
         inspectionId={visit.id}
-        isGone={isGone}
+        isGone={isOver}
         subject={{
           startsAt: visit.starts_at,
           mark: visit,
@@ -301,40 +281,6 @@ function MissedVisitDecision({ visit, isGone, onDecided, onClose }: MissedVisitD
         />
       ) : null}
     </>
-  );
-}
-
-function VisitFacts({ visit, isRow = false }: { visit: ListedVisit; isRow?: boolean }) {
-  const { t } = useTranslation('inspections');
-  const text = useBookingText();
-
-  return (
-    <div className="flex min-w-0 flex-col gap-0.5 text-small">
-      <strong className="text-body-sm leading-snug wrap-anywhere">
-        {text.addressLine(visit.address_text, visit.city_name)}
-      </strong>
-      <span className="text-muted-foreground tabular-nums first-letter:uppercase">
-        {t('booking.review.dateValue', {
-          day: formatBucharestDate(visit.starts_at, {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'short',
-          }),
-          from: visitTimeText(visit.starts_at),
-          to: visitTimeText(visitEnd(visit.starts_at).toISOString()),
-        })}
-      </span>
-      <span className="text-muted-foreground">
-        {visit.inspector_name
-          ? t('appointments.inspector', { name: visit.inspector_name })
-          : visit.former_inspector_name
-            ? t('schedule.missed.formerInspector', { name: visit.former_inspector_name })
-            : t('schedule.phone.noInspector')}
-      </span>
-      <span className={cn(isRow && 'max-md:hidden')}>
-        <VisitContact name={visit.client_name} phone={visit.client_phone} />
-      </span>
-    </div>
   );
 }
 

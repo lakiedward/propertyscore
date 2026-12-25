@@ -70,9 +70,13 @@ export function cancelledInspectionsResponse(rows: readonly CancelledInspection[
   });
 }
 
-export function visitStateResponse(status: string, inspectorId: string | null = null) {
+export function visitStateResponse(
+  status: string,
+  inspectorId: string | null = null,
+  startsAt = new Date().toISOString(),
+) {
   return http.get(supabaseUrl('/rest/v1/inspections'), () =>
-    HttpResponse.json({ status, inspector_id: inspectorId }),
+    HttpResponse.json({ status, inspector_id: inspectorId, starts_at: startsAt }),
   );
 }
 

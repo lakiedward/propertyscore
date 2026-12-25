@@ -42,7 +42,8 @@ export function VisitDecisions({
   const [view, setView] = useState<
     { kind: 'move'; visit: AwaitingInspection } | { kind: 'correct'; id: string } | null
   >(null);
-  const standing = awaiting.data?.find((visit) => visit.id === inspectionId);
+  const [held, setHeld] = useState<AwaitingInspection | null>(null);
+  const standing = awaiting.data?.find((visit) => visit.id === inspectionId) ?? held ?? undefined;
   const corrected =
     view?.kind === 'correct' ? decisions.data?.find(({ id }) => id === view.id) : undefined;
   const closeView = () => {
@@ -153,6 +154,9 @@ export function VisitDecisions({
               status: 'awaiting_reschedule',
             }}
             isReasonOptional={standing.is_overdue}
+            onHoldChange={(isHeld) => {
+              setHeld(isHeld ? standing : null);
+            }}
             onCancelled={onLeft}
           />
         </div>
