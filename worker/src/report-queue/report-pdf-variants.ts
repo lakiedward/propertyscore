@@ -5,6 +5,8 @@ import { readReadyReport } from '../report-pdf/report-pdf.db.ts';
 import type { ReportLocale } from '../report-pdf/report-data.ts';
 import type { ReportPdfStorage } from './report-pdf-storage.ts';
 
+const VARIANT_WAIT_LIMIT_SECONDS = 15 * 60;
+
 export type RenderReport = (raw: unknown, locale?: ReportLocale) => Promise<Buffer>;
 
 export async function registerNewReportPdf(sql: SqlQueries, reportId: string, path: string) {
@@ -28,6 +30,7 @@ export async function processNextReportPdfVariant(
   renderReport: RenderReport,
   storage: ReportPdfStorage,
   logger: Logger,
+  isReportQueueBusy = false,
 ): Promise<boolean> {
   return sql.begin(async (transaction) => {
     const [job] = await transaction<VariantJob[]>`
@@ -35,6 +38,11 @@ export async function processNextReportPdfVariant(
       from private.online_report_pdf_variants v
       join public.online_reports r on r.id = v.report_id
       where v.storage_path is null and v.failed_at is null and r.status = 'ready'
+        and (
+          not ${isReportQueueBusy}::boolean
+          or v.requested_at > r.generated_at
+          or v.requested_at <= now() - make_interval(secs => ${VARIANT_WAIT_LIMIT_SECONDS})
+        )
       order by v.requested_at, v.report_id, v.locale
       limit 1
       for update of v skip locked

@@ -3491,6 +3491,20 @@ svg.i {
 .invSrc .zg-src {
   margin-top: 10px;
 }
+.invSrc .zg-src li {
+  padding-block: 6px;
+}
+.invSrc .fqx-foot {
+  margin-top: 8px;
+}
+.invSrc .inv-attr {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.inv-attr a {
+  color: inherit;
+  font-weight: 700;
+}
 .inv-lnk {
   display: inline-flex;
   align-items: center;
@@ -3538,9 +3552,11 @@ svg.i {
 }
 .inv-hist {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: 100%;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 14px;
-  height: 190px;
+  height: 170px;
   align-items: end;
 }
 .inv-hist > div {
@@ -3553,6 +3569,7 @@ svg.i {
 }
 .inv-hist i {
   display: block;
+  flex: none;
   width: 100%;
   max-width: 120px;
   border-radius: 10px 10px 4px 4px;
@@ -3576,6 +3593,16 @@ svg.i {
   font-size: 13px;
   font-weight: 700;
   color: var(--muted);
+}
+.inv-x1.dense {
+  grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr);
+}
+.dense .inv-hist {
+  gap: 5px;
+}
+.dense .inv-hist b,
+.dense .inv-hist span {
+  font-size: 12px;
 }
 .inv-big.g small {
   color: var(--muted);

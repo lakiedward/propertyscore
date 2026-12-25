@@ -11,6 +11,7 @@ import type { CheckDetailsSearch, CheckStep } from '../smart-check.schemas';
 type CheckSummaryBarProps = {
   step: Exclude<CheckStep, 'done'>;
   address: string | undefined;
+  addressHint?: string | undefined;
   details: CheckDetailsSearch;
   priceRon: number | null;
   next: WizardNextAction | null;
@@ -20,6 +21,7 @@ type CheckSummaryBarProps = {
 export function CheckSummaryBar({
   step,
   address,
+  addressHint,
   details,
   priceRon,
   next,
@@ -47,7 +49,7 @@ export function CheckSummaryBar({
             key: 'address',
             icon: MapPinIcon,
             label: t('check.bar.address'),
-            value: address ?? t('check.bar.pending', { step: 1 }),
+            value: address ?? addressHint ?? t('check.bar.pending', { step: 1 }),
             isDone: address !== undefined,
           },
           {

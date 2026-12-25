@@ -3,6 +3,7 @@ import {
   cityListArea,
   moveId,
   parseEwkbPoint,
+  publicAddress,
   sameListingBounds,
   toListingBounds,
   toMapRegions,
@@ -100,5 +101,10 @@ describe('listing utils', () => {
     expect(area?.west).toBeLessThan(21.23);
     expect(area?.east).toBeGreaterThan(21.23);
     expect(cityListArea(undefined, { width: 390, height: 760 })).toBeUndefined();
+  });
+
+  it('shows only the city when a listing has no public street', () => {
+    expect(publicAddress('Strada Lungă', 'Timișoara')).toBe('Strada Lungă, Timișoara');
+    expect(publicAddress(null, 'Timișoara')).toBe('Timișoara');
   });
 });

@@ -14,19 +14,25 @@ import { useValidationMessage } from '@/i18n/validation';
 import { TextField } from '@/components/forms/text-field';
 import type { listCities } from '../api/my-listings.api';
 import type { ListingFormValues } from '../listing-form.schemas';
+import type { MyListing } from '../listing.types';
+import { publicAddress } from '../listing.utils';
 
 type ListingAddressSectionProps = {
   control: Control<ListingFormValues>;
   cities: Awaited<ReturnType<typeof listCities>>;
+  listing: MyListing | null;
 };
 
-export function ListingAddressSection({ control, cities }: ListingAddressSectionProps) {
+export function ListingAddressSection({ control, cities, listing }: ListingAddressSectionProps) {
   const { t } = useTranslation('myListings');
   const validationMessage = useValidationMessage();
   const cityId = useId();
   const pinLabelId = useId();
   const pinHintId = useId();
   const cityName = useWatch({ control, name: 'city' });
+  const street = useWatch({ control, name: 'street_label' });
+  const isSavedAddress =
+    listing !== null && street.trim() === listing.street_label && cityName === listing.city;
   const cityCenter = cities.find((city) => city.name === cityName)?.center;
 
   return (
@@ -67,8 +73,17 @@ export function ListingAddressSection({ control, cities }: ListingAddressSection
           name="street_label"
           label={t('wizard.address.street')}
           placeholder={t('form.street.placeholder')}
+          hint={t('form.street.hint')}
         />
       </div>
+      {isSavedAddress ? (
+        <p className="rounded-md bg-surface-sunken px-4 py-3 text-small text-muted-foreground">
+          {t('form.street.publicLabel')}{' '}
+          <strong className="font-bold text-foreground">
+            {publicAddress(listing.public_street, listing.city)}
+          </strong>
+        </p>
+      ) : null}
       <Controller
         name="pin"
         control={control}

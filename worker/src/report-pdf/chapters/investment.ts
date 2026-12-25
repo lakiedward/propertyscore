@@ -2,6 +2,9 @@ import {
   declaredYieldAmounts,
   estimateForArea,
   historyRange,
+  IMOSPOT_INDEX_URL,
+  IMOSPOT_LICENSE_URLS,
+  imospotEditions,
   investmentSources,
   isCityWide,
   rentEstimateForArea,
@@ -33,6 +36,8 @@ const COLOR = CONTEXT_THEME.investment.color;
 const SCALE_MARGIN = 0.25;
 const YIELD_SCALE_PCT = 8;
 const HISTORY_FLOOR = 0.4;
+const HISTORY_BAR_LIMIT_PERCENT = 64;
+const HISTORY_ROOMY_MONTHS = 6;
 
 function decimal(locale: ReportLocale, value: number, maximumFractionDigits = 2): string {
   return new Intl.NumberFormat(locale === 'ro' ? 'ro-RO' : 'en-GB', {
@@ -232,7 +237,8 @@ function historyCard(locale: ReportLocale, section: Investment): string {
   const bars = months
     .map((month, index) => {
       const height =
-        (HISTORY_FLOOR + ((month.median_eur_m2 - low) / span) * (1 - HISTORY_FLOOR)) * 90;
+        (HISTORY_FLOOR + ((month.median_eur_m2 - low) / span) * (1 - HISTORY_FLOOR)) *
+        HISTORY_BAR_LIMIT_PERCENT;
       return `<div class="${index === months.length - 1 ? 'on' : ''}"><b>${formatNumber(month.median_eur_m2)}</b><i style="height:${height.toFixed(1)}%"></i><span>${esc(shortMonth(month.period))}</span></div>`;
     })
     .join('');
@@ -255,7 +261,26 @@ function historyCard(locale: ReportLocale, section: Investment): string {
     area === null
       ? `<div class="inv-big g"><span>${t('Față de {0}', 'Compared with {0}', esc(shortMonth(first.period)))}</span><b>${sign} ${formatNumber(Math.abs(change))} €/m²</b><small>${percent}</small></div>`
       : `<div class="inv-big g"><span>${t('Pentru {0} m², față de {1}', 'For {0} m², compared with {1}', decimal(locale, area), esc(shortMonth(first.period)))}</span><b>${sign} ${formatEuro(Math.round(Math.abs(change * area) / 100) * 100)}</b><small>${percent}</small></div>`;
-  return `<section class="card ac invX"><div class="ac-h"><div>${eyebrow(t('Istoric · {0} – {1}', 'History · {0} – {1}', formatMonth(first.period), formatMonth(last.period)))}<h3>${t('Din {0}, prețul cerut {1} {2} €/m²', 'Since {0}, the asking price {1} {2} €/m²', esc(shortMonth(first.period)), direction, formatNumber(Math.abs(change)))}</h3></div></div><div class="inv-x1"><div class="inv-hist">${bars}</div>${delta}</div></section>`;
+  return `<section class="card ac invX"><div class="ac-h"><div>${eyebrow(t('Istoric · {0} – {1}', 'History · {0} – {1}', formatMonth(first.period), formatMonth(last.period)))}<h3>${t('Din {0}, prețul cerut {1} {2} €/m²', 'Since {0}, the asking price {1} {2} €/m²', esc(shortMonth(first.period)), direction, formatNumber(Math.abs(change)))}</h3></div></div><div class="inv-x1${months.length > HISTORY_ROOMY_MONTHS ? ' dense' : ''}"><div class="inv-hist">${bars}</div>${delta}</div></section>`;
+}
+
+function imospotAttribution(locale: ReportLocale, section: Investment): string {
+  const { t, longMonth } = reportFormat(locale);
+  const address = IMOSPOT_INDEX_URL.replace(/^https:\/\//, '');
+  const license = `<a href="${IMOSPOT_LICENSE_URLS[locale]}">CC BY 4.0</a>`;
+  return imospotEditions(section)
+    .map((edition) => {
+      const text = t(
+        'Sursa: <a href="{0}">Indicele Imospot</a> ({1}), Imospot.ro, ediția {2}, licență {3}. Date prelucrate de PropertyScore: am selectat și rotunjit cifrele și am calculat estimări pe baza lor. Imospot nu a verificat și nu susține acest raport.',
+        'Source: <a href="{0}">Imospot Index (Indicele Imospot)</a> ({1}), Imospot.ro, {2} edition, licensed under {3}. Data processed by PropertyScore: we selected and rounded the figures and calculated estimates from them. Imospot has not reviewed or endorsed this report.',
+        IMOSPOT_INDEX_URL,
+        address,
+        esc(longMonth(edition)),
+        license,
+      );
+      return `<p class="fqx-foot inv-attr">${icon('info')}<span>${text}</span></p>`;
+    })
+    .join('');
 }
 
 function sourcesCard(locale: ReportLocale, section: Investment, marketName: string): string {
@@ -287,7 +312,7 @@ function sourcesCard(locale: ReportLocale, section: Investment, marketName: stri
     })
     .join('');
   const reference = section.reference_date ? ` · ${formatDate(section.reference_date)}` : '';
-  return `<section class="card ac invSrc">${eyebrow(t('Sursa cifrelor{0}', 'Data sources{0}', reference))}<ul class="zg-src">${items}</ul><p class="fqx-foot">${icon('info')}<span>${t('Sunt prețuri cerute în anunțuri, nu prețuri de vânzare.{0}', 'These are advertised asking prices, not sale prices.{0}', hasExample ? t(' Cifrele marcate „exemplu” se înlocuiesc la primul import.', ' Figures marked “example” will be replaced after the first import.') : '')}</span></p></section>`;
+  return `<section class="card ac invSrc">${eyebrow(t('Sursa cifrelor{0}', 'Data sources{0}', reference))}<ul class="zg-src">${items}</ul><p class="fqx-foot">${icon('info')}<span>${t('Sunt prețuri cerute în anunțuri, nu prețuri de vânzare.{0}', 'These are advertised asking prices, not sale prices.{0}', hasExample ? t(' Cifrele marcate „exemplu” se înlocuiesc la primul import.', ' Figures marked “example” will be replaced after the first import.') : '')}</span></p>${imospotAttribution(locale, section)}</section>`;
 }
 
 export const investmentChapter: ChapterBuilder = (report) => {

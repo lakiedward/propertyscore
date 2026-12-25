@@ -13,13 +13,35 @@ function offsetPosition([longitude, latitude]: LngLat, distanceM: number, bearin
   return [longitude + (east * 180) / Math.PI, latitude + (north * 180) / Math.PI];
 }
 
-export function ringAround(center: LngLat, radiusM: number): MapFeatureCollection {
-  const coordinates = Array.from({ length: RING_STEPS + 1 }, (_, step) =>
+function circlePoints(center: LngLat, radiusM: number): LngLat[] {
+  return Array.from({ length: RING_STEPS + 1 }, (_, step) =>
     offsetPosition(center, radiusM, (step / RING_STEPS) * 2 * Math.PI),
   );
+}
+
+export function ringAround(center: LngLat, radiusM: number): MapFeatureCollection {
   return {
     type: 'FeatureCollection',
-    features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } }],
+    features: [
+      {
+        type: 'Feature',
+        properties: {},
+        geometry: { type: 'LineString', coordinates: circlePoints(center, radiusM) },
+      },
+    ],
+  };
+}
+
+export function discAround(center: LngLat, radiusM: number): MapFeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        properties: {},
+        geometry: { type: 'Polygon', coordinates: [circlePoints(center, radiusM)] },
+      },
+    ],
   };
 }
 

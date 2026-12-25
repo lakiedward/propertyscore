@@ -35,13 +35,13 @@ export function AgendaCard({ inspection, showsDay, now }: AgendaCardProps) {
       data-done={isDone}
     >
       <div className="flex flex-1 flex-col gap-4 p-5">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
           <div className="flex min-w-0 items-center gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-icon bg-surface-alt text-brand max-w480:hidden">
               <ClockIcon aria-hidden className="size-5" />
             </span>
             <span className="flex min-w-0 flex-col">
-              <strong className="text-title-xs leading-tight font-extrabold tracking-[-0.02em] whitespace-nowrap tabular-nums first-letter:uppercase">
+              <strong className="text-title-xs leading-tight font-extrabold tracking-[-0.02em] tabular-nums first-letter:uppercase">
                 {time}
               </strong>
               <span className="text-caption text-muted-foreground tabular-nums">
@@ -71,8 +71,8 @@ export function AgendaCard({ inspection, showsDay, now }: AgendaCardProps) {
         </div>
         <AgendaContact inspection={inspection} access={access} tone="light" />
       </div>
-      <div className="grid grid-cols-2 gap-2.5 border-t border-border-subtle px-5 py-4">
-        <Button asChild variant="outline" size="md" className="w-full">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(8.5rem,100%),1fr))] gap-2.5 border-t border-border-subtle px-5 py-4">
+        <Button asChild variant="outline" size="md" className="h-auto min-h-10 w-full">
           <a href={directionsUrl(inspection)} target="_blank" rel="noreferrer">
             <NavigationIcon aria-hidden />
             {t('agenda.navigate')}

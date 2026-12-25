@@ -119,7 +119,8 @@ export function CheckConfirmStep({
       </form>
       <CheckSummaryBar
         step="confirm"
-        address={location.address}
+        address={location.address || undefined}
+        addressHint={location.isResolving ? labels.resolving : undefined}
         details={details}
         priceRon={priceRon}
         next={{ kind: 'submit', formId, label: t('check.bar.continueTo.details') }}

@@ -7,6 +7,7 @@ import enCommon from '@/i18n/locales/en/common.json';
 import en from '@/i18n/locales/en/smartCheck.json';
 import roCommon from '@/i18n/locales/ro/common.json';
 import ro from '@/i18n/locales/ro/smartCheck.json';
+import { SLOW_SEARCH_MS } from '@/hooks/use-address-search';
 import { PHOTON_TIMEOUT_MS } from '@/lib/geocoding/photon.api';
 import { signedInAs, TEST_USER_ID } from '@/test/factories/auth';
 import { buildProfile } from '@/test/factories/profile';
@@ -320,11 +321,13 @@ describe('CheckPage', () => {
       vi.useRealTimers();
     });
 
-    it('shows the search error after one request instead of searching forever', async () => {
+    it('shows the search error after one retry instead of searching forever', async () => {
       let requests = 0;
       server.use(
-        http.get(`${env.photonUrl}/api/`, async () => {
-          requests += 1;
+        http.get(`${env.photonUrl}/api/`, async ({ request }) => {
+          if (new URL(request.url).searchParams.get('q') === 'Strada Paris') {
+            requests += 1;
+          }
           await delay('infinite');
           return HttpResponse.json({ features: [] });
         }),
@@ -338,12 +341,47 @@ describe('CheckPage', () => {
       await waitFor(() => {
         expect(requests).toBe(1);
       });
+      expect(screen.queryByText(roCommon.addressPicker.searchSlow)).not.toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(SLOW_SEARCH_MS));
+      expect(screen.getByText(roCommon.addressPicker.searchSlow)).toBeVisible();
+      await user.tab();
+      await act(() => vi.advanceTimersByTimeAsync(PHOTON_TIMEOUT_MS));
+      await waitFor(() => {
+        expect(requests).toBe(2);
+      });
       expect(screen.queryByText(roCommon.addressPicker.searchError)).not.toBeInTheDocument();
       await act(() => vi.advanceTimersByTimeAsync(PHOTON_TIMEOUT_MS));
 
       expect(await screen.findByText(roCommon.addressPicker.searchError)).toBeVisible();
       await act(() => vi.advanceTimersByTimeAsync(PHOTON_TIMEOUT_MS * 2));
-      expect(requests).toBe(1);
+      expect(requests).toBe(2);
+    });
+
+    it('measures the wait from the request, not from the first key', async () => {
+      let requests = 0;
+      server.use(
+        http.get(`${env.photonUrl}/api/`, async ({ request }) => {
+          if (new URL(request.url).searchParams.get('q') === 'Strada Paris') {
+            requests += 1;
+          }
+          await delay('infinite');
+          return HttpResponse.json({ features: [] });
+        }),
+      );
+      const { user } = await renderCheckout('address');
+      const field = await screen.findByRole('combobox', { name: ro.check.address.label });
+
+      for (const letter of 'Strada Paris') {
+        await user.type(field, letter);
+        await act(() => vi.advanceTimersByTimeAsync(SLOW_SEARCH_MS / 8));
+      }
+      await waitFor(() => {
+        expect(requests).toBe(1);
+      });
+      await act(() => vi.advanceTimersByTimeAsync(SLOW_SEARCH_MS / 2));
+      expect(screen.queryByText(roCommon.addressPicker.searchSlow)).not.toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(SLOW_SEARCH_MS / 2));
+      expect(screen.getByText(roCommon.addressPicker.searchSlow)).toBeVisible();
     });
 
     it('continues with a typed address when the pin address cannot be found', async () => {
@@ -364,6 +402,10 @@ describe('CheckPage', () => {
         expect(requests).toBe(1);
       });
       await act(() => vi.advanceTimersByTimeAsync(PHOTON_TIMEOUT_MS));
+      await waitFor(() => {
+        expect(requests).toBe(2);
+      });
+      await act(() => vi.advanceTimersByTimeAsync(PHOTON_TIMEOUT_MS));
 
       expect(await screen.findByText(roCommon.addressPicker.noReverse)).toBeVisible();
       await user.type(
@@ -381,6 +423,77 @@ describe('CheckPage', () => {
       });
     });
   });
+
+  describe('when the pin moves on the confirmation step', () => {
+    const [pinLng, pinLat] = mapCanvasStubControl.pickPosition;
+
+    async function movePinAtConfirm() {
+      const view = await renderAppRoute(
+        '/check?step=confirm&address=Strada%20Veche%201&lat=45.79&lng=24.15',
+      );
+      await view.user.click(await screen.findByRole('button', { name: ro.check.confirm.move }));
+      await view.user.click(await screen.findByRole('button', { name: STUB_PICK_LABEL }));
+      return view;
+    }
+
+    it('never keeps the old address at the new pin when going back mid-search', async () => {
+      server.use(
+        http.get(`${env.photonUrl}/reverse`, async () => {
+          await delay('infinite');
+          return HttpResponse.json({ features: [] });
+        }),
+      );
+      const { user, router } = await movePinAtConfirm();
+
+      expect(orderBar(locales[0]).getByText(roCommon.addressPicker.resolving)).toBeVisible();
+      expect(orderBar(locales[0]).queryByText('Strada Veche 1')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: ro.check.bar.back }));
+
+      const field = await screen.findByRole('combobox', { name: ro.check.address.label });
+      expect(field).toHaveValue('');
+      expect(screen.getByText(roCommon.addressPicker.typeAddress)).toBeVisible();
+      expect(router.state.location.search).toMatchObject({ lat: pinLat, lng: pinLng });
+      expect(router.state.location.search).not.toHaveProperty('address', 'Strada Veche 1');
+
+      await user.click(screen.getByRole('button', { name: ro.check.bar.continueTo.confirm }));
+
+      expect(await screen.findByText(roCommon.validation.addressRequired)).toBeVisible();
+      expect(screen.queryByText(roCommon.addressPicker.typeAddress)).not.toBeInTheDocument();
+      expect(field).toHaveFocus();
+      expect(screen.getByText(stepEyebrow(locales[0], 1))).toBeVisible();
+    });
+
+    it('keeps the pin and asks for the address after a failed search', async () => {
+      server.use(http.get(`${env.photonUrl}/reverse`, () => HttpResponse.error()));
+      const { user, router } = await movePinAtConfirm();
+
+      expect(await screen.findByText(roCommon.addressPicker.noReverse)).toBeVisible();
+      await user.click(screen.getByRole('button', { name: ro.check.bar.continueTo.details }));
+      await user.type(
+        await screen.findByRole('combobox', { name: ro.check.address.label }),
+        'Strada Mea 5, Timișoara',
+      );
+      await user.click(screen.getByRole('button', { name: ro.check.bar.continueTo.confirm }));
+
+      expect(await screen.findByText(stepEyebrow(locales[0], 2))).toBeVisible();
+      expect(router.state.location.search).toMatchObject({
+        address: 'Strada Mea 5, Timișoara',
+        lat: pinLat,
+        lng: pinLng,
+      });
+    });
+  });
+
+  it.each(['confirm', 'details', 'payment'])(
+    'opens the first step with the pin when a link to %s has no address',
+    async (step) => {
+      await renderAppRoute(`/check?step=${step}&lat=${String(lat)}&lng=${String(lng)}`);
+
+      expect(await screen.findByRole('combobox', { name: ro.check.address.label })).toHaveValue('');
+      expect(screen.getByText(stepEyebrow(locales[0], 1))).toBeVisible();
+      expect(screen.getByText(roCommon.addressPicker.typeAddress)).toBeVisible();
+    },
+  );
 
   it('sums up the declared details in the order bar', async () => {
     await renderCheckout('payment', {}, '&rooms=2&area=54&floor=0&year=1975');

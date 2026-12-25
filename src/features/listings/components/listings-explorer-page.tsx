@@ -51,6 +51,7 @@ import {
   activeFilterCount,
   cityListArea,
   DEFAULT_LISTING_FILTERS,
+  publicAddress,
   toMapRegions,
   toTilePin,
 } from '../listing.utils';
@@ -72,7 +73,7 @@ import { ListingsFilterDialog } from './listings-filter-dialog';
 import { ListingsMapFilters } from './listings-map-filters';
 import { ShownCountPill } from './shown-count-pill';
 
-const SHOW_ON_MAP_ZOOM = 16;
+const SHOW_ON_MAP_ZOOM = 15;
 
 const PRICE_STEP = { sale: 1000, rent: 1 } as const satisfies Record<ListingTransaction, number>;
 
@@ -206,12 +207,11 @@ export function ListingsExplorerPage({
       : formatPrice(price, toCurrency(currency), language);
   const fullPrice = (price: number, currency: string) =>
     formatPrice(price, toCurrency(currency), language);
-  const addressOf = (street: string, town: string) => t('explore.address', { street, city: town });
   const popupContentOf = (listing: {
     id: string;
     photo_path: string | null;
     title: string;
-    street_label: string;
+    street_label: string | null;
     city: string;
     price: number;
     currency: string;
@@ -221,7 +221,7 @@ export function ListingsExplorerPage({
     id: listing.id,
     photoUrl: listing.photo_path ? getListingMediumUrl(listing.photo_path) : undefined,
     title: listing.title,
-    address: addressOf(listing.street_label, listing.city),
+    address: publicAddress(listing.street_label, listing.city),
     price: fullPrice(listing.price, listing.currency),
     has_smart_check: listing.has_smart_check,
     verification: listing.verification,

@@ -121,7 +121,7 @@ export function SchedulePhoneCalendar({
             isFullWidth
           />
           <ScheduleDateNav
-            className="flex-nowrap justify-between"
+            className="grid grid-cols-[auto_minmax(0,1fr)_auto] justify-items-center min-[390px]:grid-cols-[auto_minmax(0,1fr)_auto_auto] max-[390px]:[&>:last-child]:col-span-3"
             date={date}
             label={
               isWeek

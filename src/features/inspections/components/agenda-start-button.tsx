@@ -53,6 +53,7 @@ export function AgendaStartButton({ inspection, look, now }: AgendaStartButtonPr
       size={size}
       disabled
       className={cn(
+        'h-auto min-h-10 max-w-full flex-wrap gap-y-0.5 py-1',
         !isHero && 'w-full',
         isHero
           ? 'disabled:border-dashed disabled:border-on-inverse/35 disabled:bg-transparent disabled:text-on-inverse-muted'

@@ -303,6 +303,61 @@ describe('report contract with the site', () => {
     expect(html).toMatch(/Calcul: 12 × 7 €\/m².*÷ 1\.872,4 €\/m².*2026/);
   });
 
+  it.each([
+    ['ro', 'ediția noiembrie 2026', 'Date prelucrate de PropertyScore', 'deed.ro'],
+    ['en', 'November 2026 edition', 'Data processed by PropertyScore', ''],
+  ] as const)(
+    'credits the Imospot index with its license in %s',
+    async (locale, edition, note, deed) => {
+      const report = { ...toReportData(await freidorfReport()), locale };
+      const html = investmentChapter(report)?.html ?? '';
+      expect(html).toContain('(www.imospot.ro/indicele-imospot)');
+      expect(html).toContain(
+        `<a href="https://creativecommons.org/licenses/by/4.0/${deed}">CC BY 4.0</a>`,
+      );
+      expect(html).toContain(edition);
+      expect(html).toContain(note);
+      expect(html.match(/CC BY 4\.0/g)).toHaveLength(1);
+    },
+  );
+
+  it('credits Imospot only when a figure comes from it', async () => {
+    const report = toReportData(await freidorfReport());
+    report.sections.investment = JSON.parse(
+      JSON.stringify(report.sections.investment).replaceAll(
+        'imospot_index',
+        'apartamente_org_index',
+      ),
+    ) as typeof report.sections.investment;
+
+    expect(investmentChapter(report)?.html).not.toContain('CC BY 4.0');
+  });
+
+  it.each([
+    [2, false],
+    [4, false],
+    [5, false],
+    [12, true],
+  ] as const)('draws every price of %s months at its own height', async (count, dense) => {
+    const report = toReportData(await freidorfReport());
+    const history = report.sections.investment?.history;
+    if (!history) throw new Error('Missing Investment history');
+    history.months = Array.from({ length: count }, (_, index) => ({
+      period: `2026-${String(index + 1).padStart(2, '0')}-01`,
+      median_eur_m2: 1900 + index * 10,
+    }));
+
+    const html = investmentChapter(report)?.html ?? '';
+    const heights = [...html.matchAll(/<i style="height:([\d.]+)%"><\/i><span>/g)].map((match) =>
+      Number(match[1]),
+    );
+    expect(heights).toHaveLength(count);
+    expect(new Set(heights).size).toBe(count);
+    expect(heights).toEqual([...heights].sort((a, b) => a - b));
+    expect(heights.at(-1)).toBeLessThanOrEqual(64);
+    expect(html.includes('inv-x1 dense')).toBe(dense);
+  });
+
   it('uses the singular for an adjacent month in the PDF', async () => {
     const report = toReportData(await freidorfReport());
     const history = report.sections.investment?.history;
