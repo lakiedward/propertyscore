@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { toast } from 'sonner';
 import type { AwaitingInspection, MissedInspection, VisitDecision } from '@/features/inspections';
@@ -57,13 +57,14 @@ const done = () => new HttpResponse(null, { status: 204 });
 
 async function openMissed(visit: MissedInspection) {
   server.use(missedInspectionsResponse([visit]));
-  const { user } = await renderAppRoute('/admin/appointments?tab=missed', {
+  const { user, queryClient } = await renderAppRoute('/admin/appointments?tab=missed', {
     auth: signedInAs('admin'),
   });
   await user.click(
     await screen.findByRole('button', { name: labelled(copy.missed.resolveLabel, visit.number) }),
   );
-  return { user, sheet: await screen.findByRole('dialog') };
+  const reread = () => act(() => queryClient.invalidateQueries());
+  return { user, reread, sheet: await screen.findByRole('dialog') };
 }
 
 async function openAwaiting(visit: AwaitingInspection, decision: VisitDecision) {
@@ -72,13 +73,14 @@ async function openAwaiting(visit: AwaitingInspection, decision: VisitDecision) 
     visitDecisionsResponse([decision]),
     visitStateResponse('awaiting_reschedule'),
   );
-  const { user } = await renderAppRoute('/admin/appointments?tab=missed', {
+  const { user, queryClient } = await renderAppRoute('/admin/appointments?tab=missed', {
     auth: signedInAs('admin'),
   });
   await user.click(
     await screen.findByRole('button', { name: labelled(copy.awaiting.openLabel, visit.number) }),
   );
-  return { user, sheet: await screen.findByRole('dialog') };
+  const reread = () => act(() => queryClient.invalidateQueries());
+  return { user, reread, sheet: await screen.findByRole('dialog') };
 }
 
 function awaitingPair(overrides: Partial<AwaitingInspection> = {}) {
@@ -352,7 +354,9 @@ describe('visits waiting for the client', { timeout: 20_000 }, () => {
     const { visit, decision } = awaitingPair();
     const start = bucharestDaysFromToday(1, 9, 30).toISOString();
     server.use(slotsResponse([{ starts_at: start, working: 1, free: 1 }]));
-    const calls = recordCalls('reschedule_inspection', done);
+    const calls = recordCalls('reschedule_inspection', done, () => {
+      server.use(awaitingInspectionsResponse([]));
+    });
     const { user, sheet } = await openAwaiting(visit, decision);
     await user.click(await within(sheet).findByRole('button', { name: copy.awaiting.move }));
     await user.click(
@@ -366,6 +370,9 @@ describe('visits waiting for the client', { timeout: 20_000 }, () => {
     await waitFor(() => {
       expect(calls).toEqual([{ p_inspection_id: visit.id, p_starts_at: start, p_as_admin: true }]);
     });
+    expect(await within(sheet).findByText(copy.awaiting.movedUnassigned)).toBeInTheDocument();
+    expect(within(sheet).getByText(/09:30–11:30/u)).toBeInTheDocument();
+    expect(within(sheet).getByText(copy.phone.noInspector)).toBeInTheDocument();
   });
 
   it('cancels without a reason only after the deadline passed', async () => {
@@ -373,7 +380,9 @@ describe('visits waiting for the client', { timeout: 20_000 }, () => {
       informed_at: bucharestDaysFromToday(-5, 9).toISOString(),
       is_overdue: true,
     });
-    const calls = recordCalls('cancel_inspection', done);
+    const calls = recordCalls('cancel_inspection', done, () => {
+      server.use(awaitingInspectionsResponse([]));
+    });
     const { user, sheet } = await openAwaiting(visit, decision);
     await user.click(await within(sheet).findByRole('button', { name: copy.drawer.cancel }));
     const confirm = await screen.findByRole('alertdialog');
@@ -382,6 +391,172 @@ describe('visits waiting for the client', { timeout: 20_000 }, () => {
     await waitFor(() => {
       expect(calls).toEqual([{ p_inspection_id: visit.id }]);
     });
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith(ro.appointments.cancel.done);
+    });
+  });
+});
+
+describe('data that changes while the form is open', { timeout: 20_000 }, () => {
+  it('asks to choose again when a mark appears', async () => {
+    const calls = recordCalls('resolve_visit', done);
+    const visit = buildMissedInspection();
+    const { user, reread, sheet } = await openMissed(visit);
+    await user.click(within(sheet).getByRole('radio', { name: outcome.clientNoAccess }));
+    await user.type(within(sheet).getByLabelText(copy.decision.reason), 'Interfon defect.');
+    server.use(missedInspectionsResponse([buildMarkedInspection({ id: visit.id })]));
+    await reread();
+
+    expect(await within(sheet).findByText(copy.decision.dataChanged)).toBeInTheDocument();
+    expect(within(sheet).getByRole('radio', { name: outcome.clientNoAccess })).not.toBeChecked();
+    expect(within(sheet).getByLabelText(copy.decision.reason)).toHaveValue('Interfon defect.');
+    await user.click(within(sheet).getByRole('button', { name: copy.decision.submit }));
+    expect(within(sheet).getByText(copy.decision.missing)).toBeInTheDocument();
+    expect(calls).toHaveLength(0);
+  });
+
+  it('asks to choose again when a mark is removed', async () => {
+    const visit = buildMarkedInspection();
+    const { user, reread, sheet } = await openMissed(visit);
+    await user.click(within(sheet).getByRole('radio', { name: outcome.otherNoAccess }));
+    server.use(missedInspectionsResponse([buildMissedInspection({ id: visit.id })]));
+    await reread();
+
+    expect(await within(sheet).findByText(copy.decision.dataChanged)).toBeInTheDocument();
+    expect(within(sheet).getByRole('radio', { name: outcome.otherNoAccess })).not.toBeChecked();
+    expect(
+      within(sheet).queryByRole('button', { name: copy.dismiss.open }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps the text when the visit leaves the list', async () => {
+    const { user, reread, sheet } = await openMissed(buildMarkedInspection());
+    await user.type(within(sheet).getByLabelText(copy.decision.reason), 'Interfon defect.');
+    server.use(missedInspectionsResponse([]));
+    await reread();
+
+    expect(await within(sheet).findByText(copy.decision.gone)).toBeInTheDocument();
+    expect(within(sheet).getByLabelText(copy.decision.keptReason)).toHaveValue('Interfon defect.');
+    expect(
+      within(sheet).queryByRole('button', { name: copy.decision.submit }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not overwrite the correction of someone else', async () => {
+    const { visit, decision } = awaitingPair();
+    const calls = recordCalls('correct_visit_outcome', done);
+    const { user, reread, sheet } = await openAwaiting(visit, decision);
+    await user.click(await within(sheet).findByRole('button', { name: copy.decision.correct }));
+    await user.type(within(sheet).getByLabelText(copy.decision.correctReason), 'Al meu.');
+    server.use(
+      visitDecisionsResponse([
+        { ...decision, outcome: 'we_missed', is_counted: false, reason: 'Al colegului.' },
+      ]),
+    );
+    await reread();
+
+    expect(await within(sheet).findByText(copy.decision.dataChanged)).toBeInTheDocument();
+    expect(within(sheet).getByLabelText(copy.decision.correctReason)).toHaveValue('Al meu.');
+    await user.click(within(sheet).getByRole('button', { name: copy.decision.correctSubmit }));
+    expect(within(sheet).getByText(copy.decision.missing)).toBeInTheDocument();
+    expect(calls).toHaveLength(0);
+  });
+
+  it('says that someone else already decided, without sending', async () => {
+    const calls = recordCalls('resolve_visit', done);
+    const { user, sheet } = await openMissed(buildMissedInspection());
+    await user.click(within(sheet).getByRole('radio', { name: outcome.weMissed }));
+    server.use(visitDecisionsResponse([buildVisitDecision()]));
+    await user.click(within(sheet).getByRole('button', { name: copy.decision.submit }));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(copy.decision.decidedElsewhere);
+    });
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe('checking again after a lost answer', { timeout: 20_000 }, () => {
+  it('does not record the call twice', async () => {
+    const { visit, decision } = awaitingPair();
+    const calls = recordCalls(
+      'record_client_call',
+      () => HttpResponse.error(),
+      () => {
+        server.use(http.post(rpc('admin_visit_outcomes'), () => HttpResponse.error()));
+      },
+    );
+    const { user, sheet } = await openAwaiting(visit, decision);
+    await user.click(await within(sheet).findByRole('button', { name: copy.call.open }));
+    const confirm = await screen.findByRole('alertdialog');
+    expect(within(confirm).getByText(copy.call.textCounted)).toBeInTheDocument();
+    await user.click(within(confirm).getByRole('button', { name: copy.call.confirm }));
+    expect(await within(confirm).findByText(copy.settle.unknown)).toBeInTheDocument();
+
+    server.use(visitDecisionsResponse([{ ...decision, informed_at: new Date().toISOString() }]));
+    await user.click(within(confirm).getByRole('button', { name: copy.settle.checkAgain }));
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith(copy.call.done);
+    });
+    expect(calls).toHaveLength(1);
+  });
+
+  it('does not remove the mark twice', async () => {
+    const visit = buildMarkedInspection();
+    const calls = recordCalls(
+      'dismiss_no_access_report',
+      () => HttpResponse.error(),
+      () => {
+        server.use(http.post(rpc('admin_missed_inspections'), () => HttpResponse.error()));
+      },
+    );
+    const { user, sheet } = await openMissed(visit);
+    await user.click(within(sheet).getByRole('button', { name: copy.dismiss.open }));
+    const confirm = await screen.findByRole('alertdialog');
+    await user.click(within(confirm).getByRole('button', { name: copy.dismiss.confirm }));
+    expect(await within(confirm).findByText(copy.settle.unknown)).toBeInTheDocument();
+
+    server.use(missedInspectionsResponse([buildMissedInspection({ id: visit.id })]));
+    await user.click(within(confirm).getByRole('button', { name: copy.settle.checkAgain }));
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith(copy.dismiss.doneEnded);
+    });
+    expect(calls).toHaveLength(1);
+  });
+
+  it('recognises our own cancellation once it can read again', async () => {
+    const inspection = buildAdminInspection();
+    server.use(adminInspectionsResponse([inspection]));
+    const calls = recordCalls(
+      'resolve_visit',
+      () => HttpResponse.error(),
+      () => {
+        server.use(http.post(rpc('admin_visit_outcomes'), () => HttpResponse.error()));
+      },
+    );
+    const { user } = await renderAppRoute(
+      `/admin/appointments?date=${bucharestDay(new Date(inspection.starts_at))}&sheet=${inspection.id}`,
+      { auth: signedInAs('admin') },
+    );
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: copy.drawer.cancel }),
+    );
+    const confirm = await screen.findByRole('alertdialog');
+    await user.click(within(confirm).getByRole('radio', { name: copy.cancel.by.us }));
+    await user.click(within(confirm).getByRole('button', { name: copy.cancel.oursConfirm }));
+    expect(await within(confirm).findByText(copy.settle.unknown)).toBeInTheDocument();
+
+    server.use(
+      visitDecisionsResponse([
+        buildVisitDecision({ outcome: 'we_cannot_come', is_counted: false }),
+      ]),
+      visitStateResponse('awaiting_reschedule'),
+    );
+    await user.click(within(confirm).getByRole('button', { name: copy.settle.checkAgain }));
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith(copy.cancel.oursDone);
+    });
+    expect(calls).toHaveLength(1);
   });
 });
 

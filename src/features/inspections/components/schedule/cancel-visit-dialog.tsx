@@ -17,7 +17,7 @@ import {
 } from '../../api/inspections.queries';
 import { getVisitState } from '../../api/missed-visits.api';
 import { isVisitMarked } from '../../api/visit-decisions.api';
-import { useSaveDecision, type SettleProblem } from '../../api/visit-decisions.queries';
+import { useSaveDecision, type DecisionResult } from '../../api/visit-decisions.queries';
 import {
   cancelReasonSchema,
   optionalReasonSchema,
@@ -53,15 +53,17 @@ export function CancelVisitDialog({
   const [checkFailed, setCheckFailed] = useState(false);
   const [canceller, setCanceller] = useState<Canceller | null>(null);
   const [isCancellerMissing, setIsCancellerMissing] = useState(false);
-  const [decisionProblem, setDecisionProblem] = useState<(SettleProblem & { kind: string }) | null>(
-    null,
-  );
+  const [decisionProblem, setDecisionProblem] = useState<Exclude<
+    DecisionResult,
+    { kind: 'saved' | 'decided' | 'changed' }
+  > | null>(null);
   const cancel = useCancelInspectionAsAdmin();
   const decide = useSaveDecision();
   const invalidate = useInvalidateBookingChanges();
   const isStarted = inspection.status === 'in_progress' || startedMeanwhile;
   const isAwaiting = inspection.status === 'awaiting_reschedule';
   const asksCanceller = !isStarted && !isAwaiting;
+  const isUnknown = decisionProblem?.kind === 'unknown';
   const isOurs = asksCanceller && canceller === 'us';
   const work = useQuery({
     ...inspectionQueries.startedWork(inspection.id),
@@ -73,7 +75,7 @@ export function CancelVisitDialog({
   });
 
   const handleOpenChange = (open: boolean) => {
-    if (!open) {
+    if (!open && !isUnknown) {
       form.reset();
       cancel.reset();
       setCheckFailed(false);
@@ -97,7 +99,8 @@ export function CancelVisitDialog({
       accessReportedAt: null,
       corrected: null,
       choice: { outcome: 'we_cannot_come', reason, lateCallAt: null, lateAgreedStart: null },
-      before: null,
+      known: null,
+      before: decisionProblem?.kind === 'unknown' ? decisionProblem.before : null,
     });
     if (result.kind === 'saved') {
       toast.success(t('schedule.cancel.oursDone'));
@@ -110,68 +113,73 @@ export function CancelVisitDialog({
     }
   };
 
-  const handleSubmit = form.handleSubmit(async ({ reason }) => {
-    if (isChecking || cancel.isPending || decide.isPending) {
-      return;
-    }
-    if (asksCanceller && canceller === null) {
-      setIsCancellerMissing(true);
-      return;
-    }
-    setCheckFailed(false);
-    setDecisionProblem(null);
-    cancel.reset();
-    setIsChecking(true);
-    const checked = await Promise.all([
-      getVisitState(inspection.id),
-      asksCanceller ? isVisitMarked(inspection.id) : false,
-    ]).catch(() => null);
-    setIsChecking(false);
-    if (checked === null) {
-      setCheckFailed(true);
-      return;
-    }
-    const [{ status }, isMarked] = checked;
-    if (isAwaiting && status !== 'awaiting_reschedule') {
-      closeAsChanged();
-      return;
-    }
-    if (status === 'in_progress' && !isStarted) {
-      setStartedMeanwhile(true);
-      return;
-    }
-    if (status === 'cancelled' || status === 'completed' || status === 'book_ready') {
-      closeAsChanged();
-      return;
-    }
-    if (isMarked) {
-      toast.error(
-        errorMessage(new AppError('validation', 'visit_marked', { reason: 'visit_marked' })),
-      );
+  const handleSubmit = form.handleSubmit(
+    async ({ reason }) => {
+      if (isChecking || cancel.isPending || decide.isPending) {
+        return;
+      }
+      if (isUnknown) {
+        await decideForUs(reason);
+        return;
+      }
+      if (asksCanceller && canceller === null) {
+        setIsCancellerMissing(true);
+        return;
+      }
+      setCheckFailed(false);
+      setDecisionProblem(null);
+      cancel.reset();
+      setIsChecking(true);
+      const checked = await Promise.all([
+        getVisitState(inspection.id),
+        asksCanceller ? isVisitMarked(inspection.id) : false,
+      ]).catch(() => null);
+      setIsChecking(false);
+      if (checked === null) {
+        setCheckFailed(true);
+        return;
+      }
+      const [{ status }, isMarked] = checked;
+      if (isAwaiting && status !== 'awaiting_reschedule') {
+        closeAsChanged();
+        return;
+      }
+      if (status === 'in_progress' && !isStarted) {
+        setStartedMeanwhile(true);
+        return;
+      }
+      if (status === 'cancelled' || status === 'completed' || status === 'book_ready') {
+        closeAsChanged();
+        return;
+      }
+      if (isMarked) {
+        toast.error(
+          errorMessage(new AppError('validation', 'visit_marked', { reason: 'visit_marked' })),
+        );
+        setIsOpen(false);
+        void invalidate();
+        return;
+      }
+      if (isOurs) {
+        await decideForUs(reason);
+        return;
+      }
+      try {
+        await cancel.mutateAsync({ inspectionId: inspection.id, reason });
+      } catch (error) {
+        if (isVisitChanged(error)) {
+          closeAsChanged();
+        }
+        return;
+      }
+      toast.success(t('appointments.cancel.done'));
       setIsOpen(false);
-      void invalidate();
-      return;
-    }
-    if (isOurs) {
-      await decideForUs(reason);
-      return;
-    }
-    cancel.mutate(
-      { inspectionId: inspection.id, reason },
-      {
-        onSuccess: () => {
-          toast.success(t('appointments.cancel.done'));
-          setIsOpen(false);
-          onCancelled?.();
-        },
-        onError: (error) => {
-          if (isVisitChanged(error)) {
-            closeAsChanged();
-          }
-        },
-      },
-    );
-  });
+      onCancelled?.();
+    },
+    () => {
+      setIsCancellerMissing(asksCanceller && canceller === null);
+    },
+  );
 
   return (
     <ConfirmDialog
@@ -186,7 +194,32 @@ export function CancelVisitDialog({
             ? t('schedule.cancel.oursText')
             : t('schedule.cancel.text')
       }
-      confirmLabel={t(isOurs ? 'schedule.cancel.oursConfirm' : 'appointments.cancel.confirm')}
+      confirmLabel={t(
+        isUnknown
+          ? 'schedule.settle.checkAgain'
+          : isOurs
+            ? 'schedule.cancel.oursConfirm'
+            : 'appointments.cancel.confirm',
+      )}
+      footerNote={
+        decisionProblem !== null ? (
+          <SettleProblemAlert problem={decisionProblem} />
+        ) : checkFailed || (cancel.isError && !isVisitChanged(cancel.error)) ? (
+          <Alert tone="error">
+            <AlertDescription>
+              {checkFailed
+                ? t('schedule.cancel.checkFailed')
+                : isSaveUncertain(cancel.error)
+                  ? t('schedule.saveUncertain')
+                  : errorMessage(cancel.error)}
+            </AlertDescription>
+          </Alert>
+        ) : isCancellerMissing ? (
+          <Alert tone="error">
+            <AlertDescription>{t('schedule.cancel.whoMissing')}</AlertDescription>
+          </Alert>
+        ) : null
+      }
       pendingLabel={t('appointments.cancel.pending')}
       cancelLabel={t('schedule.cancel.back')}
       confirmIcon={CalendarXIcon}
@@ -225,6 +258,7 @@ export function CancelVisitDialog({
               label: t(`schedule.cancel.by.${value}`),
             }))}
             value={canceller}
+            isDisabled={isUnknown}
             error={isCancellerMissing ? t('schedule.decision.missing') : null}
             onChange={(value) => {
               setCanceller(value);
@@ -248,21 +282,11 @@ export function CancelVisitDialog({
               )}
               field={field}
               fieldState={fieldState}
+              isReadOnly={isUnknown}
+              hint={t('schedule.healthHint')}
             />
           )}
         />
-        {decisionProblem === null ? null : <SettleProblemAlert problem={decisionProblem} />}
-        {checkFailed || (cancel.isError && !isVisitChanged(cancel.error)) ? (
-          <Alert tone="error">
-            <AlertDescription>
-              {checkFailed
-                ? t('schedule.cancel.checkFailed')
-                : isSaveUncertain(cancel.error)
-                  ? t('schedule.saveUncertain')
-                  : errorMessage(cancel.error)}
-            </AlertDescription>
-          </Alert>
-        ) : null}
       </form>
     </ConfirmDialog>
   );

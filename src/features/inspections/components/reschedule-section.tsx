@@ -16,6 +16,7 @@ type RescheduleSectionProps = {
   inspectorName: string | null;
   asAdmin?: boolean;
   isAwaitingClient?: boolean;
+  onMoved?: (startsAt: string) => void;
   onDone: () => void;
 };
 
@@ -26,6 +27,7 @@ export function RescheduleSection({
   inspectorName,
   asAdmin = false,
   isAwaitingClient = false,
+  onMoved,
   onDone,
 }: RescheduleSectionProps) {
   const { t } = useTranslation('inspections');
@@ -36,6 +38,31 @@ export function RescheduleSection({
   const [isTaken, setIsTaken] = useState(false);
   const isTakenError =
     reschedule.error instanceof AppError && reschedule.error.reason === 'slot_taken';
+
+  const handleConfirm = async () => {
+    if (!startsAt) {
+      return;
+    }
+    try {
+      await reschedule.mutateAsync({ inspectionId, startsAt, asAdmin, isAwaitingClient });
+    } catch (error) {
+      if (error instanceof AppError && error.reason === 'slot_taken') {
+        setStartsAt(null);
+        setIsTaken(true);
+      }
+      if (isAwaitingClient && isVisitChanged(error)) {
+        toast.error(t('schedule.visitChanged'));
+        void invalidate();
+        onDone();
+      }
+      return;
+    }
+    toast.success(
+      t(isAwaitingClient ? 'schedule.awaiting.movedUnassigned' : 'appointments.reschedule.done'),
+    );
+    onMoved?.(startsAt);
+    onDone();
+  };
 
   return (
     <>
@@ -71,29 +98,7 @@ export function RescheduleSection({
           disabled={!startsAt}
           loading={reschedule.isPending}
           onClick={() => {
-            if (!startsAt) {
-              return;
-            }
-            reschedule.mutate(
-              { inspectionId, startsAt, asAdmin, isAwaitingClient },
-              {
-                onSuccess: () => {
-                  toast.success(t('appointments.reschedule.done'));
-                  onDone();
-                },
-                onError: (error) => {
-                  if (error instanceof AppError && error.reason === 'slot_taken') {
-                    setStartsAt(null);
-                    setIsTaken(true);
-                  }
-                  if (isAwaitingClient && isVisitChanged(error)) {
-                    toast.error(t('schedule.visitChanged'));
-                    void invalidate();
-                    onDone();
-                  }
-                },
-              },
-            );
+            void handleConfirm();
           }}
         >
           {reschedule.isPending

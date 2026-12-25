@@ -32,7 +32,8 @@ export type DecisionWarning =
   | 'toldBefore'
   | 'toldAfter'
   | 'toldByOther'
-  | 'entryRefused';
+  | 'entryRefused'
+  | 'wrongContact';
 
 export type DecisionSubject = {
   startsAt: string;
@@ -97,6 +98,21 @@ export function isSameDecision(a: VisitDecision, b: VisitDecision) {
       lateCallAt: b.late_call_at,
       lateAgreedStart: b.late_agreed_start,
     })
+  );
+}
+
+export function decisionVersion({ startsAt, mark }: DecisionSubject, corrected?: VisitDecision) {
+  return JSON.stringify(
+    corrected
+      ? [
+          corrected.id,
+          corrected.outcome,
+          corrected.is_counted,
+          corrected.reason,
+          corrected.late_call_at,
+          corrected.late_agreed_start,
+        ]
+      : [startsAt, mark?.access_reported_at ?? null],
   );
 }
 
@@ -169,6 +185,9 @@ export function decisionWarnings(
   const obstacle = whyNotCounted(subject, agreedStart);
   if (obstacle) {
     warnings.push(obstacle);
+  }
+  if (mark?.access_reason === 'wrong_address' || mark?.access_reason === 'wrong_phone') {
+    warnings.push('wrongContact');
   }
   if (mark?.access_reason === 'entry_refused') {
     warnings.push('entryRefused');

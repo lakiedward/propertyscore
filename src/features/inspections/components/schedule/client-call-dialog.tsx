@@ -11,16 +11,27 @@ type ClientCallDialogProps = {
   inspectionId: string;
   decisionId: string;
   isAwaiting: boolean;
+  isCounted: boolean;
 };
 
-export function ClientCallDialog({ inspectionId, decisionId, isAwaiting }: ClientCallDialogProps) {
+export function ClientCallDialog({
+  inspectionId,
+  decisionId,
+  isAwaiting,
+  isCounted,
+}: ClientCallDialogProps) {
   const { t } = useTranslation('inspections');
   const [isOpen, setIsOpen] = useState(false);
   const [problem, setProblem] = useState<SettleProblem | null>(null);
   const record = useRecordClientCall();
+  const isUnknown = problem?.kind === 'unknown';
 
   const handleConfirm = async () => {
-    const result = await record.mutateAsync({ inspectionId, decisionId });
+    const result = await record.mutateAsync({
+      inspectionId,
+      decisionId,
+      isCheck: isUnknown,
+    });
     if (result.kind === 'saved') {
       setIsOpen(false);
       toast.success(t('schedule.call.done'));
@@ -34,11 +45,20 @@ export function ClientCallDialog({ inspectionId, decisionId, isAwaiting }: Clien
       isOpen={isOpen}
       onOpenChange={(open) => {
         setIsOpen(open);
-        setProblem(null);
+        if (!isUnknown) {
+          setProblem(null);
+        }
       }}
       title={t('schedule.call.title')}
-      description={t(isAwaiting ? 'schedule.call.textAwaiting' : 'schedule.call.text')}
-      confirmLabel={t('schedule.call.confirm')}
+      description={t(
+        !isAwaiting
+          ? 'schedule.call.text'
+          : isCounted
+            ? 'schedule.call.textCounted'
+            : 'schedule.call.textAwaiting',
+      )}
+      confirmLabel={t(isUnknown ? 'schedule.settle.checkAgain' : 'schedule.call.confirm')}
+      footerNote={problem === null ? null : <SettleProblemAlert problem={problem} />}
       isPending={record.isPending}
       onConfirm={() => void handleConfirm()}
       trigger={
@@ -47,8 +67,6 @@ export function ClientCallDialog({ inspectionId, decisionId, isAwaiting }: Clien
           {t('schedule.call.open')}
         </Button>
       }
-    >
-      {problem === null ? null : <SettleProblemAlert problem={problem} />}
-    </ConfirmDialog>
+    />
   );
 }

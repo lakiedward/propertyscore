@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/feedback/confirm-dialog';
 import { Button } from '@/components/ui/button';
-import { Field, FieldLabel } from '@/components/ui/field';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { useDismissMark, type SettleProblem } from '../../api/visit-decisions.queries';
 import { CANCEL_REASON_MAX } from '../../booking.schemas';
@@ -23,16 +23,24 @@ export function DismissMarkDialog({ visit, isEnded, isDisabled, onDone }: Dismis
   const [isOpen, setIsOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [problem, setProblem] = useState<SettleProblem | null>(null);
+  const [target, setTarget] = useState(visit);
   const dismiss = useDismissMark();
+  const isUnknown = problem?.kind === 'unknown';
 
   const handleConfirm = async () => {
-    const result = await dismiss.mutateAsync({ visit, reason: reason.trim() });
+    const result = await dismiss.mutateAsync({
+      visit: target,
+      reason: reason.trim(),
+      isCheck: isUnknown,
+    });
     if (result.kind === 'saved') {
       setIsOpen(false);
+      setProblem(null);
       toast.success(t(isEnded ? 'schedule.dismiss.doneEnded' : 'schedule.dismiss.doneRunning'));
       onDone();
     } else if (result.kind === 'changed') {
       setIsOpen(false);
+      setProblem(null);
       toast.error(t('schedule.settle.changed'));
     } else {
       setProblem(result);
@@ -44,11 +52,15 @@ export function DismissMarkDialog({ visit, isEnded, isDisabled, onDone }: Dismis
       isOpen={isOpen}
       onOpenChange={(open) => {
         setIsOpen(open);
-        setProblem(null);
+        if (!isUnknown) {
+          setTarget(visit);
+          setProblem(null);
+        }
       }}
       title={t('schedule.dismiss.title')}
       description={t(isEnded ? 'schedule.dismiss.textEnded' : 'schedule.dismiss.textRunning')}
-      confirmLabel={t('schedule.dismiss.confirm')}
+      confirmLabel={t(isUnknown ? 'schedule.settle.checkAgain' : 'schedule.dismiss.confirm')}
+      footerNote={problem === null ? null : <SettleProblemAlert problem={problem} />}
       isPending={dismiss.isPending}
       onConfirm={() => void handleConfirm()}
       trigger={
@@ -70,13 +82,13 @@ export function DismissMarkDialog({ visit, isEnded, isDisabled, onDone }: Dismis
             id={reasonId}
             value={reason}
             maxLength={CANCEL_REASON_MAX}
-            readOnly={dismiss.isPending}
+            readOnly={dismiss.isPending || isUnknown}
             onChange={(event) => {
               setReason(event.target.value);
             }}
           />
+          <FieldDescription className="text-caption">{t('schedule.healthHint')}</FieldDescription>
         </Field>
-        {problem === null ? null : <SettleProblemAlert problem={problem} />}
       </div>
     </ConfirmDialog>
   );

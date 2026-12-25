@@ -15,12 +15,16 @@ type VisitReasonFieldProps<Values extends FieldValues, Name extends Path<Values>
   label: string;
   field: ControllerRenderProps<Values, Name>;
   fieldState: ControllerFieldState;
+  isReadOnly?: boolean;
+  hint?: string;
 };
 
 export function VisitReasonField<Values extends FieldValues, Name extends Path<Values>>({
   label,
   field,
   fieldState,
+  isReadOnly = false,
+  hint,
 }: VisitReasonFieldProps<Values, Name>) {
   const { t } = useTranslation('inspections');
   const validationMessage = useValidationMessage();
@@ -35,12 +39,14 @@ export function VisitReasonField<Values extends FieldValues, Name extends Path<V
         {...field}
         id={id}
         maxLength={CANCEL_REASON_MAX}
+        readOnly={isReadOnly}
         aria-invalid={fieldState.invalid}
         aria-describedby={countId}
       />
       <span id={countId} className="text-caption text-muted-foreground tabular-nums">
         {t('schedule.reasonCount', { count, max: CANCEL_REASON_MAX })}
       </span>
+      {hint ? <span className="text-caption text-muted-foreground">{hint}</span> : null}
       <FieldError>{validationMessage(fieldState.error?.message)}</FieldError>
     </Field>
   );

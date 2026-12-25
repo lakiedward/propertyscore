@@ -27,13 +27,14 @@ export type DecisionResult =
   | { kind: 'saved'; decision: VisitDecision | null }
   | { kind: 'decided'; decision: VisitDecision };
 
-export type SettleResult = SettleProblem | { kind: 'saved' };
+type SettleResult = SettleProblem | { kind: 'saved' };
 
 type DecisionInput = {
   inspectionId: string;
   accessReportedAt: string | null;
   corrected: VisitDecision | null;
   choice: DecisionChoice;
+  known: readonly VisitDecision[] | null;
   before: readonly VisitDecision[] | null;
 };
 
@@ -114,13 +115,19 @@ async function findCorrection(
 }
 
 async function saveDecision(input: DecisionInput): Promise<DecisionResult> {
-  const { inspectionId, accessReportedAt, corrected, choice } = input;
+  const { inspectionId, accessReportedAt, corrected, choice, known } = input;
   const before = input.before ?? (await listVisitDecisions(inspectionId).catch(orNull));
   if (before === null) {
     return { kind: 'notSent' };
   }
   const isCheck = input.before !== null;
   if (corrected === null) {
+    const newer = isCheck
+      ? undefined
+      : before.find((decision) => known?.every((item) => item.id !== decision.id));
+    if (newer) {
+      return { kind: 'decided', decision: newer };
+    }
     return findNewDecision(
       input,
       before,
@@ -143,34 +150,51 @@ async function saveDecision(input: DecisionInput): Promise<DecisionResult> {
 }
 
 async function settle(
-  send: () => Promise<void>,
-  isSaved: () => Promise<boolean>,
+  send: (() => Promise<void>) | null,
+  readOutcome: () => Promise<'saved' | 'changed' | 'notSaved'>,
 ): Promise<SettleResult> {
-  const sent = await attempt(send);
-  if (sent.isSent) {
+  const sent = send && (await attempt(send));
+  if (sent?.isSent) {
     return { kind: 'saved' };
   }
-  const isDone = await isSaved().catch(orNull);
-  if (isDone) {
-    return { kind: 'saved' };
+  const outcome = await readOutcome().catch(orNull);
+  if (outcome === 'saved' || outcome === 'changed') {
+    return { kind: outcome };
   }
-  if (!isSaveUncertain(sent.error)) {
-    return { kind: 'rejected', error: sent.error };
+  const refusal = refusalOf(sent);
+  if (refusal) {
+    return { kind: 'rejected', error: refusal.error };
   }
-  return { kind: isDone === null ? 'unknown' : 'notSaved' };
+  return { kind: outcome ?? 'unknown' };
 }
+
+type MarkedVisit = Pick<MissedInspection, 'id' | 'access_reported_at'>;
 
 function markOf(visits: readonly MissedInspection[], inspectionId: string) {
   return visits.find((visit) => visit.id === inspectionId)?.access_reported_at ?? null;
 }
 
+async function readDismissal({ id, access_reported_at }: MarkedVisit) {
+  const mark = markOf(await listMissedInspections(), id);
+  if (mark !== null) {
+    return mark === access_reported_at ? 'notSaved' : 'changed';
+  }
+  const { status } = await getVisitState(id);
+  return status === 'scheduled' || status === 'inspector_assigned' ? 'saved' : 'changed';
+}
+
 async function dismissMark({
   visit,
   reason,
+  isCheck,
 }: {
-  visit: MissedInspection;
+  visit: MarkedVisit;
   reason: string;
+  isCheck: boolean;
 }): Promise<SettleResult> {
+  if (isCheck) {
+    return settle(null, () => readDismissal(visit));
+  }
   const visits = await listMissedInspections().catch(orNull);
   if (visits === null) {
     return { kind: 'notSent' };
@@ -180,24 +204,25 @@ async function dismissMark({
   }
   return settle(
     () => dismissNoAccessReport(visit.id, reason),
-    async () => markOf(await listMissedInspections(), visit.id) !== visit.access_reported_at,
+    () => readDismissal(visit),
   );
 }
 
 function saveClientCall({
   inspectionId,
   decisionId,
+  isCheck,
 }: {
   inspectionId: string;
   decisionId: string;
+  isCheck: boolean;
 }): Promise<SettleResult> {
-  return settle(
-    () => recordClientCall(decisionId),
-    async () => {
-      const decisions = await listVisitDecisions(inspectionId);
-      return decisions.some((item) => item.id === decisionId && item.informed_at !== null);
-    },
-  );
+  return settle(isCheck ? null : () => recordClientCall(decisionId), async () => {
+    const decisions = await listVisitDecisions(inspectionId);
+    return decisions.some((item) => item.id === decisionId && item.informed_at !== null)
+      ? 'saved'
+      : 'notSaved';
+  });
 }
 
 export function useIsSettlingVisit() {

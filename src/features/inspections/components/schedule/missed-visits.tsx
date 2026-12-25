@@ -35,7 +35,8 @@ import { VisitMarkFacts } from './visit-mark-facts';
 const CLOCK_TICK_MS = 30_000;
 
 type OpenedVisit =
-  { kind: 'missed'; visit: MissedInspection } | { kind: 'decided'; visit: ListedVisit };
+  | { kind: 'missed'; visit: MissedInspection }
+  | { kind: 'decided'; visit: ListedVisit; isMoved?: boolean };
 
 type ListedVisit = Pick<
   MissedInspection,
@@ -58,13 +59,17 @@ export function MissedVisits() {
   const shownAwaiting = waiting.find((visit) => visit.id === search.sheet);
   const shownMissed = visits.find((visit) => visit.id === search.sheet);
   const kept = opened?.visit.id === search.sheet ? opened : null;
-  const selected: OpenedVisit | null = shownAwaiting
-    ? { kind: 'decided', visit: shownAwaiting }
-    : kept?.kind === 'decided'
-      ? kept
-      : shownMissed
-        ? { kind: 'missed', visit: shownMissed }
-        : kept;
+  const selected: OpenedVisit | null =
+    kept?.kind === 'missed'
+      ? { kind: 'missed', visit: shownMissed ?? kept.visit }
+      : kept?.isMoved
+        ? kept
+        : shownAwaiting
+          ? { kind: 'decided', visit: shownAwaiting }
+          : (kept ?? (shownMissed ? { kind: 'missed', visit: shownMissed } : null));
+  if (selected && opened?.visit !== selected.visit) {
+    setOpened(selected);
+  }
   const isEmpty = visits.length === 0 && waiting.length === 0;
   const areBothRead = missed.data !== undefined && awaiting.data !== undefined;
 
@@ -164,16 +169,34 @@ export function MissedVisits() {
           className="data-[side=right]:sm:w-full data-[side=right]:sm:max-w-160"
         >
           <VisitFacts visit={selected.visit} />
+          {selected.kind === 'decided' && selected.isMoved ? (
+            <Alert tone="success">
+              <AlertDescription>{t('schedule.awaiting.movedUnassigned')}</AlertDescription>
+            </Alert>
+          ) : null}
           {selected.kind === 'decided' ? (
             <VisitDecisions
               inspectionId={selected.visit.id}
               client={{ name: selected.visit.client_name, phone: selected.visit.client_phone }}
               onLeft={close}
+              onMoved={(startsAt) => {
+                setOpened({
+                  kind: 'decided',
+                  visit: {
+                    ...selected.visit,
+                    starts_at: startsAt,
+                    inspector_name: null,
+                    former_inspector_name: null,
+                  },
+                  isMoved: true,
+                });
+              }}
             />
           ) : (
             <MissedVisitDecision
               key={selected.visit.id}
               visit={selected.visit}
+              isGone={missed.data !== undefined && !shownMissed}
               onDecided={() => {
                 setOpened({ kind: 'decided', visit: selected.visit });
               }}
@@ -220,20 +243,22 @@ function AwaitingList({ visits, onOpen }: AwaitingListProps) {
 
 type MissedVisitDecisionProps = {
   visit: MissedInspection;
+  isGone: boolean;
   onDecided: () => void;
   onClose: () => void;
 };
 
-function MissedVisitDecision({ visit, onDecided, onClose }: MissedVisitDecisionProps) {
+function MissedVisitDecision({ visit, isGone, onDecided, onClose }: MissedVisitDecisionProps) {
   const { t } = useTranslation('inspections');
   const isSettling = useIsSettlingVisit();
+  const isOver = isGone && !isSettling;
   const isMarked = visit.access_reported_at !== null;
   const isEnded = new Date(visit.ends_at) <= useNow(CLOCK_TICK_MS);
 
   return (
     <>
-      <VisitMarkFacts mark={visit} />
-      {isMarked ? (
+      {isOver ? null : <VisitMarkFacts mark={visit} />}
+      {isMarked && !isOver ? (
         <DismissMarkDialog
           visit={visit}
           isEnded={isEnded}
@@ -247,6 +272,7 @@ function MissedVisitDecision({ visit, onDecided, onClose }: MissedVisitDecisionP
       ) : null}
       <VisitDecisionForm
         inspectionId={visit.id}
+        isGone={isGone}
         subject={{
           startsAt: visit.starts_at,
           mark: visit,
@@ -266,6 +292,14 @@ function MissedVisitDecision({ visit, onDecided, onClose }: MissedVisitDecisionP
         }}
         onBack={onClose}
       />
+      {isOver ? (
+        <VisitDecisions
+          inspectionId={visit.id}
+          client={{ name: visit.client_name, phone: visit.client_phone }}
+          isHiddenWhenEmpty
+          onLeft={onClose}
+        />
+      ) : null}
     </>
   );
 }

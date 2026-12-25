@@ -25,6 +25,7 @@ type VisitDecisionsProps = {
   client: { name: string | null; phone: string | null };
   isHiddenWhenEmpty?: boolean;
   onLeft?: () => void;
+  onMoved?: (startsAt: string) => void;
 };
 
 export function VisitDecisions({
@@ -32,12 +33,15 @@ export function VisitDecisions({
   client,
   isHiddenWhenEmpty = false,
   onLeft,
+  onMoved,
 }: VisitDecisionsProps) {
   const { t } = useTranslation('inspections');
   const { t: tCommon } = useTranslation('common');
   const decisions = useQuery(inspectionQueries.decisions(inspectionId));
   const awaiting = useQuery(inspectionQueries.awaiting());
-  const [view, setView] = useState<{ kind: 'move' } | { kind: 'correct'; id: string } | null>(null);
+  const [view, setView] = useState<
+    { kind: 'move'; visit: AwaitingInspection } | { kind: 'correct'; id: string } | null
+  >(null);
   const standing = awaiting.data?.find((visit) => visit.id === inspectionId);
   const corrected =
     view?.kind === 'correct' ? decisions.data?.find(({ id }) => id === view.id) : undefined;
@@ -45,15 +49,16 @@ export function VisitDecisions({
     setView(null);
   };
 
-  if (view?.kind === 'move' && standing) {
+  if (view?.kind === 'move') {
     return (
       <RescheduleSection
         inspectionId={inspectionId}
-        cityId={standing.city_id}
-        cityName={standing.city_name}
+        cityId={view.visit.city_id}
+        cityName={view.visit.city_name}
         inspectorName={null}
         asAdmin
         isAwaitingClient
+        onMoved={onMoved}
         onDone={closeView}
       />
     );
@@ -135,7 +140,7 @@ export function VisitDecisions({
             size="md"
             className="touch-target max-sm:h-control"
             onClick={() => {
-              setView({ kind: 'move' });
+              setView({ kind: 'move', visit: standing });
             }}
           >
             <CalendarClockIcon aria-hidden />
@@ -218,6 +223,7 @@ function DecisionCard({ inspectionId, decision, standing, client, onCorrect }: D
             inspectionId={inspectionId}
             decisionId={decision.id}
             isAwaiting={standing !== undefined}
+            isCounted={decision.is_counted}
           />
         ) : null}
         <Button

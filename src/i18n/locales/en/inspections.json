@@ -524,7 +524,7 @@
       "files_other": "{{count}} photos and clips",
       "lostWorkUnknown": "We could not count the answers and photos already taken. If you cancel, they can no longer be used.",
       "lostWorkLoading": "Counting the answers and photos already taken…",
-      "checkFailed": "We could not check whether the inspection has started. Nothing was cancelled. Try again.",
+      "checkFailed": "We could not check the visit. Nothing was cancelled. Try again.",
       "nothingLost": "The inspection has no answers and no photos yet.",
       "who": "Who is cancelling?",
       "by": {
@@ -532,9 +532,10 @@
         "us": "We cannot come"
       },
       "reasonOptional": "Reason (optional)",
-      "oursText": "The visit leaves the calendar and the client chooses another day. They only see the message when they open their account, so call them.",
+      "oursText": "The visit leaves the calendar and the client chooses another day or cancels. They only see the message when they open their account, so call them.",
       "oursConfirm": "We cannot come",
-      "oursDone": "Saved. Call the client so they can choose another day."
+      "oursDone": "Saved. Call the client so they can choose another day or cancel.",
+      "whoMissing": "Choose who is cancelling."
     },
     "availability": {
       "description": "The hours when <name>{{name}}</name> can take new bookings, every week.",
@@ -660,7 +661,7 @@
       "rows": {
         "reason": "What happened",
         "arrived": "Arrival time",
-        "recorded": "Arrival on server",
+        "recorded": "Recorded arrival",
         "calls": "Calls",
         "sent": "Sent",
         "note": "Their note"
@@ -691,8 +692,8 @@
       "decidedElsewhere": "This visit has already been decided. See the saved decision.",
       "readError": "We could not load the decision.",
       "listLabel": "Decisions on the visit",
-      "counted": "Counts",
-      "notCounted": "Does not count",
+      "counted": "Counts against the client",
+      "notCounted": "Does not count against the client",
       "visitWas": "The visit was {{date}}",
       "decidedBy": "Decided {{date}} · {{name}}",
       "decidedOn": "Decided {{date}}",
@@ -720,16 +721,20 @@
         "late": "The inspector arrived more than 15 minutes after the visit time, so it does not count against the client unless the client accepted the delay.",
         "lateBeyond": "The inspector arrived more than 15 minutes after the new time too, so it does not count against the client.",
         "toldBefore": "The client told us before the visit time. That is a cancellation, not a visit without access.",
-        "toldAfter": "The client told us after the visit time. Check with them by phone first.",
+        "toldAfter": "The mark was sent after the visit time. Ask the client when they told us. If it was before the visit time, it is a cancellation and does not count against them.",
         "toldByOther": "Someone else said it, not the client. Check with the client first.",
-        "entryRefused": "If someone other than the client refused, check with the client first."
+        "entryRefused": "If someone other than the client refused, check with the client first.",
+        "wrongContact": "Check whether the mistake is ours. If so, choose “No access, not down to the client”."
       },
       "confirm": {
         "declinedTitle": "The client no longer wants the inspection?",
-        "declinedText": "The visit will be cancelled for good. The client can no longer choose another day for it.",
+        "declinedText": "Continue only if the client confirmed this to you. The visit will be cancelled for good. The client can no longer choose another day for it.",
         "secondTitle": "Cancel the visit for good?",
         "secondText": "If this is the second visit without access that counts, the visit is cancelled and the client can no longer choose another day for it."
-      }
+      },
+      "dataChanged": "The visit details changed while this was open. Check them and choose again.",
+      "gone": "This visit no longer needs a decision here: it was decided, moved, started or cancelled, or the mark was removed. Nothing you chose was saved. Look for it under “Calendar”, “Waiting for the client” or “Cancelled”.",
+      "keptReason": "Your text, not saved"
     },
     "dismiss": {
       "open": "Wrong mark",
@@ -743,10 +748,11 @@
     "call": {
       "open": "I called them",
       "title": "Did you speak to the client?",
-      "textAwaiting": "Confirm only if you told them the decision. Their time to choose another day starts now.",
+      "textAwaiting": "Confirm only if you told them that they can choose another day or cancel, and that we will cancel the visit if they do not choose within 3 working days. The deadline runs once you confirm.",
       "text": "Confirm only if you told them the decision.",
       "confirm": "Yes, we spoke",
-      "done": "Noted that you spoke to the client."
+      "done": "Noted that you spoke to the client.",
+      "textCounted": "Confirm only if you told them that: they can choose another day or cancel; if they do not choose within 3 working days, we will cancel the visit; if we have no access next time either, we may refuse new bookings for 3 months. The deadline runs once you confirm."
     },
     "awaiting": {
       "title": "Waiting for the client",
@@ -765,7 +771,9 @@
       "callClient": "Call the client: they do not know about the decision yet.",
       "informed": "Informed {{date}}",
       "informedByPhone": "Informed by phone {{date}}",
-      "openedNotice": "Opened the message {{date}}"
-    }
+      "openedNotice": "Opened the message {{date}}",
+      "movedUnassigned": "The visit was moved. It has no inspector: assign one from “Calendar”."
+    },
+    "healthHint": "No health information. For an emergency, write only “reason accepted”."
   }
 }

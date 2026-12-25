@@ -27,7 +27,9 @@ type ConfirmDialogProps = ConfirmDialogAction & {
   tone?: 'default' | 'destructive';
   confirmIcon?: LucideIcon;
   isPending?: boolean;
+  isConfirmDisabled?: boolean;
   trigger?: ReactNode;
+  footerNote?: ReactNode;
   children?: ReactNode;
 };
 
@@ -42,7 +44,9 @@ export function ConfirmDialog({
   tone = 'default',
   confirmIcon: ConfirmIcon,
   isPending = false,
+  isConfirmDisabled = false,
   trigger,
+  footerNote,
   children,
   onConfirm,
   formId,
@@ -71,7 +75,7 @@ export function ConfirmDialog({
           <XIcon aria-hidden />
         </AlertDialogCancel>
         <AlertDialogHeader className="max-sm:shrink-0 sm:pr-10">
-          <AlertDialogTitle className="max-sm:px-6">{title}</AlertDialogTitle>
+          <AlertDialogTitle className="max-sm:px-10">{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         {children ? (
@@ -79,6 +83,7 @@ export function ConfirmDialog({
             {children}
           </div>
         ) : null}
+        {footerNote ? <div className="max-sm:shrink-0">{footerNote}</div> : null}
         <AlertDialogFooter className="max-sm:shrink-0">
           <AlertDialogCancel type="button" disabled={isPending}>
             {cancelLabel ?? t('actions.cancel')}
@@ -87,8 +92,9 @@ export function ConfirmDialog({
             type={formId ? 'submit' : 'button'}
             form={formId}
             variant={tone === 'destructive' ? 'destructive' : 'default'}
-            disabled={isPending}
+            disabled={isPending || isConfirmDisabled}
             aria-busy={isPending}
+            className="max-sm:h-auto max-sm:min-h-control max-sm:py-2 max-sm:whitespace-normal"
             onClick={onConfirm}
           >
             {ConfirmIcon ? <ConfirmIcon aria-hidden /> : null}

@@ -163,7 +163,7 @@
       "missed_code_invalid": "Choose a reason from the list.",
       "signature_not_removed": "The uploaded signature was not deleted. Try again.",
       "media_path_taken": "The file already belongs to another question. Upload it again.",
-      "visit_marked": "The inspector marked the visit as no access. First decide what happened."
+      "visit_marked": "The inspector marked the visit. First decide what happened."
     }
   },
   "validation": {

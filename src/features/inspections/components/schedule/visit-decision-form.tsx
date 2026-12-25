@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@/components/feedback/confirm-dialog';
@@ -9,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useNow } from '@/hooks/use-now';
 import { isAppError } from '@/lib/errors';
+import { inspectionQueries } from '../../api/inspections.queries';
 import { useSaveDecision, type DecisionResult } from '../../api/visit-decisions.queries';
 import { CANCEL_REASON_MAX } from '../../booking.schemas';
 import type { DecisionChoice, VisitDecision, VisitOutcome } from '../../inspection.types';
@@ -17,6 +19,7 @@ import {
   areLateTermsValid,
   correctionOptions,
   decisionOptions,
+  decisionVersion,
   decisionWarnings,
   isLateArrival,
   visitTimeAt,
@@ -33,11 +36,18 @@ type VisitDecisionFormProps = {
   subject: DecisionSubject;
   corrected?: VisitDecision;
   isAwaiting?: boolean;
+  isGone?: boolean;
   onSaved: (decision: VisitDecision | null) => void;
   onDecidedElsewhere: (decision: VisitDecision) => void;
   onChanged: () => void;
   onBack: () => void;
 };
+
+const CHOICE_FIELD = 'input[type="radio"]';
+
+const TIME_FIELD = 'input[type="time"]';
+
+const NO_LATE_TERMS: LateTerms = { isAccepted: false, call: '', start: '' };
 
 type LateTerms = { isAccepted: boolean; call: string; start: string };
 
@@ -48,14 +58,15 @@ function lateTermsOf(decision: VisitDecision | undefined): LateTerms {
         call: visitTimeText(decision.late_call_at),
         start: visitTimeText(decision.late_agreed_start),
       }
-    : { isAccepted: false, call: '', start: '' };
+    : NO_LATE_TERMS;
 }
 
 export function VisitDecisionForm({
   inspectionId,
-  subject,
-  corrected,
+  subject: latestSubject,
+  corrected: latestCorrected,
   isAwaiting = false,
+  isGone = false,
   onSaved,
   onDecidedElsewhere,
   onChanged,
@@ -67,12 +78,41 @@ export function VisitDecisionForm({
   const reasonHintId = useId();
   const now = useNow(CLOCK_TICK_MS);
   const save = useSaveDecision();
-  const [outcome, setOutcome] = useState<VisitOutcome | null>(corrected?.outcome ?? null);
+  const [outcome, setOutcome] = useState<VisitOutcome | null>(latestCorrected?.outcome ?? null);
   const [reason, setReason] = useState('');
-  const [late, setLate] = useState(() => lateTermsOf(corrected));
+  const [late, setLate] = useState(() => lateTermsOf(latestCorrected));
   const [showsErrors, setShowsErrors] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
   const [result, setResult] = useState<DecisionResult | null>(null);
+
+  const decisions = useQuery({
+    ...inspectionQueries.decisions(inspectionId),
+    enabled: latestCorrected === undefined,
+  });
+  const [known, setKnown] = useState<readonly VisitDecision[] | null>(null);
+  const latest = {
+    subject: latestSubject,
+    corrected: latestCorrected,
+    version: decisionVersion(latestSubject, latestCorrected),
+  };
+  const [read, setRead] = useState(latest);
+  const [hasChanged, setHasChanged] = useState(false);
+  const isUnknown = result?.kind === 'unknown';
+  const isLocked = save.isPending || isUnknown;
+  const { subject, corrected } = isLocked ? read : latest;
+
+  if (known === null && decisions.isFetchedAfterMount && decisions.data) {
+    setKnown(decisions.data);
+  }
+  if (!isLocked && read.version !== latest.version) {
+    setRead(latest);
+    setHasChanged(true);
+    setOutcome(null);
+    setLate(NO_LATE_TERMS);
+    setShowsErrors(false);
+    setIsConfirming(false);
+    setResult(null);
+  }
 
   const { startsAt, mark } = subject;
   const isMarked = mark !== null && mark.access_reported_at !== null;
@@ -100,8 +140,6 @@ export function VisitDecisionForm({
   const isFinal =
     warnings.includes('final') || warnings.includes('finalIfCounted') || isSecondPossible;
   const isReasonMissing = corrected !== undefined && reason.trim() === '';
-  const isUnknown = result?.kind === 'unknown';
-  const isLocked = save.isPending || isUnknown;
 
   const send = async () => {
     if (chosen === null || save.isPending) {
@@ -118,6 +156,7 @@ export function VisitDecisionForm({
       accessReportedAt: mark?.access_reported_at ?? null,
       corrected: corrected ?? null,
       choice,
+      known,
       before: result?.kind === 'unknown' ? result.before : null,
     });
     setIsConfirming(false);
@@ -146,6 +185,24 @@ export function VisitDecisionForm({
     }
   };
 
+  if (isGone && !isLocked) {
+    return (
+      <div className="flex flex-col gap-4">
+        <Alert tone="warning">
+          <AlertDescription className="text-foreground">
+            {t('schedule.decision.gone')}
+          </AlertDescription>
+        </Alert>
+        {reason === '' ? null : (
+          <Field>
+            <FieldLabel htmlFor={reasonId}>{t('schedule.decision.keptReason')}</FieldLabel>
+            <Textarea id={reasonId} value={reason} readOnly />
+          </Field>
+        )}
+      </div>
+    );
+  }
+
   return (
     <form
       aria-labelledby={titleId}
@@ -159,6 +216,11 @@ export function VisitDecisionForm({
         }
         setShowsErrors(true);
         if (chosen === null || isReasonMissing || !areTermsValid) {
+          event.currentTarget
+            .querySelector<HTMLElement>(
+              chosen === null ? CHOICE_FIELD : areTermsValid ? 'textarea' : TIME_FIELD,
+            )
+            ?.focus();
           return;
         }
         if (isFinal) {
@@ -171,6 +233,13 @@ export function VisitDecisionForm({
       <h3 id={titleId} className="text-h4 font-bold">
         {t(corrected ? 'schedule.decision.correctTitle' : 'schedule.decision.title')}
       </h3>
+      {hasChanged ? (
+        <Alert tone="warning" role="alert">
+          <AlertDescription className="text-foreground">
+            {t('schedule.decision.dataChanged')}
+          </AlertDescription>
+        </Alert>
+      ) : null}
       <RadioRows
         legend={t('schedule.decision.legend')}
         options={options.map((value) => ({
@@ -180,7 +249,10 @@ export function VisitDecisionForm({
         value={chosen}
         error={showsErrors && chosen === null ? t('schedule.decision.missing') : null}
         isDisabled={isLocked}
-        onChange={setOutcome}
+        onChange={(value) => {
+          setOutcome(value);
+          setHasChanged(false);
+        }}
       />
       {asksLate ? (
         <LateTermsFields
@@ -227,6 +299,7 @@ export function VisitDecisionForm({
         <FieldDescription id={reasonHintId} className="text-caption tabular-nums">
           {t('schedule.decision.reasonHint', { count: reason.length, max: CANCEL_REASON_MAX })}
         </FieldDescription>
+        <FieldDescription className="text-caption">{t('schedule.healthHint')}</FieldDescription>
         {showsErrors && isReasonMissing ? (
           <FieldError>{t('schedule.decision.reasonMissing')}</FieldError>
         ) : null}
