@@ -491,6 +491,11 @@
                   "Until you close the tab"
                 ],
                 [
+                  "<code>tsr-scroll-restoration-v1_3</code>",
+                  "Remembers where you were on the page",
+                  "Until you close the tab"
+                ],
+                [
                   "<code>ps-signature-uploads-…</code>",
                   "Remembers which uploaded signature must be deleted if the agreement is refused; only for inspectors, without the name or the signature image",
                   "Until the inspection starts or the refusal is recorded; otherwise, until the browser data is cleared"

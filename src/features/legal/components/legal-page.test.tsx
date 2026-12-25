@@ -34,7 +34,7 @@ describe('LegalPage', { timeout: 20_000 }, () => {
     expect(within(about).getByRole('link')).toHaveAttribute('href', '/privacy');
     const complaints = screen.getByRole('region', { name: ro.terms.sections.complaints.title });
     const anpc = within(complaints).getByRole('link');
-    expect(anpc).toHaveAttribute('href', 'https://anpc.ro/ce-este-sal/');
+    expect(anpc).toHaveAttribute('href', 'https://reclamatiisal.anpc.ro');
     expect(anpc).toHaveAttribute('target', '_blank');
   });
 
@@ -43,7 +43,7 @@ describe('LegalPage', { timeout: 20_000 }, () => {
 
     const cookies = await screen.findByRole('region', { name: ro.privacy.sections.cookies.title });
     expect(cookies).toHaveAttribute('id', 'cookies');
-    expect(within(cookies).getAllByRole('row')).toHaveLength(10);
+    expect(within(cookies).getAllByRole('row')).toHaveLength(11);
     expect(within(cookies).getByText('locale')).toBeInTheDocument();
   });
 

@@ -4,6 +4,7 @@ import { LegalText } from '@/components/legal/legal-text';
 import { CollapsibleSection } from '@/components/layout/collapsible-section';
 import { CollapsibleSectionTrigger } from '@/components/layout/collapsible-section-trigger';
 import { CollapsibleContent } from '@/components/ui/collapsible';
+import { scrollAgainIfAlreadyThere } from '@/lib/scroll';
 import { useLegalDocument } from '../hooks/use-legal-document';
 import type { LegalDocument, LegalSection } from '../legal.config';
 import { LegalBlocks } from './legal-blocks';
@@ -86,6 +87,9 @@ function Contents({ document, label, sections, className }: ContentsProps) {
             <Link
               to={`/${document}`}
               hash={section.id}
+              onClick={(event) => {
+                scrollAgainIfAlreadyThere(event, `/${document}`, section.id);
+              }}
               className="flex min-h-touch items-center rounded-md text-body-sm font-semibold text-brand hover:underline focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none lg:min-h-9"
             >
               {section.title}

@@ -8,7 +8,7 @@ type LegalTextProps = {
   opensNewTab?: boolean;
 };
 
-const ANPC_URL = 'https://anpc.ro/ce-este-sal/';
+const ANPC_URL = 'https://reclamatiisal.anpc.ro';
 const ANSPDCP_URL = 'https://www.dataprotection.ro';
 
 export function LegalText({ text, opensNewTab = false }: LegalTextProps) {
@@ -19,9 +19,25 @@ export function LegalText({ text, opensNewTab = false }: LegalTextProps) {
       defaults={text}
       components={{
         strong: <strong className="font-bold text-foreground" />,
-        code: <code className="wrap-anywhere" />,
-        terms: <TextLink to="/terms" target={target} size="inherit" hitArea="inline" />,
-        privacy: <TextLink to="/privacy" target={target} size="inherit" hitArea="inline" />,
+        code: <code className="wrap-anywhere hyphens-none" />,
+        terms: (
+          <TextLink
+            to="/terms"
+            target={target}
+            size="inherit"
+            hitArea="inline"
+            className="underline"
+          />
+        ),
+        privacy: (
+          <TextLink
+            to="/privacy"
+            target={target}
+            size="inherit"
+            hitArea="inline"
+            className="underline"
+          />
+        ),
         anpc: <ExternalLink href={ANPC_URL} />,
         anspdcp: <ExternalLink href={ANSPDCP_URL} />,
       }}
@@ -40,7 +56,7 @@ function ExternalLink({ href, children }: ExternalLinkProps) {
       href={href}
       target="_blank"
       rel="noreferrer"
-      className={textLinkVariants({ size: 'inherit', hitArea: 'inline' })}
+      className={textLinkVariants({ size: 'inherit', hitArea: 'inline', className: 'underline' })}
     >
       {children}
     </a>

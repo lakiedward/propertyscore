@@ -1,4 +1,4 @@
-import { revealIfScrolledPast } from './scroll';
+import { revealIfScrolledPast, scrollAgainIfAlreadyThere } from './scroll';
 
 function elementAt(top: number) {
   const element = document.createElement('div');
@@ -52,5 +52,53 @@ describe('revealIfScrolledPast', () => {
     expect(() => {
       revealIfScrolledPast(null);
     }).not.toThrow();
+  });
+});
+
+describe('scrollAgainIfAlreadyThere', () => {
+  function clickAt(address: string, path: string, hash?: string, init?: MouseEventInit) {
+    window.history.replaceState(null, '', address);
+    const { element, scrollIntoView } = elementAt(0);
+    element.id = 'cookies';
+    document.body.append(element);
+    const link = document.createElement('button');
+    let isPrevented = false;
+    link.addEventListener('click', (event) => {
+      scrollAgainIfAlreadyThere(event, path, hash);
+      isPrevented = event.defaultPrevented;
+    });
+    link.dispatchEvent(new MouseEvent('click', { cancelable: true, ...init }));
+    element.remove();
+    return { isPrevented, scrollIntoView };
+  }
+
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
+    vi.restoreAllMocks();
+  });
+
+  it('goes to the section again when the address already has it', () => {
+    const { isPrevented, scrollIntoView } = clickAt('/privacy#cookies', '/privacy', 'cookies');
+
+    expect(isPrevented).toBe(true);
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+  });
+
+  it('goes to the top when the page is already open', () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+
+    expect(clickAt('/privacy', '/privacy').isPrevented).toBe(true);
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
+  });
+
+  it.each([
+    ['another page', '/terms', {}],
+    ['another section', '/privacy#rights', {}],
+    ['a new tab', '/privacy#cookies', { ctrlKey: true }],
+  ])('leaves %s to the link', (_name, address, init) => {
+    const { isPrevented, scrollIntoView } = clickAt(address, '/privacy', 'cookies', init);
+
+    expect(isPrevented).toBe(false);
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 });

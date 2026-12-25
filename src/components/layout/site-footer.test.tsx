@@ -41,7 +41,7 @@ describe('SiteFooter', () => {
     );
     expect(screen.getByRole('link', { name: legal.complaints })).toHaveAttribute(
       'href',
-      'https://anpc.ro/ce-este-sal/',
+      'https://reclamatiisal.anpc.ro',
     );
   });
 });

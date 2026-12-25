@@ -1,10 +1,12 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { BrandMark } from '@/components/brand/brand-mark';
+import salPictogram from '@/assets/legal/anpc-sal.png';
 import { Logo } from '@/components/brand/logo';
 import { Button } from '@/components/ui/button';
 import { SERVICE_PRICES } from '@/config/pricing';
 import { formatPrice } from '@/i18n/format';
+import { scrollAgainIfAlreadyThere } from '@/lib/scroll';
 import { HOME_SECTION, type HomeSectionId } from './site-navigation';
 
 type FooterLink =
@@ -22,7 +24,7 @@ const LEGAL_LINKS = [
   { key: 'cookies', to: '/privacy', hash: 'cookies' },
 ] as const;
 
-const ANPC_URL = 'https://anpc.ro/ce-este-sal/';
+const ANPC_URL = 'https://reclamatiisal.anpc.ro';
 
 const LEGAL_LINK_CLASS =
   'inline-flex min-h-touch items-center md:min-h-0 hover:text-on-inverse focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-focus-inverse focus-visible:outline-none';
@@ -168,20 +170,37 @@ export function SiteFooter() {
           <div className="flex flex-col gap-1">
             <p>{t('site.footer.copyright', { year: new Date().getFullYear() })}</p>
             <p>{t('site.footer.legal.company')}</p>
+            <a
+              href={ANPC_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 w-fit rounded-sm focus-visible:ring-3 focus-visible:ring-focus-inverse focus-visible:outline-none"
+            >
+              <img
+                src={salPictogram}
+                alt={t('site.footer.legal.complaints')}
+                width={250}
+                height={50}
+                loading="lazy"
+                className="h-12.5 w-62.5 rounded-sm bg-card object-contain"
+              />
+            </a>
           </div>
           <ul className="flex flex-wrap gap-x-5 md:gap-y-2">
             {LEGAL_LINKS.map(({ key, to, hash }) => (
               <li key={key}>
-                <Link to={to} hash={hash} className={LEGAL_LINK_CLASS}>
+                <Link
+                  to={to}
+                  hash={hash}
+                  onClick={(event) => {
+                    scrollAgainIfAlreadyThere(event, to, hash);
+                  }}
+                  className={LEGAL_LINK_CLASS}
+                >
                   {t(`site.footer.legal.${key}`)}
                 </Link>
               </li>
             ))}
-            <li>
-              <a href={ANPC_URL} target="_blank" rel="noreferrer" className={LEGAL_LINK_CLASS}>
-                {t('site.footer.legal.complaints')}
-              </a>
-            </li>
             <li>
               <a href={`mailto:${t('site.footer.email')}`} className={LEGAL_LINK_CLASS}>
                 {t('site.footer.email')}

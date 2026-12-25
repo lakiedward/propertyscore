@@ -487,6 +487,11 @@
                   "Până închizi fila"
                 ],
                 [
+                  "<code>tsr-scroll-restoration-v1_3</code>",
+                  "Ține minte unde ai rămas pe pagină",
+                  "Până închizi fila"
+                ],
+                [
                   "<code>ps-signature-uploads-…</code>",
                   "Ține minte ce semnătură încărcată trebuie ștearsă dacă acordul este refuzat; doar pentru inspectori, fără nume sau imaginea semnăturii",
                   "Până începe inspecția sau este înregistrat refuzul; altfel, până sunt șterse datele browserului"
