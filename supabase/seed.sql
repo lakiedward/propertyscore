@@ -198,12 +198,6 @@ from (
     ('b0000000-0000-4000-8000-000000000001'::uuid, 6)
 ) as seed (listing_id, position);
 
-update public.favorite_listings
-set
-  saved_title = 'Apartament cu 2 camere, Fabric',
-  saved_photo_path = 'a0000000-0000-4000-8000-000000000001/b0000000-0000-4000-8000-000000000013/cover.webp'
-where listing_id = 'b0000000-0000-4000-8000-000000000013';
-
 insert into public.user_roles (user_id, role)
 values
   ('a0000000-0000-4000-8000-000000000005', 'inspector'),

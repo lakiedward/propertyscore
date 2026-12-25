@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(34);
+select plan(30);
 
 delete from public.favorite_listings;
 delete from public.listings;
@@ -45,13 +45,6 @@ values
   ('22222222-2222-2222-2222-222222222222', 'f0000000-0000-4000-8000-000000000005', now() - interval '3 hours'),
   ('22222222-2222-2222-2222-222222222222', 'f0000000-0000-4000-8000-000000000007', now() - interval '2 hours'),
   ('33333333-3333-3333-3333-333333333333', 'f0000000-0000-4000-8000-000000000001', now() - interval '1 hour');
-
-select is(
-  (select saved_title from public.favorite_listings
-   where listing_id = 'f0000000-0000-4000-8000-000000000005'),
-  'Retras',
-  'Saving a listing keeps its approved title'
-);
 
 update public.listings
 set status = 'rejected', title = 'Titlu schimbat după respingere', photo_path = 'p/5-changed.webp'
@@ -99,13 +92,6 @@ select is(
   (select count(*)::int from public.favorite_listings),
   2,
   'A user sees only their own favourites'
-);
-
-select throws_ok(
-  $$ select saved_title from public.favorite_listings $$,
-  '42501',
-  null,
-  'A user cannot read the saved snapshot directly'
 );
 
 select lives_ok(
@@ -174,14 +160,6 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$ insert into public.favorite_listings (listing_id, saved_title)
-     values ('f0000000-0000-4000-8000-000000000002', 'Alt titlu') $$,
-  '42501',
-  null,
-  'A user cannot write the saved snapshot'
-);
-
-select throws_ok(
   $$ update public.favorite_listings set listing_id = 'f0000000-0000-4000-8000-000000000002' $$,
   '42501',
   null,
@@ -199,10 +177,10 @@ select results_eq(
        ('f0000000-0000-4000-8000-000000000007'::uuid, false, null::text, null::text,
         null::public.listing_transaction, null::numeric, null::text, null::smallint, null::numeric,
         null::text, 3::bigint),
-       ('f0000000-0000-4000-8000-000000000005'::uuid, false, 'Retras'::text, 'p/5.webp'::text,
+       ('f0000000-0000-4000-8000-000000000005'::uuid, false, null::text, null::text,
         null::public.listing_transaction, null::numeric, null::text, null::smallint, null::numeric,
         null::text, 3::bigint) $$,
-  'Newest first; a listing no longer public shows only what was approved when it was saved, and a blocked one nothing'
+  'Newest first; a listing that is no longer public shows neither its title nor its photo'
 );
 
 select results_eq(
@@ -315,12 +293,20 @@ select is(
   'The owner index sorts like the page'
 );
 
-select col_not_null('public', 'favorite_listings', 'saved_title', 'The saved title is always set');
+delete from public.listings where title like 'Lot %';
 
-select is(
-  has_column_privilege('authenticated', 'public.favorite_listings', 'saved_photo_path', 'SELECT'),
-  false,
-  'Signed-in users cannot read the saved photo directly'
+update public.listings set status = 'pending_approval', submitted_at = now()
+where id = 'f0000000-0000-4000-8000-000000000005';
+update public.listings set status = 'approved' where id = 'f0000000-0000-4000-8000-000000000005';
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "22222222-2222-2222-2222-222222222222", "role": "authenticated", "user_roles": ["user"]}';
+
+select results_eq(
+  $$ select is_available, title, photo_path from public.list_my_favorite_listings(100)
+     where listing_id = 'f0000000-0000-4000-8000-000000000005' $$,
+  $$ values (true, 'Titlu schimbat după respingere'::text, 'p/5-changed.webp'::text) $$,
+  'A listing approved again shows its current title and photo'
 );
 
 select * from finish();
