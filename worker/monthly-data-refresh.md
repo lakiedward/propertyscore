@@ -54,7 +54,9 @@ A run that was killed without a chance to report (`SIGKILL`, out of memory) leav
 
 ## 5. Market statistics
 
-Run `import-market-statistics` once in the calendar month. The publishers' agreements allow one reading a month, so do not use `--retry` without the user's decision.
+Before every reading, open the [Indicele Imospot page](https://www.imospot.ro/indicele-imospot) and check that it still publishes the figures under CC BY 4.0. That public licence is the only basis for reading them. If it is missing or changed, read only apartamente.org (`--source apartamente_org --source apartamente_org_index`) and tell the user.
+
+Run `import-market-statistics` once in the calendar month. The written agreement of apartamente.org allows one reading a month, and the Imospot index is read at the same pace, so do not use `--retry` without the user's decision.
 
 **Check:** `private.market_statistics_runs` has one row per source for the current month with `outcome = 'imported'`. `unchanged` means the publisher has no new edition yet.
 
