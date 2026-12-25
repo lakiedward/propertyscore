@@ -25,6 +25,7 @@ language sql
 stable
 security definer
 set search_path = ''
+set enable_sort = off
 as $$
   with recursive files as (
     select first_file.path, first_file.is_overdue, 1 as position
@@ -45,7 +46,7 @@ as $$
   from private.inspection_file_cleanup as cleanup;
 $$;
 
-comment on function private.unused_inspection_file_status() is 'Whether the automatic deletion of unused inspection files is paused, since when, and how many files it should have deleted more than a day ago, counted from Storage, so a stopped worker shows too. Zero while paused and for 25 hours after the switch changes, because files kept during a pause are deleted only after it. Looks at 1000 files at most.';
+comment on function private.unused_inspection_file_status() is 'Whether the automatic deletion of unused inspection files is paused, since when, and how many files it should have deleted more than a day ago, counted from Storage, so a stopped worker shows too. Zero while paused and for 25 hours after the switch changes, because files kept during a pause are deleted only after it. Looks at 1000 files at most. Sorting is off because every step takes the next name from the index, and on a small database the planner otherwise sorts all remaining files again at each step.';
 
 revoke execute on function private.unused_inspection_file_status() from public, anon, authenticated;
 
