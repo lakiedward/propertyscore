@@ -10,6 +10,10 @@ export class SignUpPage {
     this.text = AUTH_TEXT[locale];
   }
 
+  get submitButton(): Locator {
+    return this.page.getByRole('button', { name: this.text.signUp.submit });
+  }
+
   get checkEmailHeading(): Locator {
     return this.page.getByRole('heading', { name: this.text.confirmEmail.title });
   }
@@ -24,6 +28,6 @@ export class SignUpPage {
     await this.page.getByLabel(this.text.fields.phone.label, { exact: true }).fill(phone);
     await this.page.getByLabel(this.text.fields.password.label, { exact: true }).fill(password);
     await this.page.getByRole('checkbox', { name: this.text.fields.terms.label }).check();
-    await this.page.getByRole('button', { name: this.text.signUp.submit }).click();
+    await this.submitButton.click();
   }
 }

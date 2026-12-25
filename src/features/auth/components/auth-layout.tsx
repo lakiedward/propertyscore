@@ -16,10 +16,10 @@ export function AuthLayout({ languageSwitcher, children }: AuthLayoutProps) {
   const { t } = useTranslation('auth');
 
   return (
-    <div className="flex min-h-svh flex-wrap bg-card w920:h-svh w920:overflow-hidden">
+    <div className="flex min-h-svh flex-wrap bg-card w920:h-svh w920:flex-nowrap w920:overflow-hidden">
       <SkipLink />
       <AuthPhotoPanel />
-      <div className="flex grow basis-110 flex-col px-5 pt-4 pb-8 w920:h-svh w920:overflow-y-auto w920:px-[clamp(24px,4vw,48px)] w920:py-4 short:py-1">
+      <div className="flex min-w-0 grow basis-110 flex-col px-5 pt-4 pb-8 w920:h-svh w920:overflow-y-auto w920:px-[clamp(24px,4vw,48px)] w920:py-4 short:py-1">
         <ArrowLink to="/" direction="back" className="font-nav w920:hidden">
           {t('layout.backToSite')}
         </ArrowLink>
