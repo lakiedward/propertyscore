@@ -5,7 +5,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useErrorMessage } from '@/i18n/error-message';
 import { AppError } from '@/lib/errors';
-import { useRescheduleInspection } from '../api/inspections.queries';
+import { useInvalidateBookingChanges, useRescheduleInspection } from '../api/inspections.queries';
+import { isVisitChanged } from '../inspection.utils';
 import { InspectionDatePicker } from './inspection-date-picker';
 
 type RescheduleSectionProps = {
@@ -14,6 +15,7 @@ type RescheduleSectionProps = {
   cityName: string;
   inspectorName: string | null;
   asAdmin?: boolean;
+  isAwaitingClient?: boolean;
   onDone: () => void;
 };
 
@@ -23,11 +25,13 @@ export function RescheduleSection({
   cityName,
   inspectorName,
   asAdmin = false,
+  isAwaitingClient = false,
   onDone,
 }: RescheduleSectionProps) {
   const { t } = useTranslation('inspections');
   const errorMessage = useErrorMessage();
   const reschedule = useRescheduleInspection();
+  const invalidate = useInvalidateBookingChanges();
   const [startsAt, setStartsAt] = useState<string | null>(null);
   const [isTaken, setIsTaken] = useState(false);
   const isTakenError =
@@ -71,7 +75,7 @@ export function RescheduleSection({
               return;
             }
             reschedule.mutate(
-              { inspectionId, startsAt, asAdmin },
+              { inspectionId, startsAt, asAdmin, isAwaitingClient },
               {
                 onSuccess: () => {
                   toast.success(t('appointments.reschedule.done'));
@@ -81,6 +85,11 @@ export function RescheduleSection({
                   if (error instanceof AppError && error.reason === 'slot_taken') {
                     setStartsAt(null);
                     setIsTaken(true);
+                  }
+                  if (isAwaitingClient && isVisitChanged(error)) {
+                    toast.error(t('schedule.visitChanged'));
+                    void invalidate();
+                    onDone();
                   }
                 },
               },

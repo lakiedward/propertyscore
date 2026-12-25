@@ -123,7 +123,7 @@ export async function cancelInspectionAsAdmin({
 }) {
   const { error } = await supabase.rpc('cancel_inspection', {
     p_inspection_id: inspectionId,
-    p_reason: reason,
+    ...(reason === '' ? {} : { p_reason: reason }),
   });
   if (error) throw toAppError(error);
 }

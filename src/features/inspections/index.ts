@@ -8,9 +8,11 @@ export { AGENDA_DAYS, APPOINTMENT_MODES, SCHEDULE_TABS, SCHEDULE_VIEWS } from '.
 export type {
   AdminInspection,
   AgendaInspection,
+  AwaitingInspection,
   CancelledInspection,
   MissedInspection,
   MyInspection,
+  VisitDecision,
 } from './inspection.types';
 export { agendaRange, currentInspectionOf } from './inspection.utils';
 export { AdminSchedulePage } from './components/schedule/admin-schedule-page';

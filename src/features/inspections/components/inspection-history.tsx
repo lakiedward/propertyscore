@@ -4,6 +4,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime } from '@/i18n/format';
 import { inspectionQueries } from '../api/inspections.queries';
 import { useCancelCodeLabel } from '../hooks/use-cancel-code-label';
+import { OUTCOME_TEXT } from '../visit-decisions.utils';
 import { historyNote } from '../inspection.utils';
 
 type InspectionHistoryProps = {
@@ -24,7 +25,7 @@ export function InspectionHistory({ inspectionId, asAdmin = false }: InspectionH
       ) : (
         <ol className="flex flex-col gap-1.5">
           {(history.data ?? []).map((event) => {
-            const { code, note } = asAdmin ? historyNote(event.details) : {};
+            const { code, note, outcome } = asAdmin ? historyNote(event.details) : {};
             return (
               <li key={`${event.kind}-${event.created_at}`} className="flex flex-col text-small">
                 <strong>{t(`appointments.history.kind.${event.kind}`)}</strong>
@@ -36,6 +37,9 @@ export function InspectionHistory({ inspectionId, asAdmin = false }: InspectionH
                       })
                     : formatDateTime(event.created_at)}
                 </span>
+                {outcome ? (
+                  <span>{t(`schedule.decision.outcome.${OUTCOME_TEXT[outcome]}`)}</span>
+                ) : null}
                 {code ? <span>{codeLabel(code)}</span> : null}
                 {note ? <span className="wrap-anywhere whitespace-pre-line">{note}</span> : null}
               </li>

@@ -3,7 +3,7 @@ import { bucharestDay, bucharestInstant } from '@/lib/bucharest-time';
 import { shiftDateKey } from '@/lib/date-keys';
 import { isAppError, type AppErrorReason } from '@/lib/errors';
 import { findCoveredCity } from '@/lib/geocoding/address-match';
-import type { Json } from '@/lib/supabase/database.types';
+import { Constants, type Json } from '@/lib/supabase/database.types';
 import type { HomeFormValues } from './booking.schemas';
 import type { HomeChoice } from './booking.store';
 import type {
@@ -13,6 +13,7 @@ import type {
   AgendaRange,
   BookableProperty,
   InspectionCity,
+  VisitOutcome,
 } from './inspection.types';
 import { ACCESS_TAGS } from './inspection.types';
 
@@ -209,12 +210,20 @@ export function inspectionCityIdAt(pin: LngLat | null, cities: readonly Inspecti
   return covered ? (cities.find((city) => city.slug === covered.slug)?.id ?? '') : '';
 }
 
-export function historyNote(details: Json): { code?: string; note?: string } {
+export function historyNote(details: Json): {
+  code?: string;
+  note?: string;
+  outcome?: VisitOutcome;
+} {
   if (details === null || typeof details !== 'object' || Array.isArray(details)) {
     return {};
   }
   const { code, note } = details;
+  const outcome = Constants.public.Enums.visit_outcome.find(
+    (value) => value === (details.to ?? details.outcome),
+  );
   return {
+    ...(outcome ? { outcome } : {}),
     ...(typeof code === 'string' ? { code } : {}),
     ...(typeof note === 'string' && note !== '' ? { note } : {}),
   };

@@ -10,6 +10,7 @@ import { preferredScrollBehavior } from '@/lib/scroll';
 import { oneOf } from '@/lib/utils';
 import { inspectionQueries } from '../../api/inspections.queries';
 import { SCHEDULE_TABS, type ScheduleTab } from '../../inspection.types';
+import { awaitingState } from '../../visit-decisions.utils';
 import { AdminAvailability } from './admin-availability';
 import { CancelledVisits } from './cancelled-visits';
 import { LateCancellations } from './late-cancellations';
@@ -34,7 +35,10 @@ export function AdminSchedulePage() {
     behavior: preferredScrollBehavior(),
   });
   const missed = useQuery(inspectionQueries.missed());
-  const missedCount = missed.data?.length ?? 0;
+  const awaiting = useQuery(inspectionQueries.awaiting());
+  const toSettle =
+    (missed.data?.length ?? 0) +
+    (awaiting.data ?? []).filter((visit) => awaitingState(visit) !== 'running').length;
 
   return (
     <Tabs
@@ -66,9 +70,9 @@ export function AdminSchedulePage() {
                 className="max-lg:group-data-[variant=pill]/tabs-list:flex-1"
               >
                 {t(`schedule.tabs.${tab}`)}
-                {tab === 'missed' && missedCount > 0 ? (
+                {tab === 'missed' && toSettle > 0 ? (
                   <Badge variant="destructive" className="tabular-nums">
-                    {missedCount}
+                    {toSettle}
                   </Badge>
                 ) : null}
               </TabsTrigger>

@@ -169,6 +169,7 @@ describe('AdminSchedulePage', { timeout: 20_000 }, () => {
     const confirm = await screen.findByRole('alertdialog', {
       name: ro.schedule.cancel.title.replace('{{number}}', String(QUEUED.number)),
     });
+    await user.click(within(confirm).getByRole('radio', { name: ro.schedule.cancel.by.client }));
     await user.click(within(confirm).getByRole('button', { name: ro.appointments.cancel.confirm }));
     expect(await within(confirm).findByText(roCommon.validation.required)).toBeInTheDocument();
     expect(payload).toBeUndefined();
@@ -238,7 +239,7 @@ describe('AdminSchedulePage', { timeout: 20_000 }, () => {
     );
 
     expect(
-      await screen.findByRole('form', { name: ro.schedule.missed.formTitle }),
+      await screen.findByRole('form', { name: ro.schedule.decision.title }),
     ).toBeInTheDocument();
   });
 
@@ -365,6 +366,7 @@ describe('AdminSchedulePage', { timeout: 20_000 }, () => {
     const drawer = await screen.findByRole('dialog');
     await user.click(within(drawer).getByRole('button', { name: ro.schedule.drawer.cancel }));
     const confirm = await screen.findByRole('alertdialog');
+    await user.click(within(confirm).getByRole('radio', { name: ro.schedule.cancel.by.client }));
     await user.type(within(confirm).getByLabelText(ro.schedule.cancel.reason), 'Dublură.');
     await user.click(within(confirm).getByRole('button', { name: ro.appointments.cancel.confirm }));
 

@@ -47,6 +47,7 @@ export type AppErrorReason =
   | 'access_report_active'
   | 'access_report_missing'
   | 'access_report_changed'
+  | 'visit_marked'
   | 'visit_outcome_invalid'
   | 'early_start_not_agreed'
   | 'inspection_not_missed'

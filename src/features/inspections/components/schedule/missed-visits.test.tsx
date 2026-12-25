@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { toast } from 'sonner';
-import type { AdminInspection, MissedInspection } from '@/features/inspections';
+import type { AdminInspection } from '@/features/inspections';
 import ro from '@/i18n/locales/ro/inspections.json';
 import roCommon from '@/i18n/locales/ro/common.json';
 import { bucharestDay } from '@/lib/bucharest-time';
@@ -18,7 +18,6 @@ import {
   cancelledInspectionsResponse,
   MIHAI_ID,
   missedInspectionsResponse,
-  slotsResponse,
   startedWorkResponse,
   visitStateResponse,
 } from '@/test/msw/handlers/inspections';
@@ -26,44 +25,12 @@ import { server } from '@/test/msw/server';
 import { supabaseUrl } from '@/test/msw/supabase-url';
 import { renderAppRoute } from '@/test/render';
 
-const RESOLVE_URL = supabaseUrl('/rest/v1/rpc/resolve_missed_inspection');
 const CANCEL_URL = supabaseUrl('/rest/v1/rpc/cancel_inspection');
-
-const FREE_START = bucharestDaysFromToday(1, 9, 30).toISOString();
 
 const copy = ro.schedule;
 
 function refusal(message: string) {
   return HttpResponse.json({ code: 'P0001', message, details: null, hint: null }, { status: 400 });
-}
-
-async function openMissed(visit: MissedInspection) {
-  server.use(
-    missedInspectionsResponse([visit]),
-    slotsResponse([{ starts_at: FREE_START, working: 1, free: 1 }]),
-  );
-  const { user } = await renderAppRoute('/admin/appointments?tab=missed', {
-    auth: signedInAs('admin'),
-  });
-  await user.click(
-    await screen.findByRole('button', {
-      name: copy.missed.resolveLabel.replace('{{number}}', String(visit.number)),
-    }),
-  );
-  return { user, sheet: await screen.findByRole('dialog') };
-}
-
-async function chooseCode(user: UserEvent, sheet: HTMLElement, label: string) {
-  await user.click(within(sheet).getByRole('combobox', { name: copy.missed.code }));
-  await user.click(await screen.findByRole('option', { name: label }));
-}
-
-async function pickFirstFree(user: UserEvent, sheet: HTMLElement) {
-  await user.click(
-    await within(sheet).findByRole('button', {
-      name: new RegExp(ro.booking.date.firstFree.split('{{')[0] ?? ''),
-    }),
-  );
 }
 
 async function openCancelDialog(inspection: AdminInspection) {
@@ -75,7 +42,12 @@ async function openCancelDialog(inspection: AdminInspection) {
   await user.click(
     within(await screen.findByRole('dialog')).getByRole('button', { name: copy.drawer.cancel }),
   );
-  return { user, confirm: await screen.findByRole('alertdialog') };
+  const confirm = await screen.findByRole('alertdialog');
+  const byClient = within(confirm).queryByRole('radio', { name: copy.cancel.by.client });
+  if (byClient) {
+    await user.click(byClient);
+  }
+  return { user, confirm };
 }
 
 async function sendCancel(user: UserEvent, confirm: HTMLElement) {
@@ -108,146 +80,6 @@ describe('missed visits', { timeout: 20_000 }, () => {
     ).toBeInTheDocument();
   });
 
-  it('moves a visit and says that the inspector must be assigned again', async () => {
-    const visit = buildMissedInspection({ former_inspector_name: 'Mihai Dobre' });
-    let payload: unknown;
-    server.use(
-      http.post(RESOLVE_URL, async ({ request }) => {
-        payload = await request.json();
-        return new HttpResponse(null, { status: 204 });
-      }),
-    );
-    const { user, sheet } = await openMissed(visit);
-
-    expect(within(sheet).getByText(copy.missed.callFirst)).toBeInTheDocument();
-    await chooseCode(user, sheet, copy.cancelCode.inspector_missed);
-    await pickFirstFree(user, sheet);
-    await user.click(within(sheet).getByRole('button', { name: copy.missed.move }));
-
-    await waitFor(() => {
-      expect(toast.success).toHaveBeenCalledWith(copy.missed.movedUnassigned);
-    });
-    expect(payload).toEqual({
-      p_inspection_id: visit.id,
-      p_code: 'inspector_missed',
-      p_starts_at: FREE_START,
-    });
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    });
-  });
-
-  it('says when the inspector stayed on the moved visit', async () => {
-    server.use(visitStateResponse('inspector_assigned', MIHAI_ID));
-    const { user, sheet } = await openMissed(buildMissedInspection());
-
-    await chooseCode(user, sheet, copy.cancelCode.inspector_missed);
-    await pickFirstFree(user, sheet);
-    await user.click(within(sheet).getByRole('button', { name: copy.missed.move }));
-
-    await waitFor(() => {
-      expect(toast.success).toHaveBeenCalledWith(copy.missed.movedKept);
-    });
-  });
-
-  it('asks for a reason and for details when the reason is another one', async () => {
-    const visit = buildMissedInspection();
-    let payload: unknown;
-    server.use(
-      http.post(RESOLVE_URL, async ({ request }) => {
-        payload = await request.json();
-        return new HttpResponse(null, { status: 204 });
-      }),
-    );
-    const { user, sheet } = await openMissed(visit);
-    await user.click(within(sheet).getByRole('radio', { name: copy.missed.action.cancel }));
-    const submit = within(sheet).getByRole('button', { name: copy.missed.action.cancel });
-
-    await user.click(submit);
-    expect(await within(sheet).findByText(roCommon.validation.required)).toBeInTheDocument();
-
-    await chooseCode(user, sheet, copy.cancelCode.other);
-    await user.click(submit);
-    expect(await within(sheet).findByText(roCommon.validation.required)).toBeInTheDocument();
-    expect(payload).toBeUndefined();
-
-    await user.type(within(sheet).getByLabelText(copy.cancel.reason), 'Drum închis.');
-    await user.click(submit);
-    await waitFor(() => {
-      expect(payload).toEqual({
-        p_inspection_id: visit.id,
-        p_code: 'other',
-        p_reason: 'Drum închis.',
-      });
-    });
-  });
-
-  it('offers the client gave up only for a cancellation', async () => {
-    const { user, sheet } = await openMissed(buildMissedInspection());
-    await user.click(within(sheet).getByRole('radio', { name: copy.missed.action.cancel }));
-    await chooseCode(user, sheet, copy.cancelCode.client_declined);
-    await user.click(within(sheet).getByRole('radio', { name: copy.missed.action.move }));
-
-    const code = within(sheet).getByRole('combobox', { name: copy.missed.code });
-    expect(code).toHaveTextContent(copy.missed.chooseCode);
-    await user.click(code);
-    expect(await screen.findByRole('option', { name: copy.cancelCode.other })).toBeInTheDocument();
-    expect(
-      screen.queryByRole('option', { name: copy.cancelCode.client_declined }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('keeps the internal details out of the reason written for the client', async () => {
-    const { user, sheet } = await openMissed(buildMissedInspection());
-    await user.type(within(sheet).getByLabelText(copy.missed.moveReason), 'Notă internă.');
-    await user.click(within(sheet).getByRole('radio', { name: copy.missed.action.cancel }));
-
-    expect(within(sheet).getByLabelText(copy.cancel.reason)).toHaveValue('');
-    expect(within(sheet).getByText(copy.missed.callFirst)).toBeInTheDocument();
-    await user.type(within(sheet).getByLabelText(copy.cancel.reason), 'Drum închis.');
-    await user.click(within(sheet).getByRole('radio', { name: copy.missed.action.move }));
-    expect(within(sheet).getByLabelText(copy.missed.moveReason)).toHaveValue('Notă internă.');
-  });
-
-  it('keeps the reason and the text when the hour was taken', async () => {
-    server.use(http.post(RESOLVE_URL, () => refusal('slot_taken')));
-    const { user, sheet } = await openMissed(buildMissedInspection());
-    await chooseCode(user, sheet, copy.cancelCode.other);
-    await user.type(within(sheet).getByLabelText(copy.missed.moveReason), 'Lift blocat.');
-    await pickFirstFree(user, sheet);
-    await user.click(within(sheet).getByRole('button', { name: copy.missed.move }));
-
-    expect(await within(sheet).findByText(ro.booking.date.taken.title)).toBeInTheDocument();
-    expect(within(sheet).getByLabelText(copy.missed.moveReason)).toHaveValue('Lift blocat.');
-    expect(within(sheet).getByRole('combobox', { name: copy.missed.code })).toHaveTextContent(
-      copy.cancelCode.other,
-    );
-    expect(within(sheet).getByRole('button', { name: copy.missed.move })).toBeDisabled();
-  });
-
-  it('keeps the form after a lost response and reloads the list when it was saved', async () => {
-    server.use(http.post(RESOLVE_URL, () => HttpResponse.error()));
-    const { user, sheet } = await openMissed(buildMissedInspection());
-    await user.click(within(sheet).getByRole('radio', { name: copy.missed.action.cancel }));
-    await chooseCode(user, sheet, copy.cancelCode.no_inspector);
-    await user.type(within(sheet).getByLabelText(copy.cancel.reason), 'Fără inspector.');
-    const submit = within(sheet).getByRole('button', { name: copy.missed.action.cancel });
-    await user.click(submit);
-
-    expect(await within(sheet).findByText(copy.saveUncertain)).toBeInTheDocument();
-    expect(within(sheet).getByLabelText(copy.cancel.reason)).toHaveValue('Fără inspector.');
-
-    server.use(
-      http.post(RESOLVE_URL, () => refusal('inspection_locked')),
-      missedInspectionsResponse([]),
-    );
-    await user.click(submit);
-    await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith(copy.visitChanged);
-    });
-    expect(await screen.findByText(copy.missed.empty.title)).toBeInTheDocument();
-  });
-
   it('opens the same form from the calendar for a visit whose time passed', async () => {
     const inspection = buildAdminInspection({
       starts_at: bucharestDaysFromToday(-1, 14).toISOString(),
@@ -269,7 +101,7 @@ describe('missed visits', { timeout: 20_000 }, () => {
     ).not.toBeInTheDocument();
     await user.click(within(drawer).getByRole('button', { name: copy.missed.open }));
     expect(
-      await within(drawer).findByRole('form', { name: copy.missed.formTitle }),
+      await within(drawer).findByRole('form', { name: copy.decision.title }),
     ).toBeInTheDocument();
   });
 });

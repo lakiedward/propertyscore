@@ -12,6 +12,7 @@ import { useBookingText } from '../../hooks/use-booking-text';
 import { useCancelCodeLabel } from '../../hooks/use-cancel-code-label';
 import type { CancelledInspection } from '../../inspection.types';
 import { VisitContact } from './visit-contact';
+import { VisitDecisions } from './visit-decisions';
 import { VisitListState } from './visit-list-state';
 
 export function CancelledVisits() {
@@ -126,6 +127,13 @@ function CancelledVisitRow({ visit }: CancelledVisitRowProps) {
                 })
               : t('appointments.cancelledOn', { date: formatDateTime(visit.cancelled_at) })}
           </span>
+          <div className="pt-2 text-foreground empty:hidden">
+            <VisitDecisions
+              inspectionId={visit.id}
+              client={{ name: visit.client_name, phone: visit.client_phone }}
+              isHiddenWhenEmpty
+            />
+          </div>
         </CollapsibleContent>
       </article>
     </Collapsible>

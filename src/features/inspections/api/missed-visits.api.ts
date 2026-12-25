@@ -1,11 +1,6 @@
 import { supabase } from '@/lib/supabase/client';
 import { toAppError } from '@/lib/supabase/errors';
-import type {
-  CancelledInspection,
-  MissedInspection,
-  MissedVisitCode,
-  StartedWork,
-} from '../inspection.types';
+import type { CancelledInspection, MissedInspection, StartedWork } from '../inspection.types';
 import { isBeforeLateWindow } from '../late-cancellations.utils';
 
 const CANCELLED_PAGE_SIZE = 20;
@@ -73,32 +68,4 @@ export async function getStartedWork(inspectionId: string): Promise<StartedWork>
     throw toAppError(new Error('Started work was not counted'));
   }
   return { answers: answers.count, files: media.count };
-}
-
-export async function resolveMissedInspection({
-  inspectionId,
-  code,
-  reason,
-  startsAt,
-}: {
-  inspectionId: string;
-  code: MissedVisitCode;
-  reason: string;
-  startsAt: string | null;
-}) {
-  const { error } = await supabase.rpc('resolve_missed_inspection', {
-    p_inspection_id: inspectionId,
-    p_code: code,
-    ...(reason === '' ? {} : { p_reason: reason }),
-    ...(startsAt === null ? {} : { p_starts_at: startsAt }),
-  });
-  if (error) throw toAppError(error);
-  if (startsAt === null) {
-    return { hasInspector: null };
-  }
-  const hasInspector = await getVisitState(inspectionId).then(
-    (visit) => visit.inspector_id !== null,
-    () => null,
-  );
-  return { hasInspector };
 }

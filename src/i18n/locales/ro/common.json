@@ -162,7 +162,8 @@
       "inspection_not_missed": "Vizita nu a început încă. O poți muta sau anula din calendar.",
       "missed_code_invalid": "Alege un motiv din listă.",
       "signature_not_removed": "Semnătura încărcată nu s-a șters. Încearcă din nou.",
-      "media_path_taken": "Fișierul aparține deja altei întrebări. Încarcă-l din nou."
+      "media_path_taken": "Fișierul aparține deja altei întrebări. Încarcă-l din nou.",
+      "visit_marked": "Inspectorul a marcat vizita fără acces. Hotărăște întâi ce s-a întâmplat."
     }
   },
   "validation": {
