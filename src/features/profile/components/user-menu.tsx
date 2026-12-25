@@ -71,7 +71,13 @@ export function UserMenu({ user, tone, appRole, panelPath, nameDisplay = 'full' 
           <button type="button" className={triggerVariants({ tone })}>
             <InitialsAvatar name={name} size="menu" tone={AVATAR_TONES[tone]} />
             {nameDisplay === 'first' ? (
-              <span aria-hidden="true" className="hidden max-w-32 truncate w820:block">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'hidden max-w-32 truncate w820:block',
+                  'group-data-[has-sections=true]/site-header:w960:max-w-25 group-data-[has-sections=true]/site-header:w1279:max-w-16 group-data-[has-sections=true]/site-header:w1420:max-w-19 group-data-[has-sections=true]/site-header:w1560:max-w-32',
+                )}
+              >
                 {firstNameOf(name)}
               </span>
             ) : null}
@@ -88,7 +94,10 @@ export function UserMenu({ user, tone, appRole, panelPath, nameDisplay = 'full' 
                 </span>
               ) : null}
             </span>
-            <ChevronDownIcon aria-hidden className="hidden size-4 sm:block" />
+            <ChevronDownIcon
+              aria-hidden
+              className="hidden size-4 sm:block group-data-[has-sections=true]/site-header:w1279:max-w1360:hidden"
+            />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-65">

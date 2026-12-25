@@ -33,13 +33,15 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
   const sectionNav = useSectionNav();
   const activeSection = useActiveSection(sectionNav?.links.map((link) => link.id) ?? []);
   useScrollProgress(headerRef);
+  const tightButton = sectionNav && 'w1279:max-w1360:px-2';
 
   return (
     <header
       ref={headerRef}
       data-on-hero={isOnHero}
+      data-has-sections={sectionNav !== undefined}
       className={cn(
-        'sticky top-0 z-100 border-b transition-[background-color,border-color,box-shadow] duration-(--duration-base) ease-standard',
+        'group/site-header sticky top-0 z-100 border-b transition-[background-color,border-color,box-shadow] duration-(--duration-base) ease-standard',
         isOnHero
           ? cn('border-transparent shadow-none', SITE_HERO_SURFACE[heroTone])
           : 'border-border bg-card shadow-header',
@@ -52,7 +54,12 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
           isOnHero && 'hidden',
         )}
       />
-      <div className="relative flex min-h-header flex-wrap items-center gap-x-3 gap-y-3 px-3.75 py-2 w520:px-5 w820:gap-x-6.5 w820:py-0">
+      <div
+        className={cn(
+          'relative flex min-h-header flex-wrap items-center gap-x-3 gap-y-3 px-3.75 py-2 w520:px-5 w820:py-0',
+          sectionNav ? 'w1560:gap-x-6.5' : 'w820:gap-x-6.5',
+        )}
+      >
         <SiteMenu
           accountPath={account?.path}
           accountSection={account?.menuSection}
@@ -66,12 +73,18 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
           aria-label={t('site.header.brandHome')}
           className="absolute top-1/2 left-1/2 -translate-1/2 rounded-md focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none w820:static w820:translate-none"
         >
-          <Logo size="md" isCompactOnPhones tone={isOnHero ? 'inverse' : 'color'} isDecorative />
+          <Logo
+            size="md"
+            isCompactOnPhones
+            tone={isOnHero ? 'inverse' : 'color'}
+            isDecorative
+            className={cn(sectionNav && 'w1279:max-w1360:text-logo-sm')}
+          />
         </Link>
         {sectionNav ? (
           <nav
             aria-label={t('site.sections.label')}
-            className="order-3 hidden w-full w820:flex w820:justify-between w960:order-none w960:ml-auto w960:w-auto w960:justify-start w960:gap-3.25 w1080:gap-6.25"
+            className="order-3 hidden w-full w820:flex w820:justify-between w1279:order-none w1279:ml-auto w1279:w-auto w1279:justify-start w1279:gap-2.75 w1360:gap-3.25 w1420:gap-4 w1560:gap-6.25"
           >
             {sectionNav.links.map((link) => (
               <Link
@@ -82,7 +95,7 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
                 aria-current={activeSection === link.id ? 'location' : undefined}
                 data-section-active={activeSection === link.id}
                 className={cn(
-                  'touch-target flex min-h-8 items-center justify-center text-meta font-nav whitespace-nowrap text-nav-link hover:underline hover:underline-offset-5 focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none w1080:text-caption',
+                  'touch-target flex min-h-8 items-center justify-center text-meta font-nav whitespace-nowrap text-nav-link hover:underline hover:underline-offset-5 focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none w1420:text-caption',
                   'data-[section-active=true]:font-extrabold data-[section-active=true]:text-brand data-[section-active=true]:underline data-[section-active=true]:decoration-2 data-[section-active=true]:underline-offset-6',
                 )}
               >
@@ -104,6 +117,7 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
               aria-label={t('site.header.signIn')}
               className={cn(
                 'touch-target inline-flex min-h-10 items-center gap-1.5 rounded-md px-2 text-small font-action whitespace-nowrap transition-colors duration-(--duration-fast) focus-visible:ring-3 focus-visible:outline-none w1180:px-3',
+                tightButton,
                 isOnHero
                   ? 'text-on-inverse hover:bg-on-inverse/10 focus-visible:ring-focus-inverse'
                   : 'text-brand hover:bg-surface-alt focus-visible:ring-ring',
@@ -118,7 +132,7 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
               asChild
               variant={isOnHero ? 'outlineInverse' : 'outline'}
               size="nav"
-              className={cn(!isOnHero && 'border-border-control')}
+              className={cn(!isOnHero && 'border-border-control', tightButton)}
             >
               <Link to="/publish">{t('site.header.publish')}</Link>
             </Button>
@@ -126,7 +140,7 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
               asChild
               variant={isOnHero ? 'inverseInfo' : 'info'}
               size="nav"
-              className={cn(isOnHero ? 'border-card' : 'border-info')}
+              className={cn(isOnHero ? 'border-card' : 'border-info', tightButton)}
             >
               <Link to="/check" aria-label={t('site.header.smartCheck')}>
                 <Logo
@@ -141,7 +155,10 @@ export function SiteHeader({ account, menuLanguageSwitcher, heroTone = null }: S
               asChild
               variant={isOnHero ? 'inverse' : 'default'}
               size="nav"
-              className={cn(isOnHero ? 'border-card' : 'border-primary hover:bg-primary-pressed')}
+              className={cn(
+                isOnHero ? 'border-card' : 'border-primary hover:bg-primary-pressed',
+                tightButton,
+              )}
             >
               <Link to="/inspection" aria-label={t('site.header.physical')}>
                 <Logo
