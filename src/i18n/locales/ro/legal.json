@@ -1,0 +1,538 @@
+{
+  "contents": "Cuprins",
+  "terms": {
+    "title": "Termeni și condiții",
+    "version": "Versiunea [VERSIUNE], în vigoare din [DATA PUBLICĂRII]",
+    "sections": {
+      "about": {
+        "title": "1. Cine suntem",
+        "blocks": [
+          {
+            "text": "PropertyScore este un serviciu oferit de <strong>[DENUMIRE FIRMĂ]</strong>, CUI [CUI], înregistrată la Registrul Comerțului cu nr. [NR. REGISTRUL COMERȚULUI], cu sediul în [SEDIU] („noi”)."
+          },
+          {
+            "text": "Ne poți scrie la [E-MAIL CONTACT] sau suna la [TELEFON]. Aceeași adresă de e-mail este punctul de contact pentru utilizatori și pentru autorități, în română și engleză."
+          },
+          {
+            "text": "Acești Termeni se aplică atunci când folosești site-ul, contul și serviciile noastre. Cum folosim datele tale afli din <privacy>Politica de confidențialitate</privacy>."
+          }
+        ]
+      },
+      "services": {
+        "title": "2. Ce găsești pe site",
+        "blocks": [
+          {
+            "items": [
+              "<strong>Anunțuri:</strong> poți căuta locuințe și poți publica gratuit propriul anunț.",
+              "<strong>Smart Check:</strong> un raport online despre zona unei adrese. Este în pregătire și poate fi generat doar din conturile pe care le-am activat.",
+              "<strong>Property Fizic:</strong> o inspecție vizuală a locuinței, făcută de un inspector."
+            ]
+          },
+          {
+            "text": "Un serviciu marcat „în curând” sau „în pregătire” nu poate fi comandat încă și nu face parte din acești Termeni."
+          }
+        ]
+      },
+      "account": {
+        "title": "3. Contul tău",
+        "blocks": [
+          {
+            "items": [
+              "Ai nevoie de cont ca să publici un anunț, să salvezi locuințe sau să programezi o inspecție. Contul este gratuit.",
+              "Trebuie să ai cel puțin 18 ani și să ne dai date corecte.",
+              "Păstrează parola doar pentru tine. Dacă bănuiești că altcineva îți folosește contul, schimbă parola și scrie-ne.",
+              "Poți șterge contul oricând, din Setări. Ce se întâmplă cu datele tale scrie în Politica de confidențialitate."
+            ]
+          }
+        ]
+      },
+      "listings": {
+        "title": "4. Anunțurile",
+        "blocks": [
+          {
+            "heading": "Ce ne asiguri când publici"
+          },
+          {
+            "items": [
+              "Ești proprietarul locuinței sau ai dreptul să o oferi spre vânzare ori închiriere.",
+              "Informațiile sunt corecte și le actualizezi când se schimbă.",
+              "Ai dreptul să folosești fotografiile și textele.",
+              "Fotografiile și textele nu arată persoane, acte sau date personale ale altcuiva."
+            ]
+          },
+          {
+            "text": "<strong>Ce nu este permis:</strong> anunțuri false sau înșelătoare, conținut ilegal, discriminatoriu sau jignitor, prețuri vădit nereale, reclame fără legătură cu locuința și conținut copiat fără drept."
+          },
+          {
+            "text": "<strong>Ce se vede din adresă:</strong> pe site apar orașul, strada fără număr și o zonă de aproximativ 300 m. Adresa exactă și poziția pusă pe hartă le vezi doar tu și echipa noastră, în afară de cazul în care partajezi un raport Smart Check pentru acea adresă. Nu scrie numărul casei, blocul sau apartamentul în titlu ori în descriere și nu le arăta în fotografii."
+          },
+          {
+            "heading": "Cum verificăm"
+          },
+          {
+            "items": [
+              "Un om din echipa noastră citește fiecare anunț și fiecare modificare înainte de publicare. Decizia nu este luată automat.",
+              "Putem aproba anunțul, îl putem respinge ca să îl corectezi sau îl putem bloca dacă încalcă legea ori acești Termeni. Vezi motivul în cont.",
+              "Verificarea noastră nu confirmă că tot ce scrie în anunț este adevărat și nu verifică dreptul de proprietate. Verifică singur informațiile importante înainte să semnezi ceva."
+            ]
+          },
+          {
+            "text": "<strong>Dacă nu ești de acord cu o decizie,</strong> scrie-ne la [E-MAIL CONTACT]. Un om din echipă o reanalizează și îți răspunde cu motive. Te poți adresa și instanței sau autorităților."
+          },
+          {
+            "text": "<strong>Dacă vezi un anunț ilegal,</strong> scrie-ne la [E-MAIL CONTACT]. Trimite linkul anunțului, motivul pentru care îl consideri ilegal, numele și e-mailul tău și confirmarea că informațiile sunt, după știința ta, corecte și complete. Îți confirmăm primirea și îți comunicăm decizia."
+          },
+          {
+            "text": "<strong>Fotografiile și textele rămân ale tale.</strong> Ne dai doar dreptul neexclusiv și gratuit de a le stoca, redimensiona și afișa în PropertyScore, ca să publicăm anunțul. Dreptul încetează când anunțul este scos, în afară de copiile de siguranță, care se șterg la termenul lor."
+          },
+          {
+            "text": "<strong>Ca să scoți un anunț publicat,</strong> scrie-ne la [E-MAIL CONTACT] de pe adresa contului."
+          },
+          {
+            "text": "<strong>Vânzarea sau închirierea</strong> se încheie direct între proprietar și cel interesat. Noi nu suntem agenție imobiliară, nu suntem parte în contract și nu luăm comision din el."
+          }
+        ]
+      },
+      "smartCheck": {
+        "title": "5. Smart Check",
+        "blocks": [
+          {
+            "items": [
+              "Raportul descrie zona adresei alese, pe baza unor date publice și a unor statistici despre prețurile cerute în anunțuri. Sursele și data lor apar în raport.",
+              "Scorul este calculat automat, după aceleași reguli pentru toate adresele. Datele pot fi incomplete, vechi sau aproximative. Unde lipsesc, raportul o spune.",
+              "Raportul este informativ. Nu este o evaluare autorizată a prețului, o expertiză tehnică sau seismică, o verificare a actelor ori un sfat de investiții.",
+              "Poți crea un link prin care altcineva vede raportul și PDF-ul, inclusiv adresa exactă. Oricine are linkul îl poate deschide. Îl poți opri oricând din cont, dar nu putem șterge copiile deja descărcate.",
+              "Poți folosi raportul pentru tine și îl poți arăta celor implicați în tranzacție. Nu îl poți revinde sau modifica astfel încât să inducă în eroare."
+            ]
+          }
+        ]
+      },
+      "propertyFizic": {
+        "title": "6. Property Fizic",
+        "blocks": [
+          {
+            "heading": "Programarea"
+          },
+          {
+            "items": [
+              "Azi poate programa o inspecție proprietarul locuinței, în orașele afișate pe site.",
+              "Alegi ziua și ora, iar noi alocăm un inspector. Starea programării se vede în cont.",
+              "Dacă deschide altcineva ușa, ne dai numele și telefonul acelei persoane și o anunți înainte."
+            ]
+          },
+          {
+            "heading": "Prețul și plata"
+          },
+          {
+            "items": [
+              "Plata online nu este activă, iar site-ul nu îți cere datele cardului.",
+              "Programarea trimisă acum nu te obligă la plată. Nu facem o vizită contra cost fără să îți confirmăm întâi prețul total și fără să îl accepți expres."
+            ]
+          },
+          {
+            "heading": "Reprogramarea și anularea"
+          },
+          {
+            "items": [
+              "Poți reprograma sau anula gratuit din cont, până la ora de început. Dacă poți, fă-o cu cel puțin 24 de ore înainte.",
+              "Dacă noi nu putem ajunge sau vizita nu a avut loc, te contactăm ca să alegem altă dată. Putem și anula programarea, iar motivul îl vezi în cont."
+            ]
+          },
+          {
+            "heading": "La vizită"
+          },
+          {
+            "items": [
+              "Înainte de inspecție, acordul este citit și semnat pe ecran de [D8 SEMNATAR]. Fără acord, inspecția nu are loc.",
+              "Inspectorul are nevoie de acces la încăperi, la tabloul electric și la instalații. Ce nu poate fi văzut sau verificat apare ca atare în raport.",
+              "Inspectorul face poze cu ce verifică. [D7 CLIPURI]",
+              "Poți cere să nu fotografiem un obiect sau o încăpere și poți opri inspecția oricând.",
+              "Inspectorul poate opri vizita dacă nu este în siguranță."
+            ]
+          },
+          {
+            "heading": "Raportul"
+          },
+          {
+            "items": [
+              "Echipa noastră verifică inspecția înainte ca raportul să apară în contul tău. Raportul conține nota, notele pe categorii, răspunsurile, observațiile inspectorului, pozele și data la care a fost semnat acordul. Textul acordului apare numai dacă l-ai semnat tu, cu numele din programare.",
+              "Nu trimitem încă mesaje automate când raportul este gata. Îl găsești în cont.",
+              "După aprobare, răspunsurile și nota nu se mai modifică. Dacă vezi o greșeală sau ceva personal într-o poză, scrie-ne; analizăm cererea și putem scoate poza."
+            ]
+          },
+          {
+            "heading": "Ce este și ce nu este inspecția"
+          },
+          {
+            "items": [
+              "Inspecția este vizuală, cu instrumente simple și fără demontări. Descrie ce s-a putut vedea și verifica la data vizitei. Pot exista defecte ascunse.",
+              "Nota se calculează din răspunsurile inspectorului și este verificată de echipa noastră. Nu este o garanție.",
+              "Raportul nu înlocuiește o expertiză tehnică sau seismică, verificarea instalațiilor de către un specialist autorizat, certificatul energetic, o evaluare a prețului ori verificarea actelor."
+            ]
+          }
+        ]
+      },
+      "prices": {
+        "title": "7. Prețurile",
+        "blocks": [
+          {
+            "text": "Publicarea anunțurilor este gratuită. Prețurile afișate pentru celelalte servicii sunt informative cât timp plata online nu este activă. Înainte de orice comandă cu plată îți arătăm prețul total și condițiile, inclusiv dreptul de retragere, și îți cerem acordul separat."
+          }
+        ]
+      },
+      "fairUse": {
+        "title": "8. Folosirea corectă a site-ului",
+        "blocks": [
+          {
+            "items": [
+              "Nu încerca să intri în conturile sau datele altora, să ocolești protecțiile site-ului ori să îi blochezi funcționarea.",
+              "Nu copia automat și în masă anunțurile sau rapoartele fără acordul nostru scris.",
+              "Numele PropertyScore, designul, textele și codul site-ului ne aparțin nouă sau celor care ne-au dat dreptul să le folosim. Datele preluate din surse publice rămân sub licențele lor, afișate lângă hărți și în rapoarte. Nu îți limităm drepturile pe care ți le dau acele licențe."
+            ]
+          }
+        ]
+      },
+      "liability": {
+        "title": "9. Răspunderea",
+        "blocks": [
+          {
+            "items": [
+              "Răspundem pentru serviciile noastre în condițiile legii. Nimic din acești Termeni nu exclude și nu limitează drepturile pe care le ai prin lege, în special ca un consumator.",
+              "Site-ul poate fi uneori indisponibil, pentru lucrări sau din cauze pe care nu le controlăm.",
+              "Fiecare utilizator răspunde pentru anunțurile pe care le publică. Dacă aflăm că un anunț este ilegal, îl analizăm și luăm măsuri fără întârziere."
+            ]
+          }
+        ]
+      },
+      "closing": {
+        "title": "10. Blocarea și închiderea contului",
+        "blocks": [
+          {
+            "items": [
+              "Putem bloca un cont care încalcă grav sau repetat acești Termeni ori legea. Îți comunicăm motivul, cel târziu când aplicăm măsura, în afară de cazul în care legea nu ne permite.",
+              "Dacă nu ești de acord, scrie-ne la [E-MAIL CONTACT]. Un om din echipă reanalizează decizia.",
+              "Tu poți renunța la cont oricând."
+            ]
+          }
+        ]
+      },
+      "changes": {
+        "title": "11. Schimbarea Termenilor",
+        "blocks": [
+          {
+            "text": "Putem schimba Termenii când se schimbă serviciile sau legea. Publicăm noua versiune, cu data ei, și îți spunem în cont sau pe e-mail despre schimbările importante, înainte să se aplice. Pentru o inspecție deja programată rămân valabili Termenii acceptați la programare, în afară de cazul în care legea cere altceva. Dacă nu ești de acord, poți închide contul."
+          }
+        ]
+      },
+      "complaints": {
+        "title": "12. Reclamații, lege și limbă",
+        "blocks": [
+          {
+            "items": [
+              "Dacă ai o nemulțumire, scrie-ne întâi la [E-MAIL CONTACT]. Încercăm să o rezolvăm împreună.",
+              "Dacă ești consumator, te poți adresa ANPC, inclusiv pentru <anpc>soluționarea alternativă a litigiilor</anpc>.",
+              "Se aplică legea română. Dacă locuiești în alt stat al Uniunii Europene, păstrezi protecția obligatorie din legea acelui stat. Litigiile se judecă de instanțele competente potrivit legii.",
+              "Termenii sunt disponibili în română și engleză. Dacă apar diferențe, se aplică versiunea română, fără să îți reducă drepturile de consumator."
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "privacy": {
+    "title": "Politica de confidențialitate și cookie-uri",
+    "version": "Versiunea [VERSIUNE], în vigoare din [DATA PUBLICĂRII]",
+    "intro": "<strong>Pe scurt:</strong> folosim datele ca să îți oferim contul, anunțurile, rapoartele și inspecțiile. Nu vindem datele și nu le folosim pentru reclame. Nu avem cookie-uri de reclamă sau de statistică.",
+    "sections": {
+      "controller": {
+        "title": "1. Cine răspunde de datele tale",
+        "blocks": [
+          {
+            "text": "<strong>[DENUMIRE FIRMĂ]</strong>, CUI [CUI], cu sediul în [SEDIU]. Pentru orice întrebare sau cerere despre date, scrie-ne la <strong>[E-MAIL PENTRU DATE]</strong>."
+          }
+        ]
+      },
+      "data": {
+        "title": "2. Ce date folosim, de ce și în ce temei",
+        "blocks": [
+          {
+            "heading": "Contul"
+          },
+          {
+            "items": [
+              "<strong>Date:</strong> nume, e-mail, telefon, limba aleasă, parola (păstrată doar în formă criptată) și data autentificărilor. Dacă folosești Google, primim de la Google numele, e-mailul și datele de bază ale profilului.",
+              "<strong>De ce:</strong> ca să creăm contul, să te autentifici, să îți trimitem e-mailuri de confirmare și de schimbare a parolei și să te putem contacta despre serviciile cerute.",
+              "<strong>Temei:</strong> contractul cu tine, art. 6 alin. (1) lit. b) din GDPR."
+            ]
+          },
+          {
+            "heading": "Anunțurile"
+          },
+          {
+            "items": [
+              "<strong>Date:</strong> adresa și poziția pe hartă, detaliile locuinței, prețul, descrierea, fotografiile și deciziile de verificare.",
+              "<strong>Ce este public:</strong> după aprobare, oricine poate vedea titlul, prețul, detaliile, descrierea, fotografiile, orașul, strada fără număr și o zonă de aproximativ 300 m. <strong>Adresa exactă și poziția pusă pe hartă le vezi doar tu și echipa noastră, în afară de cazul în care partajezi un raport Smart Check pentru acea adresă.</strong> Numele, telefonul și e-mailul tău nu apar pe pagina anunțului.",
+              "<strong>Temei:</strong> contractul cu tine, pentru publicare. Pentru verificare și sesizări: obligațiile legale, art. 6 alin. (1) lit. c), și interesul nostru legitim de a preveni anunțurile false sau ilegale, art. 6 alin. (1) lit. f)."
+            ]
+          },
+          {
+            "heading": "Locuințele salvate"
+          },
+          {
+            "items": [
+              "<strong>Date:</strong> anunțurile adăugate la favorite și data. <strong>Temei:</strong> contractul cu tine."
+            ]
+          },
+          {
+            "heading": "Smart Check"
+          },
+          {
+            "items": [
+              "<strong>Date:</strong> adresa căutată, poziția ei, detaliile pe care le completezi (camere, suprafață, etaj, anul construcției), raportul, PDF-ul și linkurile de partajare.",
+              "<strong>De ce:</strong> ca să generăm raportul și să îl păstrăm în cont. <strong>Temei:</strong> contractul cu tine.",
+              "Oricine are un link de partajare activ vede raportul, adresa exactă și detaliile completate și poate descărca PDF-ul."
+            ]
+          },
+          {
+            "heading": "Property Fizic"
+          },
+          {
+            "items": [
+              "<strong>Date:</strong> adresa și detaliile locuinței, data vizitei, numele și telefonul persoanei care deschide ușa, notele de acces, răspunsurile și observațiile inspectorului, pozele, clipurile, acordul, numele semnatarului și semnătura.",
+              "[D7 CLIPURI]",
+              "<strong>De ce:</strong> ca să organizăm vizita, să facem inspecția, să o verificăm, să îți dăm raportul și să putem dovedi acordul.",
+              "<strong>Temei:</strong> contractul cu clientul. Pentru persoana care deschide ușa sau semnează, dacă nu este clientul: interesul nostru legitim de a face vizita și de a dovedi acordul, art. 6 alin. (1) lit. f).",
+              "Nu fotografiem intenționat persoane, acte sau ecrane. Dacă apar din greșeală, scoatem poza."
+            ]
+          },
+          {
+            "heading": "Mesajele pe care ni le trimiți"
+          },
+          {
+            "items": [
+              "<strong>Date:</strong> datele de contact și conținutul mesajului. <strong>Temei:</strong> interesul legitim de a-ți răspunde sau obligația legală, când îți exerciți un drept."
+            ]
+          },
+          {
+            "heading": "Siguranța și apărarea drepturilor"
+          },
+          {
+            "items": [
+              "<strong>Date:</strong> adresa IP, informații tehnice despre browser, jurnale, încercări nereușite de ștergere a contului și motivul blocării unui cont.",
+              "<strong>De ce:</strong> ca site-ul să funcționeze, să oprim abuzurile și să putem răspunde la o contestație. <strong>Temei:</strong> interesul nostru legitim."
+            ]
+          },
+          {
+            "text": "<strong>Poziția ta:</strong> o folosim doar dacă apeși butonul de localizare și îi dai voie browserului. O folosim ca să punem pinul și să găsim adresa. Poți pune pinul și manual."
+          },
+          {
+            "text": "<strong>Ce este obligatoriu:</strong> câmpurile fără mențiunea „opțional” sunt necesare pentru serviciul respectiv. Fără ele nu putem crea contul, publica anunțul sau face inspecția."
+          },
+          {
+            "text": "<strong>Decizii automate:</strong> scorurile descriu zone și locuințe, nu persoane. Nu luăm despre tine decizii exclusiv automate care să aibă efecte juridice sau să te afecteze la fel de mult."
+          }
+        ]
+      },
+      "noAccount": {
+        "title": "3. Dacă nu ai cont, dar avem date despre tine",
+        "blocks": [
+          {
+            "text": "Un client ne poate da <strong>numele și telefonul tău</strong> ca persoană care deschide ușa. Le folosim doar pentru acea vizită. Le văd clientul, inspectorul alocat și echipa noastră. Dacă semnezi acordul, păstrăm și numele tău, semnătura și data. Ai toate drepturile de la punctul 6, inclusiv dreptul de a te opune."
+          }
+        ]
+      },
+      "recipients": {
+        "title": "4. Cine primește datele",
+        "blocks": [
+          {
+            "items": [
+              "<strong>Vizitatorii site-ului:</strong> doar ce este public în anunțuri.",
+              "<strong>Clientul care a comandat inspecția:</strong> raportul, pozele și data acordului, după aprobare. Numele semnatarului și textul acordului îi apar numai dacă l-a semnat chiar el, cu numele din programare. Clipurile nu îi sunt arătate în cont.",
+              "<strong>Inspectorul alocat și echipa noastră:</strong> doar ce le trebuie pentru vizită și verificare. Când inspectorul pornește navigarea, poziția locuinței se deschide în Google Maps.",
+              "<strong>Furnizorii tehnici:</strong>"
+            ]
+          },
+          {
+            "table": {
+              "head": ["Furnizor", "Ce face"],
+              "rows": [
+                ["Supabase", "Conturi, bază de date și fișiere. Regiune: [REGIUNE SUPABASE]"],
+                [
+                  "Railway",
+                  "Generarea rapoartelor și căutarea adreselor. Regiune: [REGIUNE RAILWAY]"
+                ],
+                ["Netlify", "Găzduirea site-ului"],
+                ["[FURNIZOR E-MAIL]", "E-mailurile de confirmare și de schimbare a parolei"],
+                [
+                  "OpenFreeMap",
+                  "Imaginile hărților. Primește adresa ta IP și zona de hartă afișată"
+                ],
+                ["Google", "Autentificarea, doar dacă alegi „Continuă cu Google”"]
+              ]
+            }
+          },
+          {
+            "items": [
+              "<strong>Autorități, instanțe, avocați sau consultanți:</strong> doar când legea o cere ori când este necesar ca să ne apărăm un drept."
+            ]
+          },
+          {
+            "text": "<strong>În afara Spațiului Economic European:</strong> unii furnizori pot prelucra date și în alte țări, inclusiv în SUA. Protecția folosită este: [GARANȚII TRANSFER]. Ne poți cere o copie a garanțiilor la [E-MAIL PENTRU DATE]."
+          }
+        ]
+      },
+      "retention": {
+        "title": "5. Cât păstrăm datele",
+        "blocks": [
+          {
+            "table": {
+              "head": ["Date", "Cât"],
+              "rows": [
+                ["Contul și locuințele salvate", "Cât timp ai contul"],
+                ["Anunțurile și pozele lor", "Până ne ceri să le scoatem sau îți ștergi contul"],
+                [
+                  "Rapoartele Smart Check și PDF-urile",
+                  "Cât timp ai contul sau până ne ceri să le ștergem"
+                ],
+                ["Linkurile de partajare", "Funcționează până la data aleasă sau până le oprești"],
+                ["Raportul inspecției și pozele din el", "[D6 RAPORT] de la aprobare"],
+                ["Clipurile din inspecție", "[D6 CLIPURI] de la aprobare"],
+                ["Acordul și semnătura", "[D6 ACORD] de la aprobare"],
+                [
+                  "Numele și telefonul persoanei care deschide ușa, notele de acces",
+                  "[D6 ACCES] de la aprobare sau anulare. Numele rămâne în acord, dacă persoana l-a semnat"
+                ],
+                [
+                  "Inspecția anulată sau acordul refuzat",
+                  "Doar data, starea și motivul, [D6 ANULATE]"
+                ],
+                [
+                  "Inspecția începută și neterminată",
+                  "Pozele și clipurile se șterg [D6 ABANDONATE]; acordul se păstrează [D6 ACORD] de la anulare"
+                ],
+                ["Pozele înlocuite sau scoase", "Se șterg imediat"],
+                ["Mesajele", "[TERMEN CORESPONDENȚĂ]"],
+                ["Jurnalele tehnice", "[TERMEN JURNALE]"],
+                ["Copiile de siguranță", "Se șterg automat în [TERMEN COPII DE SIGURANȚĂ]"]
+              ]
+            }
+          },
+          {
+            "text": "<strong>Dacă îți ștergi contul,</strong> ștergem datele și fișierele lui. Păstrăm separat, cu acces restrâns, doar ce ne cere legea sau ce este strict necesar pentru apărarea unui drept, cel mult până la termenele de mai sus."
+          },
+          {
+            "text": "<strong>Dacă există o contestație,</strong> păstrăm datele necesare până la închiderea ei."
+          }
+        ]
+      },
+      "rights": {
+        "title": "6. Drepturile tale",
+        "blocks": [
+          {
+            "text": "Poți cere:"
+          },
+          {
+            "items": [
+              "<strong>acces</strong> la date și o copie a lor;",
+              "<strong>corectarea</strong> datelor greșite;",
+              "<strong>ștergerea</strong> lor;",
+              "<strong>restricționarea</strong> folosirii lor;",
+              "<strong>portabilitatea</strong>, adică datele pe care ni le-ai dat, într-un format care poate fi folosit în altă parte;",
+              "<strong>să te opui</strong> folosirii bazate pe interesul nostru legitim, din motive legate de situația ta."
+            ]
+          },
+          {
+            "text": "Unele drepturi au condiții și excepții prevăzute de lege. Scrie-ne la <strong>[E-MAIL PENTRU DATE]</strong>. Răspundem gratuit, în cel mult o lună. Dacă cererea este complexă, termenul poate crește cu două luni, iar noi te anunțăm în prima lună. Îți putem cere informații ca să ne asigurăm că tu faci cererea."
+          },
+          {
+            "text": "Poți face plângere la Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal (ANSPDCP), <anspdcp>dataprotection.ro</anspdcp>, sau te poți adresa instanței."
+          }
+        ]
+      },
+      "cookies": {
+        "title": "7. Cookie-uri și date salvate în browser",
+        "blocks": [
+          {
+            "text": "Folosim doar ce este necesar ca site-ul să funcționeze și ca să țină minte alegerile tale. Nu avem cookie-uri de reclamă sau de statistică, de aceea nu îți afișăm o fereastră de acord."
+          },
+          {
+            "table": {
+              "head": ["Nume", "La ce folosește", "Cât rămâne"],
+              "rows": [
+                ["<code>sb-…-auth-token</code>", "Te ține autentificat", "Până ieși din cont"],
+                [
+                  "<code>sb-…-auth-token-code-verifier</code>",
+                  "Protejează autentificarea și schimbarea parolei",
+                  "Până se termină operațiunea"
+                ],
+                ["<code>locale</code>", "Ține minte limba", "Până ștergi datele browserului"],
+                [
+                  "<code>ps-sb-closed</code>, <code>ps-sb-tablet-open</code>",
+                  "Țin minte dacă meniul este deschis",
+                  "Până ștergi datele browserului"
+                ],
+                [
+                  "<code>ps-schedule-queue-hidden</code>, <code>ps-moderation-queue-hidden</code>",
+                  "Țin minte panourile ascunse; doar pentru echipa noastră",
+                  "Până ștergi datele browserului"
+                ],
+                [
+                  "<code>ps-inspection-booking</code>",
+                  "Păstrează programarea neterminată, inclusiv adresa și persoana care deschide ușa",
+                  "Până închizi fila"
+                ],
+                [
+                  "<code>ps-listings-map-view</code>",
+                  "Ține minte zona de pe hartă",
+                  "Până închizi fila"
+                ],
+                [
+                  "<code>tsr-scroll-restoration-v1_3</code>",
+                  "Ține minte unde ai rămas pe pagină",
+                  "Până închizi fila"
+                ],
+                [
+                  "<code>ps-signature-uploads-…</code>",
+                  "Ține minte ce semnătură încărcată trebuie ștearsă dacă acordul este refuzat; doar pentru inspectori, fără nume sau imaginea semnăturii",
+                  "Până începe inspecția sau este înregistrat refuzul; altfel, până sunt șterse datele browserului"
+                ],
+                [
+                  "<code>__cf_bm</code>",
+                  "Cookie Cloudflare, pus de Supabase, care deosebește oamenii de roboți",
+                  "30 de minute"
+                ]
+              ]
+            }
+          },
+          {
+            "text": "Le poți șterge din setările browserului. Fără datele de autentificare, va trebui să intri din nou în cont. Dacă alegi „Continuă cu Google”, Google folosește propriile cookie-uri pe pagina sa."
+          }
+        ]
+      },
+      "security": {
+        "title": "8. Siguranța",
+        "blocks": [
+          {
+            "text": "Conexiunea cu site-ul este criptată, iar accesul la date este limitat după rol. Pozele din anunțuri și inspecții sunt convertite înainte de salvare, astfel încât datele de localizare din fișierul original nu se mai păstrează. Dacă apare un incident care îți poate afecta grav drepturile, te anunțăm potrivit legii."
+          }
+        ]
+      },
+      "minors": {
+        "title": "9. Minorii",
+        "blocks": [
+          {
+            "text": "Conturile sunt pentru persoane de cel puțin 18 ani. Dacă afli că un minor și-a făcut cont, scrie-ne și îl ștergem."
+          }
+        ]
+      },
+      "changes": {
+        "title": "10. Schimbări",
+        "blocks": [
+          {
+            "text": "Publicăm aici orice versiune nouă, cu data ei. Despre schimbările importante îți spunem în cont sau pe e-mail, înainte să se aplice."
+          }
+        ]
+      }
+    }
+  }
+}

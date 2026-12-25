@@ -7,6 +7,7 @@ import { buildSession, buildUnconfirmedSignUp, buildUser } from '@/test/factorie
 import { authErrorResponse } from '@/test/msw/handlers/auth';
 import { server } from '@/test/msw/server';
 import { supabaseUrl } from '@/test/msw/supabase-url';
+import { plainText } from '@/test/plain-text';
 import { renderWithProviders } from '@/test/render';
 import { SignUpForm } from './sign-up-form';
 
@@ -31,7 +32,7 @@ async function fillAndSubmit(
   await user.type(screen.getByLabelText(labels.fields.email.label), 'nou@example.test');
   await user.type(screen.getByLabelText(labels.fields.phone.label), '0722 123 456');
   await user.type(screen.getByLabelText(labels.fields.password.label), 'Parola-Lunga-1');
-  await user.click(screen.getByRole('checkbox', { name: labels.fields.terms.label }));
+  await user.click(screen.getByRole('checkbox', { name: plainText(labels.fields.terms.label) }));
   await user.click(screen.getByRole('button', { name: labels.signUp.submit }));
 }
 
@@ -56,7 +57,7 @@ describe('SignUpForm', () => {
     expect(
       screen.getByText(pluralText(roAuth.fields.password.tooShort_few, 8)),
     ).toBeInTheDocument();
-    const terms = screen.getByRole('checkbox', { name: roAuth.fields.terms.label });
+    const terms = screen.getByRole('checkbox', { name: plainText(roAuth.fields.terms.label) });
     expect(terms).toHaveAttribute('aria-invalid', 'true');
     expect(terms).toHaveAccessibleDescription(roAuth.fields.terms.error);
   });

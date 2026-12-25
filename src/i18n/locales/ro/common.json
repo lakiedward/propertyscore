@@ -170,7 +170,7 @@
     "range": "Introdu o valoare între {{min}} și {{max}}.",
     "floorAboveBuilding": "Etajul nu poate fi mai mare decât numărul de etaje al blocului.",
     "phone": "Introdu un număr de telefon valid.",
-    "termsRequired": "Bifează acordul ca să continui.",
+    "termsRequired": "Bifează ca să poți trimite programarea.",
     "addressRequired": "Scrie adresa locuinței."
   },
   "site": {
@@ -260,7 +260,9 @@
       "legal": {
         "terms": "Termeni",
         "privacy": "Confidențialitate",
-        "cookies": "Cookie-uri"
+        "cookies": "Cookie-uri",
+        "complaints": "Soluționarea alternativă a litigiilor (ANPC)",
+        "company": "[DENUMIRE FIRMĂ] · CUI [CUI] · Registrul Comerțului [NR. REGISTRUL COMERȚULUI] · [SEDIU]"
       }
     }
   },

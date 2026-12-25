@@ -1,0 +1,542 @@
+{
+  "contents": "Contents",
+  "terms": {
+    "title": "Terms and Conditions",
+    "version": "Version [VERSIUNE], effective from [DATA PUBLICĂRII]",
+    "sections": {
+      "about": {
+        "title": "1. Who we are",
+        "blocks": [
+          {
+            "text": "PropertyScore is a service provided by <strong>[DENUMIRE FIRMĂ]</strong>, tax ID [CUI], registered with the Romanian Trade Register under no. [NR. REGISTRUL COMERȚULUI], with its registered office at [SEDIU] (“we”, “us”)."
+          },
+          {
+            "text": "You can write to us at [E-MAIL CONTACT] or call [TELEFON]. The same email address is the contact point for users and for authorities, in Romanian and English."
+          },
+          {
+            "text": "These Terms apply when you use our site, your account and our services. Our <privacy>Privacy Policy</privacy> explains how we use your data."
+          }
+        ]
+      },
+      "services": {
+        "title": "2. What you can find on the site",
+        "blocks": [
+          {
+            "items": [
+              "<strong>Listings:</strong> you can search for homes and publish your own listing free of charge.",
+              "<strong>Smart Check:</strong> an online report about the area around an address. It is being prepared and can be generated only from accounts we have activated.",
+              "<strong>Property Fizic:</strong> a visual inspection of a home, carried out by an inspector."
+            ]
+          },
+          {
+            "text": "A service marked “coming soon” or “in preparation” cannot be ordered yet and is not covered by these Terms."
+          }
+        ]
+      },
+      "account": {
+        "title": "3. Your account",
+        "blocks": [
+          {
+            "items": [
+              "You need an account to publish a listing, save homes or book an inspection. The account is free.",
+              "You must be at least 18 years old and give us correct details.",
+              "Keep your password to yourself. If you think someone else is using your account, change the password and write to us.",
+              "You can delete your account at any time in Settings. The Privacy Policy explains what happens to your data."
+            ]
+          }
+        ]
+      },
+      "listings": {
+        "title": "4. Listings",
+        "blocks": [
+          {
+            "heading": "What you confirm when you publish"
+          },
+          {
+            "items": [
+              "You own the home or have the right to offer it for sale or rent.",
+              "The information is correct and you update it when it changes.",
+              "You have the right to use the photos and texts.",
+              "The photos and texts do not show people, documents or anyone else's personal data."
+            ]
+          },
+          {
+            "text": "<strong>What is not allowed:</strong> false or misleading listings, content that is illegal, discriminatory or offensive, clearly unrealistic prices, advertising unrelated to the home, and content copied without permission."
+          },
+          {
+            "text": "<strong>What is shown of the address:</strong> the site shows the city, the street without the number and an area of about 300 m. Only you and our team can see the exact address and the position you placed on the map, unless you share a Smart Check report for that address. Do not write the house, building or apartment number in the title or description, and do not show it in the photos."
+          },
+          {
+            "heading": "How we review"
+          },
+          {
+            "items": [
+              "A person on our team reads every listing and every change before it is published. The decision is not automated.",
+              "We may approve a listing, reject it so you can correct it, or block it if it breaks the law or these Terms. You can see the reason in your account.",
+              "Our review does not confirm that everything in the listing is true, and it does not check ownership. Check important information yourself before you sign anything."
+            ]
+          },
+          {
+            "text": "<strong>If you disagree with a decision,</strong> write to us at [E-MAIL CONTACT]. A person on our team will review it again and reply with reasons. You may also go to court or contact the authorities."
+          },
+          {
+            "text": "<strong>If you see an illegal listing,</strong> write to us at [E-MAIL CONTACT]. Send the link to the listing, why you consider it illegal, your name and email address, and confirmation that, to the best of your knowledge, the information is accurate and complete. We will confirm receipt and tell you our decision."
+          },
+          {
+            "text": "<strong>Your photos and texts remain yours.</strong> You only give us a non-exclusive, free right to store, resize and display them in PropertyScore so that we can publish the listing. This right ends when the listing is removed, except for backup copies, which are deleted on their own schedule."
+          },
+          {
+            "text": "<strong>To remove a published listing,</strong> write to us at [E-MAIL CONTACT] from your account's email address."
+          },
+          {
+            "text": "<strong>The sale or rental</strong> is agreed directly between the owner and the interested person. We are not an estate agency, we are not a party to the contract and we take no commission from it."
+          }
+        ]
+      },
+      "smartCheck": {
+        "title": "5. Smart Check",
+        "blocks": [
+          {
+            "items": [
+              "The report describes the area around the chosen address, based on public data and statistics about asking prices in listings. The sources and their dates are shown in the report.",
+              "The score is calculated automatically, using the same rules for all addresses. Data may be incomplete, outdated or approximate. Where data is missing, the report says so.",
+              "The report is for information. It is not an authorised property valuation, a technical or seismic survey, a check of the legal documents or investment advice.",
+              "You can create a link that lets someone else see the report and the PDF, including the exact address. Anyone who has the link can open it. You can turn it off at any time in your account, but we cannot delete copies that have already been downloaded.",
+              "You may use the report yourself and show it to the people involved in the transaction. You may not resell it or change it in a misleading way."
+            ]
+          }
+        ]
+      },
+      "propertyFizic": {
+        "title": "6. Property Fizic",
+        "blocks": [
+          {
+            "heading": "Booking"
+          },
+          {
+            "items": [
+              "At present, the owner of a home can book an inspection, in the cities shown on the site.",
+              "You choose the day and time, and we assign an inspector. You can follow the status in your account.",
+              "If someone else will open the door, you give us that person's name and phone number and tell them beforehand."
+            ]
+          },
+          {
+            "heading": "Price and payment"
+          },
+          {
+            "items": [
+              "Online payment is not active, and the site does not ask for your card details.",
+              "A booking sent now does not oblige you to pay. We do not carry out a paid visit without first confirming the total price to you and receiving your express acceptance."
+            ]
+          },
+          {
+            "heading": "Rescheduling and cancelling"
+          },
+          {
+            "items": [
+              "You can reschedule or cancel free of charge from your account until the start time. If you can, please do it at least 24 hours before.",
+              "If we cannot come or the visit did not take place, we will contact you to choose another date. We may also cancel the booking, and you will see the reason in your account."
+            ]
+          },
+          {
+            "heading": "During the visit"
+          },
+          {
+            "items": [
+              "Before the inspection, the agreement is read and signed on screen by [D8 SEMNATAR]. Without the agreement, the inspection does not take place.",
+              "The inspector needs access to the rooms, the electrical panel and the installations. Anything that could not be seen or checked is shown as such in the report.",
+              "The inspector takes photos of what is checked. [D7 CLIPURI]",
+              "You may ask us not to photograph an item or a room, and you may stop the inspection at any time.",
+              "The inspector may stop the visit if it is not safe."
+            ]
+          },
+          {
+            "heading": "The report"
+          },
+          {
+            "items": [
+              "Our team checks the inspection before the report appears in your account. The report contains the score, the category scores, the answers, the inspector's notes, the photos and the date the agreement was signed. The text of the agreement appears only if you signed it, using the name on the booking.",
+              "We do not yet send automatic messages when the report is ready. You will find it in your account.",
+              "After approval, the answers and score can no longer be changed. If you notice a mistake or something personal in a photo, write to us; we will review your request and can remove the photo."
+            ]
+          },
+          {
+            "heading": "What the inspection is and is not"
+          },
+          {
+            "items": [
+              "The inspection is visual, uses simple instruments and involves no dismantling. It describes what could be seen and checked on the date of the visit. Hidden defects may exist.",
+              "The score is calculated from the inspector's answers and checked by our team. It is not a guarantee.",
+              "The report does not replace a technical or seismic survey, checks of the installations by an authorised specialist, an energy certificate, a property valuation or a check of the legal documents."
+            ]
+          }
+        ]
+      },
+      "prices": {
+        "title": "7. Prices",
+        "blocks": [
+          {
+            "text": "Publishing listings is free. The prices shown for other services are for information while online payment is not active. Before any paid order, we will show you the total price and the conditions, including your right of withdrawal, and ask for your separate agreement."
+          }
+        ]
+      },
+      "fairUse": {
+        "title": "8. Using the site properly",
+        "blocks": [
+          {
+            "items": [
+              "Do not try to access other people's accounts or data, get around the site's protections or disrupt it.",
+              "Do not copy listings or reports automatically and in bulk without our written agreement.",
+              "The PropertyScore name, design, texts and site code belong to us or to those who allowed us to use them. Data taken from public sources remains under its own licences, shown next to the maps and in the reports. We do not limit the rights those licences give you."
+            ]
+          }
+        ]
+      },
+      "liability": {
+        "title": "9. Liability",
+        "blocks": [
+          {
+            "items": [
+              "We are liable for our services as provided by law. Nothing in these Terms excludes or limits the rights you have by law, in particular as a consumer.",
+              "The site may sometimes be unavailable because of maintenance or causes beyond our control.",
+              "Each user is responsible for the listings they publish. If we learn that a listing is illegal, we will review it and act without delay."
+            ]
+          }
+        ]
+      },
+      "closing": {
+        "title": "10. Blocking and closing an account",
+        "blocks": [
+          {
+            "items": [
+              "We may block an account that seriously or repeatedly breaks these Terms or the law. We will tell you the reason, at the latest when the measure is applied, unless the law does not allow it.",
+              "If you disagree, write to us at [E-MAIL CONTACT]. A person on our team will review the decision again.",
+              "You can give up your account at any time."
+            ]
+          }
+        ]
+      },
+      "changes": {
+        "title": "11. Changes to these Terms",
+        "blocks": [
+          {
+            "text": "We may change these Terms when our services or the law change. We publish the new version with its date and tell you about important changes, in your account or by email, before they apply. The Terms you accepted when booking continue to apply to an inspection already booked, unless the law requires otherwise. If you do not agree, you can close your account."
+          }
+        ]
+      },
+      "complaints": {
+        "title": "12. Complaints, law and language",
+        "blocks": [
+          {
+            "items": [
+              "If you are unhappy with something, please write to us first at [E-MAIL CONTACT]. We will try to resolve it together.",
+              "If you are a consumer, you can contact ANPC, the Romanian consumer protection authority, including for <anpc>alternative dispute resolution</anpc>.",
+              "Romanian law applies. If you live in another European Union country, you keep the mandatory protection of that country's law. Disputes are decided by the courts that have jurisdiction under the law.",
+              "These Terms are available in Romanian and English. If there are differences, the Romanian version applies, without reducing your rights as a consumer."
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "privacy": {
+    "title": "Privacy and Cookie Policy",
+    "version": "Version [VERSIUNE], effective from [DATA PUBLICĂRII]",
+    "intro": "<strong>In short:</strong> we use data to provide your account, listings, reports and inspections. We do not sell data or use it for advertising. We have no advertising or analytics cookies.",
+    "sections": {
+      "controller": {
+        "title": "1. Who is responsible for your data",
+        "blocks": [
+          {
+            "text": "<strong>[DENUMIRE FIRMĂ]</strong>, tax ID [CUI], with its registered office at [SEDIU]. For any question or request about your data, write to us at <strong>[E-MAIL PENTRU DATE]</strong>."
+          }
+        ]
+      },
+      "data": {
+        "title": "2. What data we use, why and on what legal basis",
+        "blocks": [
+          {
+            "heading": "Your account"
+          },
+          {
+            "items": [
+              "<strong>Data:</strong> name, email address, phone number, chosen language, password (stored only in encrypted form) and sign-in dates. If you use Google, we receive your name, email address and basic profile data from Google.",
+              "<strong>Why:</strong> to create your account, let you sign in, send you confirmation and password emails, and contact you about the services you asked for.",
+              "<strong>Legal basis:</strong> our contract with you, Article 6(1)(b) GDPR."
+            ]
+          },
+          {
+            "heading": "Listings"
+          },
+          {
+            "items": [
+              "<strong>Data:</strong> the address and position on the map, the home's details, price, description, photos and review decisions.",
+              "<strong>What is public:</strong> after approval, anyone can see the title, price, details, description, photos, city, the street without the number and an area of about 300 m. <strong>Only you and our team can see the exact address and the position you placed on the map, unless you share a Smart Check report for that address.</strong> Your name, phone number and email address do not appear on the listing page.",
+              "<strong>Legal basis:</strong> our contract with you, for publishing. For review and reports of illegal content: our legal obligations, Article 6(1)(c), and our legitimate interest in preventing false or illegal listings, Article 6(1)(f)."
+            ]
+          },
+          {
+            "heading": "Saved homes"
+          },
+          {
+            "items": [
+              "<strong>Data:</strong> the listings you add to your favourites and the date. <strong>Legal basis:</strong> our contract with you."
+            ]
+          },
+          {
+            "heading": "Smart Check"
+          },
+          {
+            "items": [
+              "<strong>Data:</strong> the address you look up, its position, the details you enter (rooms, area, floor, year of construction), the report, the PDF and the sharing links.",
+              "<strong>Why:</strong> to generate the report and keep it in your account. <strong>Legal basis:</strong> our contract with you.",
+              "Anyone who has an active sharing link can see the report, the exact address and the details you entered, and can download the PDF."
+            ]
+          },
+          {
+            "heading": "Property Fizic"
+          },
+          {
+            "items": [
+              "<strong>Data:</strong> the home's address and details, the date of the visit, the name and phone number of the person who opens the door, access notes, the inspector's answers and notes, photos, videos, the agreement, the signer's name and the signature.",
+              "[D7 CLIPURI]",
+              "<strong>Why:</strong> to organise the visit, carry out and check the inspection, give you the report and be able to prove the agreement.",
+              "<strong>Legal basis:</strong> our contract with the client. For the person who opens the door or signs, if they are not the client: our legitimate interest in carrying out the visit and proving the agreement, Article 6(1)(f).",
+              "We do not intentionally photograph people, documents or screens. If they appear by mistake, we remove the photo."
+            ]
+          },
+          {
+            "heading": "Messages you send us"
+          },
+          {
+            "items": [
+              "<strong>Data:</strong> your contact details and the content of your message. <strong>Legal basis:</strong> our legitimate interest in replying to you, or a legal obligation when you exercise a right."
+            ]
+          },
+          {
+            "heading": "Security and legal claims"
+          },
+          {
+            "items": [
+              "<strong>Data:</strong> IP address, technical browser information, logs, failed attempts to delete an account and the reason an account was blocked.",
+              "<strong>Why:</strong> to keep the site working, stop abuse and be able to respond to a dispute. <strong>Legal basis:</strong> our legitimate interest."
+            ]
+          },
+          {
+            "text": "<strong>Your location:</strong> we use it only if you press the locate button and allow it in your browser. We use it to place the pin and find the address. You can also place the pin yourself."
+          },
+          {
+            "text": "<strong>What is required:</strong> fields not marked “optional” are needed for the service concerned. Without them we cannot create the account, publish the listing or carry out the inspection."
+          },
+          {
+            "text": "<strong>Automated decisions:</strong> the scores describe areas and homes, not people. We do not make decisions about you based solely on automated processing that have legal effects or affect you in a similarly significant way."
+          }
+        ]
+      },
+      "noAccount": {
+        "title": "3. If you have no account but we hold data about you",
+        "blocks": [
+          {
+            "text": "A client may give us <strong>your name and phone number</strong> as the person who will open the door. We use them only for that visit. The client, the assigned inspector and our team can see them. If you sign the agreement, we also keep your name, signature and the date. You have all the rights in section 6, including the right to object."
+          }
+        ]
+      },
+      "recipients": {
+        "title": "4. Who receives the data",
+        "blocks": [
+          {
+            "items": [
+              "<strong>Site visitors:</strong> only what is public in listings.",
+              "<strong>The client who ordered the inspection:</strong> the report, the photos and the date of the agreement, after approval. The signer's name and the text of the agreement appear only if the client signed it, using the name on the booking. The videos are not shown in the client's account.",
+              "<strong>The assigned inspector and our team:</strong> only what they need for the visit and the review. When the inspector starts navigation, the home's position opens in Google Maps.",
+              "<strong>Technical providers:</strong>"
+            ]
+          },
+          {
+            "table": {
+              "head": ["Provider", "What it does"],
+              "rows": [
+                ["Supabase", "Accounts, database and files. Region: [REGIUNE SUPABASE]"],
+                ["Railway", "Report generation and address search. Region: [REGIUNE RAILWAY]"],
+                ["Netlify", "Site hosting"],
+                ["[FURNIZOR E-MAIL]", "Confirmation and password emails"],
+                [
+                  "OpenFreeMap",
+                  "Map images. It receives your IP address and the map area displayed"
+                ],
+                ["Google", "Sign-in, only if you choose “Continue with Google”"]
+              ]
+            }
+          },
+          {
+            "items": [
+              "<strong>Authorities, courts, lawyers or advisers:</strong> only when the law requires it or when it is necessary to defend a right."
+            ]
+          },
+          {
+            "text": "<strong>Outside the European Economic Area:</strong> some providers may also process data in other countries, including the United States. The protection used is: [GARANȚII TRANSFER]. You can ask us for a copy of the safeguards at [E-MAIL PENTRU DATE]."
+          }
+        ]
+      },
+      "retention": {
+        "title": "5. How long we keep data",
+        "blocks": [
+          {
+            "table": {
+              "head": ["Data", "How long"],
+              "rows": [
+                ["Account and saved homes", "As long as you have the account"],
+                [
+                  "Listings and their photos",
+                  "Until you ask us to remove them or delete your account"
+                ],
+                [
+                  "Smart Check reports and PDFs",
+                  "As long as you have the account or until you ask us to delete them"
+                ],
+                ["Sharing links", "They work until the date you chose or until you turn them off"],
+                ["Inspection report and its photos", "[D6 RAPORT] after approval"],
+                ["Inspection videos", "[D6 CLIPURI] after approval"],
+                ["Agreement and signature", "[D6 ACORD] after approval"],
+                [
+                  "Name and phone number of the person who opens the door, access notes",
+                  "[D6 ACCES] after approval or cancellation. The name remains in the agreement if that person signed it"
+                ],
+                [
+                  "Cancelled inspection or refused agreement",
+                  "Only the date, status and reason, for [D6 ANULATE]"
+                ],
+                [
+                  "Inspection started but not completed",
+                  "Photos and videos are deleted [D6 ABANDONATE]; the agreement is kept for [D6 ACORD] after cancellation"
+                ],
+                ["Replaced or removed photos", "Deleted immediately"],
+                ["Messages", "[TERMEN CORESPONDENȚĂ]"],
+                ["Technical logs", "[TERMEN JURNALE]"],
+                ["Backup copies", "Deleted automatically within [TERMEN COPII DE SIGURANȚĂ]"]
+              ]
+            }
+          },
+          {
+            "text": "<strong>If you delete your account,</strong> we delete its data and files. We keep separately, with restricted access, only what the law requires or what is strictly necessary to defend a right, at most until the periods above end."
+          },
+          {
+            "text": "<strong>If there is a dispute,</strong> we keep the data needed until it is closed."
+          }
+        ]
+      },
+      "rights": {
+        "title": "6. Your rights",
+        "blocks": [
+          {
+            "text": "You can ask for:"
+          },
+          {
+            "items": [
+              "<strong>access</strong> to your data and a copy of it;",
+              "<strong>correction</strong> of inaccurate data;",
+              "<strong>erasure</strong> of your data;",
+              "<strong>restriction</strong> of its use;",
+              "<strong>portability</strong>, meaning the data you gave us, in a format that can be used elsewhere;",
+              "<strong>an end to use based on our legitimate interest</strong>, by objecting on grounds relating to your situation."
+            ]
+          },
+          {
+            "text": "Some rights have conditions and exceptions set by law. Write to us at <strong>[E-MAIL PENTRU DATE]</strong>. We reply free of charge within one month at the latest. If the request is complex, this may be extended by two months, and we will tell you within the first month. We may ask for information to make sure the request comes from you."
+          },
+          {
+            "text": "You can lodge a complaint with the Romanian data protection authority (ANSPDCP), <anspdcp>dataprotection.ro</anspdcp>, or with the authority in the EU country where you live or work. You can also go to court."
+          }
+        ]
+      },
+      "cookies": {
+        "title": "7. Cookies and data saved in your browser",
+        "blocks": [
+          {
+            "text": "We use only what is needed for the site to work and to remember your choices. We have no advertising or analytics cookies, which is why we do not show you a consent window."
+          },
+          {
+            "table": {
+              "head": ["Name", "What it is for", "How long it stays"],
+              "rows": [
+                ["<code>sb-…-auth-token</code>", "Keeps you signed in", "Until you sign out"],
+                [
+                  "<code>sb-…-auth-token-code-verifier</code>",
+                  "Protects sign-in and password changes",
+                  "Until the operation ends"
+                ],
+                [
+                  "<code>locale</code>",
+                  "Remembers the language",
+                  "Until you clear your browser data"
+                ],
+                [
+                  "<code>ps-sb-closed</code>, <code>ps-sb-tablet-open</code>",
+                  "Remember whether the menu is open",
+                  "Until you clear your browser data"
+                ],
+                [
+                  "<code>ps-schedule-queue-hidden</code>, <code>ps-moderation-queue-hidden</code>",
+                  "Remember hidden panels; only for our team",
+                  "Until you clear your browser data"
+                ],
+                [
+                  "<code>ps-inspection-booking</code>",
+                  "Keeps an unfinished booking, including the address and the person who opens the door",
+                  "Until you close the tab"
+                ],
+                [
+                  "<code>ps-listings-map-view</code>",
+                  "Remembers the map area",
+                  "Until you close the tab"
+                ],
+                [
+                  "<code>tsr-scroll-restoration-v1_3</code>",
+                  "Remembers where you were on the page",
+                  "Until you close the tab"
+                ],
+                [
+                  "<code>ps-signature-uploads-…</code>",
+                  "Remembers which uploaded signature must be deleted if the agreement is refused; only for inspectors, without the name or the signature image",
+                  "Until the inspection starts or the refusal is recorded; otherwise, until the browser data is cleared"
+                ],
+                [
+                  "<code>__cf_bm</code>",
+                  "Cloudflare cookie, set by Supabase, that tells people from bots",
+                  "30 minutes"
+                ]
+              ]
+            }
+          },
+          {
+            "text": "You can delete them in your browser settings. Without the sign-in data, you will need to sign in again. If you choose “Continue with Google”, Google uses its own cookies on its page."
+          }
+        ]
+      },
+      "security": {
+        "title": "8. Security",
+        "blocks": [
+          {
+            "text": "The connection to the site is encrypted, and access to data is limited by role. Photos in listings and inspections are converted before they are saved, so the location data in the original file is not kept. If an incident occurs that may seriously affect your rights, we will inform you as required by law."
+          }
+        ]
+      },
+      "minors": {
+        "title": "9. Minors",
+        "blocks": [
+          {
+            "text": "Accounts are for people aged 18 or over. If you learn that a minor has created an account, write to us and we will delete it."
+          }
+        ]
+      },
+      "changes": {
+        "title": "10. Changes",
+        "blocks": [
+          {
+            "text": "We publish every new version here, with its date. We tell you about important changes in your account or by email before they apply."
+          }
+        ]
+      }
+    }
+  }
+}

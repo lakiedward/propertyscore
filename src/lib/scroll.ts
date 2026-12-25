@@ -22,3 +22,21 @@ export function scrollToElementById(id: string) {
     block: 'start',
   });
 }
+
+export function scrollAgainIfAlreadyThere(
+  event: Pick<MouseEvent, 'ctrlKey' | 'metaKey' | 'shiftKey' | 'preventDefault'>,
+  path: string,
+  hash = '',
+) {
+  const isAlreadyThere =
+    window.location.pathname === path && window.location.hash === (hash ? `#${hash}` : '');
+  if (!isAlreadyThere || event.ctrlKey || event.metaKey || event.shiftKey) {
+    return;
+  }
+  event.preventDefault();
+  if (hash) {
+    scrollToElementById(hash);
+  } else {
+    window.scrollTo({ top: 0, behavior: preferredScrollBehavior() });
+  }
+}

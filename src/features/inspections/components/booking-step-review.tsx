@@ -17,6 +17,7 @@ import { useId } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { TilePicker } from '@/components/forms/tile-picker';
+import { LegalText } from '@/components/legal/legal-text';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -237,11 +238,18 @@ export function BookingStepReview({
               />
               <FieldContent className="gap-1">
                 <FieldLabel htmlFor={termsId} className="cursor-pointer text-body-sm font-semibold">
-                  {t('booking.payment.terms')}
+                  <span>
+                    <LegalText text={t('booking.payment.terms')} opensNewTab />
+                  </span>
                 </FieldLabel>
                 <span className="text-caption text-muted-foreground">
                   {t('booking.payment.termsNote')}
                 </span>
+                {access.mode === 'other' ? (
+                  <span className="text-caption text-muted-foreground">
+                    {t('booking.payment.tellOpener')}
+                  </span>
+                ) : null}
                 <FieldError id={termsErrorId}>
                   {validationMessage(fieldState.error?.message)}
                 </FieldError>

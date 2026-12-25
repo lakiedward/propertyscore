@@ -259,8 +259,9 @@
           "label": "Google Pay"
         }
       },
-      "terms": "Sunt de acord cu Termenii și Politica de confidențialitate.",
-      "termsNote": "Anularea e gratuită cu cel puțin 24 de ore înainte.",
+      "terms": "Accept <terms>Termenii și condițiile</terms>. Am citit <privacy>Politica de confidențialitate</privacy>.",
+      "termsNote": "Poți reprograma sau anula gratuit din cont, până la ora de început. Dacă poți, fă-o cu cel puțin 24 de ore înainte.",
+      "tellOpener": "Anunță persoana care deschide ușa că ne-ai dat numele și telefonul ei pentru această vizită.",
       "notActive": "Plata online nu este încă activă: programarea se salvează acum, fără plată.",
       "submit": "Programează inspecția",
       "booking": "Se programează…",

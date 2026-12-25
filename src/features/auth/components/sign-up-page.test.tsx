@@ -4,6 +4,7 @@ import roAuth from '@/i18n/locales/ro/auth.json';
 import { buildUnconfirmedSignUp, signedInAs } from '@/test/factories/auth';
 import { server } from '@/test/msw/server';
 import { supabaseUrl } from '@/test/msw/supabase-url';
+import { plainText } from '@/test/plain-text';
 import { renderAppRoute } from '@/test/render';
 
 function tagContent(template: string, tag: string): string {
@@ -55,7 +56,7 @@ describe('SignUpPage', { timeout: 20_000 }, () => {
     await user.type(screen.getByLabelText(roAuth.fields.email.label), 'nou@example.test');
     await user.type(screen.getByLabelText(roAuth.fields.phone.label), '0722 123 456');
     await user.type(screen.getByLabelText(roAuth.fields.password.label), 'Parola-Lunga-1');
-    await user.click(screen.getByRole('checkbox', { name: roAuth.fields.terms.label }));
+    await user.click(screen.getByRole('checkbox', { name: plainText(roAuth.fields.terms.label) }));
     await user.click(screen.getByRole('button', { name: roAuth.signUp.submit }));
 
     const heading = await screen.findByRole('heading', { name: roAuth.confirmEmail.title });
