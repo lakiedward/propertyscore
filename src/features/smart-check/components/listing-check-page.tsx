@@ -13,6 +13,9 @@ import type { CheckAccess } from '../check.utils';
 import type { CheckDetailsSearch, CheckOrder } from '../smart-check.schemas';
 import { useCheckAddressLabels } from '../hooks/use-check-address-labels';
 import { useCoverageCheck } from '../hooks/use-coverage-check';
+import { useOrderAttempt } from '../hooks/use-order-attempt';
+import { useSubmitLock } from '../hooks/use-submit-lock';
+import { receiveReport, sendOrder, type OrderAttempt } from '../order-request';
 import { CheckOutsideNotice } from './check-outside-notice';
 import { CheckDetailsStep } from './check-details-step';
 import { CheckGeneratingStep } from './check-generating-step';
@@ -92,12 +95,16 @@ function ListingOrder({
   const refusal = coverage.refusalAt(pin);
   const outside = !findCoveredCity(pin);
   const client = useQueryClient();
+  const locale = i18n.resolvedLanguage ?? i18n.language;
+  const listingOrder = { ...details, locale };
   const create = useMutation({
-    mutationFn: () =>
-      createListingOnlineReport(id, updatedAt, { ...details, locale: order.locale }),
+    mutationFn: ({ attempt, sent }: { attempt: OrderAttempt; sent: typeof listingOrder }) =>
+      sendOrder(attempt, (requestId) => createListingOnlineReport(id, updatedAt, sent, requestId)),
     meta: { silent: true },
     onSuccess: () => client.invalidateQueries({ queryKey: smartCheckQueries.reports() }),
   });
+  const submitOnce = useSubmitLock();
+  const startAttempt = useOrderAttempt();
   const message = useErrorMessage();
   const order: CheckOrder = {
     ...details,
@@ -105,7 +112,7 @@ function ListingOrder({
     address,
     longitude,
     latitude,
-    locale: i18n.resolvedLanguage ?? i18n.language,
+    locale,
   };
   if (create.data) return <CheckGeneratingStep reportId={create.data} order={order} />;
   const stale = isAppError(create.error) && create.error.code === 'conflict';
@@ -195,7 +202,20 @@ function ListingOrder({
             <Button
               variant="info"
               disabled={create.isPending || stale}
-              onClick={() => create.mutate()}
+              onClick={() => {
+                submitOnce((unlock) => {
+                  const attempt = startAttempt({ id, updatedAt, ...listingOrder });
+                  create.mutate(
+                    { attempt, sent: listingOrder },
+                    {
+                      onSuccess: (reportId) => {
+                        receiveReport(attempt, reportId);
+                      },
+                      onError: unlock,
+                    },
+                  );
+                });
+              }}
             >
               {create.isPending ? t('check.payment.generating') : t('check.payment.generate')}
             </Button>

@@ -177,6 +177,7 @@ export function CheckPage() {
             />
           ) : step === 'payment' ? (
             <CheckPaymentStep
+              key={user?.id}
               access={access}
               priceRon={priceRon}
               order={order}

@@ -158,7 +158,12 @@
       "total": "Total",
       "vat": "TVA inclus."
     },
+    "ordered": {
+      "message": "Raportul a fost comandat. Îl găsești în cont, la „Rapoarte”.",
+      "action": "Vezi rapoartele mele"
+    },
     "done": {
+      "alreadyOrdered": "Ai comandat deja acest raport. Nu am făcut o comandă nouă.",
       "title": "Pregătim raportul",
       "description": "Calculăm scorurile pentru {{address}}. De obicei durează 2–3 minute, uneori până la 15. Pagina se actualizează singură.",
       "stoppedDescription": "Raportul pentru {{address}} se pregătește în continuare.",

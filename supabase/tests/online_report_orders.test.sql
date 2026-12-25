@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(59);
+select plan(66);
 
 insert into auth.users (id, email, raw_user_meta_data)
 values
@@ -475,14 +475,82 @@ select is_empty(
 );
 
 reset role;
+insert into public.smartcheck_unlimited_accounts (user_id)
+values ('22222222-2222-2222-2222-222222222222'), ('33333333-3333-3333-3333-333333333333');
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "22222222-2222-2222-2222-222222222222", "role": "authenticated", "user_roles": ["user"]}';
+
+select public.create_online_report(
+  'Piața Mare 1, Sibiu', 45.7983, 24.1520, p_request_id => 'f0000000-0000-4000-8000-000000000001'
+) as requested_report \gset
+
+select is(
+  public.create_online_report(
+    'Piața Mare 1, Sibiu', 45.7983, 24.1520, p_request_id => 'f0000000-0000-4000-8000-000000000001'
+  ),
+  :'requested_report'::uuid,
+  'The same order sent again gives the same report'
+);
+
+select isnt(
+  public.create_online_report(
+    'Piața Mare 1, Sibiu', 45.7983, 24.1520, p_request_id => 'f0000000-0000-4000-8000-000000000002'
+  ),
+  :'requested_report'::uuid,
+  'A new order for the same address gives another report'
+);
+
+select isnt(
+  public.create_online_report('Piața Mare 1, Sibiu', 45.7983, 24.1520),
+  public.create_online_report('Piața Mare 1, Sibiu', 45.7983, 24.1520),
+  'Orders without a request stay separate'
+);
+
+set local request.jwt.claims = '{"sub": "33333333-3333-3333-3333-333333333333", "role": "authenticated", "user_roles": ["user"]}';
+
+select isnt(
+  public.create_online_report(
+    'Piața Mare 1, Sibiu', 45.7983, 24.1520, p_request_id => 'f0000000-0000-4000-8000-000000000001'
+  ),
+  :'requested_report'::uuid,
+  'Another account never gets that report'
+);
+
+select throws_ok(
+  $$ select private.requested_online_report('f0000000-0000-4000-8000-000000000001') $$,
+  '42501',
+  null,
+  'The lookup cannot be called directly'
+);
+
+reset role;
+delete from public.smartcheck_unlimited_accounts;
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "22222222-2222-2222-2222-222222222222", "role": "authenticated", "user_roles": ["user"]}';
+
+select is(
+  public.create_online_report(
+    'Piața Mare 1, Sibiu', 45.7983, 24.1520, p_request_id => 'f0000000-0000-4000-8000-000000000001'
+  ),
+  :'requested_report'::uuid,
+  'A retry finds the report even after the account lost the flag'
+);
 
 select throws_ok(
   $$ select public.create_online_report('Piața Mare 1, Sibiu', 45.7983, 24.1520) $$,
   'P0001',
   'payment_required',
   'Without the flag the account has to pay again'
+);
+
+set local role anon;
+set local request.jwt.claims = '{"role": "anon"}';
+
+select throws_ok(
+  $$ select public.create_online_report('Piața Mare 1, Sibiu', 45.7983, 24.1520, p_request_id => 'f0000000-0000-4000-8000-000000000001') $$,
+  '42501',
+  null,
+  'A visitor cannot order or look up a report'
 );
 
 select * from finish();

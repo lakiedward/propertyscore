@@ -60,6 +60,7 @@ export async function createListingOnlineReport(
   listingId: string,
   updatedAt: string,
   order: ListingOrder,
+  requestId: string,
 ): Promise<string> {
   const { data, error } = await supabase.rpc('create_listing_online_report', {
     p_listing_id: listingId,
@@ -71,6 +72,7 @@ export async function createListingOnlineReport(
     p_declared_building_floors: order.floors,
     p_declared_has_elevator: order.elevator === undefined ? undefined : order.elevator === 'yes',
     p_declared_construction_year: order.year,
+    p_request_id: requestId,
   });
   if (error?.message === 'listing_changed')
     throw new AppError('conflict', error.message, { cause: error });

@@ -187,7 +187,7 @@ export async function checkOnlineCoverage([lng, lat]: LngLat): Promise<OnlineCov
   return parsed.data;
 }
 
-export async function createOnlineReport(order: CheckOrder) {
+export async function createOnlineReport(order: CheckOrder, requestId: string) {
   const { data, error } = await supabase.rpc('create_online_report', {
     p_address_text: order.address,
     p_latitude: order.latitude,
@@ -199,6 +199,7 @@ export async function createOnlineReport(order: CheckOrder) {
     p_declared_building_floors: order.floors,
     p_declared_has_elevator: order.elevator === undefined ? undefined : order.elevator === 'yes',
     p_declared_construction_year: order.year,
+    p_request_id: requestId,
   });
   if (error) throw toAppError(error, CREATE_REPORT_REASONS);
   return data;

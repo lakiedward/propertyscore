@@ -12,6 +12,8 @@ const id = 'b0000000-0000-4000-8000-000000000001';
 const updatedAt = '2026-12-17T10:45:58.108728+00:00';
 const reportId = 'facde000-0000-4000-8000-000000000001';
 
+const requestId = 'f1000000-0000-4000-8000-000000000001';
+
 describe('owner listing Smart Check', () => {
   it('sends only the confirmed version and declared details even when the caller provides a location', async () => {
     const order = {
@@ -29,13 +31,14 @@ describe('owner listing Smart Check', () => {
         return HttpResponse.json(reportId);
       }),
     );
-    expect(await createListingOnlineReport(id, updatedAt, order)).toBe(reportId);
+    expect(await createListingOnlineReport(id, updatedAt, order, requestId)).toBe(reportId);
     expect(body).toEqual({
       p_listing_id: id,
       p_listing_updated_at: updatedAt,
       p_locale: 'en',
       p_declared_rooms: 2,
       p_declared_has_elevator: false,
+      p_request_id: requestId,
     });
   });
 
@@ -76,7 +79,9 @@ describe('owner listing Smart Check', () => {
     await expect(setListingSmartCheck(id, { reportId, updatedAt })).rejects.toMatchObject({
       code: 'conflict',
     });
-    await expect(createListingOnlineReport(id, updatedAt, { locale: 'en' })).rejects.toMatchObject({
+    await expect(
+      createListingOnlineReport(id, updatedAt, { locale: 'en' }, requestId),
+    ).rejects.toMatchObject({
       code: 'conflict',
     });
   });

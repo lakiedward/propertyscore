@@ -74,9 +74,12 @@ it('requires a new confirmation after the listing changes and skips payment', as
   expect(await screen.findByRole('heading', { name: ro.listing.review })).toHaveFocus();
   await user.click(await screen.findByRole('button', { name: ro.check.payment.generate }));
   expect(await screen.findByText(ro.listing.changed)).toBeVisible();
-  expect(createListingOnlineReport).toHaveBeenCalledWith(id, '2026-01-01T10:00:00Z', {
-    locale: 'ro',
-  });
+  expect(createListingOnlineReport).toHaveBeenCalledWith(
+    id,
+    '2026-01-01T10:00:00Z',
+    { locale: 'ro' },
+    expect.any(String),
+  );
   expect(screen.getByRole('button', { name: ro.check.payment.generate })).toBeDisabled();
   await user.click(screen.getByRole('button', { name: ro.listing.reload }));
   expect(await screen.findByRole('button', { name: ro.listing.confirm })).toBeVisible();

@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(18);
+select plan(19);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'owner-order@example.test'),
@@ -55,6 +55,14 @@ select ok((select r.latitude = l.latitude and r.longitude = l.longitude and r.ad
   and r.declared_area_m2 = 53.5 and r.declared_building_floors = 4 and r.declared_construction_year = 1991
   from public.online_reports r cross join public.my_listings l where r.id = :'rid' and l.id = 'c0000000-0000-4000-8000-000000000001'),
   'Exact location and order details');
+select public.create_listing_online_report(id, updated_at, 'en', p_request_id => 'f0000000-0000-4000-8000-000000000003') as requested
+from public.listings where id = 'c0000000-0000-4000-8000-000000000001' \gset
+select is(
+  public.create_listing_online_report(
+    'c0000000-0000-4000-8000-000000000001', now() - interval '1 day', 'en', p_request_id => 'f0000000-0000-4000-8000-000000000003'
+  ),
+  :'requested'::uuid, 'The same order gives the same report, even after the listing changed'
+);
 select is(public.get_listing_smart_check('c0000000-0000-4000-8000-000000000001')->'reports', '[]'::jsonb, 'Queued reports excluded');
 
 reset role;
@@ -89,7 +97,7 @@ from public.listings where id = 'c0000000-0000-4000-8000-000000000001';
 set local role authenticated;
 select throws_ok($$ select public.get_listing_smart_check('c0000000-0000-4000-8000-000000000001') $$, '42501', 'listing_unavailable', 'Revision blocks selector');
 select throws_ok($$ select public.create_listing_online_report('c0000000-0000-4000-8000-000000000001', (select updated_at from public.listings where id = 'c0000000-0000-4000-8000-000000000001'), 'en') $$, '42501', 'listing_unavailable', 'Revision blocks order');
-select is((select count(*) from public.online_reports where owner_id = auth.uid()), 1::bigint, 'Failed attempts create no orders');
+select is((select count(*) from public.online_reports where owner_id = auth.uid()), 2::bigint, 'Failed attempts create no orders');
 
 select * from finish();
 rollback;
