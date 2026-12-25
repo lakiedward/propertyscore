@@ -10,6 +10,10 @@ export class SignUpPage {
     this.text = AUTH_TEXT[locale];
   }
 
+  get submitButton(): Locator {
+    return this.page.getByRole('button', { name: this.text.signUp.submit });
+  }
+
   get checkEmailHeading(): Locator {
     return this.page.getByRole('heading', { name: this.text.confirmEmail.title });
   }

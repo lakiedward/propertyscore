@@ -18,6 +18,10 @@ export class LoginPage {
     return this.page.getByRole('heading', { name: withoutTags(this.text.login.heading) });
   }
 
+  get submitButton(): Locator {
+    return this.page.getByRole('button', { name: this.text.login.submit });
+  }
+
   get failedMessage(): Locator {
     return this.page.getByText(this.text.login.failedText);
   }
@@ -29,6 +33,6 @@ export class LoginPage {
   async signIn(email: string, password: string) {
     await this.page.getByLabel(this.text.fields.email.label, { exact: true }).fill(email);
     await this.page.getByLabel(this.text.fields.password.label, { exact: true }).fill(password);
-    await this.page.getByRole('button', { name: this.text.login.submit }).click();
+    await this.submitButton.click();
   }
 }
