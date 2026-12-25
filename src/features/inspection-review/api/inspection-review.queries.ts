@@ -9,6 +9,7 @@ import type { ReviewTab } from '../inspection-review.types';
 import {
   REVIEW_PAGE_SIZE,
   approveInspection,
+  getCleanupStatus,
   getInspectionReview,
   getReviewCounts,
   getSignatureUrl,
@@ -45,6 +46,12 @@ export const inspectionReviewQueries = {
       queryKey: [...inspectionReviewQueries.all(), 'signature', inspectionId],
       queryFn: () => getSignatureUrl(inspectionId),
       staleTime: SIGNATURE_STALE_MS,
+    }),
+  cleanupStatus: () =>
+    queryOptions({
+      queryKey: [...inspectionReviewQueries.all(), 'cleanup-status'],
+      queryFn: getCleanupStatus,
+      staleTime: 0,
     }),
 };
 

@@ -8,6 +8,7 @@ import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { oneOf } from '@/lib/utils';
 import { inspectionReviewQueries } from '../api/inspection-review.queries';
 import { REVIEW_TABS } from '../inspection-review.types';
+import { CleanupNotice } from './cleanup-notice';
 import { ReviewRow } from './review-row';
 import { ReviewTabs } from './review-tabs';
 
@@ -32,6 +33,7 @@ export function InspectionReviewsPage() {
       }}
       className="gap-4"
     >
+      <CleanupNotice />
       <PanelPageHeader
         compactBelow="lg"
         description={t('list.description')}

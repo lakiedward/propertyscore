@@ -43,6 +43,19 @@
     },
     "scoreWhenSent": "when sent"
   },
+  "cleanup": {
+    "paused": {
+      "title": "Automatic deletion is off",
+      "description": "The technical team turned it off on {{date}}. Unused inspection files will not be deleted until it is turned back on. If you do not know why, ask them."
+    },
+    "overdue": {
+      "title": "Automatic deletion is delayed",
+      "files_one": "One unused inspection file has been waiting to be deleted for more than a day. Tell the technical team.",
+      "files_other": "{{count}} unused inspection files have been waiting to be deleted for more than a day. Tell the technical team.",
+      "limit": "At least 1,000 unused inspection files have been waiting to be deleted for more than a day. Tell the technical team."
+    },
+    "failed": "We could not check the automatic deletion of unused files."
+  },
   "detail": {
     "back": "Inspections",
     "title": "Inspection #{{number}}",

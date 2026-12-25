@@ -44,6 +44,20 @@
     },
     "scoreWhenSent": "la trimitere"
   },
+  "cleanup": {
+    "paused": {
+      "title": "Ștergerea automată e oprită",
+      "description": "Echipa tehnică a oprit-o pe {{date}}. Până la repornire, fișierele nefolosite de la inspecții nu se șterg. Dacă nu știi de ce, întreab-o."
+    },
+    "overdue": {
+      "title": "Ștergerea automată întârzie",
+      "files_one": "Un fișier nefolosit de la inspecții așteaptă ștergerea de peste o zi. Anunță echipa tehnică.",
+      "files_few": "{{count}} fișiere nefolosite de la inspecții așteaptă ștergerea de peste o zi. Anunță echipa tehnică.",
+      "files_other": "{{count}} de fișiere nefolosite de la inspecții așteaptă ștergerea de peste o zi. Anunță echipa tehnică.",
+      "limit": "Cel puțin 1.000 de fișiere nefolosite de la inspecții așteaptă ștergerea de peste o zi. Anunță echipa tehnică."
+    },
+    "failed": "Nu am putut verifica ștergerea automată a fișierelor nefolosite."
+  },
   "detail": {
     "back": "Inspecții",
     "title": "Inspecția #{{number}}",
